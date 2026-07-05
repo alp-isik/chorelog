@@ -8,7 +8,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     dialect: "mysql",
-    logging: false, // set to true if you want to see raw SQL while debugging
+    logging: false, // set this to console.log if you want to see raw SQL while debugging
   },
 );
 
