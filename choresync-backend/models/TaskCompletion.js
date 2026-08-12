@@ -1,15 +1,15 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 
-// No pointsEarned column — points are always calculated live from the
-// current Task/TaskOption values. Only the facts of what happened are stored.
+// No points field here on purpose - points are always calculated live
+// from the linked Task/TaskOption, never stored. This table only holds
+// the facts of what happened.
 const TaskCompletion = sequelize.define(
   "TaskCompletion",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-
-    selectedOptionId: { type: DataTypes.INTEGER, allowNull: true },
-    quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    selectedOptionId: { type: DataTypes.INTEGER, allowNull: true }, // only set when the task hasOptions
+    quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 }, // only meaningful when the task isStackable
     comment: { type: DataTypes.TEXT, allowNull: true },
     completedAt: {
       type: DataTypes.DATE,

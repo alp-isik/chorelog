@@ -6,36 +6,33 @@ const Task = require("./Task");
 const TaskOption = require("./TaskOption");
 const TaskCompletion = require("./TaskCompletion");
 
-// Group <-> User
 Group.hasMany(User, { foreignKey: "groupId", onDelete: "CASCADE" });
 User.belongsTo(Group, { foreignKey: "groupId", as: "group" });
 
-// Group <-> Task
 Group.hasMany(Task, { foreignKey: "groupId", onDelete: "CASCADE" });
-Task.belongsTo(Group, { foreignKey: "groupId" });
+Task.belongsTo(Group, { foreignKey: "groupId", as: "group" });
 
-// Who created the task (admin)
+// No cascade here — deleting a user shouldn't wipe every task they created.
 User.hasMany(Task, { foreignKey: "createdByUserId" });
 Task.belongsTo(User, { foreignKey: "createdByUserId", as: "creator" });
 
-// Who a task is suggested for — optional, non-exclusive
-User.hasMany(Task, { foreignKey: "assignedUserId", as: "assignedTasks" });
-Task.belongsTo(User, { foreignKey: "assignedUserId", as: "assignee" });
-
-// Task <-> TaskOption
-Task.hasMany(TaskOption, { foreignKey: "taskId", onDelete: "CASCADE" });
+Task.hasMany(TaskOption, {
+  foreignKey: "taskId",
+  onDelete: "CASCADE",
+  as: "options",
+});
 TaskOption.belongsTo(Task, { foreignKey: "taskId" });
 
-// Task <-> TaskCompletion
 Task.hasMany(TaskCompletion, { foreignKey: "taskId", onDelete: "CASCADE" });
-TaskCompletion.belongsTo(Task, { foreignKey: "taskId" });
+TaskCompletion.belongsTo(Task, { foreignKey: "taskId", as: "task" });
 
-// Which option was selected when logging (nullable)
-TaskOption.hasMany(TaskCompletion, { foreignKey: "selectedOptionId" });
-TaskCompletion.belongsTo(TaskOption, { foreignKey: "selectedOptionId" });
+TaskOption.hasMany(TaskCompletion, { foreignKey: "selectedOptionId" }); // nullable — only set when the task hasOptions
+TaskCompletion.belongsTo(TaskOption, {
+  foreignKey: "selectedOptionId",
+  as: "option",
+});
 
-// User <-> TaskCompletion ("who did it")
 User.hasMany(TaskCompletion, { foreignKey: "userId", onDelete: "CASCADE" });
-TaskCompletion.belongsTo(User, { foreignKey: "userId" });
+TaskCompletion.belongsTo(User, { foreignKey: "userId", as: "user" });
 
 module.exports = { sequelize, Group, User, Task, TaskOption, TaskCompletion };

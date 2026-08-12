@@ -1,8 +1,7 @@
 const jwt = require("jsonwebtoken");
+const { User } = require("../models");
 
-// Verifies the JWT sent in the Authorization header and attaches
-// the decoded user info to req.user for later routes to use.
-function verifyToken(req, res, next) {
+async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -13,15 +12,21 @@ function verifyToken(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // { id, groupId, role }
+
+    // Always fetched fresh from the DB, never trusted from the token itself —
+    // so role/groupId are correct even if they changed after the token was issued.
+    const user = await User.findByPk(decoded.id);
+    if (!user || !user.isActive) {
+      return res.status(401).json({ error: "Invalid or expired token." });
+    }
+
+    req.user = { id: user.id, groupId: user.groupId, role: user.role };
     next();
   } catch (error) {
     return res.status(401).json({ error: "Invalid or expired token." });
   }
 }
 
-// Use after verifyToken on routes only admins should reach
-// (create/archive/reactivate tasks, add TaskOptions, etc.)
 function requireAdmin(req, res, next) {
   if (req.user.role !== "admin") {
     return res.status(403).json({ error: "Admin access required." });
