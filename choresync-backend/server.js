@@ -4,6 +4,9 @@ require("dotenv").config();
 
 const { sequelize } = require("./models");
 const authRoutes = require("./routes/auth");
+const taskRoutes = require("./routes/task");
+const completionRoutes = require("./routes/completion");
+const groupRoutes = require("./routes/group");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -12,6 +15,9 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/completions", completionRoutes);
+app.use("/api/users", groupRoutes);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "ChoreSync API is running" });

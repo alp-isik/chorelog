@@ -5,9 +5,7 @@ const User = sequelize.define(
   "User",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    firstName: { type: DataTypes.STRING, allowNull: false },
-    lastName: { type: DataTypes.STRING, allowNull: false },
-    username: { type: DataTypes.STRING, allowNull: false, unique: true },
+    username: { type: DataTypes.STRING, allowNull: false }, // also used as display name
     email: {
       type: DataTypes.STRING,
       allowNull: false,

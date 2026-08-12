@@ -10,35 +10,37 @@ function generateToken(user) {
   );
 }
 
+function handleAuthError(error, res) {
+  if (error.name === "SequelizeUniqueConstraintError") {
+    res.status(409).json({ error: error.message });
+    return;
+  }
+
+  if (error.name === "SequelizeValidationError") {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+
+  res.status(500).json({ error: error.message });
+}
+
 // POST /api/auth/register-group
-// Creates a brand new Group and makes this user its first admin.
 async function registerGroup(req, res) {
   try {
-    const { groupName, firstName, lastName, username, email, password } =
-      req.body;
+    const { groupName, username, email, password } = req.body;
 
-    if (
-      !groupName ||
-      !firstName ||
-      !lastName ||
-      !username ||
-      !email ||
-      !password
-    ) {
+    if (!groupName || !username || !email || !password) {
       return res.status(400).json({ error: "Missing required fields." });
     }
 
     const group = await Group.create({ name: groupName });
-
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      firstName,
-      lastName,
       username,
       email,
       passwordHash,
-      role: "admin", // first person in a new group is always admin
+      role: "admin",
       groupId: group.id,
     });
 
@@ -46,29 +48,20 @@ async function registerGroup(req, res) {
 
     res.status(201).json({
       token,
-      user: { id: user.id, firstName, lastName, username, role: user.role },
+      user: { id: user.id, username, role: user.role },
       group: { id: group.id, name: group.name },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    handleAuthError(error, res);
   }
 }
 
 // POST /api/auth/register
-// Joins an existing group by groupId. Defaults to role 'member'.
 async function register(req, res) {
   try {
-    const { groupId, firstName, lastName, username, email, password } =
-      req.body;
+    const { groupId, username, email, password } = req.body;
 
-    if (
-      !groupId ||
-      !firstName ||
-      !lastName ||
-      !username ||
-      !email ||
-      !password
-    ) {
+    if (!groupId || !username || !email || !password) {
       return res.status(400).json({ error: "Missing required fields." });
     }
 
@@ -80,8 +73,6 @@ async function register(req, res) {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      firstName,
-      lastName,
       username,
       email,
       passwordHash,
@@ -93,24 +84,24 @@ async function register(req, res) {
 
     res.status(201).json({
       token,
-      user: { id: user.id, firstName, lastName, username, role: user.role },
+      user: { id: user.id, username, role: user.role },
       group: { id: group.id, name: group.name },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    handleAuthError(error, res);
   }
 }
 
 // POST /api/auth/login
 async function login(req, res) {
   try {
-    const { username, password } = req.body;
+    const { email, password } = req.body;
 
-    if (!username || !password) {
-      return res.status(400).json({ error: "Username and password required." });
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password required." });
     }
 
-    const user = await User.findOne({ where: { username } });
+    const user = await User.findOne({ where: { email } });
 
     if (!user || !user.isActive) {
       return res.status(401).json({ error: "Invalid credentials." });
@@ -128,33 +119,21 @@ async function login(req, res) {
       token,
       user: {
         id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
         username: user.username,
         role: user.role,
         groupId: user.groupId,
       },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    handleAuthError(error, res);
   }
 }
 
 // GET /api/auth/me
-// Returns fresh, live user info based on the token's id — never stale,
-// since it hits the database instead of trusting whatever's baked into the token.
 async function getMe(req, res) {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: [
-        "id",
-        "firstName",
-        "lastName",
-        "username",
-        "email",
-        "role",
-        "groupId",
-      ],
+      attributes: ["id", "username", "email", "role", "groupId"],
       include: [{ model: Group, as: "group", attributes: ["id", "name"] }],
     });
 
@@ -164,8 +143,42 @@ async function getMe(req, res) {
 
     res.json({ user });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    handleAuthError(error, res);
   }
 }
 
-module.exports = { registerGroup, register, login, getMe };
+// PATCH /api/auth/me
+async function updateMe(req, res) {
+  try {
+    const { username } = req.body;
+
+    if (!username) {
+      return res.status(400).json({ error: "Username is required." });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    user.username = username;
+    await user.save();
+
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        groupId: user.groupId,
+      },
+    });
+  } catch (error) {
+    handleAuthError(error, res);
+  }
+}
+
+module.exports = {
+  generateToken,
+  handleAuthError,
+  registerGroup,
+  register,
+  login,
+  getMe,
+  updateMe,
+};

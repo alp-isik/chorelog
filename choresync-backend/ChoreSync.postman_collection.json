@@ -1,0 +1,827 @@
+{
+  "info": {
+    "name": "ChoreSync",
+    "description": "Auth + Task + TaskCompletion endpoints for ChoreSync local dev, with automated tests. Run folders in order 1 -> 4. Drop/recreate the DB before a full re-run since Register uses fixed usernames.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "adminToken", "value": "" },
+    { "key": "groupId", "value": "1" },
+    { "key": "taskId", "value": "" },
+    { "key": "memberToken", "value": "" },
+    { "key": "group2Token", "value": "" },
+    { "key": "group2Id", "value": "" },
+    { "key": "dinnerTaskId", "value": "" },
+    { "key": "easyOptionId", "value": "" },
+    { "key": "washDishesTaskId", "value": "" },
+    { "key": "laundryTaskId", "value": "" },
+    { "key": "washDishesCompletionId", "value": "" },
+    { "key": "laundryCompletionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Auth",
+      "item": [
+        {
+          "name": "Register Group (Admin, first user in a new group)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('adminToken', data.token);",
+                  "  pm.collectionVariables.set('groupId', data.group.id);",
+                  "  pm.test('Role is admin', () => pm.expect(data.user.role).to.eql('admin'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register-group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupName\": \"Test Household\",\n  \"username\": \"admin1\",\n  \"email\": \"admin1@test.com\",\n  \"password\": \"test1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Member (joins Admin's group)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('memberToken', data.token);",
+                  "  pm.test('Role is member', () => pm.expect(data.user.role).to.eql('member'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{groupId}},\n  \"username\": \"member1\",\n  \"email\": \"member1@test.com\",\n  \"password\": \"test1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Group 2 (throwaway, for isolation test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('group2Token', data.token);",
+                  "  pm.collectionVariables.set('group2Id', data.group.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register-group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupName\": \"Throwaway Test Group\",\n  \"username\": \"tester\",\n  \"email\": \"tester@test.com\",\n  \"password\": \"test1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('adminToken', data.token);",
+                  "  pm.collectionVariables.set('groupId', data.user.groupId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin1@test.com\",\n  \"password\": \"test1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Member)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('memberToken', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"member1@test.com\",\n  \"password\": \"test1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Me (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "pm.test('No passwordHash leaked', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include('passwordHash');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Permission & Isolation Tests",
+      "item": [
+        {
+          "name": "Member tries to create task -> expect 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked with 403 (members cannot create tasks)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Should Not Be Created\",\n  \"basePoints\": 1,\n  \"priority\": \"low\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Member CAN list tasks -> expect 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Members can view tasks (200)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/tasks"
+          }
+        },
+        {
+          "name": "Group 2 admin lists tasks -> expect EMPTY (proves group isolation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "pm.test('Group 2 sees zero tasks from the other group', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.tasks.length).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{group2Token}}" }],
+            "url": "{{baseUrl}}/tasks"
+          }
+        },
+        {
+          "name": "No token at all -> expect 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked with 401 (no token)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tasks"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Task Lifecycle Tests",
+      "item": [
+        {
+          "name": "Create Task 'Clean Toilet'",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('taskId', data.task.id);",
+                  "  pm.test('isActive defaults true', () => pm.expect(data.task.isActive).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clean Toilet\",\n  \"category\": \"Bathroom\",\n  \"basePoints\": 3,\n  \"priority\": \"medium\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Task 'Make Dinner' (with options)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('dinnerTaskId', data.task.id);",
+                  "  const easy = data.task.options.find(o => o.label === 'Easy');",
+                  "  if (easy) pm.collectionVariables.set('easyOptionId', easy.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Make Dinner\",\n  \"category\": \"Kitchen\",\n  \"priority\": \"medium\",\n  \"hasOptions\": true,\n  \"options\": [\n    { \"label\": \"Easy\", \"points\": 2 },\n    { \"label\": \"Mid\", \"points\": 4 },\n    { \"label\": \"Hard\", \"points\": 6 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Task (rename + rebalance points)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Name updated', () => pm.expect(data.task.name).to.eql('Clean Toilet Properly'));",
+                  "  pm.test('Points updated', () => pm.expect(data.task.basePoints).to.eql(4));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clean Toilet Properly\",\n  \"basePoints\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "Archive Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('isActive is now false', () => pm.expect(data.task.isActive).to.be.false);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks/{{taskId}}/archive"
+          }
+        },
+        {
+          "name": "List Active Tasks -> archived task should be ABSENT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "pm.test('Archived task not in active list', () => {",
+                  "  const data = pm.response.json();",
+                  "  const ids = data.tasks.map(t => t.id);",
+                  "  pm.expect(ids).to.not.include(parseInt(pm.collectionVariables.get('taskId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks"
+          }
+        },
+        {
+          "name": "List Archived Tasks -> archived task should be PRESENT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "pm.test('Archived task IS in archived list', () => {",
+                  "  const data = pm.response.json();",
+                  "  const ids = data.tasks.map(t => t.id);",
+                  "  pm.expect(ids).to.include(parseInt(pm.collectionVariables.get('taskId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks/archived"
+          }
+        },
+        {
+          "name": "Reactivate Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('isActive is true again', () => pm.expect(data.task.isActive).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks/{{taskId}}/reactivate"
+          }
+        },
+        {
+          "name": "Archive again (prep for delete test)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks/{{taskId}}/archive"
+          }
+        },
+        {
+          "name": "Delete with WRONG confirmName -> expect 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejected with 400 (name mismatch)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmName\": \"Wrong Name\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete with CORRECT confirmName -> expect 200, gone for good",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 (deleted)', () => pm.response.code === 200);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{taskId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmName\": \"Clean Toilet Properly\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm task is truly gone -> not in archived list either",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Deleted task absent from archived list too', () => {",
+                  "  const data = pm.response.json();",
+                  "  const ids = data.tasks.map(t => t.id);",
+                  "  pm.expect(ids).to.not.include(parseInt(pm.collectionVariables.get('taskId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/tasks/archived"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Task Completion Tests",
+      "item": [
+        {
+          "name": "Create Task 'Wash Dishes' (flat points, 60s cooldown)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('washDishesTaskId', data.task.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Wash Dishes\",\n  \"category\": \"Kitchen\",\n  \"basePoints\": 2,\n  \"priority\": \"medium\",\n  \"cooldown\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Task 'Do Laundry' (stackable, low priority)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('laundryTaskId', data.task.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Do Laundry\",\n  \"category\": \"Laundry\",\n  \"basePoints\": 2,\n  \"priority\": \"low\",\n  \"isStackable\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Complete 'Wash Dishes' -> expect 201, points = 2 x 2 = 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('washDishesCompletionId', data.completion.id);",
+                  "  pm.test('Points = basePoints(2) x medium multiplier(2) = 4', () => {",
+                  "    pm.expect(data.completion.pointsEarned).to.eql(4);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{washDishesTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        },
+        {
+          "name": "Complete 'Wash Dishes' AGAIN immediately -> expect 400 (cooldown)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked by cooldown (400)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{washDishesTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        },
+        {
+          "name": "Complete 'Wash Dishes' with quantity 2 -> expect 400 (not stackable)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked, not stackable (400)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{washDishesTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 2\n}" }
+          }
+        },
+        {
+          "name": "Complete 'Make Dinner' WITHOUT option -> expect 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked, option required (400)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{dinnerTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        },
+        {
+          "name": "Complete 'Make Dinner' with Easy option -> points = 2 x 2 = 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Points = option(2) x medium multiplier(2) = 4', () => {",
+                  "    pm.expect(data.completion.pointsEarned).to.eql(4);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{dinnerTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{\n  \"selectedOptionId\": {{easyOptionId}}\n}" }
+          }
+        },
+        {
+          "name": "Complete 'Do Laundry' with quantity 3 -> points = 2 x 1 x 3 = 6",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.code === 201);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.collectionVariables.set('laundryCompletionId', data.completion.id);",
+                  "  pm.test('Points = basePoints(2) x low multiplier(1) x quantity(3) = 6', () => {",
+                  "    pm.expect(data.completion.pointsEarned).to.eql(6);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/tasks/{{laundryTaskId}}/complete",
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 3\n}" }
+          }
+        },
+        {
+          "name": "List all completions -> every entry has pointsEarned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.code === 200);",
+                  "pm.test('Every completion has a computed pointsEarned', () => {",
+                  "  const data = pm.response.json();",
+                  "  data.completions.forEach(c => pm.expect(c).to.have.property('pointsEarned'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/completions"
+          }
+        },
+        {
+          "name": "Member tries deleting Admin's laundry completion -> expect 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Blocked, not the owner (403)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{baseUrl}}/completions/{{laundryCompletionId}}"
+          }
+        },
+        {
+          "name": "Admin deletes own 'Wash Dishes' completion -> expect 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 (deleted)', () => pm.response.code === 200);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/completions/{{washDishesCompletionId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
