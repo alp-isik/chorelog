@@ -1,21 +1,11 @@
 const { Op } = require("sequelize");
 const { User, Group } = require("../models");
-const { generateToken, handleAuthError } = require("./auth");
-
-async function countGroupMembers(groupId) {
-  return User.count({ where: { groupId, isActive: true } });
-}
-
-// Spins a user off into their own brand new solo group, making them its
-// admin. Used by both leaveGroup (self-service) and removeFromGroup
-// (admin-triggered) — same mechanical action, different trigger.
-async function spinOffSoloGroup(user) {
-  const newGroup = await Group.create({ name: `${user.username}'s Group` });
-  user.groupId = newGroup.id;
-  user.role = "admin";
-  await user.save();
-  return newGroup;
-}
+const {
+  generateToken,
+  handleAuthError,
+  countGroupMembers,
+  createSoloGroup,
+} = require("./authHelpers");
 
 // PATCH /api/auth/me/leave-group
 async function leaveGroup(req, res) {
@@ -48,7 +38,7 @@ async function leaveGroup(req, res) {
     }
 
     const user = await User.findByPk(req.user.id);
-    const newGroup = await spinOffSoloGroup(user);
+    const newGroup = await createSoloGroup(user);
     const token = generateToken(user); // groupId/role changed, must reissue
 
     res.json({
@@ -130,7 +120,7 @@ async function removeFromGroup(req, res) {
       return res.status(404).json({ error: "User not found in your group." });
     }
 
-    const newGroup = await spinOffSoloGroup(targetUser);
+    const newGroup = await createSoloGroup(targetUser);
 
     res.json({
       message: `${targetUser.username} has been removed and now has their own group.`,

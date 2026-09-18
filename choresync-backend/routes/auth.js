@@ -1,16 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const {
-  registerGroup,
-  register,
-  login,
-  getMe,
-  updateMe,
-} = require("../controllers/auth");
+const { register, login, getMe, updateMe } = require("../controllers/auth");
 const { leaveGroup, joinGroup } = require("../controllers/group");
 const { verifyToken } = require("../middleware/auth");
 
-router.post("/register-group", registerGroup);
 router.post("/register", register);
 router.post("/login", login);
 router.get("/me", verifyToken, getMe);
