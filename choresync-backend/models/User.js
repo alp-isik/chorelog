@@ -5,7 +5,7 @@ const User = sequelize.define(
   "User",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    username: { type: DataTypes.STRING, allowNull: false }, // also used as display name
+    username: { type: DataTypes.STRING, allowNull: false }, // display name, freely changeable, not unique
     email: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -16,7 +16,7 @@ const User = sequelize.define(
     role: {
       type: DataTypes.ENUM("admin", "member"),
       allowNull: false,
-      defaultValue: "member",
+      defaultValue: "admin", // everyone is admin of their own group by default; joinGroup explicitly sets 'member'
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   },

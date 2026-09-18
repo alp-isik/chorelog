@@ -24,7 +24,7 @@
       "name": "1 - Auth",
       "item": [
         {
-          "name": "Register Group (Admin, first user in a new group)",
+          "name": "Register (Admin, no groupId = creates own solo group)",
           "event": [
             {
               "listen": "test",
@@ -44,10 +44,10 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/register-group",
+            "url": "{{baseUrl}}/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"groupName\": \"Test Household\",\n  \"username\": \"admin1\",\n  \"email\": \"admin1@test.com\",\n  \"password\": \"test1234\"\n}"
+              "raw": "{\n  \"username\": \"admin1\",\n  \"email\": \"admin1@test.com\",\n  \"password\": \"test1234\"\n}"
             }
           }
         },
@@ -98,10 +98,10 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/register-group",
+            "url": "{{baseUrl}}/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"groupName\": \"Throwaway Test Group\",\n  \"username\": \"tester\",\n  \"email\": \"tester@test.com\",\n  \"password\": \"test1234\"\n}"
+              "raw": "{\n  \"username\": \"tester\",\n  \"email\": \"tester@test.com\",\n  \"password\": \"test1234\"\n}"
             }
           }
         },
