@@ -1,0 +1,93 @@
+@baseUrl = http://localhost:3000/api
+
+# Filled in automatically from the named requests below
+@token = {{login.response.body.$.token}}
+@taskId = {{createTask.response.body.$.task.id}}
+
+
+###############################################
+# SETUP (admin must be registered, see auth.http)
+###############################################
+
+### Login admin
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+
+###############################################
+# TASKS
+###############################################
+
+### Create task (simple, fixed points)
+# @name createTask
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vacuum living room",
+  "description": "Including under the sofa",
+  "category": "Living room",
+  "basePoints": 10,
+  "priority": "medium",
+  "cooldown": 3600
+}
+
+### Create task (with options)
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Laundry",
+  "category": "Bathroom",
+  "priority": "low",
+  "hasOptions": true,
+  "isStackable": true,
+  "options": [
+    { "label": "Wash", "points": 5 },
+    { "label": "Hang to dry", "points": 3 },
+    { "label": "Fold and put away", "points": 8 }
+  ]
+}
+
+### List active tasks
+GET {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+
+### Update task
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "basePoints": 15,
+  "priority": "high"
+}
+
+### Archive task
+PATCH {{baseUrl}}/tasks/{{taskId}}/archive
+Authorization: Bearer {{token}}
+
+### List archived tasks
+GET {{baseUrl}}/tasks/archived
+Authorization: Bearer {{token}}
+
+### Reactivate task
+PATCH {{baseUrl}}/tasks/{{taskId}}/reactivate
+Authorization: Bearer {{token}}
+
+### Delete task (must be archived first, name must match exactly)
+DELETE {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "confirmName": "Vacuum living room"
+}
