@@ -1,0 +1,94 @@
+@baseUrl = http://localhost:3000/api
+
+# Filled in automatically from the named requests below
+@token = {{login.response.body.$.token}}
+@taskId = {{createTask.response.body.$.task.id}}
+@optionTaskId = {{createOptionTask.response.body.$.task.id}}
+@optionId = {{createOptionTask.response.body.$.task.options[0].id}}
+@completionId = {{completeTask.response.body.$.completion.id}}
+
+
+###############################################
+# SETUP (admin must be registered, see auth.http)
+###############################################
+
+### Login admin
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+### Create task to complete (simple, fixed points)
+# @name createTask
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vacuum living room",
+  "description": "Including under the sofa",
+  "category": "Living room",
+  "basePoints": 10,
+  "priority": "medium",
+  "cooldown": 3600
+}
+
+### Create task to complete (with options)
+# @name createOptionTask
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Laundry",
+  "category": "Bathroom",
+  "priority": "low",
+  "hasOptions": true,
+  "isStackable": true,
+  "options": [
+    { "label": "Wash", "points": 5 },
+    { "label": "Hang to dry", "points": 3 },
+    { "label": "Fold and put away", "points": 8 }
+  ]
+}
+
+
+###############################################
+# COMPLETIONS
+###############################################
+
+### Complete simple task
+# @name completeTask
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "comment": "Did it before guests came"
+}
+
+### Complete task with an option
+POST {{baseUrl}}/tasks/{{optionTaskId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "selectedOptionId": {{optionId}},
+  "quantity": 2
+}
+
+### List completions for one task
+GET {{baseUrl}}/tasks/{{taskId}}/completions
+Authorization: Bearer {{token}}
+
+### List all completions in group
+GET {{baseUrl}}/completions
+Authorization: Bearer {{token}}
+
+### Delete completion
+DELETE {{baseUrl}}/completions/{{completionId}}
+Authorization: Bearer {{token}}

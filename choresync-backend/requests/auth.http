@@ -1,0 +1,42 @@
+@baseUrl = http://localhost:3000/api
+
+# Filled in automatically from the named requests below
+@token = {{login.response.body.$.token}}
+
+
+###############################################
+# AUTH
+###############################################
+
+### Register admin (run once, 409 after that is normal)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "alp",
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+### Login admin
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+### Get me
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### Change username
+PATCH {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "alp-renamed"
+}

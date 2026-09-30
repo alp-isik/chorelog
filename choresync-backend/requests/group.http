@@ -1,0 +1,82 @@
+@baseUrl = http://localhost:3000/api
+
+# Filled in automatically from the named requests below
+@token = {{login.response.body.$.token}}
+@groupId = {{login.response.body.$.user.groupId}}
+@memberToken = {{loginMember.response.body.$.token}}
+@memberId = {{loginMember.response.body.$.user.id}}
+
+
+###############################################
+# SETUP (admin must be registered, see auth.http)
+###############################################
+
+### Login admin
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+### Register member (run once)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "markus",
+  "email": "member@test.com",
+  "password": "test1234"
+}
+
+### Login member
+# @name loginMember
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@test.com",
+  "password": "test1234"
+}
+
+
+###############################################
+# GROUP
+###############################################
+
+### Member joins admin's group
+PATCH {{baseUrl}}/auth/me/join-group
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "groupId": {{groupId}}
+}
+
+### Admin promotes member
+PATCH {{baseUrl}}/users/{{memberId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "admin"
+}
+
+### Admin demotes member
+PATCH {{baseUrl}}/users/{{memberId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "member"
+}
+
+### Admin removes member from group
+PATCH {{baseUrl}}/users/{{memberId}}/remove-from-group
+Authorization: Bearer {{token}}
+
+### Member leaves group (join again first)
+PATCH {{baseUrl}}/auth/me/leave-group
+Authorization: Bearer {{memberToken}}
