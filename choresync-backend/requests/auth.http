@@ -40,3 +40,21 @@ Content-Type: application/json
 {
   "username": "alp-renamed"
 }
+
+### Change username - only spaces (expect 400)
+PATCH {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "   "
+}
+
+### Change username - 31 characters (expect 400)
+PATCH {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "abcdefghijklmnopqrstuvwxyz12345"
+}
