@@ -47,20 +47,40 @@ Decided on purpose. Don't "fix" these without asking.
 - **Options are for "pick one"** (Push / Pull / Legs). Things that can happen together (Cardio on top) are separate tasks, grouped by a category. Options are shown in the order they were created (by id).
 - **An option that has been logged is archived, not deleted** (`TaskOption.isActive`), because its completions need it for their points. The delete route does this by itself: never logged means really deleted, logged means archived. Archived options can't be picked for new logs and can be brought back with `isActive: true`. Task responses include all options with their `isActive` flag; the frontend hides archived ones in the picker. A task with options always keeps at least one active option.
 - **Categories** are their own table, one per task, unique name per group (case-insensitive). Deleting a category leaves its tasks uncategorized.
-- **Archive, don't delete.** Tasks and users have `isActive`. Deleting a user row would cascade and wipe their completions.
+- **Archive, don't delete.** Tasks, task options and users have `isActive`. Deleting a user row would cascade and wipe their completions.
 - **Groups.** Everyone always belongs to exactly one group. Registering creates a one-person group. Joining another group deletes the one-person group left behind, with its tasks, categories and completions. Leaving or being removed gives the user a new one-person group. You can't join the group you are already in.
 - **`sync({ alter: true })`** stays for development. Before deploying anywhere real, replace it with migrations.
 
 ## Current status (updated 4 Oct 2026)
 
-The model review is finished and the controllers were restructured on 4 Oct (error handler, services for group and completion, task option endpoints). An automated test suite covers every endpoint (102 tests on 4 Oct).
+Backend only; the frontend has not been started. Alp wants the backend right first.
 
-- Still to walk through with Alp, one file at a time, because the code changed faster than the explanations: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` / `server.js`, then each controller and service.
+On 4 Oct the models were reviewed and simplified, the controllers were restructured (error handler, services for group and completion), task options became editable, and an automated test suite was added. All of it is pushed, and `npm test` passes (102 tests).
 
-### To do
+The code changed faster than the explanations that day. Alp has not yet been walked through the new files and wants to understand all of it. When Alp asks for that, go one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` / `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service. The test names in `tests/` say what each feature is meant to do.
+
+`choresync_dev` holds only the group "Alp & Markus" with two users (`alp@test.com` is the admin, password `test1234`) and no tasks. It is throwaway development data.
+
+### To do before starting the frontend
+A frontend can't be built without these.
+- **List the members of my group.** Nothing returns them, so an admin can't find the id needed to change a role or remove someone.
+- **Points totals.** The point of the app is earning points, but there is no endpoint for points per member (per week, month, or all time). Today the only way is to add up `pointsEarned` from every completion.
+- **Rename the group.** A group is called "alp's Group" forever.
 - **Invite codes, and QR codes made from them.** Today anyone can join any group by sending its id number. Joining should need a code that the group's admin shares.
+- **Paging or a date filter on `GET /api/completions`.** It returns every completion the group ever logged.
+
+### To do, smaller
 - "Delete my account": set `User.isActive` to false (it is checked everywhere but nothing sets it yet).
+- Change password and change email. Register accepts a password of any length; add a minimum.
+- `Task.name` and `Group.name` accept a blank string; give them the same rule as `Category.name`.
+- `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
 - Friendlier validation messages. They currently read like "Validation min on basePoints failed".
+- A README at the repo root. There is none, and the repo is meant as a portfolio piece.
+
+### To do before deploying
+- Replace `sync({ alter: true })` with migrations.
+- Limit `cors()` to the frontend's address; it currently allows every origin.
+- Rate limiting, so the API can't be flooded: a general limit on every route, and a much stricter one on login and register to stop password guessing. `express-rate-limit` is the usual package.
 
 ### Parked feature ideas
 - Before/after photos on a completion, optional. Belongs on `TaskCompletion`, not `Task`. Needs file upload handling, image storage, size limits and cleanup on delete.
