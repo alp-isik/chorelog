@@ -9,7 +9,7 @@ const TaskCompletion = sequelize.define(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     selectedOptionId: { type: DataTypes.INTEGER, allowNull: true }, // only set when the task hasOptions
-    quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 }, // only meaningful when the task isStackable
+    quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 }, // how many times it was done, e.g. 3 trash bags
     comment: { type: DataTypes.TEXT, allowNull: true },
     completedAt: {
       type: DataTypes.DATE,
