@@ -1,0 +1,35 @@
+const express = require("express");
+const cors = require("cors");
+require("./config/env");
+
+const authRoutes = require("./routes/auth");
+const categoryRoutes = require("./routes/category");
+const taskRoutes = require("./routes/task");
+const completionRoutes = require("./routes/completion");
+const groupRoutes = require("./routes/group");
+const { health } = require("./controllers/health");
+const errorHandler = require("./middleware/errorHandler");
+
+// The app itself, without starting it. server.js starts it for real use;
+// the tests load this file directly so no port is opened.
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+// Express 5 leaves req.body undefined when no JSON was sent; controllers expect an object.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/tasks", taskRoutes);
+app.use("/api/completions", completionRoutes);
+app.use("/api/users", groupRoutes);
+
+app.get("/api/health", health);
+
+app.use(errorHandler); // must come after all routes
+
+module.exports = app;

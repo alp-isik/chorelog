@@ -20,6 +20,8 @@ const Task = sequelize.define(
       type: DataTypes.ENUM("low", "medium", "high"),
       allowNull: false,
       defaultValue: "low",
+      // ENUM alone lets a wrong value reach MySQL and come back as a 500
+      validate: { isIn: [["low", "medium", "high"]] },
     },
 
     hasOptions: {

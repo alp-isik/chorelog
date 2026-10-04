@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 // Stop at startup with a clear message instead of failing later with a
 // confusing one. DB_PASSWORD is not listed because it may be empty.

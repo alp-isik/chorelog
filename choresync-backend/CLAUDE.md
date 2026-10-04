@@ -8,12 +8,19 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs). 
 ## Commands
 - `npm run dev`: start with nodemon (auto-restart)
 - `npm start`: start normally
+- `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `choresync_test` database, which is created if missing and emptied at the start of every run. Never touches `choresync_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
-- No automated tests yet.
+
+## Tests
+- `tests/*.test.js`, one file per feature. Each test makes its own users with `newUser()` from `tests/helpers.js`, so tests don't depend on each other or on the order they run in.
+- `as(user).post("/api/...")` sends a request as that user. `newMemberOf(admin)` gives a second user who has joined the admin's group.
+- `tests/setup/` points the app at the test database and wipes it before each run. It refuses to wipe a database whose name doesn't end in `_test`.
+- When behaviour changes, change or add the test in the same commit. Run `npm test` before committing.
 
 ## Structure
-server.js → routes/ → middleware/auth.js → controllers/ → (services/) → models/ → MySQL
+server.js → app.js → routes/ → middleware/auth.js → controllers/ → (services/) → models/ → MySQL
 
+- `app.js` builds the Express app; `server.js` connects to the database and starts it. They are separate so the tests can load the app without opening a port.
 - `config/env.js` loads `.env` and stops the server at startup if a value is missing.
 - `models/index.js` defines all relationships and adds the foreign keys (e.g. `groupId` on users).
 - `controllers/` read the request and send the response. Simple ones (`auth`, `category`, `task`, `taskOption`) also talk to the models directly.
@@ -46,10 +53,9 @@ Decided on purpose. Don't "fix" these without asking.
 
 ## Current status (updated 4 Oct 2026)
 
-The model review is finished and the controllers were restructured on 4 Oct (error handler, services for group and completion, task option endpoints). All endpoints were tested against the local database after the change.
+The model review is finished and the controllers were restructured on 4 Oct (error handler, services for group and completion, task option endpoints). An automated test suite covers every endpoint (102 tests on 4 Oct).
 
-- Still to walk through with Alp, one file at a time, because the code changed faster than the explanations: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `server.js`, then each controller and service.
-- After that: automated tests (Jest + Supertest, separate test database).
+- Still to walk through with Alp, one file at a time, because the code changed faster than the explanations: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` / `server.js`, then each controller and service.
 
 ### To do
 - **Invite codes, and QR codes made from them.** Today anyone can join any group by sending its id number. Joining should need a code that the group's admin shares.
