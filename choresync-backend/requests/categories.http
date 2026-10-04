@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:3000/api
+
+# Filled in automatically from the named requests below
+@token = {{login.response.body.$.token}}
+@categoryId = {{createCategory.response.body.$.category.id}}
+
+
+###############################################
+# SETUP (admin must be registered, see auth.http)
+###############################################
+
+### Login admin
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alp@test.com",
+  "password": "test1234"
+}
+
+
+###############################################
+# CATEGORIES
+###############################################
+
+### Create category
+# @name createCategory
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Bathroom"
+}
+
+### Create the same category again (expect 409)
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Bathroom"
+}
+
+### Create category with a blank name (expect 400)
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### List categories
+GET {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+
+### Rename category
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Main bathroom"
+}
+
+### Delete category (its tasks become uncategorized)
+DELETE {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}

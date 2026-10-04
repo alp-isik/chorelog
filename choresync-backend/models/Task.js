@@ -7,7 +7,6 @@ const Task = sequelize.define(
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.STRING, allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: true },
-    category: { type: DataTypes.STRING, allowNull: true }, // room label, e.g. "Bathroom" - not a separate table
 
     // Used directly unless hasOptions is true, in which case this is unused
     // filler (0) - the chosen TaskOption's points are used instead.
