@@ -1,0 +1,215 @@
+const { newUser, newMemberOf, as } = require("./helpers");
+
+let admin;
+
+beforeAll(async () => {
+  admin = await newUser("admin");
+});
+
+// A "Muscle workout" task with Push, Pull and Legs.
+async function createGymTask(user) {
+  const res = await as(user)
+    .post("/api/tasks")
+    .send({
+      name: "Muscle workout",
+      hasOptions: true,
+      options: [
+        { label: "Push", points: 5 },
+        { label: "Pull", points: 5 },
+        { label: "Legs", points: 5 },
+      ],
+    });
+  const [push, pull, legs] = res.body.task.options;
+  return { task: res.body.task, push, pull, legs };
+}
+
+async function optionsOf(user, taskId) {
+  const res = await as(user).get("/api/tasks");
+  return res.body.tasks.find((t) => t.id === taskId).options;
+}
+
+describe("adding an option", () => {
+  test("adds it after the existing ones", async () => {
+    const { task } = await createGymTask(admin);
+
+    const res = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Core", points: 4 });
+    const options = await optionsOf(admin, task.id);
+
+    expect(res.status).toBe(201);
+    expect(options.map((o) => o.label)).toEqual(["Push", "Pull", "Legs", "Core"]);
+  });
+
+  test("needs a label, and points of 0 or more", async () => {
+    const { task } = await createGymTask(admin);
+
+    const noLabel = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ points: 3 });
+    const negative = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Bad", points: -3 });
+
+    expect(noLabel.status).toBe(400);
+    expect(negative.status).toBe(400);
+  });
+
+  test("is not possible on a task that was created without options", async () => {
+    const plain = (
+      await as(admin).post("/api/tasks").send({ name: "Cardio", basePoints: 3 })
+    ).body.task;
+
+    const res = await as(admin)
+      .post(`/api/tasks/${plain.id}/options`)
+      .send({ label: "Nope", points: 1 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("This task does not use options.");
+  });
+
+  test("is not possible on another group's task", async () => {
+    const outsider = await newUser("outsider");
+    const { task } = await createGymTask(admin);
+
+    const res = await as(outsider)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Hacked", points: 1 });
+
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("changing an option", () => {
+  test("label and points can be changed", async () => {
+    const { task, legs } = await createGymTask(admin);
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+      .send({ label: "Leg day", points: 7 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.option).toMatchObject({ label: "Leg day", points: 7 });
+  });
+
+  test("the option must belong to the task in the address", async () => {
+    const first = await createGymTask(admin);
+    const second = await createGymTask(admin);
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${first.task.id}/options/${second.legs.id}`)
+      .send({ label: "Wrong task" });
+
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("removing an option", () => {
+  test("an option that was never logged is really deleted", async () => {
+    const { task, legs } = await createGymTask(admin);
+
+    const res = await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+    const options = await optionsOf(admin, task.id);
+
+    expect(res.status).toBe(200);
+    expect(options.map((o) => o.label)).toEqual(["Push", "Pull"]);
+  });
+
+  test("an option that has been logged is archived, and its history is kept", async () => {
+    const owner = await newUser("owner");
+    const { task, legs } = await createGymTask(owner);
+    await as(owner)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+
+    const res = await as(owner).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+    const options = await optionsOf(owner, task.id);
+    const completions = await as(owner).get("/api/completions");
+
+    expect(res.status).toBe(200);
+    expect(res.body.option.isActive).toBe(false);
+    expect(options.find((o) => o.id === legs.id).isActive).toBe(false);
+    expect(completions.body.completions[0].option.label).toBe("Legs");
+    expect(completions.body.completions[0].pointsEarned).toBe(5);
+  });
+
+  test("an archived option can't be picked for a new log", async () => {
+    const { task, legs } = await createGymTask(admin);
+    await as(admin)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+
+    const res = await as(admin)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("This option has been archived.");
+  });
+
+  test("an archived option can be brought back", async () => {
+    const { task, legs } = await createGymTask(admin);
+    await as(admin)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+
+    const restore = await as(admin)
+      .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+      .send({ isActive: true });
+    const log = await as(admin)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+
+    expect(restore.body.option.isActive).toBe(true);
+    expect(log.status).toBe(201);
+  });
+
+  test("the last active option can't be removed", async () => {
+    const task = (
+      await as(admin)
+        .post("/api/tasks")
+        .send({
+          name: "One option",
+          hasOptions: true,
+          options: [{ label: "Only", points: 1 }],
+        })
+    ).body.task;
+
+    const res = await as(admin).delete(
+      `/api/tasks/${task.id}/options/${task.options[0].id}`,
+    );
+
+    expect(res.status).toBe(400);
+  });
+
+  test("an option can't be archived through the update route", async () => {
+    const { task, legs } = await createGymTask(admin);
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+      .send({ isActive: false });
+
+    expect(res.body.option.isActive).toBe(true);
+  });
+});
+
+test("a member can't add, change or remove options", async () => {
+  const member = await newMemberOf(admin);
+  const { task, legs } = await createGymTask(admin);
+
+  const add = await as(member)
+    .post(`/api/tasks/${task.id}/options`)
+    .send({ label: "Nope", points: 1 });
+  const change = await as(member)
+    .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+    .send({ label: "Nope" });
+  const remove = await as(member).delete(
+    `/api/tasks/${task.id}/options/${legs.id}`,
+  );
+
+  expect(add.status).toBe(403);
+  expect(change.status).toBe(403);
+  expect(remove.status).toBe(403);
+});
