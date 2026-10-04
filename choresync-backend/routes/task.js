@@ -10,6 +10,11 @@ const {
   deleteTask,
 } = require("../controllers/task");
 const {
+  addOption,
+  updateOption,
+  deleteOption,
+} = require("../controllers/taskOption");
+const {
   completeTask,
   listCompletionsForTask,
 } = require("../controllers/completion");
@@ -24,6 +29,10 @@ router.patch("/:id", requireAdmin, updateTask);
 router.patch("/:id/archive", requireAdmin, archiveTask);
 router.patch("/:id/reactivate", requireAdmin, reactivateTask);
 router.delete("/:id", requireAdmin, deleteTask);
+
+router.post("/:id/options", requireAdmin, addOption);
+router.patch("/:id/options/:optionId", requireAdmin, updateOption);
+router.delete("/:id/options/:optionId", requireAdmin, deleteOption);
 
 router.post("/:taskId/complete", completeTask);
 router.get("/:taskId/completions", listCompletionsForTask);

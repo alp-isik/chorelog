@@ -5,13 +5,20 @@ const TaskOption = sequelize.define(
   "TaskOption",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    label: { type: DataTypes.STRING, allowNull: false }, // e.g. "Easy", "Push Day"
-    points: { type: DataTypes.INTEGER, allowNull: false }, // used instead of the task's basePoints when this option is picked
-    displayOrder: {
+    label: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: { notEmpty: true },
+    }, // e.g. "Easy", "Push Day"
+    // used instead of the task's basePoints when this option is picked
+    points: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      defaultValue: 0,
-    }, // UI ordering only, no effect on points
+      validate: { min: 0 },
+    },
+    // archive flag - an option that has been logged is hidden, not deleted,
+    // so its past completions keep their points
+    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   },
   {
     tableName: "task_options",

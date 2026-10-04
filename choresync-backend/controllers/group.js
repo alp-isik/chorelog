@@ -1,180 +1,69 @@
-const { Op } = require("sequelize");
-const { User, Group } = require("../models");
-const {
-  generateToken,
-  handleAuthError,
-  countGroupMembers,
-  createSoloGroup,
-} = require("./authHelpers");
+const groupService = require("../services/group");
+const { generateToken } = require("../utils/token");
+
+function userSummary(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+    groupId: user.groupId,
+  };
+}
 
 // PATCH /api/auth/me/leave-group
 async function leaveGroup(req, res) {
-  try {
-    const memberCount = await countGroupMembers(req.user.groupId);
+  const { user, group } = await groupService.leaveGroup(req.user);
 
-    if (memberCount <= 1) {
-      return res.status(400).json({
-        error:
-          "You are already the only member of your group — nothing to leave.",
-      });
-    }
-
-    if (req.user.role === "admin") {
-      const otherAdminCount = await User.count({
-        where: {
-          groupId: req.user.groupId,
-          role: "admin",
-          isActive: true,
-          id: { [Op.ne]: req.user.id },
-        },
-      });
-
-      if (otherAdminCount === 0) {
-        return res.status(400).json({
-          error:
-            "You are the only admin. Promote another member to admin before leaving, or remove them individually.",
-        });
-      }
-    }
-
-    const user = await User.findByPk(req.user.id);
-    const newGroup = await createSoloGroup(user);
-    const token = generateToken(user); // groupId/role changed, must reissue
-
-    res.json({
-      message: "You have left your group and now have your own.",
-      token,
-      user: {
-        id: user.id,
-        username: user.username,
-        role: user.role,
-        groupId: user.groupId,
-      },
-      group: { id: newGroup.id, name: newGroup.name },
-    });
-  } catch (error) {
-    handleAuthError(error, res);
-  }
+  res.json({
+    message: "You have left your group and now have your own.",
+    token: generateToken(user), // groupId/role changed, must reissue
+    user: userSummary(user),
+    group: { id: group.id, name: group.name },
+  });
 }
 
 // PATCH /api/auth/me/join-group
 async function joinGroup(req, res) {
-  try {
-    const { groupId } = req.body;
+  const { user, group } = await groupService.joinGroup(
+    req.user,
+    req.body.groupId,
+  );
 
-    if (!groupId) {
-      return res.status(400).json({ error: "groupId is required." });
-    }
-
-    const memberCount = await countGroupMembers(req.user.groupId);
-    if (memberCount > 1) {
-      return res.status(400).json({
-        error: "You must leave your current group before joining another.",
-      });
-    }
-
-    const targetGroup = await Group.findByPk(groupId);
-    if (!targetGroup) {
-      return res.status(404).json({ error: "Group not found." });
-    }
-
-    const user = await User.findByPk(req.user.id);
-    user.groupId = targetGroup.id;
-    user.role = "member";
-    await user.save();
-
-    const token = generateToken(user);
-
-    res.json({
-      message: `You have joined ${targetGroup.name}.`,
-      token,
-      user: {
-        id: user.id,
-        username: user.username,
-        role: user.role,
-        groupId: user.groupId,
-      },
-      group: { id: targetGroup.id, name: targetGroup.name },
-    });
-  } catch (error) {
-    handleAuthError(error, res);
-  }
+  res.json({
+    message: `You have joined ${group.name}.`,
+    token: generateToken(user),
+    user: userSummary(user),
+    group: { id: group.id, name: group.name },
+  });
 }
 
 // PATCH /api/users/:id/remove-from-group
+// Admin only.
 async function removeFromGroup(req, res) {
-  try {
-    const targetId = parseInt(req.params.id);
+  const { user, group } = await groupService.removeFromGroup(
+    req.user,
+    req.params.id,
+  );
 
-    if (targetId === req.user.id) {
-      return res.status(400).json({
-        error:
-          "You cannot remove yourself from the group this way — use leave-group instead.",
-      });
-    }
-
-    const targetUser = await User.findOne({
-      where: { id: targetId, groupId: req.user.groupId },
-    });
-    if (!targetUser) {
-      return res.status(404).json({ error: "User not found in your group." });
-    }
-
-    const newGroup = await createSoloGroup(targetUser);
-
-    res.json({
-      message: `${targetUser.username} has been removed and now has their own group.`,
-      user: {
-        id: targetUser.id,
-        username: targetUser.username,
-        role: targetUser.role,
-        groupId: targetUser.groupId,
-      },
-      newGroup: { id: newGroup.id, name: newGroup.name },
-    });
-  } catch (error) {
-    handleAuthError(error, res);
-  }
+  res.json({
+    message: `${user.username} has been removed and now has their own group.`,
+    user: userSummary(user),
+    newGroup: { id: group.id, name: group.name },
+  });
 }
 
 // PATCH /api/users/:id/role
+// Admin only.
 async function updateRole(req, res) {
-  try {
-    const targetId = parseInt(req.params.id);
-    const { role } = req.body;
+  const user = await groupService.updateRole(
+    req.user,
+    req.params.id,
+    req.body.role,
+  );
 
-    if (!["admin", "member"].includes(role)) {
-      return res
-        .status(400)
-        .json({ error: "Role must be 'admin' or 'member'." });
-    }
-
-    if (targetId === req.user.id) {
-      return res
-        .status(400)
-        .json({ error: "You cannot change your own role." });
-    }
-
-    const targetUser = await User.findOne({
-      where: { id: targetId, groupId: req.user.groupId },
-    });
-    if (!targetUser) {
-      return res.status(404).json({ error: "User not found in your group." });
-    }
-
-    targetUser.role = role;
-    await targetUser.save();
-
-    res.json({
-      user: {
-        id: targetUser.id,
-        username: targetUser.username,
-        role: targetUser.role,
-      },
-    });
-  } catch (error) {
-    handleAuthError(error, res);
-  }
+  res.json({
+    user: { id: user.id, username: user.username, role: user.role },
+  });
 }
 
 module.exports = { leaveGroup, joinGroup, removeFromGroup, updateRole };

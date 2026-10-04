@@ -8,8 +8,13 @@ const TaskCompletion = sequelize.define(
   "TaskCompletion",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    selectedOptionId: { type: DataTypes.INTEGER, allowNull: true }, // only set when the task hasOptions
-    quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 }, // how many times it was done, e.g. 3 trash bags
+    // how many times it was done, e.g. 3 trash bags
+    quantity: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+      validate: { min: 1 },
+    },
     comment: { type: DataTypes.TEXT, allowNull: true },
     completedAt: {
       type: DataTypes.DATE,

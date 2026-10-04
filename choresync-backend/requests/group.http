@@ -46,7 +46,16 @@ Content-Type: application/json
 # GROUP
 ###############################################
 
-### Member joins admin's group
+### Admin joins their own group (expect 400)
+PATCH {{baseUrl}}/auth/me/join-group
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": {{groupId}}
+}
+
+### Member joins admin's group (the member's old one-person group is deleted)
 PATCH {{baseUrl}}/auth/me/join-group
 Authorization: Bearer {{memberToken}}
 Content-Type: application/json
@@ -71,6 +80,15 @@ Content-Type: application/json
 
 {
   "role": "member"
+}
+
+### Role change with an id that is not a number (expect 400)
+PATCH {{baseUrl}}/users/abc/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "admin"
 }
 
 ### Admin removes member from group
