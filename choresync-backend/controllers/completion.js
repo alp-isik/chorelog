@@ -34,7 +34,7 @@ async function completeTask(req, res) {
       return res.status(404).json({ error: "Task not found or not active." });
     }
 
-    const { selectedOptionId, quantity, comment } = req.body;
+    const { selectedOptionId, quantity, comment, completedAt } = req.body;
 
     // Options: required if hasOptions, must belong to this task
     let selectedOption = null;
@@ -57,30 +57,16 @@ async function completeTask(req, res) {
       return res.status(400).json({ error: "This task requires a comment." });
     }
 
-    // Quantity: only allowed above 1 if the task is stackable
     const finalQuantity = quantity || 1;
-    if (!task.isStackable && finalQuantity !== 1) {
-      return res
-        .status(400)
-        .json({ error: "This task is not stackable — quantity must be 1." });
-    }
 
-    // Cooldown: check the most recent completion of this task, by anyone in the group
-    if (task.cooldown) {
-      const lastCompletion = await TaskCompletion.findOne({
-        where: { taskId: task.id },
-        order: [["completedAt", "DESC"]],
-      });
-
-      if (lastCompletion) {
-        const secondsSinceLast =
-          (Date.now() - new Date(lastCompletion.completedAt).getTime()) / 1000;
-        if (secondsSinceLast < task.cooldown) {
-          const secondsRemaining = Math.ceil(task.cooldown - secondsSinceLast);
-          return res.status(400).json({
-            error: `This task is on cooldown. Try again in ${secondsRemaining} seconds.`,
-          });
-        }
+    // Optional: set the date for a chore that is being logged late.
+    let finalCompletedAt = new Date();
+    if (completedAt) {
+      finalCompletedAt = new Date(completedAt);
+      if (isNaN(finalCompletedAt) || finalCompletedAt > new Date()) {
+        return res.status(400).json({
+          error: "completedAt must be a valid date that is not in the future.",
+        });
       }
     }
 
@@ -90,6 +76,7 @@ async function completeTask(req, res) {
       selectedOptionId: selectedOption ? selectedOption.id : null,
       quantity: finalQuantity,
       comment: comment || null,
+      completedAt: finalCompletedAt,
     });
 
     const fullCompletion = await TaskCompletion.findByPk(completion.id, {
@@ -169,10 +156,12 @@ async function deleteCompletion(req, res) {
         .json({ error: "You can only delete your own logged completions." });
     }
 
-    const completedToday =
-      new Date(completion.completedAt).toDateString() ===
+    // createdAt, not completedAt: a backdated entry can still be undone
+    // on the day it was typed in.
+    const loggedToday =
+      new Date(completion.createdAt).toDateString() ===
       new Date().toDateString();
-    if (!completedToday) {
+    if (!loggedToday) {
       return res.status(400).json({
         error:
           "Completions can only be deleted on the same day they were logged.",

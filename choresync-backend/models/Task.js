@@ -23,14 +23,6 @@ const Task = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
-    isStackable: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: false,
-    },
-
-    frequency: { type: DataTypes.INTEGER, allowNull: true }, // seconds - not read anywhere yet, no "overdue" logic exists
-    cooldown: { type: DataTypes.INTEGER, allowNull: true }, // seconds - enforced in completeTask
 
     requiresComment: {
       type: DataTypes.BOOLEAN,

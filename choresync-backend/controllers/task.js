@@ -28,9 +28,6 @@ async function createTask(req, res) {
       basePoints,
       priority,
       hasOptions,
-      isStackable,
-      frequency,
-      cooldown,
       requiresComment,
       options,
     } = req.body;
@@ -62,9 +59,6 @@ async function createTask(req, res) {
       basePoints: hasOptions ? 0 : basePoints,
       priority,
       hasOptions: !!hasOptions,
-      isStackable: !!isStackable,
-      frequency,
-      cooldown,
       requiresComment: !!requiresComment,
       groupId: req.user.groupId,
       createdByUserId: req.user.id,
@@ -145,9 +139,6 @@ async function updateTask(req, res) {
       "categoryId",
       "basePoints",
       "priority",
-      "isStackable",
-      "frequency",
-      "cooldown",
       "requiresComment",
     ];
 

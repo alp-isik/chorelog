@@ -44,8 +44,7 @@ Content-Type: application/json
   "description": "Including under the sofa",
   "categoryId": {{categoryId}},
   "basePoints": 10,
-  "priority": "medium",
-  "cooldown": 3600
+  "priority": "medium"
 }
 
 ### Create task to complete (with options)
@@ -59,7 +58,6 @@ Content-Type: application/json
   "categoryId": {{categoryId}},
   "priority": "low",
   "hasOptions": true,
-  "isStackable": true,
   "options": [
     { "label": "Wash", "points": 5 },
     { "label": "Hang to dry", "points": 3 },
@@ -80,6 +78,25 @@ Content-Type: application/json
 
 {
   "comment": "Did it before guests came"
+}
+
+### Complete simple task, logged late with a past date
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "completedAt": "2026-09-29"
+}
+
+### Complete with a future date (expect 400)
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "completedAt": "2099-01-01"
 }
 
 ### Complete task with an option

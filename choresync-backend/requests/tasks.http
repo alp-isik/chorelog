@@ -46,8 +46,7 @@ Content-Type: application/json
   "description": "Including under the sofa",
   "categoryId": {{categoryId}},
   "basePoints": 10,
-  "priority": "medium",
-  "cooldown": 3600
+  "priority": "medium"
 }
 
 ### Create task (with options)
@@ -60,7 +59,6 @@ Content-Type: application/json
   "categoryId": {{categoryId}},
   "priority": "low",
   "hasOptions": true,
-  "isStackable": true,
   "options": [
     { "label": "Wash", "points": 5 },
     { "label": "Hang to dry", "points": 3 },
