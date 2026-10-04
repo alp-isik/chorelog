@@ -2,6 +2,7 @@
 
 # Filled in automatically from the named requests below
 @token = {{login.response.body.$.token}}
+@categoryId = {{createCategory.response.body.$.category.id}}
 @taskId = {{createTask.response.body.$.task.id}}
 
 
@@ -19,6 +20,16 @@ Content-Type: application/json
   "password": "test1234"
 }
 
+### Create category for the tasks below
+# @name createCategory
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Test room {{$timestamp}}"
+}
+
 
 ###############################################
 # TASKS
@@ -33,7 +44,7 @@ Content-Type: application/json
 {
   "name": "Vacuum living room",
   "description": "Including under the sofa",
-  "category": "Living room",
+  "categoryId": {{categoryId}},
   "basePoints": 10,
   "priority": "medium",
   "cooldown": 3600
@@ -46,7 +57,7 @@ Content-Type: application/json
 
 {
   "name": "Laundry",
-  "category": "Bathroom",
+  "categoryId": {{categoryId}},
   "priority": "low",
   "hasOptions": true,
   "isStackable": true,

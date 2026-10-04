@@ -1,4 +1,12 @@
-const { Task, TaskOption } = require("../models");
+const { Task, TaskOption, Category } = require("../models");
+
+// A task can only use a category from the user's own group.
+async function categoryInGroup(categoryId, groupId) {
+  const category = await Category.findOne({
+    where: { id: categoryId, groupId },
+  });
+  return !!category;
+}
 
 // Reusable include/order config so every query returns options
 // consistently — lowercase alias, correctly sorted by displayOrder.
@@ -16,7 +24,7 @@ async function createTask(req, res) {
     const {
       name,
       description,
-      category,
+      categoryId,
       basePoints,
       priority,
       hasOptions,
@@ -43,10 +51,14 @@ async function createTask(req, res) {
       });
     }
 
+    if (categoryId && !(await categoryInGroup(categoryId, req.user.groupId))) {
+      return res.status(400).json({ error: "Category not found." });
+    }
+
     const task = await Task.create({
       name,
       description,
-      category,
+      categoryId,
       basePoints: hasOptions ? 0 : basePoints,
       priority,
       hasOptions: !!hasOptions,
@@ -85,8 +97,12 @@ async function listTasks(req, res) {
   try {
     const tasks = await Task.findAll({
       where: { groupId: req.user.groupId, isActive: true },
-      include: [optionsInclude],
-      order: [["category", "ASC"], ["name", "ASC"], optionsOrder],
+      include: [optionsInclude, { model: Category, as: "category" }],
+      order: [
+        [{ model: Category, as: "category" }, "name", "ASC"],
+        ["name", "ASC"],
+        optionsOrder,
+      ],
     });
 
     res.json({ tasks });
@@ -126,7 +142,7 @@ async function updateTask(req, res) {
     const allowedFields = [
       "name",
       "description",
-      "category",
+      "categoryId",
       "basePoints",
       "priority",
       "isStackable",
@@ -134,6 +150,11 @@ async function updateTask(req, res) {
       "cooldown",
       "requiresComment",
     ];
+
+    const { categoryId } = req.body;
+    if (categoryId && !(await categoryInGroup(categoryId, req.user.groupId))) {
+      return res.status(400).json({ error: "Category not found." });
+    }
 
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) {

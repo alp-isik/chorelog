@@ -43,3 +43,7 @@ Review order: config/database.js → models/ → middleware/auth.js → server.j
 - `removeFromGroup` + `updateRole`: no NaN check on `parseInt(req.params.id)`.
 - Error messages: duplicate email returns a generic "Validation error"; `task.js` and `completion.js` return raw 500s instead of using `handleAuthError`.
 - Small: `User.passwordHash` should be hidden by default (`defaultScope`); clear error when `.env` values are missing.
+
+### Parked feature ideas (after the review and tests)
+- Before/after photos on a completion, optional. Belongs on `TaskCompletion`, not `Task`. Needs file upload handling, image storage, size limits and cleanup on delete.
+- "Overdue" logic using `Task.frequency` (stored today, but nothing reads it).
