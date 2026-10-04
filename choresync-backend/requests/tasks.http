@@ -4,6 +4,8 @@
 @token = {{login.response.body.$.token}}
 @categoryId = {{createCategory.response.body.$.category.id}}
 @taskId = {{createTask.response.body.$.task.id}}
+@optionTaskId = {{createOptionTask.response.body.$.task.id}}
+@optionId = {{addOption.response.body.$.option.id}}
 
 
 ###############################################
@@ -49,7 +51,18 @@ Content-Type: application/json
   "priority": "medium"
 }
 
+### Create task with negative points (expect 400)
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Negative",
+  "basePoints": -5
+}
+
 ### Create task (with options)
+# @name createOptionTask
 POST {{baseUrl}}/tasks
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -79,6 +92,51 @@ Content-Type: application/json
   "basePoints": 15,
   "priority": "high"
 }
+
+
+###############################################
+# TASK OPTIONS (only on a task created with options)
+###############################################
+
+### Add option
+# @name addOption
+POST {{baseUrl}}/tasks/{{optionTaskId}}/options
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "label": "Iron",
+  "points": 4
+}
+
+### Update option (label, points, or both)
+PATCH {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "label": "Iron shirts",
+  "points": 6
+}
+
+### Add option to a task without options (expect 400)
+POST {{baseUrl}}/tasks/{{taskId}}/options
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "label": "Nope",
+  "points": 1
+}
+
+### Delete option (archived instead if it has been logged; 400 if it is the last active one)
+DELETE {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+Authorization: Bearer {{token}}
+
+
+###############################################
+# ARCHIVE AND DELETE
+###############################################
 
 ### Archive task
 PATCH {{baseUrl}}/tasks/{{taskId}}/archive

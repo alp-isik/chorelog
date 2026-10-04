@@ -10,7 +10,11 @@ const Task = sequelize.define(
 
     // Used directly unless hasOptions is true, in which case this is unused
     // filler (0) - the chosen TaskOption's points are used instead.
-    basePoints: { type: DataTypes.INTEGER, allowNull: false },
+    basePoints: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: { min: 0 },
+    },
 
     priority: {
       type: DataTypes.ENUM("low", "medium", "high"),

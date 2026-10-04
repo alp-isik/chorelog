@@ -13,7 +13,6 @@ const User = sequelize.define(
     email: {
       type: DataTypes.STRING,
       allowNull: false,
-      unique: true,
       validate: { isEmail: true },
     },
     passwordHash: { type: DataTypes.STRING, allowNull: false },
@@ -22,11 +21,18 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: "admin", // everyone is admin of their own group by default; joinGroup explicitly sets 'member'
     },
-    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag - deleting the row would wipe the user's completions
   },
   {
     tableName: "users",
     timestamps: true,
+    // The password hash is left out of every query unless it is asked
+    // for with User.scope("withPassword").
+    defaultScope: { attributes: { exclude: ["passwordHash"] } },
+    scopes: { withPassword: {} },
+    // Unique email as a named index. `unique: true` on the column made
+    // sync({ alter: true }) add another copy of the index on every start.
+    indexes: [{ name: "users_email", unique: true, fields: ["email"] }],
   },
 );
 
