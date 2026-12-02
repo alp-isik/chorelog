@@ -75,14 +75,14 @@ describe("joining a group", () => {
 describe("leaving a group", () => {
   test("gives you a new one-person group where you are admin", async () => {
     const admin = await newUser("admin");
-    const member = await newMemberOf(admin, "markus");
+    const member = await newMemberOf(admin, "sam");
 
     const res = await as(member).patch("/api/auth/me/leave-group");
 
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe("admin");
     expect(res.body.user.groupId).not.toBe(admin.groupId);
-    expect(res.body.group.name).toBe("markus's Group");
+    expect(res.body.group.name).toBe("sam's Group");
   });
 
   test("is not possible when you are the only member", async () => {

@@ -59,7 +59,7 @@ On 4 Oct the models were reviewed and simplified, the controllers were restructu
 
 The code changed faster than the explanations that day. Alp has not yet been walked through the new files and wants to understand all of it. When Alp asks for that, go one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` / `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service. The test names in `tests/` say what each feature is meant to do.
 
-`choresync_dev` holds only the group "Alp & Markus" with two users (`alp@test.com` is the admin, password `test1234`) and no tasks. It is throwaway development data.
+`choresync_dev` holds only one test group with two users (`alp@test.com` is the admin, password `test1234`) and no tasks. It is throwaway development data.
 
 ### To do before starting the frontend
 A frontend can't be built without these.
