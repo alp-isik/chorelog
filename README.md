@@ -27,7 +27,7 @@ You need Node.js and a running MySQL server.
 1. Install the packages:
 
    ```
-   cd choresync-backend
+   cd backend
    npm install
    ```
 
@@ -59,7 +59,7 @@ You need Node.js and a running MySQL server.
 
    The tests need MySQL, but not the running server. They use their own database, `choresync_test`. It is made if it is missing and emptied at the start of each run.
 
-To try the API by hand, open the files in `choresync-backend/requests/` with the REST Client extension for VS Code.
+To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
 
 ## API
 
