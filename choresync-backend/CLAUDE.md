@@ -75,7 +75,6 @@ A frontend can't be built without these.
 - `Task.name` and `Group.name` accept a blank string; give them the same rule as `Category.name`.
 - `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
 - Friendlier validation messages. They currently read like "Validation min on basePoints failed".
-- A README at the repo root. There is none, and the repo is meant as a portfolio piece.
 
 ### To do before deploying
 - Replace `sync({ alter: true })` with migrations.
