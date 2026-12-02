@@ -26,7 +26,8 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - `controllers/` read the request and send the response. Simple ones (`auth`, `category`, `task`, `taskOption`) also talk to the models directly.
 - `services/` hold the rules and database calls where there are real rules: `services/group.js` and `services/completion.js`. Their controllers only pass values in and send the result back.
 - `utils/AppError.js` is an error with an HTTP status. Services throw it (`throw new AppError(400, "...")`) because they have no `res`.
-- `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation (400), broken JSON (400), anything else (500, logged). Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
+- `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation or a value MySQL refuses (400), broken JSON (400), a body over 100 KB (413), database down (503), anything else (500, logged). An unknown route gets a JSON 404 from `app.js`. Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
+- `middleware/checkId.js` refuses an id in the URL that is not a whole number from 1 up (`router.param`). `utils/wholeNumber.js` reads whole numbers from a number or a text like "5".
 - `utils/token.js` creates the JWT.
 - Endpoints: `/api/auth`, `/api/categories`, `/api/tasks` (including `/:id/options` and `/:taskId/complete`), `/api/completions`, `/api/users`. `/api/health` is public and reports status, version, uptime and whether the database answers (503 if not).
 - Models are PascalCase (`TaskOption`); tables are lowercase snake_case plural (`task_options`), set via `tableName`.

@@ -8,13 +8,22 @@ const TaskOption = sequelize.define(
     label: {
       type: DataTypes.STRING,
       allowNull: false,
-      validate: { notEmpty: true },
+      validate: {
+        notEmpty: true,
+        len: { args: [1, 255], msg: "Option label must be 1 to 255 characters." },
+      },
     }, // e.g. "Easy", "Push Day"
     // used instead of the task's basePoints when this option is picked
     points: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      validate: { min: 0 },
+      validate: {
+        // 2147483647 is the largest number a MySQL INT column holds.
+        isInt: {
+          args: [{ min: 0, max: 2147483647 }],
+          msg: "points must be a whole number from 0 to 2147483647.",
+        },
+      },
     },
     // archive flag - an option that has been logged is hidden, not deleted,
     // so its past completions keep their points

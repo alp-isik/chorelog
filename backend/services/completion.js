@@ -1,5 +1,6 @@
 const { Task, TaskOption, TaskCompletion, User } = require("../models");
 const AppError = require("../utils/AppError");
+const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
 
@@ -38,7 +39,9 @@ function pickOption(task, selectedOptionId) {
     throw new AppError(400, "This task requires selecting an option.");
   }
 
-  const option = task.options.find((opt) => opt.id === selectedOptionId);
+  // A number or a text like "5": a frontend <select> sends its value as text.
+  const optionId = toWholeNumber(selectedOptionId);
+  const option = task.options.find((opt) => opt.id === optionId);
   if (!option) {
     throw new AppError(400, "Selected option does not belong to this task.");
   }
@@ -50,14 +53,34 @@ function pickOption(task, selectedOptionId) {
   return option;
 }
 
+// A number or a text like "2", from 1 to the largest number MySQL can store.
 function pickQuantity(quantity) {
-  const finalQuantity = quantity ?? 1;
+  const finalQuantity = toWholeNumber(quantity ?? 1);
 
-  if (!Number.isInteger(finalQuantity) || finalQuantity < 1) {
-    throw new AppError(400, "quantity must be a whole number of at least 1.");
+  if (finalQuantity === null || finalQuantity < 1 || finalQuantity > MAX_INT) {
+    throw new AppError(
+      400,
+      `quantity must be a whole number from 1 to ${MAX_INT}.`,
+    );
   }
 
   return finalQuantity;
+}
+
+// An ISO date, "2026-09-29", or with a time, "2026-09-29T18:30:00Z".
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+// Older dates are typing mistakes, not chores logged late.
+const EARLIEST_DATE = new Date("2000-01-01T00:00:00Z");
+
+// new Date() turns a day that does not exist, like 2026-02-31, into
+// one in the next month. This checks that the day exists.
+function isRealDay(text) {
+  const day = text.slice(0, 10); // "YYYY-MM-DD"
+  const parsed = new Date(`${day}T00:00:00Z`);
+  if (parsed.toISOString().slice(0, 10) === day) {
+    return true;
+  }
+  return false;
 }
 
 // Optional: set the date for a chore that is being logged late.
@@ -66,12 +89,21 @@ function pickCompletedAt(completedAt) {
     return new Date();
   }
 
+  const message =
+    "completedAt must be an ISO date like 2026-09-29, from the year 2000 up to now.";
+
+  // Only text: new Date(5) would be 1970, new Date([2020, 1]) would be 2020.
+  if (typeof completedAt !== "string" || !ISO_DATE.test(completedAt)) {
+    throw new AppError(400, message);
+  }
+
   const date = new Date(completedAt);
-  if (isNaN(date) || date > new Date()) {
-    throw new AppError(
-      400,
-      "completedAt must be a valid date that is not in the future.",
-    );
+  if (isNaN(date) || !isRealDay(completedAt)) {
+    throw new AppError(400, message);
+  }
+
+  if (date < EARLIEST_DATE || date > new Date()) {
+    throw new AppError(400, message);
   }
 
   return date;

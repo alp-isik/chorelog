@@ -112,6 +112,26 @@ describe("leaving a group", () => {
 
     expect(res.status).toBe(200);
   });
+
+  test("two admins who leave at the same time never leave the group without an admin", async () => {
+    const admin = await newUser("admin");
+    const secondAdmin = await newMemberOf(admin, "second");
+    await newMemberOf(admin, "member");
+    await as(admin)
+      .patch(`/api/users/${secondAdmin.id}/role`)
+      .send({ role: "admin" });
+
+    const results = await Promise.all([
+      as(admin).patch("/api/auth/me/leave-group"),
+      as(secondAdmin).patch("/api/auth/me/leave-group"),
+    ]);
+    const adminsLeft = await User.count({
+      where: { groupId: admin.groupId, role: "admin" },
+    });
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(adminsLeft).toBe(1);
+  });
 });
 
 describe("removing someone from the group", () => {

@@ -1,6 +1,6 @@
-const { Op } = require("sequelize");
 const { sequelize, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
+const { parseId } = require("../utils/wholeNumber");
 
 function countGroupMembers(groupId) {
   return User.count({ where: { groupId, isActive: true } });
@@ -20,48 +20,48 @@ async function createSoloGroup(user, transaction) {
   return newGroup;
 }
 
-// Ids arrive as text from the URL or body. Anything that isn't a
-// positive whole number is rejected.
-function parseId(value) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1) {
-    throw new AppError(400, "Invalid id.");
-  }
-  return id;
-}
-
+// The checks and the move happen in one transaction that locks the rows of
+// the group's members. Two admins who leave at the same time are then
+// handled one after the other: the second one sees that the first has
+// gone, so the group never ends up with members but no admin.
 async function leaveGroup(currentUser) {
-  const memberCount = await countGroupMembers(currentUser.groupId);
-
-  if (memberCount <= 1) {
-    throw new AppError(
-      400,
-      "You are already the only member of your group — nothing to leave.",
-    );
-  }
-
-  if (currentUser.role === "admin") {
-    const otherAdminCount = await User.count({
-      where: {
-        groupId: currentUser.groupId,
-        role: "admin",
-        isActive: true,
-        id: { [Op.ne]: currentUser.id },
-      },
+  return sequelize.transaction(async (t) => {
+    const members = await User.findAll({
+      where: { groupId: currentUser.groupId, isActive: true },
+      lock: true, // SELECT ... FOR UPDATE: other transactions wait for these rows
+      transaction: t,
     });
 
-    if (otherAdminCount === 0) {
+    // Read the user again under the lock. Another request may have moved them.
+    const user = members.find((member) => member.id === currentUser.id);
+    if (!user) {
+      throw new AppError(400, "You are no longer in this group.");
+    }
+
+    if (members.length <= 1) {
       throw new AppError(
         400,
-        "You are the only admin. Promote another member to admin before leaving, or remove them individually.",
+        "You are already the only member of your group — nothing to leave.",
       );
     }
-  }
 
-  const user = await User.findByPk(currentUser.id);
-  const group = await sequelize.transaction((t) => createSoloGroup(user, t));
+    if (user.role === "admin") {
+      const otherAdmins = members.filter(
+        (member) => member.role === "admin" && member.id !== user.id,
+      );
 
-  return { user, group };
+      if (otherAdmins.length === 0) {
+        throw new AppError(
+          400,
+          "You are the only admin. Promote another member to admin before leaving, or remove them individually.",
+        );
+      }
+    }
+
+    const group = await createSoloGroup(user, t);
+
+    return { user, group };
+  });
 }
 
 async function joinGroup(currentUser, groupId) {

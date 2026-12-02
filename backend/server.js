@@ -16,6 +16,7 @@ async function startServer() {
     });
   } catch (error) {
     console.error("❌ Unable to start server:", error);
+    process.exit(1); // 1 tells the shell or a process manager that the start failed
   }
 }
 

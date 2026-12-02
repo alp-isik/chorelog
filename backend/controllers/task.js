@@ -1,11 +1,38 @@
 const { sequelize, Task, TaskOption, Category } = require("../models");
+const { toWholeNumber } = require("../utils/wholeNumber");
 
-// A task can only use a category from the user's own group.
+// A task can only use a category from the user's own group. The id must be
+// a whole number (12 or "12"): MySQL would read "12abc" as 12.
 async function categoryInGroup(categoryId, groupId) {
+  if (toWholeNumber(categoryId) === null) {
+    return false;
+  }
+
   const category = await Category.findOne({
     where: { id: categoryId, groupId },
   });
   return !!category;
+}
+
+// true, false or not sent. Text like "false" is refused, because the
+// code would count it as true.
+function isBooleanOrMissing(value) {
+  if (value === undefined || typeof value === "boolean") {
+    return true;
+  }
+  return false;
+}
+
+// A list with at least one option, and each option an object like
+// { label, points }. The model checks the label and the points.
+function isListOfOptions(options) {
+  if (!Array.isArray(options) || options.length === 0) {
+    return false;
+  }
+  if (options.some((opt) => typeof opt !== "object" || opt === null)) {
+    return false;
+  }
+  return true;
 }
 
 // Every lookup is limited to the user's own group.
@@ -36,10 +63,21 @@ async function createTask(req, res) {
     return res.status(400).json({ error: "Task name is required." });
   }
 
-  if (hasOptions && (!options || options.length === 0)) {
+  if (!isBooleanOrMissing(hasOptions)) {
+    return res.status(400).json({ error: "hasOptions must be true or false." });
+  }
+
+  if (!isBooleanOrMissing(requiresComment)) {
     return res
       .status(400)
-      .json({ error: "hasOptions is true but no options were provided." });
+      .json({ error: "requiresComment must be true or false." });
+  }
+
+  if (hasOptions && !isListOfOptions(options)) {
+    return res.status(400).json({
+      error:
+        "hasOptions is true, so options must be a list of at least one { label, points }.",
+    });
   }
 
   if (!hasOptions && (basePoints === undefined || basePoints === null)) {
@@ -48,7 +86,10 @@ async function createTask(req, res) {
     });
   }
 
-  if (categoryId && !(await categoryInGroup(categoryId, req.user.groupId))) {
+  // Not sent or null means "no category". Every other value is checked,
+  // also 0, false and "": they are not a category.
+  const categorySent = categoryId !== undefined && categoryId !== null;
+  if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
     return res.status(400).json({ error: "Category not found." });
   }
 
@@ -137,9 +178,18 @@ async function updateTask(req, res) {
     "requiresComment",
   ];
 
-  const { categoryId } = req.body;
-  if (categoryId && !(await categoryInGroup(categoryId, req.user.groupId))) {
+  const { categoryId, requiresComment } = req.body;
+
+  // null removes the category. Every other value is checked, also 0, false and "".
+  const categorySent = categoryId !== undefined && categoryId !== null;
+  if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
     return res.status(400).json({ error: "Category not found." });
+  }
+
+  if (!isBooleanOrMissing(requiresComment)) {
+    return res
+      .status(400)
+      .json({ error: "requiresComment must be true or false." });
   }
 
   allowedFields.forEach((field) => {

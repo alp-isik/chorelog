@@ -19,8 +19,12 @@ const {
   listCompletionsForTask,
 } = require("../controllers/completion");
 const { verifyToken, requireAdmin } = require("../middleware/auth");
+const checkId = require("../middleware/checkId");
 
 router.use(verifyToken);
+router.param("id", checkId);
+router.param("optionId", checkId);
+router.param("taskId", checkId);
 
 router.get("/", listTasks);
 router.get("/archived", requireAdmin, listArchivedTasks);

@@ -5,15 +5,35 @@ const Task = sequelize.define(
   "Task",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    name: { type: DataTypes.STRING, allowNull: false },
-    description: { type: DataTypes.TEXT, allowNull: true },
+    name: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        len: { args: [1, 255], msg: "Task name must be 1 to 255 characters." },
+      },
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      validate: {
+        // A MySQL TEXT column holds 65535 bytes. len counts characters, so
+        // text with many multi-byte characters is caught by the error handler.
+        len: { args: [0, 65535], msg: "Description is too long (max 64 KB)." },
+      },
+    },
 
     // Used directly unless hasOptions is true, in which case this is unused
     // filler (0) - the chosen TaskOption's points are used instead.
     basePoints: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      validate: { min: 0 },
+      validate: {
+        // 2147483647 is the largest number a MySQL INT column holds.
+        isInt: {
+          args: [{ min: 0, max: 2147483647 }],
+          msg: "basePoints must be a whole number from 0 to 2147483647.",
+        },
+      },
     },
 
     priority: {
