@@ -1,7 +1,8 @@
 {
   "name": "choresync-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Household chore tracker API: groups, tasks and completions, with JWT auth.",
+  "private": true,
   "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
@@ -10,7 +11,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
