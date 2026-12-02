@@ -215,10 +215,131 @@ describe("updating a task", () => {
     expect(res.status).toBe(404);
   });
 
-  test("an id that is not a number is not found", async () => {
-    const res = await as(admin).patch("/api/tasks/abc").send({ name: "x" });
+  test("an id that is not a whole number from 1 up is refused", async () => {
+    const task = await createTask(admin, { name: "Keep me", basePoints: 1 });
 
-    expect(res.status).toBe(404);
+    // MySQL would read "<id>abc" as the id, and change the real task.
+    for (const id of ["abc", "0", "-1", "1.5", `${task.id}abc`, "99999999999"]) {
+      const res = await as(admin).patch(`/api/tasks/${id}`).send({ name: "x" });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Invalid id.");
+    }
+
+    const list = await as(admin).get("/api/tasks");
+    const unchanged = list.body.tasks.find((t) => t.id === task.id);
+    expect(unchanged.name).toBe("Keep me");
+  });
+
+  test("categoryId 0 or false is refused, not saved", async () => {
+    const task = await createTask(admin, { name: "No zero", basePoints: 1 });
+
+    for (const categoryId of [0, false, ""]) {
+      const res = await as(admin)
+        .patch(`/api/tasks/${task.id}`)
+        .send({ categoryId });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Category not found.");
+    }
+  });
+
+  test("requiresComment must be true or false", async () => {
+    const task = await createTask(admin, { name: "Strict", basePoints: 1 });
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${task.id}`)
+      .send({ requiresComment: "yes" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("requiresComment must be true or false.");
+  });
+
+  test("a name longer than 255 characters is refused", async () => {
+    const task = await createTask(admin, { name: "Short", basePoints: 1 });
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${task.id}`)
+      .send({ name: "x".repeat(256) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("Task name must be 1 to 255 characters.");
+  });
+});
+
+describe("wrong input when creating a task", () => {
+  test("text that is too long", async () => {
+    const longName = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "x".repeat(256), basePoints: 1 });
+    const longDescription = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "Long", basePoints: 1, description: "y".repeat(70000) });
+    const longLabel = await as(admin)
+      .post("/api/tasks")
+      .send({
+        name: "Long label",
+        hasOptions: true,
+        options: [{ label: "z".repeat(256), points: 1 }],
+      });
+
+    expect(longName.status).toBe(400);
+    expect(longDescription.status).toBe(400);
+    expect(longDescription.body.error).toContain("Description is too long (max 64 KB).");
+    expect(longLabel.status).toBe(400);
+  });
+
+  test("basePoints must be a whole number that fits in the database", async () => {
+    for (const basePoints of [1e12, 2 ** 31, 1.5, "abc"]) {
+      const res = await as(admin)
+        .post("/api/tasks")
+        .send({ name: "Points", basePoints });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toContain(
+        "basePoints must be a whole number from 0 to 2147483647.",
+      );
+    }
+  });
+
+  test("hasOptions and requiresComment must be true or false", async () => {
+    // "false" is text, and would count as true.
+    const hasOptions = await as(admin)
+      .post("/api/tasks")
+      .send({
+        name: "Text flag",
+        basePoints: 1,
+        hasOptions: "false",
+        options: [{ label: "A", points: 1 }],
+      });
+    const requiresComment = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "Text flag", basePoints: 1, requiresComment: "yes" });
+
+    expect(hasOptions.status).toBe(400);
+    expect(hasOptions.body.error).toBe("hasOptions must be true or false.");
+    expect(requiresComment.status).toBe(400);
+  });
+
+  test("categoryId that is not a whole number is refused", async () => {
+    const category = (
+      await as(admin).post("/api/categories").send({ name: "Id check" })
+    ).body.category;
+
+    // MySQL would read "<id>abc" as the id of the real category.
+    for (const categoryId of [0, false, `${category.id}abc`, [category.id]]) {
+      const res = await as(admin)
+        .post("/api/tasks")
+        .send({ name: "Zero", basePoints: 1, categoryId });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Category not found.");
+    }
+  });
+
+  test("options must be a list of objects", async () => {
+    for (const options of [{}, { length: 2 }, [null], "abc"]) {
+      const res = await as(admin)
+        .post("/api/tasks")
+        .send({ name: "Bad options", hasOptions: true, options });
+      expect(res.status).toBe(400);
+    }
   });
 });
 

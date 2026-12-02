@@ -1,3 +1,8 @@
+const {
+  ConnectionError,
+  DatabaseError,
+  ForeignKeyConstraintError,
+} = require("sequelize");
 const AppError = require("../utils/AppError");
 
 // Clear text for "that already exists" errors, by the unique index that was hit.
@@ -5,6 +10,19 @@ const DUPLICATE_MESSAGES = {
   users_email: "That email is already registered.",
   categories_group_name: "A category with that name already exists.",
 };
+
+// Clear text for values that MySQL refuses, by MySQL's error code. The
+// controllers and models check the input first; this is the safety net.
+const BAD_VALUE_MESSAGES = {
+  ER_DATA_TOO_LONG: "A text value is too long.",
+  ER_WARN_DATA_OUT_OF_RANGE: "A number is too big or too small.",
+  ER_TRUNCATED_WRONG_VALUE_FOR_FIELD: "A value has the wrong type.",
+  ER_TRUNCATED_WRONG_VALUE: "A value has the wrong type.",
+};
+
+// Codes for a database connection that breaks in the middle of a query:
+// MySQL closed it, or the network reset it.
+const CONNECTION_LOST_CODES = ["PROTOCOL_CONNECTION_LOST", "ECONNRESET"];
 
 // Runs when any route throws. Express 5 sends errors from async
 // handlers here automatically, so controllers don't need try/catch.
@@ -17,6 +35,18 @@ function errorHandler(error, req, res, next) {
     return res.status(400).json({ error: "Request body is not valid JSON." });
   }
 
+  if (error.type === "entity.too.large") {
+    return res
+      .status(413)
+      .json({ error: "Request body is too large. The limit is 100 KB." });
+  }
+
+  // Other request errors from Express and its body parser, for example
+  // 400 for a URL that can't be decoded, like /api/tasks/%
+  if (error.status >= 400 && error.status < 500) {
+    return res.status(error.status).json({ error: error.message });
+  }
+
   if (error.name === "SequelizeUniqueConstraintError") {
     // MySQL reports the index as "table.index_name"
     const index = Object.keys(error.fields)[0].split(".").pop();
@@ -27,6 +57,30 @@ function errorHandler(error, req, res, next) {
 
   if (error.name === "SequelizeValidationError") {
     return res.status(400).json({ error: error.message });
+  }
+
+  // An id that points to a row that does not exist, for example a categoryId.
+  if (error instanceof ForeignKeyConstraintError) {
+    return res
+      .status(400)
+      .json({ error: "A linked item (for example the category) does not exist." });
+  }
+
+  if (error instanceof DatabaseError && BAD_VALUE_MESSAGES[error.parent?.code]) {
+    return res.status(400).json({ error: BAD_VALUE_MESSAGES[error.parent.code] });
+  }
+
+  // ConnectionError covers every "can't reach the database" error:
+  // refused, timed out, host not found. A connection that breaks in the
+  // middle of a query comes as a DatabaseError with one of these codes.
+  const connectionLost =
+    error instanceof DatabaseError &&
+    CONNECTION_LOST_CODES.includes(error.parent?.code);
+  if (error instanceof ConnectionError || connectionLost) {
+    console.error(error.message);
+    return res
+      .status(503)
+      .json({ error: "The database is not available. Try again later." });
   }
 
   console.error(error);

@@ -30,6 +30,11 @@ app.use("/api/users", groupRoutes);
 
 app.get("/api/health", health);
 
+// No route matched the address and method: answer in JSON like every other error.
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found." });
+});
+
 app.use(errorHandler); // must come after all routes
 
 module.exports = app;

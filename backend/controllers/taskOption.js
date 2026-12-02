@@ -1,5 +1,4 @@
-const { Op } = require("sequelize");
-const { Task, TaskOption, TaskCompletion } = require("../models");
+const { sequelize, Task, TaskOption, TaskCompletion } = require("../models");
 const AppError = require("../utils/AppError");
 
 // Options can only be changed on a task in the user's own group, and
@@ -71,35 +70,56 @@ async function updateOption(req, res) {
 // their points. The task must keep at least one active option.
 async function deleteOption(req, res) {
   const task = await findTaskWithOptions(req.params.id, req.user.groupId);
-  const option = await findOption(req.params.optionId, task.id);
+  const optionId = Number(req.params.optionId);
 
-  const otherActiveOptions = await TaskOption.count({
-    where: { taskId: task.id, isActive: true, id: { [Op.ne]: option.id } },
-  });
-  if (otherActiveOptions === 0) {
-    throw new AppError(
-      400,
-      "A task with options needs at least one active option.",
+  // The checks and the change happen in one transaction that locks all
+  // options of the task. Two deletes at the same time then run one after
+  // the other, so the second one sees the first and the last option stays.
+  const result = await sequelize.transaction(async (t) => {
+    const options = await TaskOption.findAll({
+      where: { taskId: task.id },
+      lock: true, // SELECT ... FOR UPDATE: other transactions wait for these rows
+      transaction: t,
+    });
+
+    const option = options.find((opt) => opt.id === optionId);
+    if (!option) {
+      throw new AppError(404, "Option not found on this task.");
+    }
+
+    const otherActiveOptions = options.filter(
+      (opt) => opt.isActive && opt.id !== option.id,
     );
-  }
+    if (otherActiveOptions.length === 0) {
+      throw new AppError(
+        400,
+        "A task with options needs at least one active option.",
+      );
+    }
 
-  const timesLogged = await TaskCompletion.count({
-    where: { selectedOptionId: option.id },
+    const timesLogged = await TaskCompletion.count({
+      where: { selectedOptionId: option.id },
+      transaction: t,
+    });
+
+    if (timesLogged > 0) {
+      option.isActive = false;
+      await option.save({ transaction: t });
+      return { option, archived: true };
+    }
+
+    await option.destroy({ transaction: t });
+    return { option, archived: false };
   });
 
-  if (timesLogged > 0) {
-    option.isActive = false;
-    await option.save();
-
+  if (result.archived) {
     return res.json({
-      message: `"${option.label}" has been archived. Its logged completions are kept.`,
-      option,
+      message: `"${result.option.label}" has been archived. Its logged completions are kept.`,
+      option: result.option,
     });
   }
 
-  await option.destroy();
-
-  res.json({ message: `"${option.label}" has been deleted.` });
+  res.json({ message: `"${result.option.label}" has been deleted.` });
 }
 
 module.exports = { addOption, updateOption, deleteOption };

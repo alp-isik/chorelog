@@ -2,7 +2,7 @@
 
 A REST API for a household chore tracker. People in a household (a "group") log the chores they do and earn points for them. The admin of the group sets up the chores and how much each one is worth.
 
-**Status:** the backend works and has 102 automated tests. The React frontend is next.
+**Status:** the backend works and has 127 automated tests. The React frontend is next.
 
 ## Features
 
@@ -14,7 +14,7 @@ A REST API for a household chore tracker. People in a household (a "group") log 
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only when the admin types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
-- **Clear errors.** One error handler gives every error the right status code: 400 for bad input or broken JSON, 404, 409 for duplicates, 500 for the rest.
+- **Clear errors.** Every error comes back as JSON with the right status code: 400 for bad input, broken JSON or an id that is not a whole number, 404 for an unknown route, 409 for duplicates, 413 for a body over 100 KB, 503 when the database is down, 500 for the rest.
 
 ## Tech stack
 
@@ -105,10 +105,10 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `server.js` | Connects to the database and starts the app. |
 | `config/` | Reads `.env` and sets up the database connection. |
 | `routes/` | The endpoints, with the auth and admin checks. |
-| `middleware/` | The token and role checks, and the error handler. |
+| `middleware/` | The token, role and id checks, and the error handler. |
 | `controllers/` | Read the request and send the response. |
 | `services/` | The rules for groups and completions. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |

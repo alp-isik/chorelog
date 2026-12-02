@@ -111,6 +111,66 @@ describe("logging a completion", () => {
     expect(nonsense.status).toBe(400);
   });
 
+  test("the date must be ISO text for a real day from the year 2000 on", async () => {
+    const task = await createTask(admin, { name: "Dates", basePoints: 1 });
+
+    // 5 would be saved as 1970, "0001-01-01" as 2001.
+    const badDates = [5, "0001-01-01", "1999-12-31", "2026-02-31", [2020, 1], "1 May 2026"];
+    for (const completedAt of badDates) {
+      const res = await complete(admin, task, { completedAt });
+      expect(res.status).toBe(400);
+    }
+
+    const withTime = await complete(admin, task, {
+      completedAt: "2026-09-29T18:30:00Z",
+    });
+    expect(withTime.status).toBe(201);
+    expect(withTime.body.completion.completedAt).toBe("2026-09-29T18:30:00.000Z");
+  });
+
+  test("quantity must fit in the database", async () => {
+    const task = await createTask(admin, { name: "Huge", basePoints: 1 });
+
+    for (const quantity of [1e12, 2 ** 31]) {
+      const res = await complete(admin, task, { quantity });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  test("a comment over 64 KB is refused", async () => {
+    const task = await createTask(admin, { name: "Chatty", basePoints: 1 });
+
+    const res = await complete(admin, task, { comment: "y".repeat(70000) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("Comment is too long (max 64 KB).");
+  });
+
+  test("quantity and option id can be sent as text, like a form sends them", async () => {
+    const task = await createTask(admin, {
+      name: "Form",
+      hasOptions: true,
+      options: [{ label: "Only", points: 4 }],
+    });
+
+    const res = await complete(admin, task, {
+      selectedOptionId: String(task.options[0].id),
+      quantity: "2",
+    });
+    const badId = await complete(admin, task, {
+      selectedOptionId: `${task.options[0].id}abc`,
+    });
+    const badQuantity = await complete(admin, task, {
+      selectedOptionId: task.options[0].id,
+      quantity: "2.5",
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.completion.pointsEarned).toBe(8);
+    expect(badId.status).toBe(400);
+    expect(badQuantity.status).toBe(400);
+  });
+
   test("a task with options needs one of its own options", async () => {
     const task = await createTask(admin, {
       name: "Workout",

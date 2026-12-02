@@ -55,6 +55,24 @@ describe("adding an option", () => {
     expect(negative.status).toBe(400);
   });
 
+  test("a label over 255 characters or points too big for the database are refused", async () => {
+    const { task } = await createGymTask(admin);
+
+    const longLabel = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "x".repeat(256), points: 1 });
+    const bigPoints = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Big", points: 1e12 });
+
+    expect(longLabel.status).toBe(400);
+    expect(longLabel.body.error).toContain("Option label must be 1 to 255 characters.");
+    expect(bigPoints.status).toBe(400);
+    expect(bigPoints.body.error).toContain(
+      "points must be a whole number from 0 to 2147483647.",
+    );
+  });
+
   test("is not possible on a task that was created without options", async () => {
     const plain = (
       await as(admin).post("/api/tasks").send({ name: "Cardio", basePoints: 3 })
@@ -182,6 +200,31 @@ describe("removing an option", () => {
     );
 
     expect(res.status).toBe(400);
+  });
+
+  test("two deletes at the same time still leave one active option", async () => {
+    const task = (
+      await as(admin)
+        .post("/api/tasks")
+        .send({
+          name: "Two options",
+          hasOptions: true,
+          options: [
+            { label: "A", points: 1 },
+            { label: "B", points: 2 },
+          ],
+        })
+    ).body.task;
+
+    const results = await Promise.all(
+      task.options.map((option) =>
+        as(admin).delete(`/api/tasks/${task.id}/options/${option.id}`),
+      ),
+    );
+    const options = await optionsOf(admin, task.id);
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(options.filter((o) => o.isActive)).toHaveLength(1);
   });
 
   test("an option can't be archived through the update route", async () => {

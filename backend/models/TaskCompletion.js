@@ -15,7 +15,15 @@ const TaskCompletion = sequelize.define(
       defaultValue: 1,
       validate: { min: 1 },
     },
-    comment: { type: DataTypes.TEXT, allowNull: true },
+    comment: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      validate: {
+        // A MySQL TEXT column holds 65535 bytes. len counts characters, so
+        // text with many multi-byte characters is caught by the error handler.
+        len: { args: [0, 65535], msg: "Comment is too long (max 64 KB)." },
+      },
+    },
     completedAt: {
       type: DataTypes.DATE,
       allowNull: false,

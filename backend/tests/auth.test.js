@@ -64,6 +64,19 @@ describe("register", () => {
 
     expect(res.status).toBe(400);
   });
+
+  test("rejects a password that is not text", async () => {
+    for (const password of [12345, { a: 1 }]) {
+      const res = await request(app).post("/api/auth/register").send({
+        username: "alp",
+        email: `type-${Date.now()}@test.com`,
+        password,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Email and password must be text.");
+    }
+  });
 });
 
 describe("login", () => {
@@ -108,6 +121,24 @@ describe("login", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Request body is not valid JSON.");
+  });
+
+  test("email and password must be text", async () => {
+    const user = await newUser();
+
+    // An array or an object as email could try one password on several accounts.
+    const bodies = [
+      { email: [user.email], password: user.password },
+      { email: { $ne: "x" }, password: user.password },
+      { email: user.email, password: 1234 },
+      { email: user.email, password: { a: 1 } },
+    ];
+    for (const body of bodies) {
+      const res = await request(app).post("/api/auth/login").send(body);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Email and password must be text.");
+    }
   });
 });
 

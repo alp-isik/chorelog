@@ -13,6 +13,10 @@ async function register(req, res) {
     return res.status(400).json({ error: "Missing required fields." });
   }
 
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ error: "Email and password must be text." });
+  }
+
   const passwordHash = await bcrypt.hash(password, 10);
 
   const { user, group } = await sequelize.transaction(async (t) => {
@@ -37,6 +41,12 @@ async function login(req, res) {
 
   if (!email || !password) {
     return res.status(400).json({ error: "Email and password required." });
+  }
+
+  // Text only. An array or an object as email would let one request
+  // try the password on several accounts.
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ error: "Email and password must be text." });
   }
 
   const user = await User.scope("withPassword").findOne({ where: { email } });

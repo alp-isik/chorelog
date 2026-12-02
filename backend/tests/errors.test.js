@@ -1,0 +1,113 @@
+const { ConnectionRefusedError, DatabaseError } = require("sequelize");
+const { app, request, newUser, as } = require("./helpers");
+const { sequelize } = require("../models");
+
+describe("errors that come before a route", () => {
+  test("an unknown address or method answers 404 in JSON", async () => {
+    const user = await newUser();
+
+    const unknown = await request(app).get("/api/nope");
+    const wrongMethod = await request(app)
+      .put("/api/tasks/1")
+      .set("Authorization", `Bearer ${user.token}`);
+
+    for (const res of [unknown, wrongMethod]) {
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe("Route not found.");
+    }
+  });
+
+  test("a body over 100 KB answers 413", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "a@test.com", password: "b".repeat(200000) });
+
+    expect(res.status).toBe(413);
+    expect(res.body.error).toBe("Request body is too large. The limit is 100 KB.");
+  });
+
+  test("a URL that can't be decoded answers 400", async () => {
+    const user = await newUser();
+
+    const res = await as(user).get("/api/tasks/%/completions");
+
+    expect(res.status).toBe(400);
+  });
+
+  test("an id that is not a whole number is refused on every route with an id", async () => {
+    const user = await newUser();
+
+    const results = await Promise.all([
+      as(user).patch("/api/categories/1abc").send({ name: "x" }),
+      as(user).delete("/api/completions/1abc"),
+      as(user).patch("/api/users/1abc/role").send({ role: "admin" }),
+      as(user).get("/api/tasks/1abc/completions"),
+      as(user).patch("/api/tasks/1/options/1abc").send({ label: "x" }),
+    ]);
+
+    for (const res of results) {
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Invalid id.");
+    }
+  });
+});
+
+describe("when the database is down", () => {
+  // Every query fails the way it does when MySQL can't be reached.
+  function takeDatabaseDown() {
+    return jest
+      .spyOn(sequelize, "query")
+      .mockRejectedValue(new ConnectionRefusedError(new Error("connect ECONNREFUSED")));
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("a request with a valid token answers 503, not 401", async () => {
+    const user = await newUser();
+    takeDatabaseDown();
+
+    const res = await as(user).get("/api/tasks");
+
+    expect(res.status).toBe(503);
+    expect(res.body.error).toBe("The database is not available. Try again later.");
+  });
+
+  test("login answers 503, not 500", async () => {
+    const user = await newUser();
+    takeDatabaseDown();
+
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({ email: user.email, password: user.password });
+
+    expect(res.status).toBe(503);
+  });
+
+  test("a connection that breaks in the middle of a query answers 503", async () => {
+    const user = await newUser();
+
+    // Closed by MySQL, or reset by the network.
+    for (const code of ["PROTOCOL_CONNECTION_LOST", "ECONNRESET"]) {
+      const lost = new Error("The connection broke.");
+      lost.code = code;
+      jest.spyOn(sequelize, "query").mockRejectedValue(new DatabaseError(lost));
+
+      const res = await as(user).get("/api/tasks");
+
+      expect(res.status).toBe(503);
+      jest.restoreAllMocks();
+    }
+  });
+
+  test("a bad token still answers 401", async () => {
+    takeDatabaseDown();
+
+    const res = await request(app)
+      .get("/api/tasks")
+      .set("Authorization", "Bearer not-a-real-token");
+
+    expect(res.status).toBe(401);
+  });
+});
