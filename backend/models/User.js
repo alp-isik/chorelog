@@ -19,7 +19,7 @@ const User = sequelize.define(
     role: {
       type: DataTypes.ENUM("admin", "member"),
       allowNull: false,
-      defaultValue: "admin", // everyone is admin of their own group by default; joinGroup explicitly sets 'member'
+      defaultValue: "admin", // admin of their own one-person group; joinGroup sets 'member'
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag - deleting the row would wipe the user's completions
   },

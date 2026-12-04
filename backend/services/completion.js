@@ -4,15 +4,12 @@ const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
 
-// The single source of truth for point math — used everywhere a
-// completion's points need to be shown. Never stored, always computed here.
+// The only place where points are calculated. They are never stored.
 function calculatePoints(task, option, quantity) {
   const base = task.hasOptions ? option.points : task.basePoints;
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity;
 }
 
-// Attaches a computed `pointsEarned` field onto a completion's JSON output,
-// without ever writing it to the database.
 function withPoints(completion) {
   const json = completion.toJSON();
   json.pointsEarned = calculatePoints(json.task, json.option, json.quantity);
@@ -142,7 +139,6 @@ async function logCompletion(currentUser, taskId, input) {
   return withPoints(fullCompletion);
 }
 
-// All completions in the group, most recent first.
 async function listForGroup(groupId) {
   const completions = await TaskCompletion.findAll({
     include: completionIncludes(groupId),
@@ -152,7 +148,6 @@ async function listForGroup(groupId) {
   return completions.map(withPoints);
 }
 
-// History for one task.
 async function listForTask(groupId, taskId) {
   const completions = await TaskCompletion.findAll({
     where: { taskId },
@@ -163,8 +158,8 @@ async function listForTask(groupId, taskId) {
   return completions.map(withPoints);
 }
 
-// The person who logged it (or an admin) can undo it, but only same-day —
-// this is "oops, misclick," not a way to rewrite history later.
+// The person who logged it, or an admin, can undo it on the same day only.
+// It is for a misclick, not to rewrite history later.
 async function deleteCompletion(currentUser, completionId) {
   const completion = await TaskCompletion.findOne({
     where: { id: completionId },

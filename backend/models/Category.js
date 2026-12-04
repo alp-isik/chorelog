@@ -15,7 +15,6 @@ const Category = sequelize.define(
   {
     tableName: "categories",
     timestamps: true,
-    // The same name can't exist twice in one group.
     indexes: [
       { name: "categories_group_name", unique: true, fields: ["groupId", "name"] },
     ],
