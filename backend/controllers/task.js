@@ -35,13 +35,11 @@ function isListOfOptions(options) {
   return true;
 }
 
-// Every lookup is limited to the user's own group.
 function findInGroup(id, groupId) {
   return Task.findOne({ where: { id, groupId } });
 }
 
-// Reusable include/order config so every query returns options
-// consistently — lowercase alias, sorted by id (the order they were created in).
+// Options are sorted by id: the order they were created in.
 const optionsInclude = { model: TaskOption, as: "options" };
 const optionsOrder = [{ model: TaskOption, as: "options" }, "id", "ASC"];
 
@@ -132,7 +130,7 @@ async function createTask(req, res) {
 }
 
 // GET /api/tasks
-// All group members. Returns only active tasks by default.
+// All group members.
 async function listTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: true },
@@ -160,7 +158,8 @@ async function listArchivedTasks(req, res) {
 }
 
 // PATCH /api/tasks/:id
-// Admin only. Edit/rename in place — same task id, history untouched.
+// Admin only. Edits in place: the task keeps its id and its completions.
+// New points or priority also change the points of past completions.
 // Options are edited through their own routes (controllers/taskOption.js).
 async function updateTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId);
@@ -204,7 +203,7 @@ async function updateTask(req, res) {
 }
 
 // PATCH /api/tasks/:id/archive
-// Admin only. Soft delete — reversible.
+// Admin only. Soft delete. Reactivate undoes it.
 async function archiveTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId);
 

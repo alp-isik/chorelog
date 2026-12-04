@@ -1,6 +1,5 @@
 const { Category } = require("../models");
 
-// Every lookup is limited to the user's own group.
 function findInGroup(id, groupId) {
   return Category.findOne({ where: { id, groupId } });
 }
@@ -28,7 +27,7 @@ async function listCategories(req, res) {
 }
 
 // PATCH /api/categories/:id
-// Admin only. Rename in place — tasks keep pointing at the same category.
+// Admin only. Renames in place, so its tasks keep pointing at it.
 async function renameCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId);
 

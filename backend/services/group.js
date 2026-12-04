@@ -15,7 +15,7 @@ async function createSoloGroup(user, transaction) {
     { transaction },
   );
   user.groupId = newGroup.id;
-  user.role = "admin"; // the person who creates a new group is always its admin
+  user.role = "admin";
   await user.save({ transaction });
   return newGroup;
 }

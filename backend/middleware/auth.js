@@ -19,8 +19,8 @@ async function verifyToken(req, res, next) {
     return res.status(401).json({ error: "Invalid or expired token." });
   }
 
-  // Always fetched fresh from the DB, never trusted from the token itself —
-  // so role/groupId are correct even if they changed after the token was issued.
+  // Read from the DB, not from the token, so role and groupId are correct
+  // even if they changed after the token was issued.
   const user = await User.findByPk(decoded.id);
   if (!user || !user.isActive) {
     return res.status(401).json({ error: "Invalid or expired token." });
