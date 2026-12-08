@@ -1,40 +1,47 @@
-// The tab bar at the bottom of every page in a household: Chores, Points,
-// Manage for admins, Household and Profile. The open tab is filled in.
+// The tab bar at the bottom of every page in a household: Chores,
+// Household (the points and the people), Manage for admins, and Profile.
+// The open tab is filled in.
 
 import { NavLink } from 'react-router'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 
+// A clipboard with a checklist: the chores to tick off.
 function ChoresIcon() {
   return (
     <>
-      <path d="M5 5.5 L18.5 5 L19 18.5 L5.5 19 Z" />
-      <path d="M8.5 12 L11 14.5 L16 8.5" />
+      <path d="M8.5 4.5 L5.5 4.5 L5.5 20.5 L18.5 20.5 L18.5 4.5 L15.5 4.5" />
+      <path d="M9 3 L15 3 L15 6 L9 6 Z" />
+      <path d="M8.5 11.5 L10 13 L12.5 10" />
+      <path d="M14.5 11.5 L16 11.5" />
+      <path d="M8.5 16.5 L16 16.5" />
     </>
   )
 }
 
-function PointsIcon() {
-  return (
-    <path d="M12 3.5 L14.4 9 L20.3 9.4 L15.8 13.2 L17.2 19 L12 15.9 L6.8 19 L8.2 13.2 L3.7 9.4 L9.6 9 Z" />
-  )
-}
-
-function ManageIcon() {
-  return (
-    <>
-      <path d="M15.5 4.5 L19.5 8.5 L9 19 L4.5 19.5 L5 15 Z" />
-      <path d="M13 7 L17 11" />
-    </>
-  )
-}
-
+// A podium: the Household page starts with everyone's points.
 function HouseholdIcon() {
   return (
     <>
-      <path d="M4 11 L12 4.5 L20 11" />
-      <path d="M6 9.5 L6.5 19.5 L17.5 19 L18 9.5" />
-      <path d="M10 19.3 L10 14.5 L14 14.5 L14 19.1" />
+      <path d="M3 20.5 L21 20.5" />
+      <path d="M4 20.5 L4 13.5 L9 13.5" />
+      <path d="M9 20.5 L9 8.5 L15 8.5 L15 20.5" />
+      <path d="M15 15.5 L20 15.5 L20 20.5" />
+      <path d="M12 11.5 L12 16" />
+    </>
+  )
+}
+
+// Sliders: setting up the chores.
+function ManageIcon() {
+  return (
+    <>
+      <path d="M4 6.5 L7 6.5 M11 6.5 L20 6.5" />
+      <circle cx="9" cy="6.5" r="2" />
+      <path d="M4 12 L13 12 M17 12 L20 12" />
+      <circle cx="15" cy="12" r="2" />
+      <path d="M4 17.5 L6 17.5 M10 17.5 L20 17.5" />
+      <circle cx="8" cy="17.5" r="2" />
     </>
   )
 }
@@ -48,7 +55,7 @@ function ProfileIcon() {
   )
 }
 
-// Icons only, like Instagram, so 5 tabs fit a small phone. The label is
+// Icons only, like Instagram, so the tabs fit a small phone. The label is
 // for screen readers.
 function Tab({ to, end, label, Icon }) {
   return (
@@ -81,9 +88,8 @@ export default function BottomNav() {
     >
       <div className="mx-auto flex w-full max-w-md px-2">
         <Tab to="/" end label="Chores" Icon={ChoresIcon} />
-        <Tab to="/points" label="Points" Icon={PointsIcon} />
-        {isAdmin(user) && <Tab to="/admin" label="Manage" Icon={ManageIcon} />}
         <Tab to="/household" label="Household" Icon={HouseholdIcon} />
+        {isAdmin(user) && <Tab to="/admin" label="Manage" Icon={ManageIcon} />}
         <Tab to="/profile" label="Profile" Icon={ProfileIcon} />
       </div>
     </nav>

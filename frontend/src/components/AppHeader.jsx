@@ -1,5 +1,5 @@
 // The top bar of the pages after login: the name (a link home) and the
-// light/dark toggle. In a household, "Log out" is on the Household page;
+// light/dark toggle. In a household, "Log out" is on the profile page;
 // the start page asks for it here with withLogout.
 
 import { Link } from 'react-router'

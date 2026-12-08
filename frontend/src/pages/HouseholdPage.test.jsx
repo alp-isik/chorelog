@@ -1,6 +1,6 @@
-// The Household page: who sees what, the role changes with their confirm
-// step, the invite code, editing and leaving. Through the
-// whole app with a fake API.
+// The points on the Household page, and the points bar on the tasks page,
+// through the whole app with a fake API. The rest of the Household page is
+// in src/household/HouseholdSection.test.jsx.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,212 +8,178 @@ import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 
-const mia = { id: 2, username: 'Mia', role: 'owner' }
-const sam = { id: 3, username: 'Sam', role: 'member' }
-const kim = { id: 4, username: 'Kim', role: 'admin' }
+// Monday 7 December 2026, 00:00 in Oslo. In UTC it is still Sunday.
+const weekStart = '2026-12-06T23:00:00.000Z'
 
-// role: Alp's role. members: everyone, Alp included.
-function setUp({ role = 'member', members, inviteCode = 'ABCD2345', timeZone = 'Europe/Oslo' }) {
-  const me = { ...alpInFlat, role }
+function pointsAnswer(period, members, since = weekStart) {
+  return { body: { period, since, timeZone: 'Europe/Oslo', members } }
+}
+
+const weekMembers = [
+  { id: 2, username: 'Mia', points: 24 },
+  { id: 1, username: 'Alp', points: 12 },
+  { id: 3, username: 'Sam', points: 0 },
+]
+
+const dishes = {
+  id: 10,
+  name: 'Dishes',
+  basePoints: 2,
+  priority: 'medium',
+  hasOptions: false,
+  requiresComment: false,
+  category: null,
+  options: [],
+}
+
+function setUp(path, routes = {}) {
   saveToken('tok')
-  const routes = {
-    'GET /api/auth/me': { body: { user: me } },
-    // The member actions. The page reloads what it shows after them.
-    'DELETE /api/group/members/3': { body: {} },
-    'PATCH /api/group/members/3/role': { body: {} },
-    'POST /api/group/members/3/make-owner': { body: {} },
+  const allRoutes = {
+    'GET /api/auth/me': { body: { user: alpInFlat } },
+    'GET /api/group/points?period=week': pointsAnswer('week', weekMembers),
     'GET /api/group': {
       body: {
-        group: {
-          id: 3,
-          name: 'Flat 4B',
-          timeZone,
-          inviteCode: role === 'member' ? null : inviteCode,
-          members,
-        },
+        group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
       },
     },
+    ...routes,
   }
-  const fetchMock = mockApi(routes)
-  renderApp('/household')
-  return { routes, fetchMock, user: userEvent.setup() }
+  const fetchMock = mockApi(allRoutes)
+  renderApp(path)
+  return { routes: allRoutes, fetchMock, user: userEvent.setup() }
 }
 
-function loads(fetchMock, url) {
-  return sentBodies(fetchMock, 'GET', url).length
+function rowNames() {
+  return within(screen.getByRole('list', { name: 'Points' }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent)
 }
 
-function row(name) {
-  return screen.getByText(name).closest('li')
-}
+describe('points on the Household page', () => {
+  it('lists everyone highest first, marks you and the top, from the household week start', async () => {
+    setUp('/household')
 
-describe('household page', () => {
-  it('shows a member the people and their roles, with no code and no actions', async () => {
-    setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }, sam] })
-
-    expect(await screen.findByRole('heading', { name: 'Flat 4B' })).toBeInTheDocument()
-    expect(screen.getByText(/starts on Monday, Europe\/Oslo time/)).toBeInTheDocument()
-    expect(row('Mia')).toHaveTextContent('Owner')
-    expect(row('Alp')).toHaveTextContent('Alp (you)Member')
-    expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Edit name/ })).not.toBeInTheDocument()
+    expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
+    expect(rowNames()).toEqual(['MiaTop24 pts', 'Alp (you)12 pts', 'Sam0 pts'])
   })
 
-  it('lets an admin remove a member, not the owner or another admin', async () => {
-    const { fetchMock, user } = setUp({
-      role: 'admin',
-      members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam, kim],
-    })
+  it('goes back to the chores from the tab bar', async () => {
+    const { user } = setUp('/household')
 
-    expect(await screen.findByText('ABCD2345')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Actions for/ })).toHaveLength(1)
-
-    await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
-    expect(
-      within(row('Sam'))
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['⋯', 'Remove'])
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
-    expect(row('Sam')).toHaveTextContent('Remove Sam from the household?')
-    const groupLoads = loads(fetchMock, '/api/group')
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
-
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
-    expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
+    await user.click(await screen.findByRole('link', { name: 'Chores' }))
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
-  it('gives the owner the role actions, and makes an admin after the confirm step', async () => {
-    const { fetchMock, user } = setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam, kim],
+  it('marks everyone with the top score when there is a tie', async () => {
+    setUp('/household', {
+      'GET /api/group/points?period=week': pointsAnswer('week', [
+        { id: 1, username: 'Alp', points: 8 },
+        { id: 2, username: 'Mia', points: 8 },
+      ]),
     })
-    await screen.findByText('Sam')
 
-    await user.click(screen.getByRole('button', { name: 'Actions for Kim' }))
-    expect(
-      within(row('Kim'))
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['⋯', 'Make member', 'Make owner', 'Remove'])
+    await screen.findByRole('list', { name: 'Points' })
+    expect(screen.getAllByText('Top')).toHaveLength(2)
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
-    expect(row('Sam')).toHaveTextContent('Make Sam an admin?')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
-    const meLoads = loads(fetchMock, '/api/auth/me')
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
+  it('loads this month and all time from the tabs', async () => {
+    const { fetchMock, user } = setUp('/household', {
+      'GET /api/group/points?period=month': pointsAnswer('month', [
+        { id: 1, username: 'Alp', points: 40 },
+        { id: 2, username: 'Mia', points: 30 },
+      ]),
+      'GET /api/group/points?period=all': pointsAnswer(
+        'all',
+        [
+          { id: 2, username: 'Mia', points: 300 },
+          { id: 1, username: 'Alp', points: 200 },
+        ],
+        null,
+      ),
+    })
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.click(screen.getByRole('radio', { name: 'Month' }))
+    expect(await screen.findByText('40 pts')).toBeInTheDocument()
+    expect(rowNames()[0]).toBe('Alp (you)Top40 pts')
+
+    await user.click(screen.getByRole('radio', { name: 'All time' }))
+    expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
+    expect(rowNames()[0]).toBe('MiaTop300 pts')
+    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
+  })
+
+  it('says so when nobody has points yet, with a way back to the chores', async () => {
+    const { user } = setUp('/household', {
+      'GET /api/group/points?period=week': pointsAnswer('week', [
+        { id: 1, username: 'Alp', points: 0 },
+      ]),
+    })
+
+    expect(await screen.findByText(/No points yet this week/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Points' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Log a chore' }))
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
+  })
+
+  it('shows the error and loads again on "Try again"', async () => {
+    const { routes, user } = setUp('/household', {
+      'GET /api/group/points?period=week': {
+        status: 503,
+        body: { error: 'The database is not available.' },
+      },
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')
+    routes['GET /api/group/points?period=week'] = pointsAnswer('week', weekMembers)
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('24 pts')).toBeInTheDocument()
+  })
+})
+
+describe('points bar on the tasks page', () => {
+  it("shows this week's share of everyone with points, and opens the Household page", async () => {
+    const { user } = setUp('/')
+
+    const bar = await screen.findByRole('link', { name: /Points this week/ })
+    expect(bar).toHaveTextContent('Mia 24')
+    expect(bar).toHaveTextContent('You 12')
+    expect(bar).not.toHaveTextContent('Sam')
+
+    await user.click(bar)
+    expect(await screen.findByRole('heading', { name: 'Points' })).toBeInTheDocument()
+  })
+
+  it('says so when nobody has points this week', async () => {
+    setUp('/', {
+      'GET /api/group/points?period=week': pointsAnswer('week', [
+        { id: 1, username: 'Alp', points: 0 },
+      ]),
+    })
+
+    expect(await screen.findByRole('link', { name: /Points this week/ })).toHaveTextContent(
+      'No points yet this week.',
+    )
+  })
+
+  it('loads the points again after a log', async () => {
+    const { fetchMock, user } = setUp('/', {
+      'GET /api/tasks': { body: { tasks: [dishes] } },
+      'POST /api/tasks/10/complete': {
+        status: 201,
+        body: { completion: { id: 99, task: dishes, pointsEarned: 4 } },
+      },
+    })
+    await screen.findByRole('link', { name: /Points this week/ })
+    const loadsBefore = sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([
-        { role: 'admin' },
-      ]),
+      expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length).toBe(
+        loadsBefore + 1,
+      ),
     )
-    expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads)
-  })
-
-  it('hands the household over, and loads the user again for the new role', async () => {
-    const { fetchMock, user } = setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
-    })
-    await screen.findByText('Sam')
-    const meLoads = loads(fetchMock, '/api/auth/me')
-
-    await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Make owner' }))
-    expect(row('Sam')).toHaveTextContent('Hand the household to Sam?')
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Make owner' }))
-
-    await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'POST', '/api/group/members/3/make-owner')).toHaveLength(1)
-  })
-
-  it('cancels a picked action without a request', async () => {
-    const { fetchMock, user } = setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
-    })
-    await screen.findByText('Sam')
-
-    await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
-    await user.click(within(row('Sam')).getByRole('button', { name: 'Cancel' }))
-
-    expect(row('Sam')).not.toHaveTextContent('Remove Sam from the household?')
-    expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(0)
-  })
-
-  it('makes a new invite code after the confirm step', async () => {
-    const { routes, user } = setUp({
-      role: 'admin',
-      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
-    })
-    routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
-    await screen.findByText('ABCD2345')
-
-    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
-    expect(screen.getByText(/The old one stops working at once/)).toBeInTheDocument()
-    routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
-    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
-
-    expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
-  })
-
-  it('saves a new name and time zone, and loads the user again', async () => {
-    const { routes, fetchMock, user } = setUp({
-      role: 'owner',
-      timeZone: 'UTC',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }],
-    })
-    routes['PATCH /api/group'] = {
-      body: { group: { id: 3, name: 'Home', timeZone: 'Asia/Tokyo' } },
-    }
-    await screen.findByText(/starts on Monday, UTC time/)
-
-    await user.click(screen.getByRole('button', { name: 'Edit name and time zone' }))
-    const zone = screen.getByRole('combobox', { name: /Time zone/ })
-    expect(zone).toHaveValue('UTC')
-    await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
-    await user.type(screen.getByRole('textbox', { name: 'Household name' }), '  Home ')
-    await user.selectOptions(zone, 'Asia/Tokyo')
-    const meLoads = loads(fetchMock, '/api/auth/me')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
-      { name: 'Home', timeZone: 'Asia/Tokyo' },
-    ])
-  })
-
-  it("doesn't let an owner leave while others are in the household", async () => {
-    setUp({ role: 'owner', members: [{ id: 1, username: 'Alp', role: 'owner' }, sam] })
-
-    expect(await screen.findByText(/make someone else the owner first/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
-  })
-
-  it('warns the last one that the household closes', async () => {
-    const { user } = setUp({ role: 'owner', members: [{ id: 1, username: 'Alp', role: 'owner' }] })
-
-    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
-
-    expect(screen.getByText(/You are the last one here/)).toBeInTheDocument()
-  })
-
-  it('leaves after the confirm step and goes to the start page', async () => {
-    const { routes, user } = setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }] })
-    routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
-
-    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
-    expect(screen.getByText(/Leave Flat 4B\?/)).toBeInTheDocument()
-    routes['GET /api/auth/me'] = {
-      body: { user: { ...alpInFlat, role: null, groupId: null, group: null } },
-    }
-    const confirm = screen.getAllByRole('button', { name: 'Leave household' }).at(-1)
-    await user.click(confirm)
-
-    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
   })
 })

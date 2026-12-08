@@ -27,20 +27,20 @@ function expectTabs(bar, names) {
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores, Points, Household and Profile, with Chores open on the home page', async () => {
+  it('shows a member Chores, Household and Profile, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Points', 'Household', 'Profile'])
+    expectTabs(bar, ['Chores', 'Household', 'Profile'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
-    expect(bar.getByRole('link', { name: 'Points' })).not.toHaveAttribute('aria-current')
+    expect(bar.getByRole('link', { name: 'Household' })).not.toHaveAttribute('aria-current')
   })
 
   it('shows an admin Manage too, and moves the open tab on a tap', async () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Points', 'Manage', 'Household', 'Profile'])
+    expectTabs(bar, ['Chores', 'Household', 'Manage', 'Profile'])
 
     await user.click(bar.getByRole('link', { name: 'Manage' }))
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()

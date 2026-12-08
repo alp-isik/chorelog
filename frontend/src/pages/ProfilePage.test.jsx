@@ -10,8 +10,8 @@ import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 const HOUR_MS = 60 * 60 * 1000
 const dishes = { id: 10, name: 'Dishes' }
 const bins = { id: 11, name: 'Take out bins' }
-const mia = { id: 2, username: 'Mia' }
-const alp = { id: 1, username: 'Alp' }
+const mia = { id: 2, username: 'Mia', role: 'owner' }
+const alp = { id: 1, username: 'Alp', role: 'member' }
 
 function points(period, alpPoints, miaPoints) {
   return {
@@ -51,6 +51,17 @@ function setUp({ logs = [], routes: extra = {} } = {}) {
     'GET /api/group/points?period=month': points('month', 40, 35),
     'GET /api/group/points?period=all': points('all', 200, 310),
     'GET /api/completions': { body: { completions: logs } },
+    'GET /api/group': {
+      body: {
+        group: {
+          id: 3,
+          name: 'Flat 4B',
+          timeZone: 'Europe/Oslo',
+          inviteCode: null,
+          members: [mia, alp],
+        },
+      },
+    },
     ...extra,
   }
   const fetchMock = mockApi(routes)

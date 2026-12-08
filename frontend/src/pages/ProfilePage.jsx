@@ -1,10 +1,11 @@
 // The profile page: your points and place, your streak, the chores you
-// log most, your last logs, and your account (name and log out).
+// log most, your last logs, and your account (name, log out and leave).
 
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
+import LeaveSection from '../household/LeaveSection'
 import UsernameForm from '../profile/UsernameForm'
 import WeekStrip from '../profile/WeekStrip'
 import { lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
@@ -27,6 +28,7 @@ export default function ProfilePage() {
   const month = useFetch('/group/points?period=month')
   const allTime = useFetch('/group/points?period=all')
   const logs = useFetch('/completions')
+  const household = useFetch('/group')
   const loads = [week, month, allTime, logs]
 
   function retry() {
@@ -152,6 +154,8 @@ export default function ProfilePage() {
           Log out
         </button>
       </section>
+
+      {household.data && <LeaveSection group={household.data.group} />}
     </main>
   )
 }
