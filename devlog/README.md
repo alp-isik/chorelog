@@ -25,9 +25,10 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Updated the README, `backend/CLAUDE.md` and the request files. 144 tests pass.
 - Started `frontend/` (Vite, React 19, React Router, Tailwind 4): login, register, a home page that needs login, log out, and a "can't reach ChoreSync" screen with "Try again". The look is a fridge whiteboard with a hand-drawn chore chart (fonts Shantell Sans and Atkinson Hyperlegible).
 - 17 frontend tests (Vitest and React Testing Library) for `api.js`, the login flow and the guards. Tried in Chrome against the real API: register, reload, log out, wrong password, login, and the API down and back.
-- Vitest 5: `@testing-library/jest-dom/vitest` breaks `afterEach` in the setup file, so the setup loads the jest-dom matchers with `expect.extend`.
 - Merged `backend/CLAUDE.md` into one `CLAUDE.md` at the repo root, with a backend part and a frontend part. The frontend rules moved there from `PLAN.md`.
 - Added the VS Code task "Demo" (`.vscode/tasks.json`): the API and the frontend in one go.
+- Dark mode: the colors are named tokens with a light and a dark value, and the dark one follows the system setting. `darkreader-lock` keeps Dark Reader off the app. Each text and border pair passes WCAG AA in both modes.
+- The "no household" page at `/start`: join with an invite code (typed in any case), or start a household with the phone's time zone and see its code with a Copy button. Two new guards send a user with and without a household to the right page. 23 tests. Tried in Chrome against the real API: wrong code, start, copy, and a second account that joins.
 
 ## 2026-12-04
 

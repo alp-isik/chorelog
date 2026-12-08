@@ -18,7 +18,7 @@ export default function ChoreChart() {
     >
       <path
         d="M8 10 C 90 6, 190 12, 272 8 C 274 60, 270 110, 273 148 C 190 151, 90 146, 7 149 C 9 100, 5 60, 8 10 Z"
-        fill="white"
+        className="fill-paper"
         stroke="currentColor"
         strokeWidth="2.5"
         strokeLinejoin="round"
@@ -70,16 +70,8 @@ export default function ChoreChart() {
       })}
 
       <g transform="rotate(6 229 40)">
-        <rect
-          x="196"
-          y="18"
-          width="66"
-          height="44"
-          rx="2"
-          className="text-sticky"
-          fill="currentColor"
-        />
-        <text x="229" y="46" fontSize="17" textAnchor="middle" fill="currentColor">
+        <rect x="196" y="18" width="66" height="44" rx="2" className="fill-sticky" />
+        <text x="229" y="46" fontSize="17" textAnchor="middle" className="fill-on-sticky">
           +6 pts
         </text>
       </g>
