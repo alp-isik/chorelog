@@ -65,8 +65,10 @@
   }
 
   /* A label around a hidden radio button: one pick in a row of choices. */
+  /* relative: keeps the hidden radio (sr-only, absolute) inside its button,
+     so it can't stretch a scrolling row or the page. */
   .choice {
-    @apply cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
+    @apply relative cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
     @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
     @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
   }
