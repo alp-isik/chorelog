@@ -1,11 +1,13 @@
-// The home page in a household: the chores to log, and what the
-// household logged in the last 7 days.
+// The home page in a household: this week's points, the chores to log,
+// and what the household logged in the last 7 days.
 
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import LoadFailed from '../components/LoadFailed'
+import PointsBar from '../points/PointsBar'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
@@ -17,20 +19,27 @@ export default function TasksPage() {
   const { user } = useAuth()
   const tasks = useFetch('/tasks')
   const logs = useFetch('/completions?days=7')
+  const points = useFetch('/group/points?period=week')
   const [lastLog, setLastLog] = useState(null)
   const toastTimer = useRef(null)
+
+  // A log or an undo changes both the list and the points.
+  function reloadLogs() {
+    logs.reload()
+    points.reload()
+  }
 
   function handleLogged(completion) {
     setLastLog(completion)
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setLastLog(null), TOAST_MS)
-    logs.reload()
+    reloadLogs()
   }
 
   function handleToastUndone() {
     clearTimeout(toastTimer.current)
     setLastLog(null)
-    logs.reload()
+    reloadLogs()
   }
 
   let emptyMessage = 'No chores yet. Ask an admin to add some.'
@@ -43,6 +52,16 @@ export default function TasksPage() {
         </Link>
       </>
     )
+  }
+
+  function pointsContent() {
+    if (points.error) {
+      return <LoadFailed error={points.error} onRetry={points.reload} />
+    }
+    if (points.loading) {
+      return null
+    }
+    return <PointsBar members={points.data.members} userId={user.id} />
   }
 
   function choresContent() {
@@ -64,7 +83,7 @@ export default function TasksPage() {
     if (logs.loading) {
       return <p className="mt-4 text-muted">Loading...</p>
     }
-    return <RecentLogs logs={logs.data.completions} user={user} onUndone={logs.reload} />
+    return <RecentLogs logs={logs.data.completions} user={user} onUndone={reloadLogs} />
   }
 
   return (
@@ -72,6 +91,7 @@ export default function TasksPage() {
       <AppHeader />
       <p className="mt-8 text-muted">{user.group.name}</p>
       <h1 className="font-marker text-4xl font-bold">Chores</h1>
+      {pointsContent()}
       {choresContent()}
 
       <h2 className="mt-12 font-marker text-2xl font-bold">Last 7 days</h2>
@@ -81,18 +101,5 @@ export default function TasksPage() {
         <LoggedToast key={lastLog.id} completion={lastLog} onUndone={handleToastUndone} />
       )}
     </main>
-  )
-}
-
-function LoadFailed({ error, onRetry }) {
-  return (
-    <div className="mt-4">
-      <p role="alert" className="font-bold text-danger">
-        {error.message}
-      </p>
-      <button type="button" onClick={onRetry} className="button-outline mt-3">
-        Try again
-      </button>
-    </div>
   )
 }

@@ -11,6 +11,7 @@ import StatusScreen from './components/StatusScreen'
 import AdminPage from './pages/AdminPage'
 import EditChorePage from './pages/EditChorePage'
 import NewChorePage from './pages/NewChorePage'
+import PointsPage from './pages/PointsPage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -44,6 +45,7 @@ export default function App() {
         </Route>
         <Route element={<RequireHousehold />}>
           <Route path="/" element={<TasksPage />} />
+          <Route path="/points" element={<PointsPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/chores/new" element={<NewChorePage />} />

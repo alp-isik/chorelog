@@ -1,0 +1,56 @@
+// This week's points on the tasks page: one bar, split into each person's
+// share, with the names and points under it. A tap opens the points page.
+
+import { Link } from 'react-router'
+
+// The ink lines between the parts keep them apart, so the fills need no
+// contrast with each other. After 4 people the colors come round again;
+// the names under the bar are in the same order.
+const SHARE_COLORS = ['bg-marker', 'bg-tick', 'bg-muted', 'bg-paper']
+
+export default function PointsBar({ members, userId }) {
+  const scorers = members.filter((member) => member.points > 0)
+  const total = scorers.reduce((sum, member) => sum + member.points, 0)
+
+  return (
+    <Link
+      to="/points"
+      className="mt-4 block rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
+    >
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="font-bold">Points this week</span>
+        <span className="text-link">See all</span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        className="mt-2 flex h-4 divide-x-2 divide-ink overflow-hidden rounded-full border-2 border-ink"
+      >
+        {scorers.map((member, index) => (
+          <span
+            key={member.id}
+            className={SHARE_COLORS[index % SHARE_COLORS.length]}
+            style={{ width: `${(member.points / total) * 100}%` }}
+          />
+        ))}
+      </span>
+
+      {scorers.length === 0 && (
+        <span className="mt-2 block text-muted">No points yet this week.</span>
+      )}
+      {scorers.length > 0 && (
+        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          {scorers.map((member, index) => (
+            <span key={member.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`size-3 rounded-full border-2 border-ink ${SHARE_COLORS[index % SHARE_COLORS.length]}`}
+              />
+              {member.id === userId ? 'You' : member.username} {member.points}
+            </span>
+          ))}
+        </span>
+      )}
+    </Link>
+  )
+}
