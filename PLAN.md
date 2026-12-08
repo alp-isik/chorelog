@@ -4,9 +4,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **Build the frontend** in `frontend/`, page by page:
-  1. Points: week, month, all.
+- **Build the frontend** in `frontend/`, page by page. Plan each page with Alp first, and use the `frontend-design` skill:
+  1. Points: week, month, all (`GET /api/group/points`). Maybe with the points bar idea from Markus's app (see Next).
   2. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
+- **Not checked yet:**
+  - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
+  - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
+  - The header fits a 360px wide phone with no room left. A 320px phone, or more in the header later, needs a smaller logo or a menu.
 
 ## Next
 

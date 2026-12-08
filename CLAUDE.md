@@ -2,7 +2,7 @@
 
 A household chore tracker. Members of a household log the chores they do and earn points. `backend/` is the REST API, `frontend/` the React app, made for phones. The household is called "group" in the API code.
 
-- What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md). Where the last session stopped: [HANDOFF.md](HANDOFF.md).
+- What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md).
 - Run both: the VS Code task "Demo" (Ctrl+Shift+B), in `.vscode/tasks.json`.
 - When Alp asks to be walked through the code, go one file at a time, in the order the plan gives. The test names say what each feature is meant to do.
 
@@ -19,7 +19,10 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `choresync_test` database, which is created if missing and emptied at the start of every run. Never touches `choresync_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 
-`choresync_dev` holds only one test group with two users (`alp@test.com`, password `test1234`) and no tasks. It is throwaway development data from before households: its group has no owner and no invite code. To start clean, register a new account and create a household.
+`choresync_dev` holds throwaway test data, all with password `test1234`:
+- "Demo Flat", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). 6 demo chores in 2 categories.
+- `alp@test.com`: in an old group from before households, with no owner and no invite code. Don't use it.
+To start clean, register a new account and create a household.
 
 ### Tests
 - `tests/*.test.js`, one file per feature. Each test makes its own users with the helpers in `tests/helpers.js`, so tests don't depend on each other or on the order they run in: `newAccount()` is in no household, `newUser()` owns a new household (time zone Europe/Oslo), `newMemberOf(owner)` has joined the owner's household with its invite code. `createTask` and `complete` make a task and log it.
