@@ -7,7 +7,7 @@
 // - low: now and then, or deep cleaning
 // basePoints is the effort.
 
-// A new household can start with this small, basic list. Demo Flat uses it too.
+// A new household can start with this small, basic list. Demo Household uses it too.
 const STARTER_CHORES = [
   {
     category: "Kitchen",

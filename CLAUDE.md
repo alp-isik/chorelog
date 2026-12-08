@@ -21,7 +21,7 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 
 `choresync_dev` holds throwaway test data, all with password `test1234`:
-- "Demo Flat", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
+- "Demo Household", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
 - `alp@test.com`: in an old group from before households, with no owner and no invite code. Don't use it.
 To start clean, register a new account and create a household.
 
@@ -91,7 +91,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
 - `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
 - `src/pages/`: one file per page. `src/components/`: parts that more than one page uses, like the header and `HouseholdLayout`, which puts the tab bar (`BottomNav`) under every page in a household. `src/tasks/`: the parts of the tasks page (chore list with the room buttons, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/household/`: the parts of the Household page (`HouseholdSection`: people, invite code, name and time zone), `LeaveSection` (on the profile page) and `ConfirmStep`. `src/profile/`: the parts of the profile page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
-- `/household`, tab 2: everyone's points for the week, the month or all time (`GET /group/points`), then the people and their roles, the invite code (admins), and the name and time zone. `/profile`: your points, place, streak, most logged chores and last logs, your name, log out and leave. The stats come from `/completions` and the points, worked out in the browser (`src/profile/stats.js`).
+- `/household`, tab 2: everyone's points for the week, the month or all time (`GET /group/points`), then the people and their roles, the invite code (admins), and the name and time zone. `/profile`: your points, place, streak, most logged chores and last logs, your name, email and password, log out and leave. The stats come from `/completions` and the points, worked out in the browser (`src/profile/stats.js`).
 - Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
 - `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`. `src/theme.js`: reads and switches light or dark.
 - `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.choice`, `.field-input`).
@@ -109,7 +109,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - Check forms in the browser first: the API's validation messages read like code.
 
 ### Look
-A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the same fridge at night with a night-light: cream on a deep blueberry board, as playful as the light one. The system setting picks the mode until someone uses the sun/moon toggle in the header; `index.html` sets `data-theme` on `<html>` before the page draws, and `src/theme.js` switches it. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow for one thing per page. Use the `frontend-design` skill for each new page.
+A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the same fridge at night with a night-light: cream on a deep blueberry board, as playful as the light one. The system setting picks the mode until someone uses the sun/moon toggle in the header; `index.html` sets `data-theme` on `<html>` before the page draws, and `src/theme.js` switches it. Shantell Sans for headings and for the names of chores, people and the household. Atkinson Hyperlegible for the rest: small details, times, points and forms (easy for kids to read, and 0/O and 1/l look different). Sticky-note yellow for one thing per page. Use the `frontend-design` skill for each new page.
 - Use the color names from `src/index.css` (`bg-board`, `bg-paper`, `text-ink`, `text-muted`, `bg-marker` with `text-on-marker`, `bg-sticky` with `text-on-sticky`), never fixed colors like `bg-white`. Each name has a light and a dark value.
 - A new color pair needs WCAG AA contrast in both modes: 4.5:1 for text, 3:1 for borders and icons.
 - `index.html` has `<meta name="darkreader-lock">`, so Dark Reader leaves the app alone.

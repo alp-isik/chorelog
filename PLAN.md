@@ -14,7 +14,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. The profile page lists them already. Matters for a big household (Markus has 78 chores in 19 categories).
-- **Load our own chore list** when our household is set up in the app: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
+- **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `choresync_dev` on 2026-12-08.
 - **Ideas from Alp:**
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
   - Pick a date range on the points board, next to Week, Month and All time. Needs `from` and `to` on `GET /group/points`.
@@ -24,7 +24,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
 - **Smaller:**
   - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
-  - Change password, change email, password reset. The API accepts a password of any length: add a minimum of 8, the same as the register form checks.
+  - Password reset ("forgot password"). Needs the app to send emails.
+  - Log out other phones after a password change. Today a token works until it expires: store a token version on the user and check it in `verifyToken`.
   - Names: `Task.name` accepts a blank string, and Category and Task names accept a number and keep spaces around the text. One shared model rule (text, trimmed, not blank) for Group, Category and Task names would replace `requireText` in `services/group.js`.
   - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
   - `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
@@ -41,8 +42,12 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
+- **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Alp: "the room names look nice but the chore names themselves look off", and on keeping it for the whole app: "Shantell gives handwritten vibes, like something on the fridge with a magnet".
+- **Room buttons that wrap onto more lines** (2026-12-08). A row that scrolled sideways came first, then a dropdown, which stays one line. Alp chose the buttons: "the room dropdown is not very cute". Our 11 rooms take 5 lines on a phone: shorter room names would save space.
+- **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
+
 - **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out and leave. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only. Alp: "put the household stuff to the 2nd tab, where we have the comparison".
-- **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Flat has the same set. Households that exist keep their chores. Alp's idea.
+- **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Household has the same set. Households that exist keep their chores. Alp's idea.
 - **Our own chore list** (2026-12-08): `HOME_CHORES` is Markus's list (78 chores) cleaned up: plain names, "pick one" chores as options, and the priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Alp kept these guesses: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix something" is 3 points and Dinner 2.
 - **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.
 

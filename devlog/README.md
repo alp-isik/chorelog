@@ -45,7 +45,10 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The Vitest error came back 3 runs in a row from Git Bash, and passed at once from PowerShell. The trap in `CLAUDE.md` now says to run the frontend tests from PowerShell.
 - The tabs are now Chores, Household, Manage (admins) and Profile. The Household tab starts with the points board, then People, the invite code, and the name and time zone. "Leave household" moved to the profile page. New icons: a clipboard with a checklist, the podium, sliders and a person.
 - Starter chores: "Start with common chores" (ticked by default) gives a new household 16 chores in 5 categories. `npm run load-chores` loads a list into a household that exists. Demo Flat now has the starter set, and its old demo chores are archived. Our own list (Markus's 78 chores, cleaned up) is ready to load. 158 backend and 102 frontend tests. Tried in Chrome: member and owner, both modes, and a new household with the tick box.
-- Room buttons on the Chores page: "All", then one per category and "Other". A tap shows only that room. The row scrolls sideways when the rooms don't fit (a `<fieldset>` and the hidden radios first stretched the whole page). 104 frontend tests. Tried in Chrome on Demo Flat.
+- Room buttons on the Chores page: "All", one per category, and "Other". A tap shows only that room. They wrap onto more lines. A row that scrolled sideways came first (it also stretched the page: a `<fieldset>` and hidden radios, now in `code-mistakes.md`), then a dropdown. Alp picked the buttons.
+- "Last 7 days" on the Chores page folds open and closed, and is closed at first. A "Last 7 days" button next to the Chores heading opens it and scrolls down to it. Demo Flat is renamed Demo Household.
+$1- Change your email and password on the profile page. Both need the current password. A wrong one answers 400, not 401, so the app does not log you out. Passwords need at least 8 characters, also at register. 165 backend and 108 frontend tests. Tried in Chrome with a test account: the new password logs in, the old one is refused.
+- Our own household in this PC's `choresync_dev`, with the home list (68 chores).
 - Quotes in the docs are now filtered: kept only when they show that a choice is Alp's, or Alp's reason.
 
 ## 2026-12-04
