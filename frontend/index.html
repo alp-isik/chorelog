@@ -4,8 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2ee" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#172120" />
+    <meta name="theme-color" content="#eef2ee" />
+    <script>
+      // Sets light or dark before the page draws, so it never flashes the
+      // wrong one. Same key and colors as src/theme.js.
+      ;(function () {
+        var saved = localStorage.getItem('choresync.theme')
+        var systemDark = matchMedia('(prefers-color-scheme: dark)').matches
+        var theme = saved || (systemDark ? 'dark' : 'light')
+        document.documentElement.dataset.theme = theme
+        if (theme === 'dark') {
+          document.querySelector('meta[name="theme-color"]').content = '#1d1b36'
+        }
+      })()
+    </script>
     <!-- The app has its own dark mode, so the Dark Reader extension leaves it alone. -->
     <meta name="darkreader-lock" />
     <title>ChoreSync</title>

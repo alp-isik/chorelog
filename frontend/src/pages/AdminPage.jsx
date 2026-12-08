@@ -1,0 +1,101 @@
+// Admin: the "Manage" page. The active chores with an "Edit" link each,
+// the categories, and the archived chores.
+
+import { Link } from 'react-router'
+import ArchivedChores from '../admin/ArchivedChores'
+import CategoryManager from '../admin/CategoryManager'
+import { useAuth } from '../auth/useAuth'
+import AppHeader from '../components/AppHeader'
+import { groupByCategory } from '../tasks/groupByCategory'
+import { pointsLabel } from '../tasks/points'
+import { useFetch } from '../useFetch'
+
+export default function AdminPage() {
+  const { user } = useAuth()
+  const tasks = useFetch('/tasks')
+  const archived = useFetch('/tasks/archived')
+  const categories = useFetch('/categories')
+
+  // A change in one list can change the others: a deleted category moves
+  // its chores to "Other", and a chore brought back leaves the archive.
+  function reloadAll() {
+    tasks.reload()
+    archived.reload()
+    categories.reload()
+  }
+
+  const loadError = tasks.error ?? archived.error ?? categories.error
+  if (loadError) {
+    return (
+      <AdminFrame>
+        <p role="alert" className="mt-6 font-bold text-danger">
+          {loadError.message}
+        </p>
+        <button type="button" onClick={reloadAll} className="button-outline mt-3">
+          Try again
+        </button>
+      </AdminFrame>
+    )
+  }
+  if (tasks.loading || archived.loading || categories.loading) {
+    return (
+      <AdminFrame>
+        <p className="mt-6 text-muted">Loading...</p>
+      </AdminFrame>
+    )
+  }
+
+  const groups = groupByCategory(tasks.data.tasks)
+
+  return (
+    <AdminFrame>
+      <Link to="/admin/chores/new" className="button-primary mt-6 block text-center">
+        Add a chore
+      </Link>
+
+      <section className="mt-10">
+        <h2 className="font-marker text-2xl font-bold">Chores</h2>
+        {groups.length === 0 && <p className="mt-2 text-muted">No chores yet.</p>}
+        {groups.map((group) => (
+          <div key={group.id} className="mt-4">
+            <h3 className="font-marker text-xl font-bold">{group.name}</h3>
+            <ul className="mt-1 divide-y-2 divide-ink/15">
+              {group.tasks.map((task) => (
+                <li key={task.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{task.name}</span>
+                    <span className="block text-muted">{pointsLabel(task)}</span>
+                  </span>
+                  <Link
+                    to={`/admin/chores/${task.id}`}
+                    aria-label={`Edit ${task.name}`}
+                    className="button-outline"
+                  >
+                    Edit
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <CategoryManager categories={categories.data.categories} onChanged={reloadAll} />
+      <ArchivedChores
+        tasks={archived.data.tasks}
+        isOwner={user.role === 'owner'}
+        onChanged={reloadAll}
+      />
+    </AdminFrame>
+  )
+}
+
+function AdminFrame({ children }) {
+  return (
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+      <AppHeader />
+      <h1 className="mt-8 font-marker text-4xl font-bold">Manage</h1>
+      {children}
+    </main>
+  )
+}

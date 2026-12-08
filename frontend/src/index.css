@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 /* Light: a family whiteboard on the fridge, marker ink on a pale board.
-   Dark: the same board at night, chalk on a dark green board.
+   Dark: the same fridge at night with a night-light: cream on a deep
+   blueberry board.
    Every text and border pair passes WCAG AA contrast in both modes. */
 @theme {
   --color-board: #eef2ee;
@@ -19,23 +20,24 @@
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
 }
 
+/* index.html sets data-theme from the toggle or the system setting.
+   color-scheme makes native parts, like scrollbars and the browser's form
+   messages, follow the mode too. */
 :root {
-  /* Native parts, like scrollbars and the browser's form messages, follow the mode too. */
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-board: #172120;
-    --color-paper: #1f2b29;
-    --color-ink: #e6ebe4;
-    --color-muted: #a4b0aa;
-    --color-marker: #8fb0ff;
-    --color-on-marker: #0f1a2e;
-    --color-tick: #5fd39b;
-    --color-sticky: #f5d75a;
-    --color-danger: #ff9b8a;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-board: #1d1b36;
+  --color-paper: #2a2750;
+  --color-ink: #f7f0e3;
+  --color-muted: #bdb5d3;
+  --color-marker: #a5b8ff;
+  --color-on-marker: #17142e;
+  --color-tick: #74e3ad;
+  --color-sticky: #ffd966;
+  --color-danger: #ffa3b5;
 }
 
 @layer base {
@@ -51,10 +53,9 @@
     @apply disabled:opacity-60;
   }
 
-  .button-small {
-    @apply rounded-lg bg-marker px-4 py-2 font-bold text-on-marker;
+  .field-input {
+    @apply w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
-    @apply disabled:opacity-60;
   }
 
   .button-outline {

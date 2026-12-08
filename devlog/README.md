@@ -30,6 +30,8 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Dark mode: the colors are named tokens with a light and a dark value, and the dark one follows the system setting. `darkreader-lock` keeps Dark Reader off the app. Each text and border pair passes WCAG AA in both modes.
 - The "no household" page at `/start`: join with an invite code (typed in any case), or start a household with the phone's time zone and see its code with a Copy button. Two new guards send a user with and without a household to the right page. 23 tests. Tried in Chrome against the real API: wrong code, start, copy, and a second account that joins.
 - Backend: `GET /api/completions?days=7` returns only the logs typed in during the last 7 days (by `createdAt`, so a late log still shows and can be undone). 152 backend tests.
+- The admin pages. "Manage" in the header, for admins and the owner only (`RequireAdmin` sends others home). `/admin` lists the chores by category with "Edit", the categories (add, rename, delete with a second tap), and the archived chores with "Bring back". Only the owner sees "Delete for good", which needs the exact name typed. `/admin/chores/new` adds a chore with fixed points or "pick one" options in one request. `/admin/chores/:id` saves the fields with one "Save", and each option change at once. The forms check names and points before the API sees them. The tasks page links an admin to "Add the first one" when there are no chores. 62 frontend tests. Tried in Chrome against the real API as owner, admin and member.
+- The Vitest error came back 3 runs in a row from Git Bash, and passed at once from PowerShell. The trap in `CLAUDE.md` now says to run the frontend tests from PowerShell.
 
 ## 2026-12-04
 

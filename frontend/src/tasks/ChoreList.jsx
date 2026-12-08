@@ -1,40 +1,18 @@
-// The household's chores, grouped by category. "Log" on a simple chore
-// logs 1 right away. A chore with options or a required note opens the
-// log panel, and so does a tap on any chore's name.
+// The household's chores, grouped by category. A tap on a simple chore's
+// row logs 1, now. Its side button opens the log panel for an amount, an
+// earlier time or a note. A chore with options or a required note has no
+// default, so a tap on its row opens the panel.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { apiRequest } from '../api'
+import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
 
-// [{ id, name, tasks }]. The API sorts by category name; tasks with no
-// category go last, under "Other".
-function groupByCategory(tasks) {
-  const groups = []
-  const other = { id: 'none', name: 'Other', tasks: [] }
-
-  for (const task of tasks) {
-    if (!task.category) {
-      other.tasks.push(task)
-      continue
-    }
-    let group = groups.find((existing) => existing.id === task.category.id)
-    if (!group) {
-      group = { id: task.category.id, name: task.category.name, tasks: [] }
-      groups.push(group)
-    }
-    group.tasks.push(task)
-  }
-
-  if (other.tasks.length > 0) {
-    groups.push(other)
-  }
-  return groups
-}
-
+// emptyMessage: what to show when there are no chores, text or a link.
 export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   if (tasks.length === 0) {
-    return <p className="mt-4 text-lg text-muted">{emptyMessage}</p>
+    return <div className="mt-4 text-lg text-muted">{emptyMessage}</div>
   }
 
   const groups = groupByCategory(tasks)
@@ -62,10 +40,11 @@ function ChoreRow({ task, onLogged }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const needsPanel = task.hasOptions || task.requiresComment
+  const pointsId = useId()
 
-  async function handleQuickLog() {
+  async function handleRowTap() {
     if (needsPanel) {
-      setPanelOpen(true)
+      setPanelOpen((open) => !open)
       return
     }
 
@@ -87,25 +66,42 @@ function ChoreRow({ task, onLogged }) {
 
   return (
     <li className="py-3">
-      <div className="flex items-center gap-3">
+      {/* Two buttons side by side, not one inside the other: screen
+          readers and keyboards can't use a button inside a button. */}
+      <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-expanded={panelOpen}
-          onClick={() => setPanelOpen((open) => !open)}
-          className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
-        >
-          <span className="block text-lg font-bold">{task.name}</span>
-          <span className="block text-muted">{pointsLabel(task)}</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleQuickLog}
+          onClick={handleRowTap}
           disabled={sending}
           aria-label={`Log ${task.name}`}
-          className="button-small"
+          aria-describedby={pointsId}
+          aria-expanded={needsPanel ? panelOpen : undefined}
+          className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 disabled:opacity-60"
         >
-          Log
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold">{task.name}</span>
+            <span id={pointsId} className="block text-muted">
+              {pointsLabel(task)}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="rounded-lg bg-marker px-4 py-2 font-bold text-on-marker"
+          >
+            Log
+          </span>
         </button>
+        {!needsPanel && (
+          <button
+            type="button"
+            onClick={() => setPanelOpen((open) => !open)}
+            aria-label={`More for ${task.name}`}
+            aria-expanded={panelOpen}
+            className="button-outline size-11 px-0 text-xl leading-none"
+          >
+            ⋯
+          </button>
+        )}
       </div>
       {error && (
         <p role="alert" className="mt-2 font-bold text-danger">

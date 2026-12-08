@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 144 automated tests. The frontend has login, register, start or join a household, and the tasks page to log chores and undo them, in light and dark mode. The admin page and points come next.
+**Status:** the backend works and has 152 automated tests. The frontend has login, register, start or join a household, the tasks page to log chores and undo them, and the admin pages to set up chores, options and categories, in light and dark mode. The points page comes next.
 
 ## Features
 
@@ -146,7 +146,10 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | Folder or file | What it holds |
 | --- | --- |
 | `src/api.js` | Every call to the API: adds the token, reads the answer, turns failures into one error type. |
+| `src/theme.js` | Light or dark: the system setting, or the choice made with the toggle. |
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
 | `src/pages/` | One file per page. |
+| `src/tasks/` | The parts of the tasks page. |
+| `src/admin/` | The parts of the admin pages, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |

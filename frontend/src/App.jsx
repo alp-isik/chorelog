@@ -1,7 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { RequireGuest, RequireHousehold, RequireLogin, RequireNoHousehold } from './auth/guards'
+import {
+  RequireAdmin,
+  RequireGuest,
+  RequireHousehold,
+  RequireLogin,
+  RequireNoHousehold,
+} from './auth/guards'
 import { useAuth } from './auth/useAuth'
 import StatusScreen from './components/StatusScreen'
+import AdminPage from './pages/AdminPage'
+import EditChorePage from './pages/EditChorePage'
+import NewChorePage from './pages/NewChorePage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -35,6 +44,11 @@ export default function App() {
         </Route>
         <Route element={<RequireHousehold />}>
           <Route path="/" element={<TasksPage />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/chores/new" element={<NewChorePage />} />
+            <Route path="/admin/chores/:id" element={<EditChorePage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,6 +2,7 @@
 // household logged in the last 7 days.
 
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -34,7 +35,14 @@ export default function TasksPage() {
 
   let emptyMessage = 'No chores yet. Ask an admin to add some.'
   if (isAdmin(user)) {
-    emptyMessage = 'No chores yet. Adding chores comes with the admin page.'
+    emptyMessage = (
+      <>
+        No chores yet.{' '}
+        <Link to="/admin/chores/new" className="text-link">
+          Add the first one
+        </Link>
+      </>
+    )
   }
 
   function choresContent() {
