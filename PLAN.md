@@ -18,6 +18,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Ideas from Alp:**
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
   - Pick a date range on the points board, next to Week, Month and All time. Needs `from` and `to` on `GET /group/points`.
+  - More than chores: we also track what we did, like in Markus's app. "Gym time" gets options for the workout, and "Cook a meal" a way to say what we ate (a note, or options). Then it is a household log, not only a chore app: think of a new app name.
 - **One list on the Household page:** each person with their points, role and "⋯", so the names don't show twice.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
@@ -43,12 +44,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Decisions
 
 - **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Alp: "the room names look nice but the chore names themselves look off", and on keeping it for the whole app: "Shantell gives handwritten vibes, like something on the fridge with a magnet".
-- **Room buttons that wrap onto more lines** (2026-12-08). A row that scrolled sideways came first, then a dropdown, which stays one line. Alp chose the buttons: "the room dropdown is not very cute". Our 11 rooms take 5 lines on a phone: shorter room names would save space.
+- **Category buttons that wrap, folded away** (2026-12-08). A row that scrolled sideways came first, then a dropdown. Alp chose the buttons: "the room dropdown is not very cute". They fold like "Last 7 days": a "Category: Kitchen" row with a chevron at the side opens them, so closed they take one line. A pick keeps them open. Alp: "maybe I'm just navigating through". Called "Category", not "Room": Trash and Errands are not rooms (Alp).
+- **Wrinkled paper background, made in code** (2026-12-08): SVG noise in `src/index.css`, in both modes. Not the downloaded Freepik image: its free license needs a credit line, the file is big, and it has no dark version. Alp's idea.
 - **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
 
 - **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out and leave. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only. Alp: "put the household stuff to the 2nd tab, where we have the comparison".
 - **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Household has the same set. Households that exist keep their chores. Alp's idea.
-- **Our own chore list** (2026-12-08): `HOME_CHORES` is Markus's list (78 chores) cleaned up: plain names, "pick one" chores as options, and the priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Alp kept these guesses: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix something" is 3 points and Dinner 2.
+- **Our own chore list** (2026-12-08): `HOME_CHORES` is Markus's list (78 chores) cleaned up to 52, in 9 categories with short names and Other. A chore done every day stays one tap; rare steps of the same job are one chore with options. The priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Alp kept these guesses: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix or install something" is 3 points and Dinner 2. "Clean the toilet" was missing and is added.
 - **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.
 
 - **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the tabs decision above), not from "Back to..." links. Actions are buttons. Alp: "a bottom bar, where we navigate through things instead of back to this back to that", and on underlined links: "it looks so html".

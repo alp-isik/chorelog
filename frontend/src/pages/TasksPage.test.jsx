@@ -104,36 +104,45 @@ describe('chore list', () => {
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveTextContent('4-6 pts')
   })
 
-  it('shows one room at a time with the room buttons, and all again', async () => {
+  it('shows one category at a time with the category buttons, and all again', async () => {
     const bathroom = { id: 2, name: 'Bathroom' }
     const shower = { ...dishes, id: 13, name: 'Clean the shower', category: bathroom }
     const { user } = setUp({ tasks: [gym, shower, dishes, fixSomething] })
     await screen.findByRole('heading', { name: 'Kitchen' })
-    const rooms = within(screen.getByRole('group', { name: 'Show chores for' }))
 
-    expect(rooms.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
+    const toggle = screen.getByRole('button', { name: 'Category: All' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('group', { name: 'Show chores for' })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    const categories = within(screen.getByRole('group', { name: 'Show chores for' }))
+    expect(categories.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
       'All',
       'Bathroom',
       'Kitchen',
       'Other',
     ])
-    expect(rooms.getByRole('radio', { name: 'All' })).toBeChecked()
+    expect(categories.getByRole('radio', { name: 'All' })).toBeChecked()
 
-    await user.click(rooms.getByRole('radio', { name: 'Bathroom' }))
+    // A pick keeps the categories open, to look through them one by one.
+    await user.click(categories.getByRole('radio', { name: 'Bathroom' }))
+    expect(screen.getByRole('group', { name: 'Show chores for' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Category: Bathroom' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Clean the shower' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Kitchen' })).not.toBeInTheDocument()
 
-    await user.click(rooms.getByRole('radio', { name: 'All' }))
+    await user.click(categories.getByRole('radio', { name: 'All' }))
+    expect(screen.getByRole('button', { name: 'Category: All' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
   })
 
-  it('has no room buttons with only one group', async () => {
+  it('has no category buttons with only one group', async () => {
     setUp({ tasks: [dishes, fixSomething] })
 
     await screen.findByRole('heading', { name: 'Kitchen' })
-    expect(screen.queryByRole('group', { name: 'Show chores for' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Category:/ })).not.toBeInTheDocument()
   })
 
   it('"Last 7 days" is closed at first, and the button on top opens it', async () => {

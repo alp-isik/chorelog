@@ -1,8 +1,9 @@
-// The household's chores, grouped by category. With 2 or more groups, room
-// buttons on top show one room at a time, or all of them. The pick is not
-// saved. A tap on a simple chore's row logs 1, now. Its side button opens the
-// log panel for an amount, an earlier time or a note. A chore with options or
-// a required note has no default, so a tap on its row opens the panel.
+// The household's chores, grouped by category. With 2 or more groups, category
+// buttons on top, folded away like "Last 7 days", show one category at a time,
+// or all of them. The pick is not saved. A tap on a simple chore's row logs
+// 1, now. Its side button opens the log panel for an amount, an earlier time
+// or a note. A chore with options or a required note has no default, so a
+// tap on its row opens the panel.
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api'
@@ -13,7 +14,7 @@ import { pointsLabel } from './points'
 // emptyMessage: what to show when there are no chores, text or a link.
 export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   // The id of the picked group, or 'all'.
-  const [room, setRoom] = useState('all')
+  const [category, setCategory] = useState('all')
 
   if (tasks.length === 0) {
     return <div className="mt-4 text-lg text-muted">{emptyMessage}</div>
@@ -22,14 +23,14 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   const groups = groupByCategory(tasks)
   // With no categories at all, an "Other" heading says nothing.
   const showHeadings = groups.length > 1 || groups[0].id !== 'none'
-  // A picked room that is gone after a reload shows all of them again.
-  const picked = groups.find((group) => group.id === room)
+  // A picked category that is gone after a reload shows all of them again.
+  const picked = groups.find((group) => group.id === category)
   const shownGroups = picked ? [picked] : groups
 
   return (
     <div className="mt-4 space-y-8">
       {groups.length > 1 && (
-        <RoomButtons groups={groups} picked={picked?.id ?? 'all'} onPick={setRoom} />
+        <CategoryPicker groups={groups} picked={picked?.id ?? 'all'} onPick={setCategory} />
       )}
       {shownGroups.map((group) => (
         <section key={group.id}>
@@ -45,28 +46,51 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   )
 }
 
-// Small buttons that wrap onto more lines, so all rooms show at once.
-function RoomButtons({ groups, picked, onPick }) {
-  const rooms = [{ id: 'all', name: 'All' }, ...groups]
+// A fold like "Last 7 days": a row with the picked category and a chevron
+// at the side. A tap opens the category buttons, which wrap onto more lines.
+// They stay open after a pick, so you can look through them one by one.
+function CategoryPicker({ groups, picked, onPick }) {
+  const [open, setOpen] = useState(false)
+  const buttonsId = useId()
+  const categories = [{ id: 'all', name: 'All' }, ...groups]
+  const pickedName = categories.find((category) => category.id === picked).name
 
   return (
-    <fieldset>
-      <legend className="sr-only">Show chores for</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {rooms.map((room) => (
-          <label key={room.id} className="choice px-2.5 py-1 font-marker">
-            <input
-              type="radio"
-              name="room"
-              checked={picked === room.id}
-              onChange={() => onPick(room.id)}
-              className="sr-only"
-            />
-            {room.name}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        aria-expanded={open}
+        aria-controls={buttonsId}
+        className="flex w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
+      >
+        Category: {pickedName}
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className={`size-7 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M6 9 L12 15 L18 9" />
+        </svg>
+      </button>
+      <fieldset id={buttonsId} hidden={!open} className="mt-2">
+        <legend className="sr-only">Show chores for</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {categories.map((category) => (
+            <label key={category.id} className="choice px-2.5 py-1 font-marker">
+              <input
+                type="radio"
+                name="category"
+                checked={picked === category.id}
+                onChange={() => onPick(category.id)}
+                className="sr-only"
+              />
+              {category.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   )
 }
 
