@@ -1,11 +1,14 @@
 // The profile page: your points and place, your streak, the chores you
-// log most, your last logs, and your account (name, log out and leave).
+// log most, your last logs, and your account (name, email, password, log
+// out and leave).
 
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import LeaveSection from '../household/LeaveSection'
+import EmailForm from '../profile/EmailForm'
+import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
 import WeekStrip from '../profile/WeekStrip'
 import { lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
@@ -93,7 +96,7 @@ export default function ProfilePage() {
             <ol className="mt-2 divide-y-2 divide-ink/15">
               {usual.map((chore) => (
                 <li key={chore.id} className="flex justify-between gap-3 py-2.5">
-                  <span className="font-bold">{chore.name}</span>
+                  <span className="font-marker font-bold">{chore.name}</span>
                   <span className="shrink-0 text-muted">{plural(chore.times, 'time')}</span>
                 </li>
               ))}
@@ -109,7 +112,7 @@ export default function ProfilePage() {
             <ul className="mt-2 divide-y-2 divide-ink/15">
               {myLogs.slice(0, RECENT_COUNT).map((log) => (
                 <li key={log.id} className="py-2.5">
-                  <p className="font-bold">
+                  <p className="font-marker font-bold">
                     {log.task.name}
                     {log.option && `: ${log.option.label}`}
                     {log.quantity > 1 && ` x${log.quantity}`}
@@ -149,8 +152,9 @@ export default function ProfilePage() {
       <section className="mt-12">
         <h2 className="font-marker text-2xl font-bold">Account</h2>
         <UsernameForm key={user.username} />
-        <p className="mt-3 text-muted">Email: {user.email}</p>
-        <button type="button" onClick={logout} className="button-outline mt-4">
+        <EmailForm />
+        <PasswordForm />
+        <button type="button" onClick={logout} className="button-outline mt-8">
           Log out
         </button>
       </section>

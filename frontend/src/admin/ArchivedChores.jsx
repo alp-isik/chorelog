@@ -62,7 +62,7 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
     <li className="py-3">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
-          <span className="block font-bold">{task.name}</span>
+          <span className="block font-marker font-bold">{task.name}</span>
           <span className="block text-muted">{pointsLabel(task)}</span>
         </span>
         <button

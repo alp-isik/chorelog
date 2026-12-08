@@ -97,7 +97,7 @@ function MemberRow({ member, isMe, actions, onChanged }) {
     <li className="py-3">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-lg">
-          <span className="font-bold break-words">{member.username}</span>
+          <span className="font-marker font-bold break-words">{member.username}</span>
           {isMe && <span className="text-muted"> (you)</span>}
         </p>
         <div className="flex shrink-0 items-center gap-2">

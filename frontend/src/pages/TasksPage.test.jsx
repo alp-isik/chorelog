@@ -136,6 +136,24 @@ describe('chore list', () => {
     expect(screen.queryByRole('group', { name: 'Show chores for' })).not.toBeInTheDocument()
   })
 
+  it('"Last 7 days" is closed at first, and the button on top opens it', async () => {
+    const { user } = setUp({ logs: [makeLog(2, mia, 1)] })
+    const toggle = await screen.findByRole('button', { name: 'Last 7 days' })
+    await screen.findByRole('heading', { name: 'Kitchen' })
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Mia')).not.toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Show the last 7 days' }))
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveFocus()
+    expect(screen.getByText('Mia')).toBeVisible()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('shows no headings when no chore has a category', async () => {
     setUp({ tasks: [{ ...dishes, category: null }] })
 
@@ -256,11 +274,17 @@ describe('logging a chore', () => {
   })
 })
 
+// The undo buttons in the list show once "Last 7 days" is open.
+async function openLogs(user) {
+  await user.click(await screen.findByRole('button', { name: 'Last 7 days' }))
+}
+
 describe('undo', () => {
   it('a member can undo only their own logs from the last 24 hours', async () => {
-    setUp({
+    const { user } = setUp({
       logs: [makeLog(1, alpInFlat, 1), makeLog(2, mia, 1), makeLog(3, alpInFlat, 25)],
     })
+    await openLogs(user)
 
     expect(await screen.findByText('Mia')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
@@ -268,7 +292,8 @@ describe('undo', () => {
   })
 
   it("an admin can undo someone else's log", async () => {
-    setUp({ user: { ...alpInFlat, role: 'admin' }, logs: [makeLog(2, mia, 1)] })
+    const { user } = setUp({ user: { ...alpInFlat, role: 'admin' }, logs: [makeLog(2, mia, 1)] })
+    await openLogs(user)
 
     expect(await screen.findByRole('button', { name: 'Undo Dishes by Mia' })).toBeInTheDocument()
   })
@@ -276,6 +301,7 @@ describe('undo', () => {
   it('undo deletes the log and loads the list again', async () => {
     const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, alpInFlat, 1)] })
     routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+    await openLogs(user)
 
     await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
 

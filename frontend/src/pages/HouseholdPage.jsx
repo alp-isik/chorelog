@@ -69,7 +69,7 @@ export default function HouseholdPage() {
             <li key={member.id}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2 text-lg font-bold">
-                  <span className="truncate">
+                  <span className="truncate font-marker">
                     {member.username}
                     {member.id === user.id && (
                       <span className="font-normal text-muted"> (you)</span>
@@ -102,7 +102,7 @@ export default function HouseholdPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <p className="mt-8 text-muted">{user.group.name}</p>
+      <p className="mt-8 font-marker text-lg font-bold">{user.group.name}</p>
       <h1 className="font-marker text-4xl font-bold">Points</h1>
 
       <fieldset className="mt-4">

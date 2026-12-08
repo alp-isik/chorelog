@@ -156,6 +156,69 @@ describe('profile page', () => {
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
   })
 
+  it('changes the password after checking the new one twice in the browser', async () => {
+    const { fetchMock, user } = setUp({
+      routes: { 'PATCH /api/auth/password': { body: { message: 'Password changed.' } } },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Change password' }))
+    await user.type(screen.getByLabelText('Current password'), 'old-pass-1')
+    await user.type(screen.getByLabelText(/^New password \(/), 'new-pass-99')
+    await user.type(screen.getByLabelText('New password again'), 'new-pass-98')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent("The new passwords don't match.")
+    expect(sentBodies(fetchMock, 'PATCH', '/api/auth/password')).toEqual([])
+
+    await user.clear(screen.getByLabelText('New password again'))
+    await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Password changed.')
+    expect(sentBodies(fetchMock, 'PATCH', '/api/auth/password')).toEqual([
+      { currentPassword: 'old-pass-1', newPassword: 'new-pass-99' },
+    ])
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+  })
+
+  it('shows a wrong current password, and stays logged in', async () => {
+    const { user } = setUp({
+      routes: {
+        'PATCH /api/auth/password': {
+          status: 400,
+          body: { error: 'Your current password is wrong.' },
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Change password' }))
+    await user.type(screen.getByLabelText('Current password'), 'not-mine-1')
+    await user.type(screen.getByLabelText(/^New password \(/), 'new-pass-99')
+    await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is wrong.')
+    expect(getToken()).toBe('tok')
+  })
+
+  it('changes the email and loads the user again', async () => {
+    const { routes, fetchMock, user } = setUp({
+      routes: { 'PATCH /api/auth/email': { body: { email: 'new@test.com' } } },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Change email' }))
+    await user.type(screen.getByLabelText('New email'), ' new@test.com ')
+    await user.type(screen.getByLabelText('Current password'), 'my-pass-12')
+    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, email: 'new@test.com' } } }
+    await user.click(screen.getByRole('button', { name: 'Save email' }))
+
+    expect(await screen.findByText('Email: new@test.com')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/auth/email')).toEqual([
+      { email: 'new@test.com', currentPassword: 'my-pass-12' },
+    ])
+    expect(screen.queryByLabelText('New email')).not.toBeInTheDocument()
+  })
+
   it('logs out', async () => {
     const { user } = setUp()
 
