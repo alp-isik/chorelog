@@ -55,6 +55,12 @@ async function updateOption(req, res) {
   });
 
   // Archiving goes through the delete route, which checks the rules.
+  if (req.body.isActive !== undefined && req.body.isActive !== true) {
+    throw new AppError(
+      400,
+      "isActive can only be set to true here. Use DELETE to archive an option.",
+    );
+  }
   if (req.body.isActive === true) {
     option.isActive = true;
   }
