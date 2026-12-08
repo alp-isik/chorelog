@@ -1,0 +1,157 @@
+// The profile page: your points and place, your streak, the chores you
+// log most, your last logs, and your account (name and log out).
+
+import { ROLE_NAMES } from '../auth/roles'
+import { useAuth } from '../auth/useAuth'
+import AppHeader from '../components/AppHeader'
+import LoadFailed from '../components/LoadFailed'
+import UsernameForm from '../profile/UsernameForm'
+import WeekStrip from '../profile/WeekStrip'
+import { lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
+import { formatLogTime } from '../tasks/time'
+import { useFetch } from '../useFetch'
+
+const RECENT_COUNT = 10
+
+function pointsOf(data, userId) {
+  return data.members.find((member) => member.id === userId)?.points ?? 0
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
+export default function ProfilePage() {
+  const { user, logout } = useAuth()
+  const week = useFetch('/group/points?period=week')
+  const month = useFetch('/group/points?period=month')
+  const allTime = useFetch('/group/points?period=all')
+  const logs = useFetch('/completions')
+  const loads = [week, month, allTime, logs]
+
+  function retry() {
+    for (const load of loads) {
+      load.reload()
+    }
+  }
+
+  function stats() {
+    const failed = loads.find((load) => load.error)
+    if (failed) {
+      return <LoadFailed error={failed.error} onRetry={retry} />
+    }
+    if (loads.some((load) => load.loading)) {
+      return <p className="mt-8 text-muted">Loading...</p>
+    }
+
+    const timeZone = week.data.timeZone
+    const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
+    const streak = streakDays(myLogs, timeZone)
+    const usual = usualChores(myLogs)
+
+    return (
+      <>
+        <section className="mt-10">
+          <h2 className="font-bold">Points this week</h2>
+          <p className="font-marker text-5xl font-bold">{pointsOf(week.data, user.id)} pts</p>
+          <p className="text-muted">
+            {placeText(week.data.members, user.id)} in {user.group.name}
+          </p>
+          <dl className="mt-6 grid grid-cols-3 divide-x-2 divide-ink/15 border-y-2 border-ink/15 py-3 text-center">
+            <div>
+              <dt className="text-sm text-muted">This month</dt>
+              <dd className="font-marker text-2xl font-bold">{pointsOf(month.data, user.id)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">All time</dt>
+              <dd className="font-marker text-2xl font-bold">{pointsOf(allTime.data, user.id)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted">Logs</dt>
+              <dd className="font-marker text-2xl font-bold">{myLogs.length}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-marker text-2xl font-bold">Streak</h2>
+          <p className="mt-1 text-lg">
+            {streak === 0
+              ? 'No streak yet. Log a chore today to start one.'
+              : `${plural(streak, 'day')} in a row`}
+          </p>
+          <WeekStrip days={lastSevenDays(myLogs, timeZone)} />
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-marker text-2xl font-bold">Your usual</h2>
+          {usual.length === 0 ? (
+            <p className="mt-1 text-muted">The chores you log most show up here.</p>
+          ) : (
+            <ol className="mt-2 divide-y-2 divide-ink/15">
+              {usual.map((chore) => (
+                <li key={chore.id} className="flex justify-between gap-3 py-2.5">
+                  <span className="font-bold">{chore.name}</span>
+                  <span className="shrink-0 text-muted">{plural(chore.times, 'time')}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-marker text-2xl font-bold">Your logs</h2>
+          {myLogs.length === 0 ? (
+            <p className="mt-1 text-muted">Nothing logged yet.</p>
+          ) : (
+            <ul className="mt-2 divide-y-2 divide-ink/15">
+              {myLogs.slice(0, RECENT_COUNT).map((log) => (
+                <li key={log.id} className="py-2.5">
+                  <p className="font-bold">
+                    {log.task.name}
+                    {log.option && `: ${log.option.label}`}
+                    {log.quantity > 1 && ` x${log.quantity}`}
+                  </p>
+                  <p className="text-muted">
+                    {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </>
+    )
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
+      <AppHeader />
+      <div className="mt-8 flex items-center gap-4">
+        <span
+          aria-hidden="true"
+          className="flex size-20 shrink-0 -rotate-3 items-center justify-center rounded-sm bg-sticky font-marker text-4xl font-bold text-on-sticky"
+        >
+          {Array.from(user.username)[0].toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <h1 className="font-marker text-3xl font-bold break-words">{user.username}</h1>
+          <p className="text-muted">
+            {ROLE_NAMES[user.role]} in {user.group.name}
+          </p>
+        </div>
+      </div>
+
+      {stats()}
+
+      <section className="mt-12">
+        <h2 className="font-marker text-2xl font-bold">Account</h2>
+        <UsernameForm key={user.username} />
+        <p className="mt-3 text-muted">Email: {user.email}</p>
+        <button type="button" onClick={logout} className="button-outline mt-4">
+          Log out
+        </button>
+      </section>
+    </main>
+  )
+}

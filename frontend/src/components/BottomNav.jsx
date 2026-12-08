@@ -1,5 +1,5 @@
 // The tab bar at the bottom of every page in a household: Chores, Points,
-// Manage for admins, and Household. The tab of the open page is filled in.
+// Manage for admins, Household and Profile. The open tab is filled in.
 
 import { NavLink } from 'react-router'
 import { isAdmin } from '../auth/roles'
@@ -39,14 +39,25 @@ function HouseholdIcon() {
   )
 }
 
+function ProfileIcon() {
+  return (
+    <>
+      <circle cx="12" cy="8.5" r="3.8" />
+      <path d="M4.5 20 C 5.5 15.5, 18.5 15.5, 19.5 20" />
+    </>
+  )
+}
+
+// Icons only, like Instagram, so 5 tabs fit a small phone. The label is
+// for screen readers.
 function Tab({ to, end, label, Icon }) {
   return (
     <NavLink
       to={to}
       end={end}
-      className="group flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-sm font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
+      className="group flex flex-1 justify-center py-2.5 text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
-      <span className="rounded-full px-4 py-1group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
+      <span className="rounded-full px-4 py-1.5 group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
@@ -55,7 +66,7 @@ function Tab({ to, end, label, Icon }) {
           <Icon />
         </svg>
       </span>
-      {label}
+      <span className="sr-only">{label}</span>
     </NavLink>
   )
 }
@@ -73,6 +84,7 @@ export default function BottomNav() {
         <Tab to="/points" label="Points" Icon={PointsIcon} />
         {isAdmin(user) && <Tab to="/admin" label="Manage" Icon={ManageIcon} />}
         <Tab to="/household" label="Household" Icon={HouseholdIcon} />
+        <Tab to="/profile" label="Profile" Icon={ProfileIcon} />
       </div>
     </nav>
   )

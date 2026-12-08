@@ -4,7 +4,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **A profile page with your own stats.** Plan it with Alp first, and use the `frontend-design` skill. "Log out" moves there from the Household page. Alp: "maybe we can have a profile page with our own stats", "we can also log out from the profile page". The "one person's logs" idea below may fit here.
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
@@ -14,9 +13,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter. Alp: "I think the light mode looks so much cuter than the dark mode", "not only the darkmode like we need a full review review project at some point".
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
-  - "Your usual": the chores you log most, in a short group at the top of the chore list. Matters for a big household (Markus has 78 chores in 19 categories).
+  - "Your usual": the chores you log most, in a short group at the top of the chore list. The profile page lists them already. Matters for a big household (Markus has 78 chores in 19 categories).
   - Category jump chips at the top of the chore list, only when there are many categories. Not at the bottom: the tab bar is there.
-  - Maybe: a clean way to see one person's logs (Markus has "My / partner's / team" tabs).
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
@@ -39,7 +37,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
-- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (Chores, Points, Manage for admins, Household when it is built), not from "Back to..." links. Actions are buttons. Alp: "we should have a bottom bar, where we navigate through things instead of back to this back to that", and on underlined links: "it looks so html".
+- **5 tabs with icons only, like Instagram** (2026-12-08): Chores, Points, Manage (admins), Household, Profile. Labels did not fit 5 tabs on a 320px phone, so they are only for screen readers. Alp: "you know Instagram's bottom bar has 5 sections right we can do it", and for the profile tab: "make the profile tab a profile icon".
+- **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.
+
+- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the 5-tab decision above), not from "Back to..." links. Actions are buttons. Alp: "we should have a bottom bar, where we navigate through things instead of back to this back to that", and on underlined links: "it looks so html".
 
 - **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now (Alp's idea). The "⋯" button next to it opens the panel for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens the panel. Undo is the safety net for a stray or double tap, in the message after a log and in the list.
 - **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.

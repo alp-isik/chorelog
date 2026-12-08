@@ -1,5 +1,5 @@
 // The Household page: the name and time zone, the invite code (admins),
-// the people and their roles, and the user's own log out and leave.
+// the people and their roles, and leaving.
 
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -7,8 +7,9 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import HouseholdDetails from '../household/HouseholdDetails'
 import InviteSection from '../household/InviteSection'
+import LeaveSection from '../household/LeaveSection'
 import MemberList from '../household/MemberList'
-import YouSection from '../household/YouSection'
+
 import { useFetch } from '../useFetch'
 
 export default function HouseholdPage() {
@@ -40,7 +41,7 @@ export default function HouseholdPage() {
           <InviteSection code={group.inviteCode} onChanged={household.reload} />
         )}
         <MemberList members={group.members} me={user} onChanged={handleChanged} />
-        <YouSection group={group} />
+        <LeaveSection group={group} />
       </>
     )
   }

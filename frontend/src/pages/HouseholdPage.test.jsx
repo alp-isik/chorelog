@@ -1,11 +1,11 @@
 // The Household page: who sees what, the role changes with their confirm
-// step, the invite code, editing, leaving and logging out. Through the
+// step, the invite code, editing and leaving. Through the
 // whole app with a fake API.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { getToken, saveToken } from '../api'
+import { saveToken } from '../api'
 import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const mia = { id: 2, username: 'Mia', role: 'owner' }
@@ -215,14 +215,5 @@ describe('household page', () => {
     await user.click(confirm)
 
     expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
-  })
-
-  it('logs out from the You part', async () => {
-    const { user } = setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }] })
-
-    await user.click(await screen.findByRole('button', { name: 'Log out' }))
-
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
   })
 })

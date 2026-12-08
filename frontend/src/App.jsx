@@ -14,6 +14,7 @@ import EditChorePage from './pages/EditChorePage'
 import HouseholdPage from './pages/HouseholdPage'
 import NewChorePage from './pages/NewChorePage'
 import PointsPage from './pages/PointsPage'
+import ProfilePage from './pages/ProfilePage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/" element={<TasksPage />} />
             <Route path="/points" element={<PointsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/chores/new" element={<NewChorePage />} />

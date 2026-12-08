@@ -21,16 +21,17 @@ async function tabBar() {
   return within(await screen.findByRole('navigation', { name: 'Main' }))
 }
 
-function tabNames(bar) {
-  return bar.getAllByRole('link').map((link) => link.textContent)
+// The tabs show icons only, so this checks the tabs by their names, in order.
+function expectTabs(bar, names) {
+  expect(bar.getAllByRole('link')).toEqual(names.map((name) => bar.getByRole('link', { name })))
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores, Points and Household, with Chores open on the home page', async () => {
+  it('shows a member Chores, Points, Household and Profile, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expect(tabNames(bar)).toEqual(['Chores', 'Points', 'Household'])
+    expectTabs(bar, ['Chores', 'Points', 'Household', 'Profile'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Points' })).not.toHaveAttribute('aria-current')
   })
@@ -39,7 +40,7 @@ describe('tab bar', () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expect(tabNames(bar)).toEqual(['Chores', 'Points', 'Manage', 'Household'])
+    expectTabs(bar, ['Chores', 'Points', 'Manage', 'Household', 'Profile'])
 
     await user.click(bar.getByRole('link', { name: 'Manage' }))
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()

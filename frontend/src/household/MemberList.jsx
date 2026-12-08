@@ -4,9 +4,8 @@
 
 import { useState } from 'react'
 import { apiRequest } from '../api'
+import { ROLE_NAMES } from '../auth/roles'
 import ConfirmStep from './ConfirmStep'
-
-const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', member: 'Member' }
 
 const ACTIONS = {
   makeAdmin: {
