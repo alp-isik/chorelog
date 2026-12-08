@@ -230,11 +230,17 @@ describe("removing an option", () => {
   test("an option can't be archived through the update route", async () => {
     const { task, legs } = await createGymTask(admin);
 
-    const res = await as(admin)
+    const asFalse = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
       .send({ isActive: false });
+    const asText = await as(admin)
+      .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+      .send({ isActive: "true" });
+    const options = await optionsOf(admin, task.id);
 
-    expect(res.body.option.isActive).toBe(true);
+    expect(asFalse.status).toBe(400);
+    expect(asText.status).toBe(400);
+    expect(options.find((o) => o.id === legs.id).isActive).toBe(true);
   });
 });
 

@@ -11,7 +11,12 @@ async function startServer() {
     await sequelize.sync({ alter: true });
     console.log("✅ Models synced to database.");
 
-    app.listen(PORT, () => {
+    // Express 5 passes a failed listen, like a port in use, to this callback.
+    app.listen(PORT, (error) => {
+      if (error) {
+        console.error(`❌ Unable to listen on port ${PORT}:`, error.message);
+        process.exit(1);
+      }
       console.log(`🚀 Server running on http://localhost:${PORT}`);
     });
   } catch (error) {

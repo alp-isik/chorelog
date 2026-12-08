@@ -1,5 +1,6 @@
 const { Sequelize } = require("sequelize");
 require("./env");
+const mysqlAuthOptions = require("./mysqlAuth");
 
 const sequelize = new Sequelize(
   process.env.DB_NAME,
@@ -8,6 +9,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     dialect: "mysql",
+    dialectOptions: mysqlAuthOptions(),
     logging: false, // set this to console.log if you want to see raw SQL while debugging
   },
 );
