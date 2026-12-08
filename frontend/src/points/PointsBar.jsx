@@ -1,5 +1,5 @@
 // This week's points on the tasks page: one bar, split into each person's
-// share, with the names and points under it. A tap opens the points page.
+// share, with the names and points under it. A tap opens the Household page.
 
 import { Link } from 'react-router'
 
@@ -14,7 +14,7 @@ export default function PointsBar({ members, userId }) {
 
   return (
     <Link
-      to="/points"
+      to="/household"
       className="mt-4 block rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
     >
       <span className="flex items-center justify-between gap-3">

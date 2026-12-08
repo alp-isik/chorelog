@@ -30,13 +30,14 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
   }
 
   return (
-    <>
-      <h1 className="mt-8 font-marker text-4xl font-bold break-words">{group.name}</h1>
+    <section className="mt-10">
+      <h2 className="font-marker text-2xl font-bold">Name and time zone</h2>
       {editing ? (
         <EditForm group={group} onCancel={() => setEditing(false)} onSaved={handleSaved} />
       ) : (
         <>
-          <p className="mt-1 text-muted">
+          <p className="mt-1 text-lg font-bold break-words">{group.name}</p>
+          <p className="text-muted">
             The points week starts on Monday, {zoneLabel(group.timeZone)} time.
           </p>
           {canEdit && (
@@ -46,7 +47,7 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
           )}
         </>
       )}
-    </>
+    </section>
   )
 }
 
