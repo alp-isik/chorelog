@@ -5,17 +5,15 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Now
 
 - **Build the frontend** in `frontend/`, page by page. Plan each page with Alp first, and use the `frontend-design` skill:
-  1. Points: week, month, all (`GET /api/group/points`). Maybe with the points bar idea from Markus's app (see Next).
-  2. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
+  1. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
-  - The header fits a 360px wide phone with no room left. A 320px phone, or more in the header later, needs a smaller logo or a menu.
+  - The header fits a 360px wide phone with no room left. On a 320px phone it is 16px too wide (checked 2026-12-08). A smaller logo or a menu fixes it.
 
 ## Next
 
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
-  - A points bar on the tasks page: each person's share for a period, in one small bar.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. Matters for a big household (Markus has 78 chores in 19 categories).
   - Category jump chips at the bottom of the screen, near the thumb. Only when there are many categories.
   - Maybe: a clean way to see one person's logs (Markus has "My / partner's / team" tabs).
