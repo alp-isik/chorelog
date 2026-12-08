@@ -1,5 +1,5 @@
-// Holds who is logged in. The token is the only thing kept in localStorage;
-// the user always comes fresh from GET /auth/me, because login and the
+// Holds who is logged in. Only the token is kept in localStorage, not the
+// user: the user always comes fresh from GET /auth/me, because login and the
 // household routes return a smaller user, or none.
 
 import { useCallback, useEffect, useState } from 'react'

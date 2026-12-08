@@ -1,0 +1,90 @@
+// The chore fields that the "add" and "edit" pages share: name, category,
+// points, priority and "needs a note". The points field is hidden for a
+// chore with options: each option has its own points.
+
+import { useId } from 'react'
+import FormField from '../components/FormField'
+import { MAX_CHORE_NAME } from './choreInput'
+
+const PRIORITIES = [
+  { value: 'low', label: 'Low x1' },
+  { value: 'medium', label: 'Medium x2' },
+  { value: 'high', label: 'High x3' },
+]
+
+export default function ChoreFields({ values, onChange, categories, hasOptions }) {
+  const id = useId()
+
+  return (
+    <>
+      <FormField
+        label="Name"
+        required
+        maxLength={MAX_CHORE_NAME}
+        value={values.name}
+        onChange={(event) => onChange('name', event.target.value)}
+      />
+
+      <div>
+        <label htmlFor={`${id}-category`} className="block font-bold">
+          Category
+        </label>
+        <select
+          id={`${id}-category`}
+          value={values.categoryId}
+          onChange={(event) => onChange('categoryId', event.target.value)}
+          className="field-input mt-1"
+        >
+          <option value="">No category</option>
+          {categories.map((category) => (
+            <option key={category.id} value={String(category.id)}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {!hasOptions && (
+        <FormField
+          label="Points"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          required
+          value={values.basePoints}
+          onChange={(event) => onChange('basePoints', event.target.value)}
+        />
+      )}
+
+      <fieldset>
+        <legend className="font-bold">Priority</legend>
+        <p className="text-muted">The points are multiplied by this.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {PRIORITIES.map((priority) => (
+            <label key={priority.value} className="choice">
+              <input
+                type="radio"
+                name={`${id}-priority`}
+                className="sr-only"
+                checked={values.priority === priority.value}
+                onChange={() => onChange('priority', priority.value)}
+              />
+              {priority.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="flex items-center gap-3 font-bold">
+        <input
+          type="checkbox"
+          checked={values.requiresComment}
+          onChange={(event) => onChange('requiresComment', event.target.checked)}
+          className="size-5 accent-marker"
+        />
+        Needs a note when logged
+      </label>
+    </>
+  )
+}

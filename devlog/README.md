@@ -34,6 +34,10 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Backend: `GET /api/completions?days=7` returns only the logs typed in during the last 7 days (by `createdAt`, so a late log still shows and can be undone). 152 backend tests.
 - The tasks page is the home page now: chores by category with their points, one tap on "Log" for a simple chore, a panel for options, amount, note and an earlier time, "Last 7 days" with Undo for 24 hours, and a message after each log with its own Undo. New `useFetch` hook. 36 frontend tests. Tried in Chrome against the real API with demo chores in the test household "Demo Flat".
 - A flaky Vitest error ("failed to find the current suite") came twice. The first fix, a different jest-dom import, was based on a wrong cause: the usual import passes 10 runs in a row. Back to the usual import, and the trap is in `CLAUDE.md`.
+- The admin pages. "Manage" in the header, for admins and the owner only (`RequireAdmin` sends others home). `/admin` lists the chores by category with "Edit", the categories (add, rename, delete with a second tap), and the archived chores with "Bring back". Only the owner sees "Delete for good", which needs the exact name typed. `/admin/chores/new` adds a chore with fixed points or "pick one" options in one request. `/admin/chores/:id` saves the fields with one "Save", and each option change at once. The forms check names and points before the API sees them. The tasks page links an admin to "Add the first one" when there are no chores. 62 frontend tests. Tried in Chrome against the real API as owner, admin and member.
+- A sun/moon toggle in the header and on the login page. The choice is kept; with none, the system setting decides. Dark mode is now a night-light look, cream on a deep blueberry board, as playful as the light one (Alp's wish). Both modes pass AA contrast. 64 frontend tests.
+- Looked through Markus's app for ideas. Ideas Alp liked are in `PLAN.md` under Next.
+- The Vitest error came back 3 runs in a row from Git Bash, and passed at once from PowerShell. The trap in `CLAUDE.md` now says to run the frontend tests from PowerShell.
 
 ## 2026-12-04
 

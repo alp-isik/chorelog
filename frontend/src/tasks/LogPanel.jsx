@@ -143,7 +143,7 @@ export default function LogPanel({ task, onLogged }) {
             required
             value={Number.isNaN(quantity) ? '' : quantity}
             onChange={(event) => setQuantity(event.target.valueAsNumber)}
-            className="w-20 rounded-lg border-2 border-ink bg-paper px-3 py-2 text-center text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
+            className="field-input w-20 text-center"
           />
           <button
             type="button"

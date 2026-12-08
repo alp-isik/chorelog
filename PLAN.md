@@ -5,12 +5,16 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Now
 
 - **Build the frontend** in `frontend/`, page by page:
-  1. Admin: tasks, options, categories, archived tasks, reactivate, delete for good (owner, with `confirmName` in the body).
-  2. Points: week, month, all.
-  3. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
+  1. Points: week, month, all.
+  2. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
 
 ## Next
 
+- **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
+  - A points bar on the tasks page: each person's share for a period, in one small bar.
+  - "Your usual": the chores you log most, in a short group at the top of the chore list. Matters for a big household (Markus has 78 chores in 19 categories).
+  - Category jump chips at the bottom of the screen, near the thumb. Only when there are many categories.
+  - Maybe: a clean way to see one person's logs (Markus has "My / partner's / team" tabs).
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
@@ -29,11 +33,11 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
 - **Parked ideas:**
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
-  - A "not done in a while" view: tasks sorted by their last completion. Needs no new field.
+  - A "not done in a while" view: tasks sorted by their last completion. Needs no new field. Markus's app has a list like this, and an "every N days" field that no chore uses. Our old `frequency` field was never read and was removed with the cooldown (4 Oct 2026): this view gives the value without a setting per chore.
 
 ## Decisions
 
-- **One tap logs a simple chore** (2026-12-08). A chore with no options and no required note logs 1, now, on "Log". Undo is the safety net, in the message after a log and in the list. The name opens the panel for an amount, an earlier time or a note.
+- **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now (Alp's idea). The "⋯" button next to it opens the panel for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens the panel. Undo is the safety net for a stray or double tap, in the message after a log and in the list.
 - **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.
 
 - **The frontend comes before more backend features.** The app has a real user (a rebuild of Markus's PHP chore app), so a working frontend has the most value. The backend gets only what the frontend needs to start.

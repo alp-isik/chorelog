@@ -2,6 +2,7 @@
 // to the right place when they may not see those pages.
 
 import { Navigate, Outlet } from 'react-router'
+import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 
 export function RequireLogin() {
@@ -34,6 +35,17 @@ export function RequireHousehold() {
 export function RequireNoHousehold() {
   const { user } = useAuth()
   if (user.groupId) {
+    return <Navigate to="/" replace />
+  }
+  return <Outlet />
+}
+
+// The admin pages: owners and admins only. Use inside RequireHousehold.
+// A demoted admin gets a 403 from the API, the user is loaded again, and
+// this guard sends them home.
+export function RequireAdmin() {
+  const { user } = useAuth()
+  if (!isAdmin(user)) {
     return <Navigate to="/" replace />
   }
   return <Outlet />

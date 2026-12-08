@@ -99,9 +99,9 @@ describe('chore list', () => {
     const headings = await screen.findAllByRole('heading', { level: 3 })
     expect(headings.map((heading) => heading.textContent)).toEqual(['Kitchen', 'Other'])
     // 2 points x medium (2), 5 x high (3), options 4 and 6 x low (1); Legs is archived.
-    expect(screen.getByRole('button', { name: /^Dishes/ })).toHaveTextContent('4 pts')
-    expect(screen.getByRole('button', { name: /^Fix something/ })).toHaveTextContent('15 pts')
-    expect(screen.getByRole('button', { name: /^Gym/ })).toHaveTextContent('4-6 pts')
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveTextContent('4 pts')
+    expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveTextContent('15 pts')
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveTextContent('4-6 pts')
   })
 
   it('shows no headings when no chore has a category', async () => {
@@ -140,6 +140,15 @@ describe('logging a chore', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Logged Dishes, +4 pts')
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{}])
     expect(logsLoadCount(fetchMock)).toBe(2)
+  })
+
+  it('has no side button for a chore that always needs the panel', async () => {
+    setUp()
+
+    await screen.findByRole('button', { name: 'Log Gym' })
+    expect(screen.getByRole('button', { name: 'More for Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More for Gym' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More for Fix something' })).not.toBeInTheDocument()
   })
 
   it('opens the panel for a chore with options and needs a pick', async () => {
@@ -182,8 +191,8 @@ describe('logging a chore', () => {
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
-    // A tap on the name opens the panel, also for a simple chore.
-    await user.click(await screen.findByRole('button', { name: /^Dishes/ }))
+    // The side button opens the panel for a simple chore.
+    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
     await user.click(screen.getByRole('radio', { name: 'Earlier' }))
     const timeInput = screen.getByLabelText('Date and time')
 

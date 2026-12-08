@@ -84,16 +84,17 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
 - `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
-- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview and the time formats.
-- `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`.
-- `src/index.css`: the colors and fonts (`@theme`), and the shared button and link classes (`.button-primary`, `.button-small`, `.button-outline`, `.choice`, `.text-link`).
+- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
+- Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
+- `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`. `src/theme.js`: reads and switches light or dark.
+- `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.choice`, `.text-link`, `.field-input`).
 - Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`) and `renderApp`.
 
 ### Rules
-- The token is the only thing in `localStorage`. The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
+- `localStorage` holds only the token and the theme choice (`choresync.theme`). The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
 - On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
 - On a 401, log out only if the request sent a token. A wrong password is a 401 too.
-- Three guards: logged out, logged in without a household, in a household. Show admin and owner UI from `user.role`.
+- Four guards: logged out, logged in without a household, in a household, and admin (`RequireAdmin` sends others to `/`). Show admin and owner UI from `user.role`.
 - Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some responses leave out fields.
 - `src/tasks/points.js` copies the API's points formula, only for the preview. If the formula changes in `backend/services/completion.js`, change it there too.
 - `completedAt`: leave it out for "now" (a phone clock that runs ahead gets a 400). For a past time, send `new Date(localValue).toISOString()`.
@@ -101,11 +102,12 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - Check forms in the browser first: the API's validation messages read like code.
 
 ### Look
-A family whiteboard on the fridge: marker ink on a pale board. In dark mode (it follows the system setting), the same board at night: chalk on a dark green board. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow for one thing per page. Use the `frontend-design` skill for each new page.
+A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the same fridge at night with a night-light: cream on a deep blueberry board, as playful as the light one. The system setting picks the mode until someone uses the sun/moon toggle in the header; `index.html` sets `data-theme` on `<html>` before the page draws, and `src/theme.js` switches it. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow for one thing per page. Use the `frontend-design` skill for each new page.
 - Use the color names from `src/index.css` (`bg-board`, `bg-paper`, `text-ink`, `text-muted`, `bg-marker` with `text-on-marker`, `bg-sticky` with `text-on-sticky`), never fixed colors like `bg-white`. Each name has a light and a dark value.
 - A new color pair needs WCAG AA contrast in both modes: 4.5:1 for text, 3:1 for borders and icons.
 - `index.html` has `<meta name="darkreader-lock">`, so Dark Reader leaves the app alone.
 
 ### Traps
-- Vitest 5 sometimes fails every file with "failed to find the current suite" at the `afterEach` in `src/test/setup.js`. Seen twice, on the first run after big changes. Cause unknown. A second run passes (20 runs in a row passed). Run again before you look for a bug.
+- Vitest 5 can fail every file with "failed to find the current suite" at the `afterEach` in `src/test/setup.js`. On 2026-12-08 it failed 3 runs in a row from the Bash tool (Git Bash), and the same code passed at once from PowerShell (same Node, same folder). Exact cause unknown. Run the frontend tests from PowerShell.
+- After two quick edits to one file, the Vite dev server can keep a half-old copy: the page is blank and the console says "X is not defined" for a new import. Seen twice on 2026-12-08. Run `touch` on the file, then reload.
 - On Windows, stopping `npm start` or `npm run dev` from Claude Code can leave `node` running on the port. Stop that process too.

@@ -1,0 +1,253 @@
+// The "add a chore" and "edit a chore" pages, through the whole app with a
+// fake API.
+
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api'
+import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+
+const admin = { ...alpInFlat, role: 'admin' }
+const kitchen = { id: 1, name: 'Kitchen' }
+
+const dishes = {
+  id: 10,
+  name: 'Dishes',
+  basePoints: 2,
+  priority: 'medium',
+  hasOptions: false,
+  requiresComment: false,
+  category: kitchen,
+  options: [],
+}
+
+const gym = {
+  id: 11,
+  name: 'Gym',
+  basePoints: 0,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  category: null,
+  options: [
+    { id: 5, label: 'Push', points: 4, isActive: true },
+    { id: 6, label: 'Pull', points: 6, isActive: true },
+    { id: 7, label: 'Legs', points: 9, isActive: false },
+  ],
+}
+
+function setUp(path, tasks = [dishes, gym]) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user: admin } },
+    'GET /api/tasks': { body: { tasks } },
+    'GET /api/tasks/archived': { body: { tasks: [] } },
+    'GET /api/categories': { body: { categories: [kitchen] } },
+  }
+  const fetchMock = mockApi(routes)
+  renderApp(path)
+  return { routes, fetchMock, user: userEvent.setup() }
+}
+
+describe('adding a chore', () => {
+  it('sends a fixed-points chore in one POST, then goes back to Manage', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30 } } }
+
+    await user.type(await screen.findByLabelText('Name'), ' Vacuum ')
+    await user.selectOptions(screen.getByLabelText('Category'), 'Kitchen')
+    await user.type(screen.getByLabelText('Points'), '3')
+    await user.click(screen.getByLabelText('High x3'))
+    await user.click(screen.getByLabelText('Needs a note when logged'))
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toEqual([
+      {
+        name: 'Vacuum',
+        categoryId: 1,
+        priority: 'high',
+        requiresComment: true,
+        basePoints: 3,
+        hasOptions: false,
+      },
+    ])
+  })
+
+  it('sends "No category" as null', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30 } } }
+
+    await user.type(await screen.findByLabelText('Name'), 'Vacuum')
+    await user.type(screen.getByLabelText('Points'), '0')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    await screen.findByRole('heading', { name: 'Manage' })
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0].categoryId).toBeNull()
+  })
+
+  it('sends a "pick one" chore with its options and no points of its own', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30 } } }
+
+    await user.click(await screen.findByLabelText('Pick one'))
+    // Only the two option rows have points; the chore's own field is gone.
+    expect(screen.getAllByLabelText('Points')).toHaveLength(2)
+    await user.type(screen.getByLabelText('Name'), 'Gym')
+    await user.type(screen.getByLabelText('Option 1'), 'Push')
+    await user.type(screen.getAllByLabelText('Points')[0], '4')
+    await user.type(screen.getByLabelText('Option 2'), 'Pull')
+    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    await screen.findByRole('heading', { name: 'Manage' })
+    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    expect(body.hasOptions).toBe(true)
+    expect(body.basePoints).toBeUndefined()
+    expect(body.options).toEqual([
+      { label: 'Push', points: 4 },
+      { label: 'Pull', points: 6 },
+    ])
+  })
+
+  it('stops a blank name or points the database cannot hold before the API sees them', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/new')
+
+    // Only spaces passes the browser's "required" check, so the page checks it.
+    await user.type(await screen.findByLabelText('Name'), '   ')
+    await user.type(screen.getByLabelText('Points'), '2')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    expect(await screen.findByText('Give the chore a name.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Name'), 'Vacuum')
+    await user.clear(screen.getByLabelText('Points'))
+    await user.type(screen.getByLabelText('Points'), '3000000000')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    expect(await screen.findByText('Points must be a whole number from 0.')).toBeInTheDocument()
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+  })
+
+  it('lets the browser refuse points that are not whole', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/new')
+
+    await user.type(await screen.findByLabelText('Name'), 'Vacuum')
+    await user.type(screen.getByLabelText('Points'), '1.5')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    expect(screen.getByLabelText('Points')).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+  })
+})
+
+describe('editing a chore', () => {
+  it('opens with the saved values and saves them in one PATCH', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/10')
+    routes['PATCH /api/tasks/10'] = { body: { task: dishes } }
+
+    const name = await screen.findByLabelText('Name')
+    expect(name).toHaveValue('Dishes')
+    expect(screen.getByLabelText('Category')).toHaveValue('1')
+    expect(screen.getByLabelText('Medium x2')).toBeChecked()
+    await user.clear(screen.getByLabelText('Points'))
+    await user.type(screen.getByLabelText('Points'), '5')
+    await user.selectOptions(screen.getByLabelText('Category'), 'No category')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
+      {
+        name: 'Dishes',
+        categoryId: null,
+        priority: 'medium',
+        requiresComment: false,
+        basePoints: 5,
+      },
+    ])
+  })
+
+  it('says so when the chore is not in the active list', async () => {
+    setUp('/admin/chores/99')
+
+    expect(await screen.findByText('Not here. It may be archived.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Manage' })).toBeInTheDocument()
+  })
+
+  it('archives the chore and goes back to Manage', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/10')
+    routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
+
+    await user.click(await screen.findByRole('button', { name: 'Archive chore' }))
+
+    expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+  })
+})
+
+describe('editing options', () => {
+  it('adds an option at once and loads the chore again', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    routes['POST /api/tasks/11/options'] = {
+      status: 201,
+      body: { option: { id: 8, label: 'Cardio', points: 3, isActive: true } },
+    }
+
+    await user.type(await screen.findByLabelText('New option'), ' Cardio ')
+    await user.type(screen.getByLabelText('New points'), '3')
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toEqual([
+      { label: 'Cardio', points: 3 },
+    ])
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+  })
+
+  it('saves a changed option', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    routes['PATCH /api/tasks/11/options/5'] = { body: { option: {} } }
+
+    const points = await screen.findByLabelText('Points of Push')
+    await user.clear(points)
+    await user.type(points, '5')
+    await user.click(screen.getByRole('button', { name: 'Save Push' }))
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
+      { label: 'Push', points: 5 },
+    ])
+  })
+
+  it('removes an option and shows what the API did', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    routes['DELETE /api/tasks/11/options/6'] = {
+      body: { message: 'Option archived. Its past logs keep their points.' },
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Option archived.')
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(1)
+  })
+
+  it('does not let the last active option be removed', async () => {
+    const lastOne = {
+      ...gym,
+      options: [
+        { id: 5, label: 'Push', points: 4, isActive: true },
+        { id: 7, label: 'Legs', points: 9, isActive: false },
+      ],
+    }
+    setUp('/admin/chores/11', [lastOne])
+
+    expect(await screen.findByRole('button', { name: 'Remove Push' })).toBeDisabled()
+  })
+
+  it('brings an archived option back', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    routes['PATCH /api/tasks/11/options/7'] = { body: { option: {} } }
+
+    await user.click(await screen.findByRole('button', { name: 'Bring back Legs' }))
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/7')).toEqual([{ isActive: true }])
+  })
+})
