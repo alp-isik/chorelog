@@ -1,56 +1,11 @@
 // The login flow, the household start page and the route guards, through
 // the whole app with a fake API.
 
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from './api'
-import App from './App'
-import { AuthProvider } from './auth/AuthProvider'
-
-const alp = {
-  id: 1,
-  username: 'Alp',
-  email: 'alp@test.com',
-  role: null,
-  groupId: null,
-  group: null,
-}
-
-const alpInFlat = {
-  ...alp,
-  role: 'member',
-  groupId: 3,
-  group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
-}
-
-// routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
-// function of the request options. Tests can change the object later; the
-// fake fetch reads it on every call.
-function mockApi(routes) {
-  const fetchMock = vi.fn(async (url, options = {}) => {
-    const route = routes[`${options.method ?? 'GET'} ${url}`]
-    const answer = typeof route === 'function' ? route(options) : route
-    if (!answer) {
-      throw new TypeError(`No fake answer for ${options.method ?? 'GET'} ${url}`)
-    }
-    const status = answer.status ?? 200
-    return { ok: status < 400, status, json: async () => answer.body }
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
-
-function renderApp(path = '/') {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </MemoryRouter>,
-  )
-}
+import { alp, alpInFlat, mockApi, renderApp, sentBodies } from './test/helpers'
 
 describe('login and guards', () => {
   it('sends a visitor without a token to the login page', async () => {
@@ -113,7 +68,7 @@ describe('login and guards', () => {
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/login')
 
-    expect(await screen.findByRole('heading', { name: 'Hi, Alp' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
   it('drops an expired token and shows the login page', async () => {
@@ -162,7 +117,7 @@ describe('login and guards', () => {
     routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
     document.dispatchEvent(new Event('visibilitychange'))
 
-    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 })
 
@@ -180,7 +135,7 @@ describe('household start page', () => {
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/start')
 
-    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
   it('joins with a code in capitals and opens the household', async () => {
@@ -197,9 +152,8 @@ describe('household start page', () => {
     await user.type(await screen.findByLabelText('Invite code'), 'abcd2345')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
-    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
-    const joinCall = fetchMock.mock.calls.find(([url]) => url === '/api/group/join')
-    expect(JSON.parse(joinCall[1].body)).toEqual({ inviteCode: 'ABCD2345' })
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([{ inviteCode: 'ABCD2345' }])
   })
 
   it('shows the error for a wrong code and stays on the page', async () => {
@@ -231,7 +185,7 @@ describe('household start page', () => {
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Give the household a name.')
-    expect(fetchMock.mock.calls.some(([url]) => url === '/api/group')).toBe(false)
+    expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([])
   })
 
   it('starts a household, shows the invite code, then opens the household', async () => {
@@ -250,14 +204,12 @@ describe('household start page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
     expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
-    const createCall = fetchMock.mock.calls.find(([url]) => url === '/api/group')
-    expect(JSON.parse(createCall[1].body)).toEqual({
-      name: 'Flat 4B',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    })
+    expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([
+      { name: 'Flat 4B', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    ])
 
     await user.click(screen.getByRole('button', { name: 'Go to my household' }))
 
-    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 })

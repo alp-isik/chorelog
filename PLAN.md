@@ -5,10 +5,9 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Now
 
 - **Build the frontend** in `frontend/`, page by page:
-  1. Tasks: log a chore with quantity, option and comment (when `requiresComment`). Hide options with `isActive: false`. Undo within 24 hours, counted from `createdAt`: your own logs, or any as admin. Needs a date filter on `GET /api/completions` first (backend).
+  1. Admin: tasks, options, categories, archived tasks, reactivate, delete for good (owner, with `confirmName` in the body).
   2. Points: week, month, all.
   3. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
-  4. Admin: tasks, options, categories, archived tasks, reactivate, delete for good (owner, with `confirmName` in the body).
 
 ## Next
 
@@ -33,6 +32,9 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - A "not done in a while" view: tasks sorted by their last completion. Needs no new field.
 
 ## Decisions
+
+- **One tap logs a simple chore** (2026-12-08). A chore with no options and no required note logs 1, now, on "Log". Undo is the safety net, in the message after a log and in the list. The name opens the panel for an amount, an earlier time or a note.
+- **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.
 
 - **The frontend comes before more backend features.** The app has a real user (a rebuild of Markus's PHP chore app), so a working frontend has the most value. The backend gets only what the frontend needs to start.
 - **Households: own accounts, household optional** (2026-12-08). Simpler than one-person groups that were deleted on join, and that design had a race that could delete a user. Not the Netflix model (one login, profiles inside): each person has their own login on their own phone.

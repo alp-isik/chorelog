@@ -8,22 +8,23 @@ Build the frontend page by page, in the order of "Now" in [PLAN.md](PLAN.md).
 
 ## Next step
 
-Page 1 of the plan: tasks. First the backend: a date filter on `GET /api/completions`, so the undo list does not load every log the household ever made. Then the task list, the log form (quantity, option, comment) and undo within 24 hours. Plan the page with Alp first.
+Page 1 of the plan: the admin page. Add, change and archive chores, their options and categories, bring back archived chores, and delete for good (owner only, the name typed to confirm). Plan it with Alp first. The empty state on the tasks page says "Adding chores comes with the admin page": replace it with a link.
 
 ## Done
 
-- `frontend/`: login, register, log out, a "can't reach ChoreSync" screen, and the `/start` page to join or start a household. Light and dark mode. Checked: 23 tests pass, lint and Prettier are clean, the build works, and every flow works in Chrome against the real API with Dark Reader on.
+- `frontend/`: login, register, log out, a "can't reach ChoreSync" screen, the `/start` page to join or start a household, and the tasks page (log, undo, last 7 days). Light and dark mode. Checked: 36 frontend and 152 backend tests pass, lint and Prettier are clean, the build works, and every flow works in Chrome against the real API with Dark Reader on.
 - The plan was reviewed by a fresh agent. The rules for the frontend are in [CLAUDE.md](CLAUDE.md), which is now one file at the repo root for the backend and the frontend.
 - The VS Code task "Demo" (Ctrl+Shift+B) starts both and opens the app. Alp has used it.
 
 ## Open
 
 - Not checked: the app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
+- Not checked in Chrome, only in tests: the "Earlier" time picker, and Undo on someone else's log as an admin.
 - Not checked: light mode after the dark mode change. Alp's Windows is in dark mode. The light colors did not change.
 
 ## Traps
 
-The lasting traps are in [CLAUDE.md](CLAUDE.md) under "Frontend > Traps". For a demo, register a new account: `alp@test.com` is in an old household with no owner. `frontend-step1@test.com` (owner) and `frontend-join@test.com` are in the test household "Demo Flat", password as in the request files.
+The lasting traps are in [CLAUDE.md](CLAUDE.md) under "Frontend > Traps". For a demo, register a new account: `alp@test.com` is in an old household with no owner. `frontend-step1@test.com` (owner) and `frontend-join@test.com` are in the test household "Demo Flat", password as in the request files. Demo Flat has 6 demo chores in 2 categories.
 
 ## Files
 

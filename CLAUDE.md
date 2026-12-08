@@ -84,16 +84,18 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
 - `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
-- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses.
-- `src/index.css`: the colors and fonts (`@theme`), and the shared `.button-primary` and `.text-link`.
-- Tests sit next to the file they test. `src/test/setup.js` runs before each test file.
+- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview and the time formats.
+- `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`.
+- `src/index.css`: the colors and fonts (`@theme`), and the shared button and link classes (`.button-primary`, `.button-small`, `.button-outline`, `.choice`, `.text-link`).
+- Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`) and `renderApp`.
 
 ### Rules
 - The token is the only thing in `localStorage`. The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
 - On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
 - On a 401, log out only if the request sent a token. A wrong password is a 401 too.
 - Three guards: logged out, logged in without a household, in a household. Show admin and owner UI from `user.role`.
-- Load data with one small `useFetch` hook, and load again after each change. Do not patch state: some responses leave out fields.
+- Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some responses leave out fields.
+- `src/tasks/points.js` copies the API's points formula, only for the preview. If the formula changes in `backend/services/completion.js`, change it there too.
 - `completedAt`: leave it out for "now" (a phone clock that runs ahead gets a 400). For a past time, send `new Date(localValue).toISOString()`.
 - `api.js` must handle a body that is not JSON (the dev proxy answers when the API is down).
 - Check forms in the browser first: the API's validation messages read like code.

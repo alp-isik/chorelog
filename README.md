@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 144 automated tests. The frontend has login, register, and start or join a household, in light and dark mode. Tasks and points come next.
+**Status:** the backend works and has 144 automated tests. The frontend has login, register, start or join a household, and the tasks page to log chores and undo them, in light and dark mode. The admin page and points come next.
 
 ## Features
 
@@ -115,7 +115,7 @@ All routes start with `/api`. All of them except register, login and health need
 | DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged |
 | POST | `/tasks/:taskId/complete` | member | Log a chore |
 | GET | `/tasks/:taskId/completions` | member | List the logs of one task |
-| GET | `/completions` | member | List all logs of the group |
+| GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
 | DELETE | `/completions/:id` | member | Undo a log within 24 hours (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
 

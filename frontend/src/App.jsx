@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import { RequireGuest, RequireHousehold, RequireLogin, RequireNoHousehold } from './auth/guards'
 import { useAuth } from './auth/useAuth'
 import StatusScreen from './components/StatusScreen'
-import HomePage from './pages/HomePage'
+import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import StartPage from './pages/StartPage'
@@ -34,7 +34,7 @@ export default function App() {
           <Route path="/start" element={<StartPage />} />
         </Route>
         <Route element={<RequireHousehold />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<TasksPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

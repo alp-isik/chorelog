@@ -117,6 +117,10 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/completions
 Authorization: Bearer {{token}}
 
+### List only the completions typed in during the last 7 days
+GET {{baseUrl}}/completions?days=7
+Authorization: Bearer {{token}}
+
 ### Delete completion
 DELETE {{baseUrl}}/completions/{{completionId}}
 Authorization: Bearer {{token}}
