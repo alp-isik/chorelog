@@ -4,8 +4,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **Build the frontend** in `frontend/`, page by page. Plan each page with Alp first, and use the `frontend-design` skill:
-  1. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone. Add its tab to `BottomNav`.
+- **A profile page with your own stats.** Plan it with Alp first, and use the `frontend-design` skill. "Log out" moves there from the Household page. Alp: "maybe we can have a profile page with our own stats", "we can also log out from the profile page". The "one person's logs" idea below may fit here.
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
@@ -14,7 +13,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter. Alp: "i think the light mode looks so much cuter then the dark mode", "not only the darkmode like we need a full review review project at some point".
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
-
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. Matters for a big household (Markus has 78 chores in 19 categories).
   - Category jump chips at the top of the chore list, only when there are many categories. Not at the bottom: the tab bar is there.

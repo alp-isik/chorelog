@@ -1,0 +1,117 @@
+// The household's name and time zone. Admins can change both.
+
+import { useState } from 'react'
+import { apiRequest } from '../api'
+import FormField from '../components/FormField'
+
+const MAX_NAME = 50
+
+// "America/New_York" reads as "America/New York".
+function zoneLabel(zone) {
+  return zone.replaceAll('_', ' ')
+}
+
+// Every time zone the browser knows. "UTC", the API's default, is not in
+// that list, so the current zone is added when it is missing.
+function zoneOptions(current) {
+  const zones = Intl.supportedValuesOf('timeZone')
+  if (zones.includes(current)) {
+    return zones
+  }
+  return [current, ...zones]
+}
+
+export default function HouseholdDetails({ group, canEdit, onSaved }) {
+  const [editing, setEditing] = useState(false)
+
+  async function handleSaved() {
+    setEditing(false)
+    await onSaved()
+  }
+
+  return (
+    <>
+      <h1 className="mt-8 font-marker text-4xl font-bold break-words">{group.name}</h1>
+      {editing ? (
+        <EditForm group={group} onCancel={() => setEditing(false)} onSaved={handleSaved} />
+      ) : (
+        <>
+          <p className="mt-1 text-muted">
+            The points week starts on Monday, {zoneLabel(group.timeZone)} time.
+          </p>
+          {canEdit && (
+            <button type="button" onClick={() => setEditing(true)} className="button-outline mt-3">
+              Edit name and time zone
+            </button>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+function EditForm({ group, onCancel, onSaved }) {
+  const [name, setName] = useState(group.name)
+  const [timeZone, setTimeZone] = useState(group.timeZone)
+  const [error, setError] = useState(null)
+  const [sending, setSending] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      setError('Give the household a name.')
+      return
+    }
+
+    setError(null)
+    setSending(true)
+    try {
+      await apiRequest('/group', { method: 'PATCH', body: { name: trimmedName, timeZone } })
+      await onSaved()
+    } catch (saveError) {
+      setError(saveError.message)
+      setSending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      <FormField
+        label="Household name"
+        required
+        maxLength={MAX_NAME}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <label className="block">
+        <span className="block font-bold">Time zone</span>
+        <span className="block text-muted">The points week starts on Monday in this zone.</span>
+        <select
+          value={timeZone}
+          onChange={(event) => setTimeZone(event.target.value)}
+          className="field-input mt-1"
+        >
+          {zoneOptions(group.timeZone).map((zone) => (
+            <option key={zone} value={zone}>
+              {zoneLabel(zone)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && (
+        <p role="alert" className="font-bold text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" disabled={sending} className="button-primary flex-1">
+          {sending ? 'Saving...' : 'Save'}
+        </button>
+        <button type="button" onClick={onCancel} className="button-outline px-4">
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
