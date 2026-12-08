@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+/* A family whiteboard on the fridge: marker ink on a pale board. */
+@theme {
+  --color-board: #eef2ee;
+  --color-ink: #1b2430;
+  --color-muted: #5b6472;
+  --color-marker: #2457d6;
+  --color-tick: #1e8e5a;
+  --color-sticky: #ffe066;
+  --color-danger: #b42318;
+
+  --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-board font-sans text-ink antialiased;
+  }
+}
+
+@layer components {
+  .button-primary {
+    @apply w-full rounded-lg bg-marker px-4 py-3 font-bold text-white;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60;
+  }
+
+  .text-link {
+    @apply font-bold text-marker underline underline-offset-4;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+  }
+}
+
+/* The ticks on the chore chart draw themselves once, like a marker. */
+.tick-draw {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw-tick 0.35s ease-out forwards;
+}
+
+@keyframes draw-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

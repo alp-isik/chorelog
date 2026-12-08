@@ -1,8 +1,8 @@
 # ChoreSync
 
-A REST API for a household chore tracker. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
+A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 144 automated tests. The React frontend is next.
+**Status:** the backend works and has 144 automated tests. The frontend has login and register. Households, tasks and points come next.
 
 ## Features
 
@@ -21,7 +21,8 @@ A REST API for a household chore tracker. People in a household log the chores t
 
 ## Tech stack
 
-Node.js, Express 5, MySQL with Sequelize 6, JWT and bcryptjs, Luxon, Jest and Supertest.
+- **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT and bcryptjs, Luxon, Jest and Supertest.
+- **Frontend:** React 19 with Vite, React Router, Tailwind CSS 4, Vitest and React Testing Library, oxlint and Prettier.
 
 ## Run it
 
@@ -61,6 +62,20 @@ You need Node.js and a running MySQL server.
    ```
 
    The tests need MySQL, but not the running server. They use their own database, `choresync_test`. It is made if it is missing and emptied at the start of each run.
+
+5. Start the frontend in a second terminal, from the repo root, while the API runs:
+
+   ```
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   Open http://localhost:5173. The dev server sends every `/api` call on to the API on port 3000. If you change `PORT`, change the proxy in `frontend/vite.config.js` too. To open the app on a phone on the same Wi-Fi, use the "Network" address that `npm run dev` prints.
+
+   In VS Code, press Ctrl+Shift+B instead of steps 3 and 5. It runs the "Demo" task: the API and the frontend side by side, and the app opens in the browser.
+
+   Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`.
 
 To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
 
@@ -106,6 +121,10 @@ All routes start with `/api`. All of them except register, login and health need
 
 ## Structure
 
+`backend/` holds the API and `frontend/` the React app.
+
+### Backend
+
 A request goes through these layers: `server.js` > `app.js` > `routes/` > `middleware/auth.js` > `controllers/` > `services/` > `models/` > MySQL.
 
 | Folder or file | What it holds |
@@ -121,3 +140,13 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `utils/` | The token maker, the whole-number check for ids and amounts, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
+
+### Frontend
+
+| Folder or file | What it holds |
+| --- | --- |
+| `src/api.js` | Every call to the API: adds the token, reads the answer, turns failures into one error type. |
+| `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
+| `src/pages/` | One file per page. |
+| `src/components/` | Parts that more than one page uses. |
+| `src/test/setup.js` | Test setup. The tests sit next to the files they test. |
