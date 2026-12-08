@@ -1,14 +1,13 @@
 // The top bar of the pages after login: the name (a link home), the
-// light/dark toggle, "Manage" for admins, and "Log out".
+// light/dark toggle and "Log out". The pages in a household are reached
+// from the tab bar at the bottom.
 
 import { Link } from 'react-router'
-import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ThemeToggle from './ThemeToggle'
 
 export default function AppHeader() {
-  const { user, logout } = useAuth()
-  const showManage = user.groupId && isAdmin(user)
+  const { logout } = useAuth()
 
   return (
     <header className="flex items-center justify-between gap-2">
@@ -18,17 +17,12 @@ export default function AppHeader() {
       >
         ChoreSync
       </Link>
-      <nav className="flex items-center gap-3 whitespace-nowrap">
+      <div className="flex items-center gap-3 whitespace-nowrap">
         <ThemeToggle />
-        {showManage && (
-          <Link to="/admin" className="text-link">
-            Manage
-          </Link>
-        )}
-        <button type="button" onClick={logout} className="text-link">
+        <button type="button" onClick={logout} className="button-outline">
           Log out
         </button>
-      </nav>
+      </div>
     </header>
   )
 }

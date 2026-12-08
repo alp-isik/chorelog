@@ -172,7 +172,7 @@ function HouseholdReady({ household, onContinue }) {
         {household.inviteCode}
       </p>
       {canCopy && (
-        <button type="button" onClick={handleCopy} className="text-link mt-4 block">
+        <button type="button" onClick={handleCopy} className="button-outline mt-4 block">
           {copyLabels[copyStatus]}
         </button>
       )}

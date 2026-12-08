@@ -52,12 +52,12 @@ export default function LoginPage() {
           {sending ? 'Logging in...' : 'Log in'}
         </button>
       </form>
-      <p className="mt-6">
-        New here?{' '}
-        <Link to="/register" className="text-link">
+      <div className="mt-8">
+        <p className="text-center text-muted">New here?</p>
+        <Link to="/register" className="button-outline mt-2 block py-3 text-center">
           Make an account
         </Link>
-      </p>
+      </div>
     </AuthLayout>
   )
 }

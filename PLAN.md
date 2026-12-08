@@ -5,17 +5,19 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Now
 
 - **Build the frontend** in `frontend/`, page by page. Plan each page with Alp first, and use the `frontend-design` skill:
-  1. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
+  1. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone. Add its tab to `BottomNav`.
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
-  - The header fits a 360px wide phone with no room left. On a 320px phone it is 16px too wide (checked 2026-12-08). A smaller logo or a menu fixes it.
 
 ## Next
 
+- **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter. Alp: "i think the light mode looks so much cuter then the dark mode", "not only the darkmode like we need a full review review project at some point".
+- **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
+
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. Matters for a big household (Markus has 78 chores in 19 categories).
-  - Category jump chips at the bottom of the screen, near the thumb. Only when there are many categories.
+  - Category jump chips at the top of the chore list, only when there are many categories. Not at the bottom: the tab bar is there.
   - Maybe: a clean way to see one person's logs (Markus has "My / partner's / team" tabs).
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
@@ -38,6 +40,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - A "not done in a while" view: tasks sorted by their last completion. Needs no new field. Markus's app has a list like this, and an "every N days" field that no chore uses. Our old `frequency` field was never read and was removed with the cooldown (4 Oct 2026): this view gives the value without a setting per chore.
 
 ## Decisions
+
+- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (Chores, Points, Manage for admins, Household when it is built), not from "Back to..." links. Actions are buttons. Alp: "we should have a bottom bar, where we navigate thru things instead of back to this back to that", and on underlined links: "it looks so html".
 
 - **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now (Alp's idea). The "⋯" button next to it opens the panel for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens the panel. Undo is the safety net for a stray or double tap, in the message after a log and in the list.
 - **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.

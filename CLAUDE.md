@@ -87,11 +87,11 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
 - `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
-- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
+- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses, like the header and `HouseholdLayout`, which puts the tab bar (`BottomNav`) under every page in a household. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
 - `/points`: everyone's points for the week, the month or all time (`GET /group/points`).
 - Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
 - `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`. `src/theme.js`: reads and switches light or dark.
-- `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.choice`, `.text-link`, `.field-input`).
+- `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.choice`, `.field-input`).
 - Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`) and `renderApp`.
 
 ### Rules

@@ -3,7 +3,7 @@
 // one chore, so the page loads the list and picks it by id.
 
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import OptionsEditor from '../admin/OptionsEditor'
@@ -41,11 +41,8 @@ export default function EditChorePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <Link to="/admin" className="text-link mt-8 inline-block">
-        Back to Manage
-      </Link>
       {content()}
     </main>
   )
@@ -98,7 +95,7 @@ function EditChoreForm({ task, categories, onSaved }) {
 
   return (
     <>
-      <h1 className="mt-2 font-marker text-4xl font-bold">{task.name}</h1>
+      <h1 className="mt-8 font-marker text-4xl font-bold">{task.name}</h1>
 
       <form onSubmit={handleSave} className="mt-6 space-y-5">
         <ChoreFields

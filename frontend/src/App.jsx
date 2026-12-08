@@ -7,6 +7,7 @@ import {
   RequireNoHousehold,
 } from './auth/guards'
 import { useAuth } from './auth/useAuth'
+import HouseholdLayout from './components/HouseholdLayout'
 import StatusScreen from './components/StatusScreen'
 import AdminPage from './pages/AdminPage'
 import EditChorePage from './pages/EditChorePage'
@@ -44,12 +45,14 @@ export default function App() {
           <Route path="/start" element={<StartPage />} />
         </Route>
         <Route element={<RequireHousehold />}>
-          <Route path="/" element={<TasksPage />} />
-          <Route path="/points" element={<PointsPage />} />
-          <Route element={<RequireAdmin />}>
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/admin/chores/new" element={<NewChorePage />} />
-            <Route path="/admin/chores/:id" element={<EditChorePage />} />
+          <Route element={<HouseholdLayout />}>
+            <Route path="/" element={<TasksPage />} />
+            <Route path="/points" element={<PointsPage />} />
+            <Route element={<RequireAdmin />}>
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin/chores/new" element={<NewChorePage />} />
+              <Route path="/admin/chores/:id" element={<EditChorePage />} />
+            </Route>
           </Route>
         </Route>
       </Route>

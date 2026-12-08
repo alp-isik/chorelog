@@ -57,10 +57,10 @@ describe('points page', () => {
     expect(rowNames()).toEqual(['MiaTop24 pts', 'Alp (you)12 pts', 'Sam0 pts'])
   })
 
-  it('goes back to the chores', async () => {
+  it('goes back to the chores from the tab bar', async () => {
     const { user } = setUp('/points')
 
-    await user.click(await screen.findByRole('link', { name: 'Back to chores' }))
+    await user.click(await screen.findByRole('link', { name: 'Chores' }))
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
