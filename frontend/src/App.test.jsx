@@ -1,4 +1,5 @@
-// The login flow and the route guards, through the whole app with a fake API.
+// The login flow, the household start page and the route guards, through
+// the whole app with a fake API.
 
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -17,11 +18,20 @@ const alp = {
   group: null,
 }
 
-// routes: { 'GET /api/auth/me': { status, body } }. Tests can change the
-// object later; the fake fetch reads it on every call.
+const alpInFlat = {
+  ...alp,
+  role: 'member',
+  groupId: 3,
+  group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
+}
+
+// routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
+// function of the request options. Tests can change the object later; the
+// fake fetch reads it on every call.
 function mockApi(routes) {
   const fetchMock = vi.fn(async (url, options = {}) => {
-    const answer = routes[`${options.method ?? 'GET'} ${url}`]
+    const route = routes[`${options.method ?? 'GET'} ${url}`]
+    const answer = typeof route === 'function' ? route(options) : route
     if (!answer) {
       throw new TypeError(`No fake answer for ${options.method ?? 'GET'} ${url}`)
     }
@@ -62,8 +72,7 @@ describe('login and guards', () => {
     await user.type(screen.getByLabelText('Password'), 'test1234')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
 
-    expect(await screen.findByRole('heading', { name: 'Hi, Alp' })).toBeInTheDocument()
-    expect(screen.getByText(/not in a household yet/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
     expect(getToken()).toBe('tok')
   })
 
@@ -101,7 +110,7 @@ describe('login and guards', () => {
 
   it('sends a logged-in user away from the login page', async () => {
     saveToken('tok')
-    mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/login')
 
     expect(await screen.findByRole('heading', { name: 'Hi, Alp' })).toBeInTheDocument()
@@ -128,7 +137,7 @@ describe('login and guards', () => {
     routes['GET /api/auth/me'] = { body: { user: alp } }
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('heading', { name: 'Hi, Alp' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
   })
 
   it('logs out', async () => {
@@ -147,13 +156,107 @@ describe('login and guards', () => {
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     mockApi(routes)
     renderApp('/')
-    await screen.findByRole('heading', { name: 'Hi, Alp' })
+    await screen.findByRole('heading', { name: 'Your household' })
 
-    // Someone added Alp to a household while the tab was in the background.
-    routes['GET /api/auth/me'] = {
-      body: { user: { ...alp, role: 'member', groupId: 3, group: { id: 3, name: 'Flat 4B' } } },
-    }
+    // Alp joined on another device while this tab was in the background.
+    routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
     document.dispatchEvent(new Event('visibilitychange'))
+
+    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+  })
+})
+
+describe('household start page', () => {
+  it('sends a user without a household from home to the start page', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+  })
+
+  it('sends a user in a household away from the start page', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
+    renderApp('/start')
+
+    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+  })
+
+  it('joins with a code in capitals and opens the household', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    routes['POST /api/group/join'] = () => {
+      routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
+      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+    }
+    const fetchMock = mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Invite code'), 'abcd2345')
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
+    const joinCall = fetchMock.mock.calls.find(([url]) => url === '/api/group/join')
+    expect(JSON.parse(joinCall[1].body)).toEqual({ inviteCode: 'ABCD2345' })
+  })
+
+  it('shows the error for a wrong code and stays on the page', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group/join': {
+        status: 404,
+        body: { error: 'No household has this invite code.' },
+      },
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Invite code'), 'ZZZZ9999')
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No household has this invite code.')
+    expect(screen.getByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+  })
+
+  it('refuses a blank household name without calling the API', async () => {
+    saveToken('tok')
+    const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), '   ')
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give the household a name.')
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/group')).toBe(false)
+  })
+
+  it('starts a household, shows the invite code, then opens the household', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    routes['POST /api/group'] = () => {
+      routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'owner' } } }
+      return { status: 201, body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } } }
+    }
+    const fetchMock = mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), '  Flat 4B ')
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+
+    expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
+    expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
+    const createCall = fetchMock.mock.calls.find(([url]) => url === '/api/group')
+    expect(JSON.parse(createCall[1].body)).toEqual({
+      name: 'Flat 4B',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Go to my household' }))
 
     expect(await screen.findByText('You are in Flat 4B.')).toBeInTheDocument()
   })

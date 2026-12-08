@@ -1,17 +1,41 @@
 @import 'tailwindcss';
 
-/* A family whiteboard on the fridge: marker ink on a pale board. */
+/* Light: a family whiteboard on the fridge, marker ink on a pale board.
+   Dark: the same board at night, chalk on a dark green board.
+   Every text and border pair passes WCAG AA contrast in both modes. */
 @theme {
   --color-board: #eef2ee;
+  --color-paper: #ffffff;
   --color-ink: #1b2430;
   --color-muted: #5b6472;
   --color-marker: #2457d6;
+  --color-on-marker: #ffffff;
   --color-tick: #1e8e5a;
   --color-sticky: #ffe066;
+  --color-on-sticky: #1b2430;
   --color-danger: #b42318;
 
   --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+:root {
+  /* Native parts, like scrollbars and the browser's form messages, follow the mode too. */
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-board: #172120;
+    --color-paper: #1f2b29;
+    --color-ink: #e6ebe4;
+    --color-muted: #a4b0aa;
+    --color-marker: #8fb0ff;
+    --color-on-marker: #0f1a2e;
+    --color-tick: #5fd39b;
+    --color-sticky: #f5d75a;
+    --color-danger: #ff9b8a;
+  }
 }
 
 @layer base {
@@ -22,7 +46,7 @@
 
 @layer components {
   .button-primary {
-    @apply w-full rounded-lg bg-marker px-4 py-3 font-bold text-white;
+    @apply w-full rounded-lg bg-marker px-4 py-3 font-bold text-on-marker;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
     @apply disabled:opacity-60;
   }

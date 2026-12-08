@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 144 automated tests. The frontend has login and register. Households, tasks and points come next.
+**Status:** the backend works and has 144 automated tests. The frontend has login, register, and start or join a household, in light and dark mode. Tasks and points come next.
 
 ## Features
 

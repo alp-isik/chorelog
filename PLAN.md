@@ -5,15 +5,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Now
 
 - **Build the frontend** in `frontend/`, page by page:
-  1. No household: create one (time zone from `Intl.DateTimeFormat().resolvedOptions().timeZone`) or join with a code. Add the third guard: logged in, but in no household.
-  2. Tasks: log a chore with quantity, option and comment (when `requiresComment`). Hide options with `isActive: false`. Undo within 24 hours, counted from `createdAt`: your own logs, or any as admin. Needs a date filter on `GET /api/completions` first (backend).
-  3. Points: week, month, all.
-  4. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
-  5. Admin: tasks, options, categories, archived tasks, reactivate, delete for good (owner, with `confirmName` in the body).
+  1. Tasks: log a chore with quantity, option and comment (when `requiresComment`). Hide options with `isActive: false`. Undo within 24 hours, counted from `createdAt`: your own logs, or any as admin. Needs a date filter on `GET /api/completions` first (backend).
+  2. Points: week, month, all.
+  3. Household: members, invite code and a new code, roles (ask "Are you sure?" before making someone an admin), remove, leave, hand over, rename and time zone.
+  4. Admin: tasks, options, categories, archived tasks, reactivate, delete for good (owner, with `confirmName` in the body).
 
 ## Next
 
-- **Dark mode.** The app has only a light theme. In Alp's Chrome, the Dark Reader extension recolors it, and the "+6 pts" on the sticky note becomes hard to read. Choose: an own dark theme, or `<meta name="darkreader-lock">` to keep the light one.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.

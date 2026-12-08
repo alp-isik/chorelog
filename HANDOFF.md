@@ -8,22 +8,22 @@ Build the frontend page by page, in the order of "Now" in [PLAN.md](PLAN.md).
 
 ## Next step
 
-Page 1 of the plan: the "no household" page. Create a household (time zone from the phone) or join one with a code. Add the guard for "logged in, but in no household". After create, join or leave, load the user again with `/auth/me` (the routes return no user).
+Page 1 of the plan: tasks. First the backend: a date filter on `GET /api/completions`, so the undo list does not load every log the household ever made. Then the task list, the log form (quantity, option, comment) and undo within 24 hours. Plan the page with Alp first.
 
 ## Done
 
-- `frontend/` is set up: login, register, a home page that needs login, log out, and a "can't reach ChoreSync" screen. Checked: 17 tests pass, lint and Prettier are clean, the build works, and the flows work in Chrome against the real API.
+- `frontend/`: login, register, log out, a "can't reach ChoreSync" screen, and the `/start` page to join or start a household. Light and dark mode. Checked: 23 tests pass, lint and Prettier are clean, the build works, and every flow works in Chrome against the real API with Dark Reader on.
 - The plan was reviewed by a fresh agent. The rules for the frontend are in [CLAUDE.md](CLAUDE.md), which is now one file at the repo root for the backend and the frontend.
-- The VS Code task "Demo" (Ctrl+Shift+B) starts both and opens the app. Not tried in VS Code yet.
+- The VS Code task "Demo" (Ctrl+Shift+B) starts both and opens the app. Alp has used it.
 
 ## Open
 
 - Not checked: the app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
-- Dark mode is open in PLAN.md "Next".
+- Not checked: light mode after the dark mode change. Alp's Windows is in dark mode. The light colors did not change.
 
 ## Traps
 
-The lasting traps are in [CLAUDE.md](CLAUDE.md) under "Frontend > Traps". For a demo, register a new account: `alp@test.com` is in an old household with no owner.
+The lasting traps are in [CLAUDE.md](CLAUDE.md) under "Frontend > Traps". For a demo, register a new account: `alp@test.com` is in an old household with no owner. `frontend-step1@test.com` (owner) and `frontend-join@test.com` are in the test household "Demo Flat", password as in the request files.
 
 ## Files
 

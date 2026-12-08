@@ -1,10 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { RequireGuest, RequireLogin } from './auth/guards'
+import { RequireGuest, RequireHousehold, RequireLogin, RequireNoHousehold } from './auth/guards'
 import { useAuth } from './auth/useAuth'
 import StatusScreen from './components/StatusScreen'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import StartPage from './pages/StartPage'
 
 export default function App() {
   const { status, retry } = useAuth()
@@ -29,7 +30,12 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<RequireLogin />}>
-        <Route path="/" element={<HomePage />} />
+        <Route element={<RequireNoHousehold />}>
+          <Route path="/start" element={<StartPage />} />
+        </Route>
+        <Route element={<RequireHousehold />}>
+          <Route path="/" element={<HomePage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -12,7 +12,7 @@ export default function FormField({ label, ...inputProps }) {
       </label>
       <input
         id={id}
-        className="mt-1 w-full rounded-lg border-2 border-ink bg-white px-3 py-2.5 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
+        className="mt-1 w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
         {...inputProps}
       />
     </div>

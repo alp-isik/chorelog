@@ -99,9 +99,11 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - Check forms in the browser first: the API's validation messages read like code.
 
 ### Look
-A family whiteboard on the fridge: marker ink on a pale board. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow in one place only. Use the `frontend-design` skill for each new page.
+A family whiteboard on the fridge: marker ink on a pale board. In dark mode (it follows the system setting), the same board at night: chalk on a dark green board. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow for one thing per page. Use the `frontend-design` skill for each new page.
+- Use the color names from `src/index.css` (`bg-board`, `bg-paper`, `text-ink`, `text-muted`, `bg-marker` with `text-on-marker`, `bg-sticky` with `text-on-sticky`), never fixed colors like `bg-white`. Each name has a light and a dark value.
+- A new color pair needs WCAG AA contrast in both modes: 4.5:1 for text, 3:1 for borders and icons.
+- `index.html` has `<meta name="darkreader-lock">`, so Dark Reader leaves the app alone.
 
 ### Traps
-- Vitest 5: do not import `@testing-library/jest-dom/vitest` in the setup file. It breaks `afterEach` there. The setup loads the matchers with `expect.extend`.
-- Alp's Chrome has the Dark Reader extension, so screenshots look dark. To see the real colors on one page load, run `document.head.append(Object.assign(document.createElement('meta'), { name: 'darkreader-lock' }))` in the page.
+- Vitest 5 sometimes fails every file with "failed to find the current suite" at the `afterEach` in `src/test/setup.js`. Seen twice, on the first run after big changes. Cause unknown. A second run passes (20 runs in a row passed). Run again before you look for a bug.
 - On Windows, stopping `npm start` or `npm run dev` from Claude Code can leave `node` running on the port. Stop that process too.
