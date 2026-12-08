@@ -6,3 +6,5 @@ export function isAdmin(user) {
   }
   return false
 }
+
+export const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', member: 'Member' }

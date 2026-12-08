@@ -1,14 +1,13 @@
-// The user's own part of the Household page: log out, and leave the
-// household. An owner with others in the household must hand it over
-// first; the last one out closes it.
+// Leave the household. An owner with others in the household must hand
+// it over first; the last one out closes it.
 
 import { useState } from 'react'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from './ConfirmStep'
 
-export default function YouSection({ group }) {
-  const { user, logout, refreshUser } = useAuth()
+export default function LeaveSection({ group }) {
+  const { user, refreshUser } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
   const isLastOne = group.members.length === 1
@@ -33,14 +32,9 @@ export default function YouSection({ group }) {
 
   return (
     <section className="mt-12">
-      <h2 className="font-marker text-2xl font-bold">You</h2>
-      <p className="mt-1 text-muted">Logged in as {user.username}.</p>
-      <button type="button" onClick={logout} className="button-outline mt-3 block">
-        Log out
-      </button>
-
+      <h2 className="font-marker text-2xl font-bold">Leave</h2>
       {mustHandOver && (
-        <p className="mt-6 text-muted">
+        <p className="mt-1 text-muted">
           You own this household. To leave it, make someone else the owner first.
         </p>
       )}
@@ -48,7 +42,7 @@ export default function YouSection({ group }) {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="button-outline mt-6 block border-danger text-danger"
+          className="button-outline mt-3 block border-danger text-danger"
         >
           Leave household
         </button>
