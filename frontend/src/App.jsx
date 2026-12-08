@@ -11,6 +11,7 @@ import HouseholdLayout from './components/HouseholdLayout'
 import StatusScreen from './components/StatusScreen'
 import AdminPage from './pages/AdminPage'
 import EditChorePage from './pages/EditChorePage'
+import HouseholdPage from './pages/HouseholdPage'
 import NewChorePage from './pages/NewChorePage'
 import PointsPage from './pages/PointsPage'
 import TasksPage from './pages/TasksPage'
@@ -48,6 +49,7 @@ export default function App() {
           <Route element={<HouseholdLayout />}>
             <Route path="/" element={<TasksPage />} />
             <Route path="/points" element={<PointsPage />} />
+            <Route path="/household" element={<HouseholdPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/chores/new" element={<NewChorePage />} />

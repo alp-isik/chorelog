@@ -26,11 +26,11 @@ function tabNames(bar) {
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores and Points, with Chores open on the home page', async () => {
+  it('shows a member Chores, Points and Household, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expect(tabNames(bar)).toEqual(['Chores', 'Points'])
+    expect(tabNames(bar)).toEqual(['Chores', 'Points', 'Household'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Points' })).not.toHaveAttribute('aria-current')
   })
@@ -39,7 +39,7 @@ describe('tab bar', () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expect(tabNames(bar)).toEqual(['Chores', 'Points', 'Manage'])
+    expect(tabNames(bar)).toEqual(['Chores', 'Points', 'Manage', 'Household'])
 
     await user.click(bar.getByRole('link', { name: 'Manage' }))
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()

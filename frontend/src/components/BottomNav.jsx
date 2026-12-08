@@ -1,5 +1,5 @@
 // The tab bar at the bottom of every page in a household: Chores, Points,
-// and Manage for admins. The tab of the open page is filled in.
+// Manage for admins, and Household. The tab of the open page is filled in.
 
 import { NavLink } from 'react-router'
 import { isAdmin } from '../auth/roles'
@@ -29,6 +29,16 @@ function ManageIcon() {
   )
 }
 
+function HouseholdIcon() {
+  return (
+    <>
+      <path d="M4 11 L12 4.5 L20 11" />
+      <path d="M6 9.5 L6.5 19.5 L17.5 19 L18 9.5" />
+      <path d="M10 19.3 L10 14.5 L14 14.5 L14 19.1" />
+    </>
+  )
+}
+
 function Tab({ to, end, label, Icon }) {
   return (
     <NavLink
@@ -36,7 +46,7 @@ function Tab({ to, end, label, Icon }) {
       end={end}
       className="group flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-sm font-bold text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
-      <span className="rounded-full px-5 py-1 group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
+      <span className="rounded-full px-4 py-1group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
@@ -62,6 +72,7 @@ export default function BottomNav() {
         <Tab to="/" end label="Chores" Icon={ChoresIcon} />
         <Tab to="/points" label="Points" Icon={PointsIcon} />
         {isAdmin(user) && <Tab to="/admin" label="Manage" Icon={ManageIcon} />}
+        <Tab to="/household" label="Household" Icon={HouseholdIcon} />
       </div>
     </nav>
   )

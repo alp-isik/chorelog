@@ -6,6 +6,7 @@ import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import FormField from '../components/FormField'
+import InviteCode from '../components/InviteCode'
 
 export default function StartPage() {
   const { refreshUser } = useAuth()
@@ -14,7 +15,7 @@ export default function StartPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
-      <AppHeader />
+      <AppHeader withLogout />
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={refreshUser} />
       ) : (
@@ -143,39 +144,13 @@ function CreateForm({ onCreated }) {
 }
 
 function HouseholdReady({ household, onContinue }) {
-  // 'idle', 'copied' or 'failed'
-  const [copyStatus, setCopyStatus] = useState('idle')
-  // The clipboard works only on https or localhost, not on a phone that
-  // opens the dev server by its network address.
-  const canCopy = Boolean(navigator.clipboard)
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(household.inviteCode)
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('failed')
-    }
-  }
-
-  const copyLabels = {
-    idle: 'Copy the code',
-    copied: 'Copied',
-    failed: "Can't copy here. Write the code down.",
-  }
-
   return (
     <section>
       <h1 className="mt-10 font-marker text-4xl font-bold">{household.name} is ready</h1>
       <p className="mt-3 text-lg">Send this code to the people you live with. They join with it.</p>
-      <p className="mt-6 inline-block -rotate-1 rounded-sm bg-sticky px-5 py-3 font-marker text-4xl font-bold tracking-[0.15em] text-on-sticky">
-        {household.inviteCode}
-      </p>
-      {canCopy && (
-        <button type="button" onClick={handleCopy} className="button-outline mt-4 block">
-          {copyLabels[copyStatus]}
-        </button>
-      )}
+      <div className="mt-6">
+        <InviteCode code={household.inviteCode} />
+      </div>
       <button type="button" onClick={onContinue} className="button-primary mt-10">
         Go to my household
       </button>

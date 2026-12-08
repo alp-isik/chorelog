@@ -1,12 +1,12 @@
-// The top bar of the pages after login: the name (a link home), the
-// light/dark toggle and "Log out". The pages in a household are reached
-// from the tab bar at the bottom.
+// The top bar of the pages after login: the name (a link home) and the
+// light/dark toggle. In a household, "Log out" is on the Household page;
+// the start page asks for it here with withLogout.
 
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import ThemeToggle from './ThemeToggle'
 
-export default function AppHeader() {
+export default function AppHeader({ withLogout = false }) {
   const { logout } = useAuth()
 
   return (
@@ -19,9 +19,11 @@ export default function AppHeader() {
       </Link>
       <div className="flex items-center gap-3 whitespace-nowrap">
         <ThemeToggle />
-        <button type="button" onClick={logout} className="button-outline">
-          Log out
-        </button>
+        {withLogout && (
+          <button type="button" onClick={logout} className="button-outline">
+            Log out
+          </button>
+        )}
       </div>
     </header>
   )
