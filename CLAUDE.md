@@ -2,6 +2,7 @@
 
 A household chore tracker. Members of a household log the chores they do and earn points. `backend/` is the REST API, `frontend/` the React app, made for phones. The household is called "group" in the API code.
 
+- What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md).
 - Run both: the VS Code task "Demo" (Ctrl+Shift+B), in `.vscode/tasks.json`.
 
 ## Backend
