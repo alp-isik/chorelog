@@ -104,6 +104,38 @@ describe('chore list', () => {
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveTextContent('4-6 pts')
   })
 
+  it('shows one room at a time with the room buttons, and all again', async () => {
+    const bathroom = { id: 2, name: 'Bathroom' }
+    const shower = { ...dishes, id: 13, name: 'Clean the shower', category: bathroom }
+    const { user } = setUp({ tasks: [gym, shower, dishes, fixSomething] })
+    await screen.findByRole('heading', { name: 'Kitchen' })
+    const rooms = within(screen.getByRole('group', { name: 'Show chores for' }))
+
+    expect(rooms.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
+      'All',
+      'Bathroom',
+      'Kitchen',
+      'Other',
+    ])
+    expect(rooms.getByRole('radio', { name: 'All' })).toBeChecked()
+
+    await user.click(rooms.getByRole('radio', { name: 'Bathroom' }))
+    expect(screen.getByRole('button', { name: 'Log Clean the shower' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Kitchen' })).not.toBeInTheDocument()
+
+    await user.click(rooms.getByRole('radio', { name: 'All' }))
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
+  })
+
+  it('has no room buttons with only one group', async () => {
+    setUp({ tasks: [dishes, fixSomething] })
+
+    await screen.findByRole('heading', { name: 'Kitchen' })
+    expect(screen.queryByRole('group', { name: 'Show chores for' })).not.toBeInTheDocument()
+  })
+
   it('shows no headings when no chore has a category', async () => {
     setUp({ tasks: [{ ...dishes, category: null }] })
 

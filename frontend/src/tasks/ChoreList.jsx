@@ -1,5 +1,6 @@
-// The household's chores, grouped by category. A tap on a simple chore's
-// row logs 1, now. Its side button opens the log panel for an amount, an
+// The household's chores, grouped by category. With 2 or more groups, a
+// row of room buttons on top shows one room at a time, or all of them. The
+// pick is not saved. A tap on a simple chore's row logs 1, now. Its side button opens the log panel for an amount, an
 // earlier time or a note. A chore with options or a required note has no
 // default, so a tap on its row opens the panel.
 
@@ -11,6 +12,9 @@ import { pointsLabel } from './points'
 
 // emptyMessage: what to show when there are no chores, text or a link.
 export default function ChoreList({ tasks, emptyMessage, onLogged }) {
+  // The id of the picked group, or 'all'.
+  const [room, setRoom] = useState('all')
+
   if (tasks.length === 0) {
     return <div className="mt-4 text-lg text-muted">{emptyMessage}</div>
   }
@@ -18,10 +22,16 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   const groups = groupByCategory(tasks)
   // With no categories at all, an "Other" heading says nothing.
   const showHeadings = groups.length > 1 || groups[0].id !== 'none'
+  // A picked room that is gone after a reload shows all of them again.
+  const picked = groups.find((group) => group.id === room)
+  const shownGroups = picked ? [picked] : groups
 
   return (
     <div className="mt-4 space-y-8">
-      {groups.map((group) => (
+      {groups.length > 1 && (
+        <RoomButtons groups={groups} picked={picked?.id ?? 'all'} onPick={setRoom} />
+      )}
+      {shownGroups.map((group) => (
         <section key={group.id}>
           {showHeadings && <h3 className="font-marker text-xl font-bold">{group.name}</h3>}
           <ul className="mt-2 divide-y-2 divide-ink/15">
@@ -32,6 +42,33 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
         </section>
       ))}
     </div>
+  )
+}
+
+function RoomButtons({ groups, picked, onPick }) {
+  const rooms = [{ id: 'all', name: 'All' }, ...groups]
+
+  return (
+    // min-w-0: a fieldset is as wide as its content by default, so the row
+    // would widen the page instead of scrolling.
+    <fieldset className="min-w-0">
+      <legend className="sr-only">Show chores for</legend>
+      {/* One row that scrolls sideways when the rooms don't fit. */}
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
+        {rooms.map((room) => (
+          <label key={room.id} className="choice shrink-0 whitespace-nowrap">
+            <input
+              type="radio"
+              name="room"
+              checked={picked === room.id}
+              onChange={() => onPick(room.id)}
+              className="sr-only"
+            />
+            {room.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
