@@ -92,7 +92,7 @@ export default function AdminPage() {
 
 function AdminFrame({ children }) {
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
       <h1 className="mt-8 font-marker text-4xl font-bold">Manage</h1>
       {children}

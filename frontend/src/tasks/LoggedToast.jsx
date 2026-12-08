@@ -21,7 +21,7 @@ export default function LoggedToast({ completion, onUndone }) {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-4 mx-auto w-full max-w-md px-5">
+    <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] mx-auto w-full max-w-md px-5">
       <div
         role="status"
         className="flex items-center gap-3 rounded-lg border-2 border-ink bg-paper px-4 py-3 shadow-lg"

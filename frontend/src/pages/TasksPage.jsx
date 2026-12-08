@@ -46,8 +46,8 @@ export default function TasksPage() {
   if (isAdmin(user)) {
     emptyMessage = (
       <>
-        No chores yet.{' '}
-        <Link to="/admin/chores/new" className="text-link">
+        No chores yet.
+        <Link to="/admin/chores/new" className="button-outline mt-3 block w-fit text-base text-ink">
           Add the first one
         </Link>
       </>
@@ -87,7 +87,7 @@ export default function TasksPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-28">
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
       <p className="mt-8 text-muted">{user.group.name}</p>
       <h1 className="font-marker text-4xl font-bold">Chores</h1>

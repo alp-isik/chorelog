@@ -62,12 +62,12 @@ export default function RegisterPage() {
           {sending ? 'Making your account...' : 'Make an account'}
         </button>
       </form>
-      <p className="mt-6">
-        Have an account?{' '}
-        <Link to="/login" className="text-link">
+      <div className="mt-8">
+        <p className="text-center text-muted">Have an account?</p>
+        <Link to="/login" className="button-outline mt-2 block py-3 text-center">
           Log in
         </Link>
-      </p>
+      </div>
     </AuthLayout>
   )
 }

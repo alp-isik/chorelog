@@ -49,12 +49,12 @@ export default function PointsPage() {
 
     if (top === 0) {
       return (
-        <p className="mt-6 text-lg text-muted">
-          {shown.empty}{' '}
-          <Link to="/" className="text-link">
+        <div className="mt-6">
+          <p className="text-lg text-muted">{shown.empty}</p>
+          <Link to="/" className="button-outline mt-3 inline-block">
             Log a chore
           </Link>
-        </p>
+        </div>
       )
     }
 
@@ -97,12 +97,9 @@ export default function PointsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-16">
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <Link to="/" className="text-link mt-6 inline-block">
-        Back to chores
-      </Link>
-      <p className="mt-4 text-muted">{user.group.name}</p>
+      <p className="mt-8 text-muted">{user.group.name}</p>
       <h1 className="font-marker text-4xl font-bold">Points</h1>
 
       <fieldset className="mt-4">

@@ -170,7 +170,7 @@ describe('editing a chore', () => {
     setUp('/admin/chores/99')
 
     expect(await screen.findByText('Not here. It may be archived.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Manage' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('archives the chore and goes back to Manage', async () => {

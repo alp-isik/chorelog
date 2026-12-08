@@ -2,7 +2,7 @@
 // can't change that later, and it saves the chore and its options at once.
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import {
@@ -76,12 +76,9 @@ export default function NewChorePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <Link to="/admin" className="text-link mt-8 inline-block">
-        Back to Manage
-      </Link>
-      <h1 className="mt-2 font-marker text-4xl font-bold">Add a chore</h1>
+      <h1 className="mt-8 font-marker text-4xl font-bold">Add a chore</h1>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5">
         <fieldset>

@@ -17,9 +17,16 @@ export default function PointsBar({ members, userId }) {
       to="/points"
       className="mt-4 block rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
     >
-      <span className="flex items-baseline justify-between gap-3">
+      <span className="flex items-center justify-between gap-3">
         <span className="font-bold">Points this week</span>
-        <span className="text-link">See all</span>
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="size-6 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round]"
+        >
+          <path d="M9 5 L16 12 L9 19" />
+        </svg>
+        <span className="sr-only">See all points</span>
       </span>
 
       <span
