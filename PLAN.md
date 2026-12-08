@@ -7,6 +7,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
+- **Clean up on the PC MWAI-GAME-COMP:** its `choresync_dev` has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
 
 ## Next
 
