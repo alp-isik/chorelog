@@ -1,0 +1,62 @@
+# Devlog
+
+One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
+
+## 2026-12-08
+
+- Added this devlog and `PLAN.md`. Moved the open work from the handoff note and from `backend/CLAUDE.md` to the plan. The handoff note now holds only the next goal: the frontend.
+- Full code review of `backend/`: 9 findings. Fixed 5:
+  - The API and the tests could not log in to MySQL 8 (`caching_sha2_password` without TLS). Allowed the key fetch for a database on localhost only (`config/mysqlAuth.js`).
+  - A port in use now stops the start with code 1. Before, it said "Server running".
+  - A required comment can't be blank, and a comment must be text.
+  - `PATCH` on an option with `isActive` other than `true` gives 400. Before, it was ignored with a 200.
+  - Two error texts had em dashes.
+- Minor package updates (express 5.3, mysql2, supertest).
+- Rebuilt households (branch `households`):
+  - A new account is in no household. It creates one and owns it, or joins one with an 8-character invite code. Only admins see the code, and a new code stops the old one.
+  - Roles: one owner, admins, members. Only the owner gives the admin role or hands over the household. Admins remove members, only the owner removes admins, nobody removes the owner.
+  - Households are never deleted. The last one out closes it. This removes the race where a join could delete another user.
+  - Every membership or role change locks the household row by its id. A test of an owner who leaves while someone joins found a deadlock (500) when the join locked through the invite code. Fixed, and 60 rounds pass.
+  - New routes under `/api/group`: show, create, join, leave, rename, new code, remove, role, make-owner, points.
+  - Points per member for this week, this month or all time, in the household's time zone (Luxon). The tie order is by name.
+  - `completedAt` must be a full time with a time zone. Undo works for 24 hours instead of "the same day".
+  - Tasks, categories and completions need a household (403). Deleting a task for good is owner only. The token holds only the user id.
+- A second review of the rebuild found that rename and new code had no lock: a demoted admin could still use them, and a closed household could get a live code. Fixed with `lockAsAdmin`. Also: times like `T24:00` are refused, and an empty `completedAt` is no longer read as now.
+- `/simplify`: one lock helper per role (`lockAsAdmin`, `lockAsOwner`), shared role messages in `utils/roles.js`, `requireGroup` once for the household routes, a lighter points query, and `createTask` and `complete` in the test helpers.
+- Updated the README, `backend/CLAUDE.md` and the request files. 144 tests pass.
+
+## 2026-12-04
+
+- Removed comments that only repeat the code, and fixed the ones that were wrong. Only comments changed.
+
+## 2026-12-02
+
+- Added a README. Renamed `choresync-backend` to `backend`, to make room for `frontend/`.
+- Ran a full test of the API and fixed 10 bugs:
+  - Database down gives 503, also at login and when a connection breaks mid-query. A start with the database down exits with code 1.
+  - Wrong input gives 400, a body over 100 KB gives 413, an unknown route gives a JSON 404.
+  - Two admins who leave, or two option deletes, at the same moment: fixed with a transaction and a row lock.
+  - Ids: "5" is accepted, "4abc" is refused.
+  - `npm ci` works. `npm audit --omit=dev` shows no critical or high.
+- 127 Jest tests pass. By hand on a scratch database: 90 bad inputs, both races 10 times, database down and back.
+- Marked the backend as unlicensed.
+
+## 2026-10-04
+
+- Categories became their own table. Added a central error handler.
+- Removed `isStackable`, cooldown and frequency: logging is trust-based. Completions can be logged late, with a past date.
+- Moved the rules for groups and completions to `services/`. Task options became editable. Group fixes and stricter models.
+- Added automated API tests with Jest and Supertest (102 tests).
+
+## 2026-10-01
+
+- Usernames: 1 to 30 characters, no blank ones.
+- Added `backend/CLAUDE.md` with the overview and the review status.
+
+## 2026-09-29 and 09-30
+
+- Replaced the Postman collection with REST Client files, one per feature, in `requests/`.
+
+## 2026-07-05 to 09-18
+
+- First version of the API: auth, groups, tasks, options and completions. Then reorganised and simplified.

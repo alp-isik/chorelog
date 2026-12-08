@@ -3,9 +3,9 @@ const app = require("../app");
 
 let counter = 0;
 
-// Registers a brand-new user, who starts as admin of their own one-person
-// group. Every test file makes its own users, so files don't affect each other.
-async function newUser(username = "tester") {
+// Registers a brand-new account that is in no household.
+// Every test file makes its own users, so files don't affect each other.
+async function newAccount(username = "tester") {
   counter += 1;
   const email = `${username}-${process.pid}-${Date.now()}-${counter}@test.com`;
   const password = "test1234";
@@ -16,11 +16,23 @@ async function newUser(username = "tester") {
 
   return {
     id: res.body.user.id,
-    groupId: res.body.group.id,
+    groupId: null,
     token: res.body.token,
     email,
     password,
   };
+}
+
+// A new account that has created its own household, so it is the owner.
+async function newUser(username = "tester") {
+  const user = await newAccount(username);
+  const res = await as(user)
+    .post("/api/group")
+    .send({ name: `${username}'s home`, timeZone: "Europe/Oslo" });
+
+  user.groupId = res.body.group.id;
+  user.inviteCode = res.body.group.inviteCode;
+  return user;
 }
 
 // A request sent as that user: as(user).post("/api/tasks").send({ ... })
@@ -36,14 +48,34 @@ function as(user) {
   };
 }
 
-// A second user who has joined the first user's group as a member.
-async function newMemberOf(admin, username = "member") {
-  const member = await newUser(username);
+// A second user who has joined the owner's household as a member.
+async function newMemberOf(owner, username = "member") {
+  const member = await newAccount(username);
   await as(member)
-    .patch("/api/auth/me/join-group")
-    .send({ groupId: admin.groupId });
-  member.groupId = admin.groupId;
+    .post("/api/group/join")
+    .send({ inviteCode: owner.inviteCode });
+  member.groupId = owner.groupId;
   return member;
 }
 
-module.exports = { app, request, newUser, newMemberOf, as };
+// Creates a task and returns it.
+async function createTask(user, fields) {
+  const res = await as(user).post("/api/tasks").send(fields);
+  return res.body.task;
+}
+
+// Logs a completion of the task. Returns the response.
+function complete(user, task, body) {
+  return as(user).post(`/api/tasks/${task.id}/complete`).send(body);
+}
+
+module.exports = {
+  app,
+  request,
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+};

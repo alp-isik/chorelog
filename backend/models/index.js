@@ -7,7 +7,9 @@ const Task = require("./Task");
 const TaskOption = require("./TaskOption");
 const TaskCompletion = require("./TaskCompletion");
 
-Group.hasMany(User, { foreignKey: "groupId", onDelete: "CASCADE" });
+// Households are never deleted. SET NULL, not CASCADE, so that a delete
+// could never take user accounts with it.
+Group.hasMany(User, { foreignKey: "groupId", onDelete: "SET NULL" });
 User.belongsTo(Group, { foreignKey: "groupId", as: "group" });
 
 Group.hasMany(Task, { foreignKey: "groupId", onDelete: "CASCADE" });

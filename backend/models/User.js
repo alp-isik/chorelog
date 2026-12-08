@@ -16,10 +16,12 @@ const User = sequelize.define(
       validate: { isEmail: true },
     },
     passwordHash: { type: DataTypes.STRING, allowNull: false },
+    // The role in the household. null when the user is not in one.
+    // A household has exactly one owner, who can't be removed or demoted.
     role: {
-      type: DataTypes.ENUM("admin", "member"),
-      allowNull: false,
-      defaultValue: "admin", // admin of their own one-person group; joinGroup sets 'member'
+      type: DataTypes.ENUM("owner", "admin", "member"),
+      allowNull: true,
+      defaultValue: null,
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag - deleting the row would wipe the user's completions
   },

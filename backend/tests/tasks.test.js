@@ -1,15 +1,10 @@
-const { newUser, newMemberOf, as } = require("./helpers");
+const { newUser, newMemberOf, as, createTask } = require("./helpers");
 
 let admin;
 
 beforeAll(async () => {
   admin = await newUser("admin");
 });
-
-async function createTask(user, fields) {
-  const res = await as(user).post("/api/tasks").send(fields);
-  return res.body.task;
-}
 
 describe("creating a task", () => {
   test("a simple task with fixed points", async () => {

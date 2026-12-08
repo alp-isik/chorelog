@@ -28,6 +28,16 @@ Content-Type: application/json
   "password": "test1234"
 }
 
+### Create a household, so the other request files work (run once, 400 after that is normal)
+POST {{baseUrl}}/group
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
+}
+
 ### Get me
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}

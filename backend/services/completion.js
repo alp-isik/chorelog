@@ -1,5 +1,8 @@
-const { Task, TaskOption, TaskCompletion, User } = require("../models");
+const { Op } = require("sequelize");
+const { DateTime } = require("luxon");
+const { Task, TaskOption, TaskCompletion, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
+const { isAdminRole } = require("../utils/roles");
 const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
@@ -64,8 +67,12 @@ function pickQuantity(quantity) {
   return finalQuantity;
 }
 
-// An ISO date, "2026-09-29", or with a time, "2026-09-29T18:30:00Z".
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+// An exact moment: a date, a time and a time zone, like
+// "2026-09-29T18:30:00Z" or "2026-09-29T20:30+02:00". A date alone is
+// refused: the server can't know which day it is where the user is.
+// Hours 00-23 and minutes and seconds 00-59: "T24:00" would move to the next day.
+const ISO_MOMENT =
+  /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
 // Older dates are typing mistakes, not chores logged late.
 const EARLIEST_DATE = new Date("2000-01-01T00:00:00Z");
 
@@ -80,17 +87,18 @@ function isRealDay(text) {
   return false;
 }
 
-// Optional: set the date for a chore that is being logged late.
+// Optional: set the time for a chore that is being logged late.
+// Not sent means now. An empty text or false is refused below.
 function pickCompletedAt(completedAt) {
-  if (!completedAt) {
+  if (completedAt === undefined || completedAt === null) {
     return new Date();
   }
 
   const message =
-    "completedAt must be an ISO date like 2026-09-29, from the year 2000 up to now.";
+    "completedAt must be a time with a time zone, like 2026-09-29T18:30:00Z, from the year 2000 up to now.";
 
   // Only text: new Date(5) would be 1970, new Date([2020, 1]) would be 2020.
-  if (typeof completedAt !== "string" || !ISO_DATE.test(completedAt)) {
+  if (typeof completedAt !== "string" || !ISO_MOMENT.test(completedAt)) {
     throw new AppError(400, message);
   }
 
@@ -119,7 +127,12 @@ async function logCompletion(currentUser, taskId, input) {
 
   const option = pickOption(task, input.selectedOptionId);
 
-  if (task.requiresComment && !input.comment) {
+  const comment = input.comment ?? null;
+  if (comment !== null && typeof comment !== "string") {
+    throw new AppError(400, "comment must be text.");
+  }
+  const hasComment = comment !== null && comment.trim() !== "";
+  if (task.requiresComment && !hasComment) {
     throw new AppError(400, "This task requires a comment.");
   }
 
@@ -128,7 +141,7 @@ async function logCompletion(currentUser, taskId, input) {
     userId: currentUser.id,
     selectedOptionId: option ? option.id : null,
     quantity: pickQuantity(input.quantity),
-    comment: input.comment || null,
+    comment: hasComment ? comment : null,
     completedAt: pickCompletedAt(input.completedAt),
   });
 
@@ -158,8 +171,12 @@ async function listForTask(groupId, taskId) {
   return completions.map(withPoints);
 }
 
-// The person who logged it, or an admin, can undo it on the same day only.
-// It is for a misclick, not to rewrite history later.
+const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+// The person who logged it, or an admin, can undo it for 24 hours.
+// It is for a misclick, not to rewrite history later. 24 hours, not
+// "the same day": that needs no time zone, and a log made at 23:59 can
+// still be undone.
 async function deleteCompletion(currentUser, completionId) {
   const completion = await TaskCompletion.findOne({
     where: { id: completionId },
@@ -173,26 +190,81 @@ async function deleteCompletion(currentUser, completionId) {
   }
 
   const isOwner = completion.userId === currentUser.id;
-  const isAdmin = currentUser.role === "admin";
-  if (!isOwner && !isAdmin) {
+  if (!isOwner && !isAdminRole(currentUser.role)) {
     throw new AppError(403, "You can only delete your own logged completions.");
   }
 
   // createdAt, not completedAt: a backdated entry can still be undone
-  // on the day it was typed in.
-  const loggedToday =
-    new Date(completion.createdAt).toDateString() === new Date().toDateString();
-  if (!loggedToday) {
+  // for 24 hours after it was typed in.
+  const age = Date.now() - new Date(completion.createdAt).getTime();
+  if (age > UNDO_WINDOW_MS) {
     throw new AppError(
       400,
-      "Completions can only be deleted on the same day they were logged.",
+      "A completion can only be deleted within 24 hours after it was logged.",
     );
   }
 
   await completion.destroy();
 }
 
+const PERIODS = ["week", "month", "all"];
+
+// Points per current member since the start of this week (from Monday),
+// this month, or all time. Week and month start in the household's time
+// zone, so everyone in it sees the same totals, wherever they are.
+async function pointsPerMember(groupId, period = "week") {
+  if (!PERIODS.includes(period)) {
+    throw new AppError(400, "period must be week, month or all.");
+  }
+
+  const [group, members] = await Promise.all([
+    Group.findByPk(groupId),
+    User.findAll({
+      where: { groupId, isActive: true },
+      attributes: ["id", "username"],
+    }),
+  ]);
+
+  let since = null;
+  if (period !== "all") {
+    since = DateTime.now().setZone(group.timeZone).startOf(period).toJSDate();
+  }
+
+  // Only the current members' logs, and only from the start of the period.
+  // Only the task and the option are joined: they are all the points need.
+  const where = { userId: members.map((member) => member.id) };
+  if (since) {
+    where.completedAt = { [Op.gte]: since };
+  }
+  const completions = await TaskCompletion.findAll({
+    where,
+    include: [
+      { model: Task, as: "task", where: { groupId } },
+      { model: TaskOption, as: "option" },
+    ],
+  });
+
+  const pointsByUser = new Map();
+  for (const completion of completions.map(withPoints)) {
+    const sum = pointsByUser.get(completion.userId) ?? 0;
+    pointsByUser.set(completion.userId, sum + completion.pointsEarned);
+  }
+
+  const totals = members.map((member) => ({
+    id: member.id,
+    username: member.username,
+    points: pointsByUser.get(member.id) ?? 0,
+  }));
+  // Highest first. Equal points by name, so a tie keeps a fixed order.
+  totals.sort(
+    (a, b) => b.points - a.points || a.username.localeCompare(b.username),
+  );
+
+  return { period, since, timeZone: group.timeZone, members: totals };
+}
+
 module.exports = {
+  pointsPerMember,
   logCompletion,
   listForGroup,
   listForTask,

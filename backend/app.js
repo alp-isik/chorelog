@@ -26,7 +26,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/completions", completionRoutes);
-app.use("/api/users", groupRoutes);
+app.use("/api/group", groupRoutes);
 
 app.get("/api/health", health);
 

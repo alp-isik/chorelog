@@ -1,69 +1,108 @@
 const groupService = require("../services/group");
-const { generateToken } = require("../utils/token");
+const completionService = require("../services/completion");
 
-function userSummary(user) {
-  return {
-    id: user.id,
-    username: user.username,
-    role: user.role,
-    groupId: user.groupId,
-  };
+function groupSummary(group) {
+  return { id: group.id, name: group.name, timeZone: group.timeZone };
 }
 
-// PATCH /api/auth/me/leave-group
-async function leaveGroup(req, res) {
-  const { user, group } = await groupService.leaveGroup(req.user);
+function memberSummary(user) {
+  return { id: user.id, username: user.username, role: user.role };
+}
 
-  res.json({
-    message: "You have left your group and now have your own.",
-    token: generateToken(user), // groupId/role changed, must reissue
-    user: userSummary(user),
-    group: { id: group.id, name: group.name },
+// GET /api/group
+async function getGroup(req, res) {
+  const { group, members, inviteCode } = await groupService.getGroup(req.user);
+
+  res.json({ group: { ...groupSummary(group), inviteCode, members } });
+}
+
+// POST /api/group
+async function createGroup(req, res) {
+  const group = await groupService.createGroup(req.user, req.body);
+
+  res.status(201).json({
+    group: { ...groupSummary(group), inviteCode: group.inviteCode },
   });
 }
 
-// PATCH /api/auth/me/join-group
+// PATCH /api/group
+async function updateGroup(req, res) {
+  const group = await groupService.updateGroup(req.user, req.body);
+
+  res.json({ group: groupSummary(group) });
+}
+
+// POST /api/group/invite-code
+async function renewInviteCode(req, res) {
+  const group = await groupService.renewInviteCode(req.user);
+
+  res.json({ inviteCode: group.inviteCode });
+}
+
+// POST /api/group/join
 async function joinGroup(req, res) {
-  const { user, group } = await groupService.joinGroup(
-    req.user,
-    req.body.groupId,
-  );
+  const group = await groupService.joinGroup(req.user, req.body.inviteCode);
 
   res.json({
     message: `You have joined ${group.name}.`,
-    token: generateToken(user),
-    user: userSummary(user),
-    group: { id: group.id, name: group.name },
+    group: groupSummary(group),
   });
 }
 
-// PATCH /api/users/:id/remove-from-group
-// Admin only.
-async function removeFromGroup(req, res) {
-  const { user, group } = await groupService.removeFromGroup(
-    req.user,
-    req.params.id,
-  );
+// POST /api/group/leave
+async function leaveGroup(req, res) {
+  await groupService.leaveGroup(req.user);
 
-  res.json({
-    message: `${user.username} has been removed and now has their own group.`,
-    user: userSummary(user),
-    newGroup: { id: group.id, name: group.name },
-  });
+  res.json({ message: "You have left the household." });
 }
 
-// PATCH /api/users/:id/role
-// Admin only.
-async function updateRole(req, res) {
-  const user = await groupService.updateRole(
+// DELETE /api/group/members/:id
+async function removeMember(req, res) {
+  const member = await groupService.removeMember(req.user, req.params.id);
+
+  res.json({ message: `${member.username} has been removed.` });
+}
+
+// PATCH /api/group/members/:id/role
+async function setRole(req, res) {
+  const member = await groupService.setRole(
     req.user,
     req.params.id,
     req.body.role,
   );
 
+  res.json({ member: memberSummary(member) });
+}
+
+// POST /api/group/members/:id/make-owner
+async function makeOwner(req, res) {
+  const member = await groupService.makeOwner(req.user, req.params.id);
+
   res.json({
-    user: { id: user.id, username: user.username, role: user.role },
+    message: `${member.username} is now the owner. You are an admin.`,
+    member: memberSummary(member),
   });
 }
 
-module.exports = { leaveGroup, joinGroup, removeFromGroup, updateRole };
+// GET /api/group/points?period=week|month|all
+async function getPoints(req, res) {
+  const points = await completionService.pointsPerMember(
+    req.user.groupId,
+    req.query.period,
+  );
+
+  res.json(points);
+}
+
+module.exports = {
+  getGroup,
+  createGroup,
+  updateGroup,
+  renewInviteCode,
+  joinGroup,
+  leaveGroup,
+  removeMember,
+  setRole,
+  makeOwner,
+  getPoints,
+};

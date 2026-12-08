@@ -9,6 +9,8 @@ const AppError = require("../utils/AppError");
 const DUPLICATE_MESSAGES = {
   users_email: "That email is already registered.",
   categories_group_name: "A category with that name already exists.",
+  // Only when two new random codes are the same at the same moment.
+  groups_invite_code: "Making an invite code failed. Try again.",
 };
 
 // Clear text for values that MySQL refuses, by MySQL's error code. The

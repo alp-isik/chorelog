@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { User } = require("../models");
+const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require("../utils/roles");
 
 async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -19,8 +20,7 @@ async function verifyToken(req, res, next) {
     return res.status(401).json({ error: "Invalid or expired token." });
   }
 
-  // Read from the DB, not from the token, so role and groupId are correct
-  // even if they changed after the token was issued.
+  // Read from the DB, so the household and the role are always current.
   const user = await User.findByPk(decoded.id);
   if (!user || !user.isActive) {
     return res.status(401).json({ error: "Invalid or expired token." });
@@ -30,11 +30,27 @@ async function verifyToken(req, res, next) {
   next();
 }
 
-function requireAdmin(req, res, next) {
-  if (req.user.role !== "admin") {
-    return res.status(403).json({ error: "Admin access required." });
+function requireGroup(req, res, next) {
+  if (!req.user.groupId) {
+    return res
+      .status(403)
+      .json({ error: "Create or join a household first." });
   }
   next();
 }
 
-module.exports = { verifyToken, requireAdmin };
+function requireAdmin(req, res, next) {
+  if (!isAdminRole(req.user.role)) {
+    return res.status(403).json({ error: ADMIN_ONLY });
+  }
+  next();
+}
+
+function requireOwner(req, res, next) {
+  if (req.user.role !== "owner") {
+    return res.status(403).json({ error: OWNER_ONLY });
+  }
+  next();
+}
+
+module.exports = { verifyToken, requireGroup, requireAdmin, requireOwner };

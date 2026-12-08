@@ -9,7 +9,7 @@
 
 
 ###############################################
-# SETUP (admin must be registered, see auth.http)
+# SETUP (admin must be registered and in a household, see auth.http)
 ###############################################
 
 ### Login admin
