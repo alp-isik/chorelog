@@ -3,6 +3,8 @@ const { sequelize, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
 const { parseId } = require("../utils/wholeNumber");
 const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require("../utils/roles");
+const { addChoreList } = require("./choreList");
+const { STARTER_CHORES } = require("../data/choreLists");
 
 // No 0/O or 1/I, so a code read aloud or from a screen is not mistyped.
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -96,10 +98,15 @@ async function getGroup(currentUser) {
   return { group, members, inviteCode };
 }
 
-async function createGroup(currentUser, { name, timeZone }) {
+// With starterChores: true, the household starts with a small, basic
+// chore list. Not sent means no chores.
+async function createGroup(currentUser, { name, timeZone, starterChores }) {
   requireText(name, "name");
   if (timeZone !== undefined) {
     requireText(timeZone, "timeZone");
+  }
+  if (starterChores !== undefined && typeof starterChores !== "boolean") {
+    throw new AppError(400, "starterChores must be true or false.");
   }
 
   return sequelize.transaction(async (t) => {
@@ -121,6 +128,14 @@ async function createGroup(currentUser, { name, timeZone }) {
     user.groupId = group.id;
     user.role = "owner";
     await user.save({ transaction: t });
+
+    if (starterChores) {
+      await addChoreList(
+        STARTER_CHORES,
+        { groupId: group.id, userId: user.id },
+        t,
+      );
+    }
 
     return group;
   });
