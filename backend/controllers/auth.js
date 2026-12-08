@@ -1,6 +1,10 @@
 const bcrypt = require("bcryptjs");
 const { User, Group } = require("../models");
 const { generateToken } = require("../utils/token");
+const AppError = require("../utils/AppError");
+
+const MIN_PASSWORD = 8;
+const TOO_SHORT = `The password needs at least ${MIN_PASSWORD} characters.`;
 
 function userSummary(user) {
   return {
@@ -23,6 +27,10 @@ async function register(req, res) {
 
   if (typeof email !== "string" || typeof password !== "string") {
     return res.status(400).json({ error: "Email and password must be text." });
+  }
+
+  if (password.length < MIN_PASSWORD) {
+    return res.status(400).json({ error: TOO_SHORT });
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -103,4 +111,62 @@ async function updateMe(req, res) {
   res.json({ user: userSummary(user) });
 }
 
-module.exports = { register, login, getMe, updateMe };
+// The user with the password hash, if currentPassword is theirs. A wrong
+// password is a 400, not a 401: the app logs out on a 401.
+async function userWithPassword(userId, currentPassword) {
+  if (typeof currentPassword !== "string" || currentPassword === "") {
+    throw new AppError(400, "Your current password is required.");
+  }
+
+  const user = await User.scope("withPassword").findByPk(userId);
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!matches) {
+    throw new AppError(400, "Your current password is wrong.");
+  }
+  return user;
+}
+
+// PATCH /api/auth/password
+// Tokens made before the change still work until they expire.
+async function changePassword(req, res) {
+  const { currentPassword, newPassword } = req.body;
+
+  if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD) {
+    return res.status(400).json({ error: TOO_SHORT });
+  }
+
+  const user = await userWithPassword(req.user.id, currentPassword);
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  await user.save();
+
+  res.json({ message: "Password changed." });
+}
+
+// PATCH /api/auth/email
+// Needs the current password, so a phone left logged in can't be used to
+// take over the account.
+async function changeEmail(req, res) {
+  const { email, currentPassword } = req.body;
+
+  if (typeof email !== "string" || email.trim() === "") {
+    return res.status(400).json({ error: "The new email is required." });
+  }
+
+  const user = await userWithPassword(req.user.id, currentPassword);
+
+  // The model checks that it is an email, and the error handler answers
+  // 409 when another account has it.
+  user.email = email.trim();
+  await user.save();
+
+  res.json({ email: user.email });
+}
+
+module.exports = {
+  register,
+  login,
+  getMe,
+  updateMe,
+  changePassword,
+  changeEmail,
+};

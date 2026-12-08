@@ -2,11 +2,13 @@ const { app, request, newUser, as } = require("./helpers");
 
 describe("register", () => {
   test("creates an account that is in no household yet", async () => {
-    const res = await request(app).post("/api/auth/register").send({
-      username: "alp",
-      email: `register-${Date.now()}@test.com`,
-      password: "test1234",
-    });
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({
+        username: "alp",
+        email: `register-${Date.now()}@test.com`,
+        password: "test1234",
+      });
 
     expect(res.status).toBe(201);
     expect(res.body.token).toEqual(expect.any(String));
@@ -15,11 +17,13 @@ describe("register", () => {
   });
 
   test("never returns the password hash", async () => {
-    const res = await request(app).post("/api/auth/register").send({
-      username: "alp",
-      email: `hash-${Date.now()}@test.com`,
-      password: "test1234",
-    });
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({
+        username: "alp",
+        email: `hash-${Date.now()}@test.com`,
+        password: "test1234",
+      });
 
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
   });
@@ -67,15 +71,37 @@ describe("register", () => {
 
   test("rejects a password that is not text", async () => {
     for (const password of [12345, { a: 1 }]) {
-      const res = await request(app).post("/api/auth/register").send({
-        username: "alp",
-        email: `type-${Date.now()}@test.com`,
-        password,
-      });
+      const res = await request(app)
+        .post("/api/auth/register")
+        .send({
+          username: "alp",
+          email: `type-${Date.now()}@test.com`,
+          password,
+        });
 
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("Email and password must be text.");
     }
+  });
+
+  test("needs a password of at least 8 characters", async () => {
+    const register = (password) =>
+      request(app)
+        .post("/api/auth/register")
+        .send({
+          username: "alp",
+          email: `short-${Date.now()}-${password.length}@test.com`,
+          password,
+        });
+
+    const [seven, eight] = await Promise.all([
+      register("1234567"),
+      register("12345678"),
+    ]);
+
+    expect(seven.status).toBe(400);
+    expect(seven.body.error).toBe("The password needs at least 8 characters.");
+    expect(eight.status).toBe(201);
   });
 });
 
@@ -195,5 +221,104 @@ describe("me", () => {
       .send({ username: "a".repeat(31) });
 
     expect(res.status).toBe(400);
+  });
+});
+
+function login(email, password) {
+  return request(app).post("/api/auth/login").send({ email, password });
+}
+
+describe("changing the password", () => {
+  test("works with the current password, and only the new one logs in after", async () => {
+    const user = await newUser();
+
+    const res = await as(user)
+      .patch("/api/auth/password")
+      .send({ currentPassword: user.password, newPassword: "new-pass-99" });
+
+    expect(res.status).toBe(200);
+    expect((await login(user.email, "new-pass-99")).status).toBe(200);
+    expect((await login(user.email, user.password)).status).toBe(401);
+  });
+
+  test("refuses a wrong current password with 400, and keeps the old one", async () => {
+    const user = await newUser();
+
+    const res = await as(user)
+      .patch("/api/auth/password")
+      .send({ currentPassword: "not-mine-1", newPassword: "new-pass-99" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Your current password is wrong.");
+    expect((await login(user.email, user.password)).status).toBe(200);
+  });
+
+  test("needs a new password of at least 8 characters, and the current one", async () => {
+    const user = await newUser();
+    const change = (body) => as(user).patch("/api/auth/password").send(body);
+
+    const results = await Promise.all([
+      change({ currentPassword: user.password, newPassword: "1234567" }),
+      change({ currentPassword: user.password, newPassword: 12345678 }),
+      change({ newPassword: "new-pass-99" }),
+      change({ currentPassword: [user.password], newPassword: "new-pass-99" }),
+    ]);
+
+    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400]);
+    expect((await login(user.email, user.password)).status).toBe(200);
+  });
+
+  test("needs a token", async () => {
+    const res = await request(app).patch("/api/auth/password").send({});
+
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("changing the email", () => {
+  test("works with the current password, and the new email logs in", async () => {
+    const user = await newUser();
+    const email = `moved-${Date.now()}@test.com`;
+
+    const res = await as(user)
+      .patch("/api/auth/email")
+      .send({ email: `  ${email} `, currentPassword: user.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.email).toBe(email);
+    expect((await login(email, user.password)).status).toBe(200);
+    expect((await login(user.email, user.password)).status).toBe(401);
+  });
+
+  test("refuses a wrong password, a bad email and an email someone has", async () => {
+    const user = await newUser();
+    const other = await newUser();
+    const change = (body) => as(user).patch("/api/auth/email").send(body);
+
+    const wrongPassword = await change({
+      email: "x-new@test.com",
+      currentPassword: "nope-nope",
+    });
+    const notAnEmail = await change({
+      email: "not an email",
+      currentPassword: user.password,
+    });
+    const blank = await change({
+      email: "   ",
+      currentPassword: user.password,
+    });
+    const taken = await change({
+      email: other.email,
+      currentPassword: user.password,
+    });
+
+    expect(wrongPassword.status).toBe(400);
+    expect(notAnEmail.status).toBe(400);
+    expect(blank.status).toBe(400);
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("That email is already registered.");
+    expect((await as(user).get("/api/auth/me")).body.user.email).toBe(
+      user.email,
+    );
   });
 });
