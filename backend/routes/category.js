@@ -6,10 +6,14 @@ const {
   renameCategory,
   deleteCategory,
 } = require("../controllers/category");
-const { verifyToken, requireAdmin } = require("../middleware/auth");
+const {
+  verifyToken,
+  requireGroup,
+  requireAdmin,
+} = require("../middleware/auth");
 const checkId = require("../middleware/checkId");
 
-router.use(verifyToken);
+router.use(verifyToken, requireGroup);
 router.param("id", checkId);
 
 router.get("/", listCategories);

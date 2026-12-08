@@ -4,10 +4,10 @@ const {
   listCompletions,
   deleteCompletion,
 } = require("../controllers/completion");
-const { verifyToken } = require("../middleware/auth");
+const { verifyToken, requireGroup } = require("../middleware/auth");
 const checkId = require("../middleware/checkId");
 
-router.use(verifyToken);
+router.use(verifyToken, requireGroup);
 router.param("id", checkId);
 
 router.get("/", listCompletions);

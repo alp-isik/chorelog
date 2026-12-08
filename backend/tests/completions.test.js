@@ -1,4 +1,10 @@
-const { newUser, newMemberOf, as } = require("./helpers");
+const {
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require("./helpers");
 const { TaskCompletion } = require("../models");
 
 let admin;
@@ -6,15 +12,6 @@ let admin;
 beforeAll(async () => {
   admin = await newUser("admin");
 });
-
-async function createTask(user, fields) {
-  const res = await as(user).post("/api/tasks").send(fields);
-  return res.body.task;
-}
-
-function complete(user, task, body) {
-  return as(user).post(`/api/tasks/${task.id}/complete`).send(body);
-}
 
 describe("points", () => {
   test("basePoints × priority × quantity", async () => {
@@ -92,30 +89,49 @@ describe("logging a completion", () => {
     }
   });
 
-  test("can be given a past date", async () => {
+  test("can be given a past time, which is stored in UTC", async () => {
     const task = await createTask(admin, { name: "Gym", basePoints: 5 });
 
-    const res = await complete(admin, task, { completedAt: "2026-09-29" });
+    // 20:30 in Oslo in summer is 18:30 UTC.
+    const res = await complete(admin, task, {
+      completedAt: "2026-09-29T20:30+02:00",
+    });
 
     expect(res.status).toBe(201);
-    expect(res.body.completion.completedAt).toBe("2026-09-29T00:00:00.000Z");
+    expect(res.body.completion.completedAt).toBe("2026-09-29T18:30:00.000Z");
   });
 
-  test("can't be given a future date or something that isn't a date", async () => {
+  test("can't be given a future time or something that isn't a time", async () => {
     const task = await createTask(admin, { name: "Gym", basePoints: 5 });
 
-    const future = await complete(admin, task, { completedAt: "2099-01-01" });
+    const future = await complete(admin, task, {
+      completedAt: "2099-01-01T00:00:00Z",
+    });
     const nonsense = await complete(admin, task, { completedAt: "banana" });
 
     expect(future.status).toBe(400);
     expect(nonsense.status).toBe(400);
   });
 
-  test("the date must be ISO text for a real day from the year 2000 on", async () => {
+  test("the time must be ISO text with a time zone, on a real day from the year 2000 on", async () => {
     const task = await createTask(admin, { name: "Dates", basePoints: 1 });
 
-    // 5 would be saved as 1970, "0001-01-01" as 2001.
-    const badDates = [5, "0001-01-01", "1999-12-31", "2026-02-31", [2020, 1], "1 May 2026"];
+    // 5 would be saved as 1970, "0001-01-01" as 2001. A date alone, or a
+    // time without a zone, would be read in the server's time zone.
+    const badDates = [
+      5,
+      "0001-01-01T12:00:00Z",
+      "1999-12-31T12:00:00Z",
+      "2026-02-31T12:00:00Z",
+      [2020, 1],
+      "1 May 2026",
+      "2026-09-29",
+      "2026-09-29T18:30",
+      "2026-09-29T24:00Z",
+      "2026-09-29T18:60Z",
+      "",
+      false,
+    ];
     for (const completedAt of badDates) {
       const res = await complete(admin, task, { completedAt });
       expect(res.status).toBe(400);
@@ -207,6 +223,26 @@ describe("logging a completion", () => {
     expect(withComment.body.completion.comment).toBe("Fixed the tap");
   });
 
+  test("a blank comment does not count as a comment", async () => {
+    const task = await createTask(admin, {
+      name: "Other",
+      basePoints: 1,
+      requiresComment: true,
+    });
+
+    const res = await complete(admin, task, { comment: "   " });
+
+    expect(res.status).toBe(400);
+  });
+
+  test("a comment that is not text is refused", async () => {
+    const task = await createTask(admin, { name: "Dishes", basePoints: 1 });
+
+    const res = await complete(admin, task, { comment: true });
+
+    expect(res.status).toBe(400);
+  });
+
   test("an archived task can't be logged", async () => {
     const task = await createTask(admin, { name: "Retired", basePoints: 1 });
     await as(admin).patch(`/api/tasks/${task.id}/archive`);
@@ -243,9 +279,9 @@ describe("listing completions", () => {
     const outsider = await newUser("outsider");
     const task = await createTask(owner, { name: "Dishes", basePoints: 1 });
     const theirTask = await createTask(outsider, { name: "Theirs", basePoints: 1 });
-    await complete(owner, task, { completedAt: "2026-09-01" });
-    await complete(member, task, { completedAt: "2026-09-03" });
-    await complete(owner, task, { completedAt: "2026-09-02" });
+    await complete(owner, task, { completedAt: "2026-09-01T12:00:00Z" });
+    await complete(member, task, { completedAt: "2026-09-03T12:00:00Z" });
+    await complete(owner, task, { completedAt: "2026-09-02T12:00:00Z" });
     await complete(outsider, theirTask);
 
     const res = await as(owner).get("/api/completions");
@@ -283,39 +319,44 @@ describe("listing completions", () => {
 });
 
 describe("deleting a completion", () => {
-  test("you can undo your own log on the day you made it", async () => {
+  // Sequelize won't change createdAt through the model, so this goes
+  // straight to the table. The connection runs in UTC, like the column.
+  function pretendLoggedHoursAgo(completion, hours) {
+    return TaskCompletion.sequelize.query(
+      "UPDATE task_completions SET createdAt = UTC_TIMESTAMP() - INTERVAL ? HOUR WHERE id = ?",
+      { replacements: [hours, completion.id] },
+    );
+  }
+
+  test("you can undo your own log within 24 hours", async () => {
     const task = await createTask(admin, { name: "Oops", basePoints: 1 });
     const completion = (await complete(admin, task)).body.completion;
+    await pretendLoggedHoursAgo(completion, 23);
 
     const res = await as(admin).delete(`/api/completions/${completion.id}`);
 
     expect(res.status).toBe(200);
   });
 
-  test("a backdated log can still be undone on the day it was typed in", async () => {
+  test("a log made more than 24 hours ago can't be deleted", async () => {
+    const task = await createTask(admin, { name: "Old", basePoints: 1 });
+    const completion = (await complete(admin, task)).body.completion;
+    await pretendLoggedHoursAgo(completion, 25);
+
+    const res = await as(admin).delete(`/api/completions/${completion.id}`);
+
+    expect(res.status).toBe(400);
+  });
+
+  test("a backdated log can still be undone right after it was typed in", async () => {
     const task = await createTask(admin, { name: "Late", basePoints: 1 });
     const completion = (
-      await complete(admin, task, { completedAt: "2026-09-01" })
+      await complete(admin, task, { completedAt: "2026-09-01T12:00:00Z" })
     ).body.completion;
 
     const res = await as(admin).delete(`/api/completions/${completion.id}`);
 
     expect(res.status).toBe(200);
-  });
-
-  test("a log typed in on an earlier day can't be deleted", async () => {
-    const task = await createTask(admin, { name: "Old", basePoints: 1 });
-    const completion = (await complete(admin, task)).body.completion;
-    // Pretend it was typed in two days ago. Sequelize won't change createdAt
-    // through the model, so this goes straight to the table.
-    await TaskCompletion.sequelize.query(
-      "UPDATE task_completions SET createdAt = NOW() - INTERVAL 2 DAY WHERE id = ?",
-      { replacements: [completion.id] },
-    );
-
-    const res = await as(admin).delete(`/api/completions/${completion.id}`);
-
-    expect(res.status).toBe(400);
   });
 
   test("a member can't delete someone else's log, but an admin can", async () => {

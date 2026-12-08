@@ -1,165 +1,313 @@
+const crypto = require("crypto");
 const { sequelize, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
 const { parseId } = require("../utils/wholeNumber");
+const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require("../utils/roles");
 
-function countGroupMembers(groupId) {
-  return User.count({ where: { groupId, isActive: true } });
+// No 0/O or 1/I, so a code read aloud or from a screen is not mistyped.
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 8;
+
+// 32^8 codes, so a repeat is very rare. If it happens, the unique index
+// refuses the save and the error handler asks the user to try again.
+function newInviteCode() {
+  let code = "";
+  for (let i = 0; i < CODE_LENGTH; i += 1) {
+    code += CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)];
+  }
+  return code;
 }
 
-// Gives the user a new one-person group and makes them its admin.
-// Pass a transaction when this runs alongside other writes that must
-// succeed or fail together.
-async function createSoloGroup(user, transaction) {
-  const newGroup = await Group.create(
-    { name: `${user.username}'s Group` },
-    { transaction },
-  );
-  user.groupId = newGroup.id;
-  user.role = "admin";
-  await user.save({ transaction });
-  return newGroup;
+function requireText(value, field) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new AppError(400, `${field} is required and must be text.`);
+  }
 }
 
-// The checks and the move happen in one transaction that locks the rows of
-// the group's members. Two admins who leave at the same time are then
-// handled one after the other: the second one sees that the first has
-// gone, so the group never ends up with members but no admin.
-async function leaveGroup(currentUser) {
-  return sequelize.transaction(async (t) => {
-    const members = await User.findAll({
+// Every change to who is in a household, or to their role, starts by
+// locking the household's row (SELECT ... FOR UPDATE). Two changes to the
+// same household then run one after the other, and each one sees the
+// result of the one before. Without this, an owner could leave at the same
+// moment someone joins, and the household would be left without an owner.
+async function lockGroup(groupId, transaction) {
+  return Group.findByPk(groupId, { lock: true, transaction });
+}
+
+// The user who sends the request, read again under the lock: another
+// request may have changed their role or removed them since verifyToken.
+async function lockActor(currentUser, groupId, transaction) {
+  const actor = await User.findOne({
+    where: { id: currentUser.id, groupId },
+    lock: true,
+    transaction,
+  });
+  if (!actor) {
+    throw new AppError(403, "You are no longer in this household.");
+  }
+  return actor;
+}
+
+// Locks the household and checks that the user is still an admin of it.
+// If a leave closed it a moment ago, the user is gone and gets 403, so a
+// closed household never gets a working code again.
+async function lockAsAdmin(currentUser, transaction) {
+  const group = await lockGroup(currentUser.groupId, transaction);
+  const actor = await lockActor(currentUser, group.id, transaction);
+  if (!isAdminRole(actor.role)) {
+    throw new AppError(403, ADMIN_ONLY);
+  }
+  return { group, actor };
+}
+
+async function lockAsOwner(currentUser, transaction) {
+  const group = await lockGroup(currentUser.groupId, transaction);
+  const actor = await lockActor(currentUser, group.id, transaction);
+  if (actor.role !== "owner") {
+    throw new AppError(403, OWNER_ONLY);
+  }
+  return { group, actor };
+}
+
+async function lockMember(targetId, groupId, transaction) {
+  const member = await User.findOne({
+    where: { id: targetId, groupId, isActive: true },
+    lock: true,
+    transaction,
+  });
+  if (!member) {
+    throw new AppError(404, "That person is not in your household.");
+  }
+  return member;
+}
+
+async function getGroup(currentUser) {
+  const [group, members] = await Promise.all([
+    Group.findByPk(currentUser.groupId),
+    User.findAll({
       where: { groupId: currentUser.groupId, isActive: true },
-      lock: true, // SELECT ... FOR UPDATE: other transactions wait for these rows
+      attributes: ["id", "username", "role"],
+      order: [["id", "ASC"]],
+    }),
+  ]);
+
+  // Only admins see the code, so a kid can't hand it to strangers.
+  const inviteCode = isAdminRole(currentUser.role) ? group.inviteCode : null;
+
+  return { group, members, inviteCode };
+}
+
+async function createGroup(currentUser, { name, timeZone }) {
+  requireText(name, "name");
+  if (timeZone !== undefined) {
+    requireText(timeZone, "timeZone");
+  }
+
+  return sequelize.transaction(async (t) => {
+    const user = await User.findByPk(currentUser.id, {
+      lock: true,
       transaction: t,
     });
-
-    // Read the user again under the lock. Another request may have moved them.
-    const user = members.find((member) => member.id === currentUser.id);
-    if (!user) {
-      throw new AppError(400, "You are no longer in this group.");
-    }
-
-    if (members.length <= 1) {
+    if (user.groupId) {
       throw new AppError(
         400,
-        "You are already the only member of your group — nothing to leave.",
+        "Leave your household before you create a new one.",
       );
     }
 
-    if (user.role === "admin") {
-      const otherAdmins = members.filter(
-        (member) => member.role === "admin" && member.id !== user.id,
-      );
+    const group = await Group.create(
+      { name: name.trim(), timeZone, inviteCode: newInviteCode() },
+      { transaction: t },
+    );
+    user.groupId = group.id;
+    user.role = "owner";
+    await user.save({ transaction: t });
 
-      if (otherAdmins.length === 0) {
-        throw new AppError(
-          400,
-          "You are the only admin. Promote another member to admin before leaving, or remove them individually.",
-        );
-      }
-    }
-
-    const group = await createSoloGroup(user, t);
-
-    return { user, group };
+    return group;
   });
 }
 
-async function joinGroup(currentUser, groupId) {
-  if (!groupId) {
-    throw new AppError(400, "groupId is required.");
+async function updateGroup(currentUser, { name, timeZone }) {
+  if (name !== undefined) {
+    requireText(name, "name");
+  }
+  if (timeZone !== undefined) {
+    requireText(timeZone, "timeZone");
   }
 
-  const targetId = parseId(groupId);
+  return sequelize.transaction(async (t) => {
+    const { group } = await lockAsAdmin(currentUser, t);
+    if (name !== undefined) {
+      group.name = name.trim();
+    }
+    if (timeZone !== undefined) {
+      group.timeZone = timeZone;
+    }
+    await group.save({ transaction: t });
+    return group;
+  });
+}
 
-  if (targetId === currentUser.groupId) {
-    throw new AppError(400, "You are already in this group.");
+// The old code stops working at once. For a code that got out.
+async function renewInviteCode(currentUser) {
+  return sequelize.transaction(async (t) => {
+    const { group } = await lockAsAdmin(currentUser, t);
+    group.inviteCode = newInviteCode();
+    await group.save({ transaction: t });
+    return group;
+  });
+}
+
+async function joinGroup(currentUser, inviteCode) {
+  requireText(inviteCode, "inviteCode");
+  const code = inviteCode.trim().toUpperCase();
+
+  // Find the id first, then lock by id like every other change does.
+  // Locking through the invite code index instead deadlocked with a leave
+  // that closes the household at the same moment.
+  const found = await Group.findOne({
+    where: { inviteCode: code },
+    attributes: ["id"],
+  });
+  if (!found) {
+    throw new AppError(404, "No household has this invite code.");
   }
 
-  const memberCount = await countGroupMembers(currentUser.groupId);
-  if (memberCount > 1) {
-    throw new AppError(
-      400,
-      "You must leave your current group before joining another.",
-    );
-  }
+  return sequelize.transaction(async (t) => {
+    const group = await lockGroup(found.id, t);
+    // Read again under the lock: the code may have changed or been closed.
+    if (group.inviteCode !== code) {
+      throw new AppError(404, "No household has this invite code.");
+    }
 
-  const group = await Group.findByPk(targetId);
-  if (!group) {
-    throw new AppError(404, "Group not found.");
-  }
+    const user = await User.findByPk(currentUser.id, {
+      lock: true,
+      transaction: t,
+    });
+    if (user.groupId === group.id) {
+      throw new AppError(400, "You are already in this household.");
+    }
+    if (user.groupId) {
+      throw new AppError(400, "Leave your household before you join another.");
+    }
 
-  const user = await User.findByPk(currentUser.id);
-  const oldGroupId = user.groupId;
-
-  await sequelize.transaction(async (t) => {
     user.groupId = group.id;
     user.role = "member";
     await user.save({ transaction: t });
 
-    // The one-person group left behind is deleted, together with its
-    // tasks, categories and completions. Skipped if anyone still belongs to it.
-    const remaining = await User.count({
-      where: { groupId: oldGroupId },
+    return group;
+  });
+}
+
+function takeOutOfGroup(user, transaction) {
+  user.groupId = null;
+  user.role = null;
+  return user.save({ transaction });
+}
+
+// The owner must hand the household to someone first, unless they are
+// the last one in it. The last one out closes it: the invite code stops
+// working, so nobody can join an empty household. Its history is kept.
+async function leaveGroup(currentUser) {
+  return sequelize.transaction(async (t) => {
+    const group = await lockGroup(currentUser.groupId, t);
+    const user = await lockActor(currentUser, group.id, t);
+
+    const memberCount = await User.count({
+      where: { groupId: group.id, isActive: true },
       transaction: t,
     });
-    if (remaining === 0) {
-      await Group.destroy({ where: { id: oldGroupId }, transaction: t });
-    }
-  });
 
-  return { user, group };
+    if (user.role === "owner" && memberCount > 1) {
+      throw new AppError(
+        400,
+        "You own this household. Make another member the owner before you leave.",
+      );
+    }
+
+    if (memberCount === 1) {
+      group.inviteCode = null;
+      await group.save({ transaction: t });
+    }
+
+    await takeOutOfGroup(user, t);
+  });
 }
 
-async function removeFromGroup(currentUser, targetUserId) {
+// Admins can remove members. Only the owner can remove an admin.
+// Nobody can remove the owner.
+async function removeMember(currentUser, targetUserId) {
   const targetId = parseId(targetUserId);
-
   if (targetId === currentUser.id) {
+    throw new AppError(400, "To leave the household, use leave instead.");
+  }
+
+  return sequelize.transaction(async (t) => {
+    const { group, actor } = await lockAsAdmin(currentUser, t);
+
+    const member = await lockMember(targetId, group.id, t);
+    if (member.role === "owner") {
+      throw new AppError(403, "The owner can't be removed.");
+    }
+    if (member.role === "admin" && actor.role !== "owner") {
+      throw new AppError(403, "Only the owner can remove an admin.");
+    }
+
+    await takeOutOfGroup(member, t);
+    return member;
+  });
+}
+
+// Only the owner gives or takes the admin role, so two admins can never
+// demote each other.
+async function setRole(currentUser, targetUserId, role) {
+  const targetId = parseId(targetUserId);
+  if (role !== "admin" && role !== "member") {
     throw new AppError(
       400,
-      "You cannot remove yourself from the group this way — use leave-group instead.",
+      "role must be 'admin' or 'member'. To hand over the household, use make-owner.",
     );
   }
-
-  const user = await User.findOne({
-    where: { id: targetId, groupId: currentUser.groupId },
-  });
-  if (!user) {
-    throw new AppError(404, "User not found in your group.");
+  if (targetId === currentUser.id) {
+    throw new AppError(400, "You can't change your own role.");
   }
 
-  const group = await sequelize.transaction((t) => createSoloGroup(user, t));
+  return sequelize.transaction(async (t) => {
+    const { group } = await lockAsOwner(currentUser, t);
 
-  return { user, group };
+    const member = await lockMember(targetId, group.id, t);
+    member.role = role;
+    await member.save({ transaction: t });
+    return member;
+  });
 }
 
-async function updateRole(currentUser, targetUserId, role) {
+// The old owner stays as an admin.
+async function makeOwner(currentUser, targetUserId) {
   const targetId = parseId(targetUserId);
-
-  if (!["admin", "member"].includes(role)) {
-    throw new AppError(400, "Role must be 'admin' or 'member'.");
-  }
-
   if (targetId === currentUser.id) {
-    throw new AppError(400, "You cannot change your own role.");
+    throw new AppError(400, "You are already the owner.");
   }
 
-  const user = await User.findOne({
-    where: { id: targetId, groupId: currentUser.groupId },
+  return sequelize.transaction(async (t) => {
+    const { group, actor } = await lockAsOwner(currentUser, t);
+
+    const member = await lockMember(targetId, group.id, t);
+    actor.role = "admin";
+    member.role = "owner";
+    await actor.save({ transaction: t });
+    await member.save({ transaction: t });
+    return member;
   });
-  if (!user) {
-    throw new AppError(404, "User not found in your group.");
-  }
-
-  user.role = role;
-  await user.save();
-
-  return user;
 }
 
 module.exports = {
-  createSoloGroup,
-  leaveGroup,
+  getGroup,
+  createGroup,
+  updateGroup,
+  renewInviteCode,
   joinGroup,
-  removeFromGroup,
-  updateRole,
+  leaveGroup,
+  removeMember,
+  setRole,
+  makeOwner,
 };

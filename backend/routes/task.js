@@ -18,10 +18,15 @@ const {
   completeTask,
   listCompletionsForTask,
 } = require("../controllers/completion");
-const { verifyToken, requireAdmin } = require("../middleware/auth");
+const {
+  verifyToken,
+  requireGroup,
+  requireAdmin,
+  requireOwner,
+} = require("../middleware/auth");
 const checkId = require("../middleware/checkId");
 
-router.use(verifyToken);
+router.use(verifyToken, requireGroup);
 router.param("id", checkId);
 router.param("optionId", checkId);
 router.param("taskId", checkId);
@@ -32,7 +37,8 @@ router.post("/", requireAdmin, createTask);
 router.patch("/:id", requireAdmin, updateTask);
 router.patch("/:id/archive", requireAdmin, archiveTask);
 router.patch("/:id/reactivate", requireAdmin, reactivateTask);
-router.delete("/:id", requireAdmin, deleteTask);
+// Owner only: it deletes the task's history too, and can't be undone.
+router.delete("/:id", requireOwner, deleteTask);
 
 router.post("/:id/options", requireAdmin, addOption);
 router.patch("/:id/options/:optionId", requireAdmin, updateOption);

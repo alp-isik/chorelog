@@ -40,7 +40,7 @@ describe("errors that come before a route", () => {
     const results = await Promise.all([
       as(user).patch("/api/categories/1abc").send({ name: "x" }),
       as(user).delete("/api/completions/1abc"),
-      as(user).patch("/api/users/1abc/role").send({ role: "admin" }),
+      as(user).patch("/api/group/members/1abc/role").send({ role: "admin" }),
       as(user).get("/api/tasks/1abc/completions"),
       as(user).patch("/api/tasks/1/options/1abc").send({ label: "x" }),
     ]);

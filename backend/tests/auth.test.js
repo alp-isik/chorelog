@@ -1,7 +1,7 @@
 const { app, request, newUser, as } = require("./helpers");
 
 describe("register", () => {
-  test("creates the user as admin of a new one-person group", async () => {
+  test("creates an account that is in no household yet", async () => {
     const res = await request(app).post("/api/auth/register").send({
       username: "alp",
       email: `register-${Date.now()}@test.com`,
@@ -10,8 +10,8 @@ describe("register", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user.role).toBe("admin");
-    expect(res.body.group.name).toBe("alp's Group");
+    expect(res.body.user.groupId).toBe(null);
+    expect(res.body.user.role).toBe(null);
   });
 
   test("never returns the password hash", async () => {

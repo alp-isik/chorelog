@@ -10,7 +10,7 @@
 
 
 ###############################################
-# SETUP (admin must be registered, see auth.http)
+# SETUP (admin must be registered and in a household, see auth.http)
 ###############################################
 
 ### Login admin
@@ -87,16 +87,16 @@ Content-Type: application/json
 
 {
   "quantity": 2,
-  "completedAt": "2026-09-29"
+  "completedAt": "2026-09-29T18:30:00+02:00"
 }
 
-### Complete with a future date (expect 400)
+### Complete with a future time (expect 400)
 POST {{baseUrl}}/tasks/{{taskId}}/complete
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "completedAt": "2099-01-01"
+  "completedAt": "2099-01-01T00:00:00Z"
 }
 
 ### Complete task with an option

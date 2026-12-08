@@ -1,234 +1,474 @@
-const { newUser, newMemberOf, as } = require("./helpers");
-const { Group, Task, Category, User } = require("../models");
-
-function join(user, groupId) {
-  return as(user).patch("/api/auth/me/join-group").send({ groupId });
-}
+const {
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require("./helpers");
+const { User, TaskCompletion } = require("../models");
 
 async function me(user) {
   return (await as(user).get("/api/auth/me")).body.user;
 }
 
-describe("joining a group", () => {
-  test("makes you a member of that group", async () => {
-    const admin = await newUser("admin");
-    const joiner = await newUser("joiner");
+function join(user, inviteCode) {
+  return as(user).post("/api/group/join").send({ inviteCode });
+}
 
-    const res = await join(joiner, admin.groupId);
+function setRole(owner, member, role) {
+  return as(owner).patch(`/api/group/members/${member.id}/role`).send({ role });
+}
 
-    expect(res.status).toBe(200);
-    expect(res.body.user).toMatchObject({ role: "member", groupId: admin.groupId });
-    expect(res.body.token).toEqual(expect.any(String));
+describe("creating a household", () => {
+  test("makes you its owner, with an invite code and a time zone", async () => {
+    const user = await newAccount("alp");
+
+    const res = await as(user)
+      .post("/api/group")
+      .send({ name: "  Home  ", timeZone: "Europe/Oslo" });
+    const after = await me(user);
+
+    expect(res.status).toBe(201);
+    expect(res.body.group).toMatchObject({ name: "Home", timeZone: "Europe/Oslo" });
+    expect(res.body.group.inviteCode).toMatch(/^[A-Z2-9]{8}$/);
+    expect(after).toMatchObject({ groupId: res.body.group.id, role: "owner" });
   });
 
-  test("deletes the one-person group you left behind, with everything in it", async () => {
-    const admin = await newUser("admin");
-    const joiner = await newUser("joiner");
-    const oldGroupId = joiner.groupId;
-    await as(joiner).post("/api/categories").send({ name: "Old category" });
-    const oldTask = (
-      await as(joiner).post("/api/tasks").send({ name: "Old task", basePoints: 1 })
-    ).body.task;
-    await as(joiner).post(`/api/tasks/${oldTask.id}/complete`);
+  test("the time zone is UTC when none is given", async () => {
+    const user = await newAccount();
 
-    await join(joiner, admin.groupId);
+    const res = await as(user).post("/api/group").send({ name: "Home" });
 
-    expect(await Group.findByPk(oldGroupId)).toBeNull();
-    expect(await Task.count({ where: { groupId: oldGroupId } })).toBe(0);
-    expect(await Category.count({ where: { groupId: oldGroupId } })).toBe(0);
-    expect(await User.findByPk(joiner.id)).not.toBeNull();
+    expect(res.body.group.timeZone).toBe("UTC");
   });
 
-  test("you can't join the group you are already in, and you stay admin", async () => {
-    const admin = await newUser("admin");
-
-    const res = await join(admin, admin.groupId);
-
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("You are already in this group.");
-    expect((await me(admin)).role).toBe("admin");
-  });
-
-  test("needs a real group id", async () => {
-    const user = await newUser();
-
-    const missing = await as(user).patch("/api/auth/me/join-group").send({});
-    const notANumber = await join(user, "abc");
-    const unknown = await join(user, 999999999);
-
-    expect(missing.status).toBe(400);
-    expect(notANumber.status).toBe(400);
-    expect(unknown.status).toBe(404);
-  });
-
-  test("you must leave a shared group before joining another", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
-    const otherAdmin = await newUser("other");
-
-    const res = await join(member, otherAdmin.groupId);
-
-    expect(res.status).toBe(400);
-  });
-});
-
-describe("leaving a group", () => {
-  test("gives you a new one-person group where you are admin", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin, "member");
-
-    const res = await as(member).patch("/api/auth/me/leave-group");
-
-    expect(res.status).toBe(200);
-    expect(res.body.user.role).toBe("admin");
-    expect(res.body.user.groupId).not.toBe(admin.groupId);
-    expect(res.body.group.name).toBe("member's Group");
-  });
-
-  test("is not possible when you are the only member", async () => {
-    const user = await newUser();
-
-    const res = await as(user).patch("/api/auth/me/leave-group");
-
-    expect(res.status).toBe(400);
-  });
-
-  test("is not possible for the only admin while others remain", async () => {
-    const admin = await newUser("admin");
-    await newMemberOf(admin);
-
-    const res = await as(admin).patch("/api/auth/me/leave-group");
-
-    expect(res.status).toBe(400);
-    expect((await me(admin)).groupId).toBe(admin.groupId);
-  });
-
-  test("is possible for an admin once another admin exists", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
-    await as(admin).patch(`/api/users/${member.id}/role`).send({ role: "admin" });
-
-    const res = await as(admin).patch("/api/auth/me/leave-group");
-
-    expect(res.status).toBe(200);
-  });
-
-  test("two admins who leave at the same time never leave the group without an admin", async () => {
-    const admin = await newUser("admin");
-    const secondAdmin = await newMemberOf(admin, "second");
-    await newMemberOf(admin, "member");
-    await as(admin)
-      .patch(`/api/users/${secondAdmin.id}/role`)
-      .send({ role: "admin" });
+  test("needs a name, and a real time zone", async () => {
+    const user = await newAccount();
 
     const results = await Promise.all([
-      as(admin).patch("/api/auth/me/leave-group"),
-      as(secondAdmin).patch("/api/auth/me/leave-group"),
+      as(user).post("/api/group").send({}),
+      as(user).post("/api/group").send({ name: "   " }),
+      as(user).post("/api/group").send({ name: 5 }),
+      as(user).post("/api/group").send({ name: "Home", timeZone: "Mars/Base" }),
     ]);
-    const adminsLeft = await User.count({
-      where: { groupId: admin.groupId, role: "admin" },
-    });
 
-    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
-    expect(adminsLeft).toBe(1);
+    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400]);
+    expect((await me(user)).groupId).toBe(null);
+  });
+
+  test("is not possible while you are in a household", async () => {
+    const owner = await newUser();
+
+    const res = await as(owner).post("/api/group").send({ name: "Second" });
+
+    expect(res.status).toBe(400);
   });
 });
 
-describe("removing someone from the group", () => {
-  test("gives them a new one-person group", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
+describe("without a household", () => {
+  test("tasks, categories, completions and the household answer 403", async () => {
+    const user = await newAccount();
 
-    const res = await as(admin).patch(`/api/users/${member.id}/remove-from-group`);
-    const removed = await me(member);
+    const results = await Promise.all([
+      as(user).get("/api/tasks"),
+      as(user).post("/api/tasks").send({ name: "Dishes", basePoints: 1 }),
+      as(user).get("/api/categories"),
+      as(user).get("/api/completions"),
+      as(user).get("/api/group"),
+      as(user).get("/api/group/points"),
+      as(user).post("/api/group/leave"),
+    ]);
+
+    for (const res of results) {
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("Create or join a household first.");
+    }
+  });
+});
+
+describe("seeing the household", () => {
+  test("lists the members with their roles", async () => {
+    const owner = await newUser("owner");
+    const member = await newMemberOf(owner, "kid");
+
+    const res = await as(member).get("/api/group");
 
     expect(res.status).toBe(200);
-    expect(removed.groupId).not.toBe(admin.groupId);
-    expect(removed.role).toBe("admin");
+    expect(res.body.group.members).toEqual([
+      { id: owner.id, username: "owner", role: "owner" },
+      { id: member.id, username: "kid", role: "member" },
+    ]);
   });
 
-  test("you can't remove yourself, a stranger, or an id that isn't a number", async () => {
-    const admin = await newUser("admin");
-    const stranger = await newUser("stranger");
+  test("only admins see the invite code", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
 
-    const self = await as(admin).patch(`/api/users/${admin.id}/remove-from-group`);
-    const other = await as(admin).patch(`/api/users/${stranger.id}/remove-from-group`);
-    const text = await as(admin).patch("/api/users/abc/remove-from-group");
+    const asOwner = await as(owner).get("/api/group");
+    const asMember = await as(member).get("/api/group");
+
+    expect(asOwner.body.group.inviteCode).toBe(owner.inviteCode);
+    expect(asMember.body.group.inviteCode).toBe(null);
+  });
+});
+
+describe("changing the household", () => {
+  test("an admin can rename it and change its time zone", async () => {
+    const owner = await newUser();
+
+    const res = await as(owner)
+      .patch("/api/group")
+      .send({ name: "The flat", timeZone: "America/New_York" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.group).toMatchObject({
+      name: "The flat",
+      timeZone: "America/New_York",
+    });
+  });
+
+  test("refuses a blank name or a fake time zone", async () => {
+    const owner = await newUser();
+
+    const blank = await as(owner).patch("/api/group").send({ name: " " });
+    const fake = await as(owner).patch("/api/group").send({ timeZone: "Nowhere" });
+
+    expect(blank.status).toBe(400);
+    expect(fake.status).toBe(400);
+  });
+
+  test("a member can't change it or renew the code", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+
+    const rename = await as(member).patch("/api/group").send({ name: "Mine" });
+    const renew = await as(member).post("/api/group/invite-code");
+
+    expect(rename.status).toBe(403);
+    expect(renew.status).toBe(403);
+  });
+
+  test("a new invite code makes the old one stop working", async () => {
+    const owner = await newUser();
+    const stranger = await newAccount();
+
+    const res = await as(owner).post("/api/group/invite-code");
+    const withOld = await join(stranger, owner.inviteCode);
+    const withNew = await join(stranger, res.body.inviteCode);
+
+    expect(res.body.inviteCode).not.toBe(owner.inviteCode);
+    expect(withOld.status).toBe(404);
+    expect(withNew.status).toBe(200);
+  });
+});
+
+describe("joining a household", () => {
+  test("with its invite code makes you a member", async () => {
+    const owner = await newUser();
+    const joiner = await newAccount();
+
+    // Typed in lower case with spaces around it.
+    const res = await join(joiner, ` ${owner.inviteCode.toLowerCase()} `);
+    const after = await me(joiner);
+
+    expect(res.status).toBe(200);
+    expect(after).toMatchObject({ groupId: owner.groupId, role: "member" });
+  });
+
+  test("needs a real code", async () => {
+    const joiner = await newAccount();
+
+    const wrong = await join(joiner, "ZZZZZZZZ");
+    const missing = await join(joiner, undefined);
+    const notText = await join(joiner, 12345678);
+
+    expect(wrong.status).toBe(404);
+    expect(missing.status).toBe(400);
+    expect(notText.status).toBe(400);
+  });
+
+  test("is not possible while you are in a household", async () => {
+    const owner = await newUser();
+    const other = await newUser();
+
+    const own = await join(owner, owner.inviteCode);
+    const another = await join(owner, other.inviteCode);
+
+    expect(own.status).toBe(400);
+    expect(another.status).toBe(400);
+    expect((await me(owner)).groupId).toBe(owner.groupId);
+  });
+});
+
+describe("leaving a household", () => {
+  test("a member leaves and is in no household; their logs stay", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+    const task = await createTask(owner, { name: "Dishes", basePoints: 1 });
+    await complete(member, task);
+
+    const res = await as(member).post("/api/group/leave");
+    const after = await me(member);
+    const logs = await TaskCompletion.count({ where: { userId: member.id } });
+
+    expect(res.status).toBe(200);
+    expect(after).toMatchObject({ groupId: null, role: null });
+    expect(logs).toBe(1);
+  });
+
+  test("the owner can't leave while others are in it", async () => {
+    const owner = await newUser();
+    await newMemberOf(owner);
+
+    const res = await as(owner).post("/api/group/leave");
+
+    expect(res.status).toBe(400);
+    expect((await me(owner)).role).toBe("owner");
+  });
+
+  test("the last one out closes it: the old code stops working", async () => {
+    const owner = await newUser();
+    const stranger = await newAccount();
+
+    const res = await as(owner).post("/api/group/leave");
+    const joinClosed = await join(stranger, owner.inviteCode);
+
+    expect(res.status).toBe(200);
+    expect(joinClosed.status).toBe(404);
+  });
+
+  test("an owner who leaves alone while someone joins never leaves a household without an owner", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const owner = await newUser();
+      const joiner = await newAccount();
+
+      const [leave, joined] = await Promise.all([
+        as(owner).post("/api/group/leave"),
+        join(joiner, owner.inviteCode),
+      ]);
+      const members = await User.findAll({ where: { groupId: owner.groupId } });
+
+      // Either the join came first (the owner can't leave), or the leave
+      // came first (the household is closed). Never an error.
+      expect([200, 400]).toContain(leave.status);
+      expect([200, 404]).toContain(joined.status);
+      if (members.length > 0) {
+        expect(members.filter((m) => m.role === "owner")).toHaveLength(1);
+      }
+    }
+  });
+});
+
+test("a closed household never gets a working code again, even with a new code at the same moment", async () => {
+  for (let round = 0; round < 10; round += 1) {
+    const owner = await newUser();
+
+    const [leave, renew] = await Promise.all([
+      as(owner).post("/api/group/leave"),
+      as(owner).post("/api/group/invite-code"),
+    ]);
+    const stranger = await newAccount();
+    const code = renew.body.inviteCode ?? owner.inviteCode;
+    const joined = await join(stranger, code);
+
+    // The leave always works. A renew that came after it gets 403.
+    expect(leave.status).toBe(200);
+    expect([200, 403]).toContain(renew.status);
+    expect(joined.status).toBe(404);
+  }
+});
+
+describe("removing someone", () => {
+  test("an admin removes a member, who can come back with the code", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+
+    const res = await as(owner).delete(`/api/group/members/${member.id}`);
+    const removed = await me(member);
+    const back = await join(member, owner.inviteCode);
+
+    expect(res.status).toBe(200);
+    expect(removed.groupId).toBe(null);
+    expect(back.status).toBe(200);
+  });
+
+  test("an admin can't remove another admin, but the owner can", async () => {
+    const owner = await newUser();
+    const admin = await newMemberOf(owner, "admin");
+    const otherAdmin = await newMemberOf(owner, "other");
+    await setRole(owner, admin, "admin");
+    await setRole(owner, otherAdmin, "admin");
+
+    const byAdmin = await as(admin).delete(`/api/group/members/${otherAdmin.id}`);
+    const byOwner = await as(owner).delete(`/api/group/members/${otherAdmin.id}`);
+
+    expect(byAdmin.status).toBe(403);
+    expect(byOwner.status).toBe(200);
+  });
+
+  test("nobody can remove the owner", async () => {
+    const owner = await newUser();
+    const admin = await newMemberOf(owner);
+    await setRole(owner, admin, "admin");
+
+    const res = await as(admin).delete(`/api/group/members/${owner.id}`);
+
+    expect(res.status).toBe(403);
+    expect((await me(owner)).groupId).toBe(owner.groupId);
+  });
+
+  test("refuses yourself, a stranger and a bad id", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+
+    const self = await as(owner).delete(`/api/group/members/${owner.id}`);
+    const outsider = await as(owner).delete(`/api/group/members/${stranger.id}`);
+    const badId = await as(owner).delete("/api/group/members/abc");
 
     expect(self.status).toBe(400);
-    expect(other.status).toBe(404);
-    expect(text.status).toBe(400);
+    expect(outsider.status).toBe(404);
+    expect(badId.status).toBe(400);
   });
 
   test("a member can't remove anyone", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
+    const owner = await newUser();
+    const member = await newMemberOf(owner, "one");
+    const other = await newMemberOf(owner, "two");
 
-    const res = await as(member).patch(`/api/users/${admin.id}/remove-from-group`);
+    const res = await as(member).delete(`/api/group/members/${other.id}`);
 
     expect(res.status).toBe(403);
   });
 });
 
-describe("changing roles", () => {
-  test("an admin can promote and demote a member", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
+describe("roles", () => {
+  test("the owner makes a member an admin, and back; it works at once", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
 
-    const promote = await as(admin)
-      .patch(`/api/users/${member.id}/role`)
-      .send({ role: "admin" });
-    const demote = await as(admin)
-      .patch(`/api/users/${member.id}/role`)
-      .send({ role: "member" });
+    const promote = await setRole(owner, member, "admin");
+    const asAdmin = await as(member)
+      .post("/api/tasks")
+      .send({ name: "Vacuum", basePoints: 1 });
+    const demote = await setRole(owner, member, "member");
+    const asMember = await as(member)
+      .post("/api/tasks")
+      .send({ name: "Mop", basePoints: 1 });
 
-    expect(promote.body.user.role).toBe("admin");
-    expect(demote.body.user.role).toBe("member");
+    expect(promote.body.member.role).toBe("admin");
+    expect(asAdmin.status).toBe(201);
+    expect(demote.body.member.role).toBe("member");
+    expect(asMember.status).toBe(403);
   });
 
-  test("a role change takes effect straight away, without logging in again", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
+  test("an admin can't change roles, so two admins can't demote each other", async () => {
+    const owner = await newUser();
+    const admin = await newMemberOf(owner, "admin");
+    const otherAdmin = await newMemberOf(owner, "other");
+    await setRole(owner, admin, "admin");
+    await setRole(owner, otherAdmin, "admin");
 
-    await as(admin).patch(`/api/users/${member.id}/role`).send({ role: "admin" });
-    const res = await as(member).post("/api/categories").send({ name: "Now allowed" });
-
-    expect(res.status).toBe(201);
-  });
-
-  test("rejects an unknown role, your own role, a stranger, and a bad id", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
-    const stranger = await newUser("stranger");
-
-    const badRole = await as(admin)
-      .patch(`/api/users/${member.id}/role`)
-      .send({ role: "boss" });
-    const ownRole = await as(admin)
-      .patch(`/api/users/${admin.id}/role`)
-      .send({ role: "member" });
-    const other = await as(admin)
-      .patch(`/api/users/${stranger.id}/role`)
-      .send({ role: "member" });
-    const text = await as(admin)
-      .patch("/api/users/abc/role")
-      .send({ role: "admin" });
-
-    expect(badRole.status).toBe(400);
-    expect(ownRole.status).toBe(400);
-    expect(other.status).toBe(404);
-    expect(text.status).toBe(400);
-    expect(text.body.error).toBe("Invalid id.");
-  });
-
-  test("a member can't change roles", async () => {
-    const admin = await newUser("admin");
-    const member = await newMemberOf(admin);
-
-    const res = await as(member)
-      .patch(`/api/users/${admin.id}/role`)
-      .send({ role: "member" });
+    const res = await setRole(admin, otherAdmin, "member");
 
     expect(res.status).toBe(403);
+  });
+
+  test("refuses an unknown role, your own role and a stranger", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+    const stranger = await newUser();
+
+    const unknown = await setRole(owner, member, "owner");
+    const own = await setRole(owner, owner, "member");
+    const outsider = await setRole(owner, stranger, "admin");
+
+    expect(unknown.status).toBe(400);
+    expect(own.status).toBe(400);
+    expect(outsider.status).toBe(404);
+  });
+
+  test("the owner can hand the household over, then leave", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+
+    const res = await as(owner).post(`/api/group/members/${member.id}/make-owner`);
+    const leave = await as(owner).post("/api/group/leave");
+
+    expect(res.status).toBe(200);
+    expect((await me(member)).role).toBe("owner");
+    expect(leave.status).toBe(200);
+  });
+
+  test("only the owner can hand it over", async () => {
+    const owner = await newUser();
+    const admin = await newMemberOf(owner);
+    await setRole(owner, admin, "admin");
+
+    const res = await as(admin).post(`/api/group/members/${admin.id}/make-owner`);
+
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("points per member", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  function daysAgo(days) {
+    return new Date(Date.now() - days * DAY).toISOString();
+  }
+
+  test("adds up each member's points, highest first, for this week, month or all time", async () => {
+    const owner = await newUser("owner");
+    const member = await newMemberOf(owner, "kid");
+    // 2 points x low priority (1) = 2 points per log.
+    const task = await createTask(owner, {
+      name: "Dishes",
+      basePoints: 2,
+      priority: "low",
+    });
+
+    await complete(member, task, { quantity: 3 }); // now: 6 points
+    await complete(owner, task, {}); // now: 2 points
+    await complete(owner, task, { completedAt: daysAgo(8) }); // before this week: 2 points
+    await complete(owner, task, { completedAt: daysAgo(40) }); // before this month: 2 points
+
+    const week = await as(owner).get("/api/group/points?period=week");
+    const all = await as(owner).get("/api/group/points?period=all");
+    const month = await as(owner).get("/api/group/points?period=month");
+
+    expect(week.status).toBe(200);
+    expect(week.body.timeZone).toBe("Europe/Oslo");
+    expect(week.body.members).toEqual([
+      { id: member.id, username: "kid", points: 6 },
+      { id: owner.id, username: "owner", points: 2 },
+    ]);
+    expect(all.body.members).toEqual([
+      { id: member.id, username: "kid", points: 6 },
+      { id: owner.id, username: "owner", points: 6 },
+    ]);
+    // 8 days ago can be in this month or the last one, 40 days ago never is.
+    const ownerMonth = month.body.members.find((m) => m.id === owner.id).points;
+    expect([2, 4]).toContain(ownerMonth);
+  });
+
+  test("the week is the default, and an unknown period is refused", async () => {
+    const owner = await newUser();
+
+    const plain = await as(owner).get("/api/group/points");
+    const wrong = await as(owner).get("/api/group/points?period=year");
+
+    expect(plain.body.period).toBe("week");
+    expect(wrong.status).toBe(400);
+  });
+
+  test("someone who left is not on the list", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+    await as(member).post("/api/group/leave");
+
+    const res = await as(owner).get("/api/group/points?period=all");
+
+    expect(res.body.members.map((m) => m.id)).toEqual([owner.id]);
   });
 });

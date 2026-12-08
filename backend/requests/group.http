@@ -2,24 +2,49 @@
 
 # Filled in automatically from the named requests below
 @token = {{login.response.body.$.token}}
-@groupId = {{login.response.body.$.user.groupId}}
 @memberToken = {{loginMember.response.body.$.token}}
 @memberId = {{loginMember.response.body.$.user.id}}
+@inviteCode = {{household.response.body.$.group.inviteCode}}
 
 
 ###############################################
-# SETUP (admin must be registered, see auth.http)
+# SETUP
 ###############################################
 
-### Login admin
+### Register the owner (run once)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "owner",
+  "email": "owner@test.com",
+  "password": "test1234"
+}
+
+### Login owner
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "alp@test.com",
+  "email": "owner@test.com",
   "password": "test1234"
 }
+
+### Owner creates a household (run once; 400 if already in one)
+POST {{baseUrl}}/group
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Home",
+  "timeZone": "Europe/Oslo"
+}
+
+### Show the household (fills in inviteCode for the requests below)
+# @name household
+GET {{baseUrl}}/group
+Authorization: Bearer {{token}}
 
 ### Register member (run once)
 POST {{baseUrl}}/auth/register
@@ -43,29 +68,64 @@ Content-Type: application/json
 
 
 ###############################################
-# GROUP
+# HOUSEHOLD
 ###############################################
 
-### Admin joins their own group (expect 400)
-PATCH {{baseUrl}}/auth/me/join-group
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "groupId": {{groupId}}
-}
-
-### Member joins admin's group (the member's old one-person group is deleted)
-PATCH {{baseUrl}}/auth/me/join-group
+### Member joins with the invite code
+POST {{baseUrl}}/group/join
 Authorization: Bearer {{memberToken}}
 Content-Type: application/json
 
 {
-  "groupId": {{groupId}}
+  "inviteCode": "{{inviteCode}}"
 }
 
-### Admin promotes member
-PATCH {{baseUrl}}/users/{{memberId}}/role
+### Owner joins their own household (expect 400)
+POST {{baseUrl}}/group/join
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "inviteCode": "{{inviteCode}}"
+}
+
+### Wrong invite code (expect 404)
+POST {{baseUrl}}/group/join
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "inviteCode": "ZZZZZZZZ"
+}
+
+### Member sees the household, without the invite code
+GET {{baseUrl}}/group
+Authorization: Bearer {{memberToken}}
+
+### Owner renames the household
+PATCH {{baseUrl}}/group
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "The flat"
+}
+
+### Owner makes a new invite code (the old one stops working)
+POST {{baseUrl}}/group/invite-code
+Authorization: Bearer {{token}}
+
+### Points this week (also: month, all)
+GET {{baseUrl}}/group/points?period=week
+Authorization: Bearer {{token}}
+
+
+###############################################
+# ROLES AND MEMBERS
+###############################################
+
+### Owner makes the member an admin
+PATCH {{baseUrl}}/group/members/{{memberId}}/role
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -73,8 +133,8 @@ Content-Type: application/json
   "role": "admin"
 }
 
-### Admin demotes member
-PATCH {{baseUrl}}/users/{{memberId}}/role
+### Owner makes them a member again
+PATCH {{baseUrl}}/group/members/{{memberId}}/role
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -83,7 +143,7 @@ Content-Type: application/json
 }
 
 ### Role change with an id that is not a number (expect 400)
-PATCH {{baseUrl}}/users/abc/role
+PATCH {{baseUrl}}/group/members/abc/role
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -91,10 +151,18 @@ Content-Type: application/json
   "role": "admin"
 }
 
-### Admin removes member from group
-PATCH {{baseUrl}}/users/{{memberId}}/remove-from-group
+### Owner leaves while the member is in it (expect 400)
+POST {{baseUrl}}/group/leave
 Authorization: Bearer {{token}}
 
-### Member leaves group (join again first)
-PATCH {{baseUrl}}/auth/me/leave-group
+### Owner removes the member (they can join again with the code)
+DELETE {{baseUrl}}/group/members/{{memberId}}
+Authorization: Bearer {{token}}
+
+### Member leaves (join again first)
+POST {{baseUrl}}/group/leave
 Authorization: Bearer {{memberToken}}
+
+### Owner hands the household to the member (join again first)
+POST {{baseUrl}}/group/members/{{memberId}}/make-owner
+Authorization: Bearer {{token}}
