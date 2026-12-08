@@ -205,11 +205,35 @@ describe('household start page', () => {
     expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
     expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([
-      { name: 'Flat 4B', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      {
+        name: 'Flat 4B',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        starterChores: true,
+      },
     ])
 
     await user.click(screen.getByRole('button', { name: 'Go to my household' }))
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
+  })
+
+  it('starts a household with no chores when the tick box is cleared', async () => {
+    saveToken('tok')
+    const fetchMock = mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group': {
+        status: 201,
+        body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } },
+      },
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
+    await user.click(screen.getByRole('checkbox', { name: 'Start with common chores' }))
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+
+    expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group')[0].starterChores).toBe(false)
   })
 })

@@ -89,6 +89,7 @@ function JoinForm({ onJoined }) {
 
 function CreateForm({ onCreated }) {
   const [name, setName] = useState('')
+  const [starterChores, setStarterChores] = useState(true)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   // The phone's time zone. It decides when a week starts for the points.
@@ -107,7 +108,7 @@ function CreateForm({ onCreated }) {
     try {
       const data = await apiRequest('/group', {
         method: 'POST',
-        body: { name: trimmedName, timeZone },
+        body: { name: trimmedName, timeZone, starterChores },
       })
       onCreated({ name: data.group.name, inviteCode: data.group.inviteCode })
     } catch (createError) {
@@ -129,6 +130,18 @@ function CreateForm({ onCreated }) {
         />
         <p className="text-muted">
           Time zone: {timeZone}. It decides when a new week starts for the points.
+        </p>
+        <label className="flex items-center gap-3 font-bold">
+          <input
+            type="checkbox"
+            checked={starterChores}
+            onChange={(event) => setStarterChores(event.target.checked)}
+            className="size-5 accent-marker"
+          />
+          Start with common chores
+        </label>
+        <p className="text-muted">
+          Dishes, laundry, cleaning and more. Admins can change them or add your own later.
         </p>
         {error && (
           <p role="alert" className="font-bold text-danger">

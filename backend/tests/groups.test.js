@@ -57,6 +57,54 @@ describe("creating a household", () => {
     expect((await me(user)).groupId).toBe(null);
   });
 
+  test("with starterChores, it starts with the 16 basic chores", async () => {
+    const user = await newAccount();
+
+    await as(user)
+      .post("/api/group")
+      .send({ name: "Home", starterChores: true });
+    const tasks = (await as(user).get("/api/tasks")).body.tasks;
+    const categories = (await as(user).get("/api/categories")).body.categories;
+    const cook = tasks.find((task) => task.name === "Cook a meal");
+    const fix = tasks.find((task) => task.name === "Fix something");
+
+    expect(tasks).toHaveLength(16);
+    expect(categories.map((c) => c.name).sort()).toEqual([
+      "Bathroom",
+      "Cleaning",
+      "Kitchen",
+      "Laundry",
+      "Trash",
+    ]);
+    expect(cook.category.name).toBe("Kitchen");
+    expect(cook.options.map((o) => [o.label, o.points])).toEqual([
+      ["Breakfast", 1],
+      ["Lunch", 1],
+      ["Dinner", 2],
+    ]);
+    expect(fix).toMatchObject({ category: null, requiresComment: true });
+  });
+
+  test("without starterChores, it starts with no chores", async () => {
+    const user = await newAccount();
+
+    await as(user).post("/api/group").send({ name: "Home" });
+    const tasks = (await as(user).get("/api/tasks")).body.tasks;
+
+    expect(tasks).toEqual([]);
+  });
+
+  test("starterChores must be true or false", async () => {
+    const user = await newAccount();
+
+    const res = await as(user)
+      .post("/api/group")
+      .send({ name: "Home", starterChores: "yes" });
+
+    expect(res.status).toBe(400);
+    expect((await me(user)).groupId).toBe(null);
+  });
+
   test("is not possible while you are in a household", async () => {
     const owner = await newUser();
 
@@ -132,7 +180,9 @@ describe("changing the household", () => {
     const owner = await newUser();
 
     const blank = await as(owner).patch("/api/group").send({ name: " " });
-    const fake = await as(owner).patch("/api/group").send({ timeZone: "Nowhere" });
+    const fake = await as(owner)
+      .patch("/api/group")
+      .send({ timeZone: "Nowhere" });
 
     expect(blank.status).toBe(400);
     expect(fake.status).toBe(400);
@@ -300,8 +350,12 @@ describe("removing someone", () => {
     await setRole(owner, admin, "admin");
     await setRole(owner, otherAdmin, "admin");
 
-    const byAdmin = await as(admin).delete(`/api/group/members/${otherAdmin.id}`);
-    const byOwner = await as(owner).delete(`/api/group/members/${otherAdmin.id}`);
+    const byAdmin = await as(admin).delete(
+      `/api/group/members/${otherAdmin.id}`,
+    );
+    const byOwner = await as(owner).delete(
+      `/api/group/members/${otherAdmin.id}`,
+    );
 
     expect(byAdmin.status).toBe(403);
     expect(byOwner.status).toBe(200);
@@ -323,7 +377,9 @@ describe("removing someone", () => {
     const stranger = await newUser();
 
     const self = await as(owner).delete(`/api/group/members/${owner.id}`);
-    const outsider = await as(owner).delete(`/api/group/members/${stranger.id}`);
+    const outsider = await as(owner).delete(
+      `/api/group/members/${stranger.id}`,
+    );
     const badId = await as(owner).delete("/api/group/members/abc");
 
     expect(self.status).toBe(400);
@@ -392,7 +448,9 @@ describe("roles", () => {
     const owner = await newUser();
     const member = await newMemberOf(owner);
 
-    const res = await as(owner).post(`/api/group/members/${member.id}/make-owner`);
+    const res = await as(owner).post(
+      `/api/group/members/${member.id}/make-owner`,
+    );
     const leave = await as(owner).post("/api/group/leave");
 
     expect(res.status).toBe(200);
@@ -405,7 +463,9 @@ describe("roles", () => {
     const admin = await newMemberOf(owner);
     await setRole(owner, admin, "admin");
 
-    const res = await as(admin).post(`/api/group/members/${admin.id}/make-owner`);
+    const res = await as(admin).post(
+      `/api/group/members/${admin.id}/make-owner`,
+    );
 
     expect(res.status).toBe(403);
   });
