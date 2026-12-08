@@ -34,6 +34,9 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The Household page at `/household`, the fourth tab: the name and time zone (admins edit both, with every time zone in a picker), the invite code with Copy and "Make a new code" (admins), the people with their roles, and a "You" part with "Log out" and "Leave household". The "⋯" on a person shows only what you may do: the owner makes admins and members, hands the household over and removes; an admin removes members. Every change asks first. "Log out" left the header (the start page keeps it). 87 frontend tests. Tried in Chrome as the owner and as a member, in both modes: Sam was made a member and an admin again, and a leave was cancelled.
 - The Vitest error came back 3 runs in a row from Git Bash, and passed at once from PowerShell. The trap in `CLAUDE.md` now says to run the frontend tests from PowerShell.
 - The tabs are now Chores, Household, Manage (admins) and Profile. The Household tab starts with the points board, then People, the invite code, and the name and time zone. "Leave household" moved to the profile page. New icons: a clipboard with a checklist, the podium, sliders and a person.
+- "Last 7 days" on the Chores page folds open and closed, and is closed at first. A "Last 7 days" button next to the Chores heading opens it and scrolls down to it. Demo Flat is renamed Demo Household.
+$1- Change your email and password on the profile page. Both need the current password. A wrong one answers 400, not 401, so the app does not log you out. Passwords need at least 8 characters, also at register. 165 backend and 108 frontend tests. Tried in Chrome with a test account: the new password logs in, the old one is refused.
+- Our own household in this PC's `choresync_dev`, with the home list (68 chores).
 
 ## 2026-12-04
 
