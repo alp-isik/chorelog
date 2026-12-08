@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 152 automated tests. The frontend has login, register, start or join a household, the tasks page to log chores and undo them, the points page, the household page (people, roles, invite code, leave), a profile page with your own stats, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has 158 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them, the Household page (points, people, roles, invite code), a profile page with your own stats, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
@@ -13,6 +13,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
 - **Tasks and categories.** Tasks have base points and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points.
 - **Completions.** A member logs a chore with a quantity, and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
+- **Starter chores.** A new household can start with 16 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Points totals.** Points per member for this week, this month or all time. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only when the admin types its name to confirm.
@@ -55,6 +56,8 @@ You need Node.js and a running MySQL server.
 
    The tables are made on the first start.
 
+   To give a household a ready-made chore list: `npm run load-chores -- <email> <starter|home> [--archive-others]`.
+
 4. Run the tests:
 
    ```
@@ -89,7 +92,7 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/auth/login` | anyone | Log in and get a token |
 | GET | `/auth/me` | member | Show my account |
 | PATCH | `/auth/me` | member | Change my username |
-| POST | `/group` | no household | Create a household and own it |
+| POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
@@ -135,7 +138,9 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `routes/` | The endpoints, with the auth and admin checks. |
 | `middleware/` | The token, role and id checks, and the error handler. |
 | `controllers/` | Read the request and send the response. |
-| `services/` | The rules for households, completions and points. |
+| `services/` | The rules for households, completions and points, and adding a chore list. |
+| `data/` | The ready-made chore lists. |
+| `scripts/` | `loadChores.js`: loads a chore list into a household. |
 | `models/` | The Sequelize models and how they link. |
 | `utils/` | The token maker, the whole-number check for ids and amounts, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
@@ -151,7 +156,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
 | `src/points/` | The points bar on the tasks page. |
-| `src/household/` | The parts of the Household page. |
+| `src/household/` | The parts of the Household page, and leaving (on the profile page). |
 | `src/profile/` | The parts of the profile page, and the stats worked out from your logs. |
 | `src/admin/` | The parts of the admin pages, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
