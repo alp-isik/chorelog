@@ -1,23 +1,33 @@
-# ChoreSync backend
+# ChoreSync
 
-Chore tracker API for households (called "group" in the code). Members log completed chores and earn points.
+A household chore tracker. Members of a household log the chores they do and earn points. `backend/` is the REST API, `frontend/` the React app, made for phones. The household is called "group" in the API code.
 
-## Stack
-Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), Luxon for time zones. The frontend will be in `../frontend/`.
+- What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md). Where the last session stopped: [HANDOFF.md](HANDOFF.md).
+- Run both: the VS Code task "Demo" (Ctrl+Shift+B), in `.vscode/tasks.json`.
+- When Alp asks to be walked through the code, go one file at a time, in the order the plan gives. The test names say what each feature is meant to do.
 
-## Commands
+## Backend
+
+Paths in this part are inside `backend/`.
+
+### Stack
+Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), Luxon for time zones.
+
+### Commands
 - `npm run dev`: start with nodemon (auto-restart)
 - `npm start`: start normally
 - `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `choresync_test` database, which is created if missing and emptied at the start of every run. Never touches `choresync_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 
-## Tests
+`choresync_dev` holds only one test group with two users (`alp@test.com`, password `test1234`) and no tasks. It is throwaway development data from before households: its group has no owner and no invite code. To start clean, register a new account and create a household.
+
+### Tests
 - `tests/*.test.js`, one file per feature. Each test makes its own users with the helpers in `tests/helpers.js`, so tests don't depend on each other or on the order they run in: `newAccount()` is in no household, `newUser()` owns a new household (time zone Europe/Oslo), `newMemberOf(owner)` has joined the owner's household with its invite code. `createTask` and `complete` make a task and log it.
 - `as(user).post("/api/...")` sends a request as that user.
 - `tests/setup/` points the app at the test database and wipes it before each run. It refuses to wipe a database whose name doesn't end in `_test`.
 - When behaviour changes, change or add the test in the same commit. Run `npm test` before committing.
 
-## Structure
+### Structure
 server.js → app.js → routes/ → middleware/auth.js → controllers/ → (services/) → models/ → MySQL
 
 - `app.js` builds the Express app; `server.js` connects to the database and starts it. They are separate so the tests can load the app without opening a port.
@@ -32,7 +42,7 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - Endpoints: `/api/auth`, `/api/categories`, `/api/tasks` (including `/:id/options` and `/:taskId/complete`), `/api/completions`, `/api/group` (the household, its members, roles and points). `/api/health` is public and reports status, version, uptime and whether the database answers (503 if not).
 - Models are PascalCase (`TaskOption`); tables are lowercase snake_case plural (`task_options`), set via `tableName`.
 
-## Rules
+### Rules
 - Every query must be limited to the user's group (`req.user.groupId`).
 - `role` and `groupId` are read fresh from the DB in `verifyToken`. The token holds only the user id.
 - Routes check access with the middleware in `middleware/auth.js`: `requireGroup` (403 "Create or join a household first."), `requireAdmin` (owner or admin), `requireOwner`.
@@ -41,7 +51,7 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - Unique columns are declared as a named index in the model's `indexes`, never `unique: true` on the column. With `sync({ alter: true })`, `unique: true` adds another copy of the index on every start (MySQL allows 64 per table).
 - `.env` holds secrets and is never committed; `.env.example` lists the needed variables.
 
-## Design decisions
+### Design decisions
 Decided on purpose. Don't "fix" these without asking.
 
 - **Points are never stored.** They are calculated live in `services/completion.js`: (basePoints or option points) × priority multiplier (low 1, medium 2, high 3) × quantity. This means changing a task's points or priority also changes the points of its past completions. That is intended: if a chore turns out to deserve more points, the history follows without anyone re-logging.
@@ -58,10 +68,40 @@ Decided on purpose. Don't "fix" these without asking.
 - **Leaving.** The owner must hand over first, unless they are the last one. The last one out closes the household: the invite code becomes null. Households are never deleted, so their history stays. Someone who leaves keeps their completions in the old household, but is not on its points list.
 - **`sync({ alter: true })`** stays for development. Before deploying anywhere real, replace it with migrations.
 
-## Status and to-do
+## Frontend
 
-Open work and the next steps are in [PLAN.md](../PLAN.md). What was done, and when, is in the [devlog](../devlog/README.md).
+Paths in this part are inside `frontend/`.
 
-When Alp asks to be walked through the code, go one file at a time, in the order the plan gives. The test names in `tests/` say what each feature is meant to do.
+### Stack
+React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. No TypeScript, no axios, no React Query (decision in PLAN.md). Fonts come from npm (`@fontsource`), not from Google.
 
-`choresync_dev` holds only one test group with two users (`alp@test.com`, password `test1234`) and no tasks. It is throwaway development data from before households: its group has no owner and no invite code. To start clean, register a new account and create a household.
+### Commands
+- `npm run dev`: the dev server on port 5173, open to the local network for phones. It sends every `/api` call to the API on port 3000.
+- `npm test`: Vitest and React Testing Library with a fake `fetch`. Needs no API or database.
+- `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`.
+
+### Structure
+- `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
+- `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
+- `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
+- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses.
+- `src/index.css`: the colors and fonts (`@theme`), and the shared `.button-primary` and `.text-link`.
+- Tests sit next to the file they test. `src/test/setup.js` runs before each test file.
+
+### Rules
+- The token is the only thing in `localStorage`. The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
+- On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
+- On a 401, log out only if the request sent a token. A wrong password is a 401 too.
+- Three guards: logged out, logged in without a household, in a household. Show admin and owner UI from `user.role`.
+- Load data with one small `useFetch` hook, and load again after each change. Do not patch state: some responses leave out fields.
+- `completedAt`: leave it out for "now" (a phone clock that runs ahead gets a 400). For a past time, send `new Date(localValue).toISOString()`.
+- `api.js` must handle a body that is not JSON (the dev proxy answers when the API is down).
+- Check forms in the browser first: the API's validation messages read like code.
+
+### Look
+A family whiteboard on the fridge: marker ink on a pale board. Shantell Sans for headings only, Atkinson Hyperlegible for text (easy for kids to read). Sticky-note yellow in one place only. Use the `frontend-design` skill for each new page.
+
+### Traps
+- Vitest 5: do not import `@testing-library/jest-dom/vitest` in the setup file. It breaks `afterEach` there. The setup loads the matchers with `expect.extend`.
+- Alp's Chrome has the Dark Reader extension, so screenshots look dark. To see the real colors on one page load, run `document.head.append(Object.assign(document.createElement('meta'), { name: 'darkreader-lock' }))` in the page.
+- On Windows, stopping `npm start` or `npm run dev` from Claude Code can leave `node` running on the port. Stop that process too.

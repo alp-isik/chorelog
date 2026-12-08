@@ -1,0 +1,21 @@
+// The frame of the login and register pages: the name, one line on what
+// the app does, the chore chart, then the form.
+
+import ChoreChart from './ChoreChart'
+
+export default function AuthLayout({ children }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-10 pb-12">
+      <header>
+        <p className="font-marker text-5xl font-bold tracking-tight">ChoreSync</p>
+        <p className="mt-2 text-lg text-muted">
+          Log the chores you do. The whole household sees the points.
+        </p>
+        <div className="mt-6">
+          <ChoreChart />
+        </div>
+      </header>
+      <section className="mt-10">{children}</section>
+    </main>
+  )
+}

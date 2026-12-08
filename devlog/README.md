@@ -24,6 +24,12 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - A second review of the rebuild found that rename and new code had no lock: a demoted admin could still use them, and a closed household could get a live code. Fixed with `lockAsAdmin`. Also: times like `T24:00` are refused, and an empty `completedAt` is no longer read as now.
 - `/simplify`: one lock helper per role (`lockAsAdmin`, `lockAsOwner`), shared role messages in `utils/roles.js`, `requireGroup` once for the household routes, a lighter points query, and `createTask` and `complete` in the test helpers.
 - Updated the README, `backend/CLAUDE.md` and the request files. 144 tests pass.
+- Planned the frontend, and a fresh agent checked the plan against the API code. The rules it found are in `PLAN.md`: the user comes only from `/auth/me`, a 403 reloads the user, a 401 logs out only when a token was sent.
+- Started `frontend/` (Vite, React 19, React Router, Tailwind 4): login, register, a home page that needs login, log out, and a "can't reach ChoreSync" screen with "Try again". The look is a fridge whiteboard with a hand-drawn chore chart (fonts Shantell Sans and Atkinson Hyperlegible).
+- 17 frontend tests (Vitest and React Testing Library) for `api.js`, the login flow and the guards. Tried in Chrome against the real API: register, reload, log out, wrong password, login, and the API down and back.
+- Vitest 5: `@testing-library/jest-dom/vitest` breaks `afterEach` in the setup file, so the setup loads the jest-dom matchers with `expect.extend`.
+- Merged `backend/CLAUDE.md` into one `CLAUDE.md` at the repo root, with a backend part and a frontend part. The frontend rules moved there from `PLAN.md`.
+- Added the VS Code task "Demo" (`.vscode/tasks.json`): the API and the frontend in one go.
 
 ## 2026-12-04
 
