@@ -51,7 +51,7 @@ export default function RecentLogs({ logs, user, onUndone }) {
         {logs.map((log) => (
           <li key={log.id} className="flex items-start gap-3 py-3">
             <div className="min-w-0 flex-1">
-              <p>
+              <p className="font-marker">
                 <span className="font-bold">{log.user.username}</span> {log.task.name}
                 {log.option && `: ${log.option.label}`}
                 {log.quantity > 1 && ` x${log.quantity}`}

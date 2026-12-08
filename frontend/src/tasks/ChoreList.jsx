@@ -1,8 +1,8 @@
-// The household's chores, grouped by category. With 2 or more groups, a
-// row of room buttons on top shows one room at a time, or all of them. The
-// pick is not saved. A tap on a simple chore's row logs 1, now. Its side button opens the log panel for an amount, an
-// earlier time or a note. A chore with options or a required note has no
-// default, so a tap on its row opens the panel.
+// The household's chores, grouped by category. With 2 or more groups, room
+// buttons on top show one room at a time, or all of them. The pick is not
+// saved. A tap on a simple chore's row logs 1, now. Its side button opens the
+// log panel for an amount, an earlier time or a note. A chore with options or
+// a required note has no default, so a tap on its row opens the panel.
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api'
@@ -45,18 +45,16 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   )
 }
 
+// Small buttons that wrap onto more lines, so all rooms show at once.
 function RoomButtons({ groups, picked, onPick }) {
   const rooms = [{ id: 'all', name: 'All' }, ...groups]
 
   return (
-    // min-w-0: a fieldset is as wide as its content by default, so the row
-    // would widen the page instead of scrolling.
-    <fieldset className="min-w-0">
+    <fieldset>
       <legend className="sr-only">Show chores for</legend>
-      {/* One row that scrolls sideways when the rooms don't fit. */}
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1">
+      <div className="flex flex-wrap gap-1.5">
         {rooms.map((room) => (
-          <label key={room.id} className="choice shrink-0 whitespace-nowrap">
+          <label key={room.id} className="choice px-2.5 py-1 font-marker">
             <input
               type="radio"
               name="room"
@@ -116,7 +114,7 @@ function ChoreRow({ task, onLogged }) {
           className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 disabled:opacity-60"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold">{task.name}</span>
+            <span className="block font-marker text-lg font-bold">{task.name}</span>
             <span id={pointsId} className="block text-muted">
               {pointsLabel(task)}
             </span>

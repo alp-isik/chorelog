@@ -36,7 +36,7 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
         <EditForm group={group} onCancel={() => setEditing(false)} onSaved={handleSaved} />
       ) : (
         <>
-          <p className="mt-1 text-lg font-bold break-words">{group.name}</p>
+          <p className="mt-1 font-marker text-lg font-bold break-words">{group.name}</p>
           <p className="text-muted">
             The points week starts on Monday, {zoneLabel(group.timeZone)} time.
           </p>
