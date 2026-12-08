@@ -11,9 +11,12 @@ async function completeTask(req, res) {
   res.status(201).json({ completion });
 }
 
-// GET /api/completions
+// GET /api/completions?days=7
 async function listCompletions(req, res) {
-  const completions = await completionService.listForGroup(req.user.groupId);
+  const completions = await completionService.listForGroup(
+    req.user.groupId,
+    req.query.days,
+  );
 
   res.json({ completions });
 }

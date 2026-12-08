@@ -29,6 +29,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Added the VS Code task "Demo" (`.vscode/tasks.json`): the API and the frontend in one go.
 - Dark mode: the colors are named tokens with a light and a dark value, and the dark one follows the system setting. `darkreader-lock` keeps Dark Reader off the app. Each text and border pair passes WCAG AA in both modes.
 - The "no household" page at `/start`: join with an invite code (typed in any case), or start a household with the phone's time zone and see its code with a Copy button. Two new guards send a user with and without a household to the right page. 23 tests. Tried in Chrome against the real API: wrong code, start, copy, and a second account that joins.
+- Backend: `GET /api/completions?days=7` returns only the logs typed in during the last 7 days (by `createdAt`, so a late log still shows and can be undone). 152 backend tests.
 
 ## 2026-12-04
 

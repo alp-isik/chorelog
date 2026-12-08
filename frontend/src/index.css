@@ -51,6 +51,25 @@
     @apply disabled:opacity-60;
   }
 
+  .button-small {
+    @apply rounded-lg bg-marker px-4 py-2 font-bold text-on-marker;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60;
+  }
+
+  .button-outline {
+    @apply rounded-lg border-2 border-ink px-3 py-1.5 font-bold;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60;
+  }
+
+  /* A label around a hidden radio button: one pick in a row of choices. */
+  .choice {
+    @apply cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
+    @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
+  }
+
   .text-link {
     @apply font-bold text-marker underline underline-offset-4;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;

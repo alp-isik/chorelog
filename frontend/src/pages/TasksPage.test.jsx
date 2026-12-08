@@ -1,0 +1,257 @@
+// The tasks page: the chore list, logging and undo, through the whole app
+// with a fake API.
+
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api'
+import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+
+const kitchen = { id: 1, name: 'Kitchen' }
+
+const dishes = {
+  id: 10,
+  name: 'Dishes',
+  basePoints: 2,
+  priority: 'medium',
+  hasOptions: false,
+  requiresComment: false,
+  category: kitchen,
+  options: [],
+}
+
+const fixSomething = {
+  id: 12,
+  name: 'Fix something',
+  basePoints: 5,
+  priority: 'high',
+  hasOptions: false,
+  requiresComment: true,
+  category: kitchen,
+  options: [],
+}
+
+const gym = {
+  id: 11,
+  name: 'Gym',
+  basePoints: 0,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  category: null,
+  options: [
+    { id: 5, label: 'Push', points: 4, isActive: true },
+    { id: 6, label: 'Pull', points: 6, isActive: true },
+    { id: 7, label: 'Legs', points: 9, isActive: false },
+  ],
+}
+
+const HOUR_MS = 60 * 60 * 1000
+
+function makeLog(id, user, createdHoursAgo) {
+  const createdAt = new Date(Date.now() - createdHoursAgo * HOUR_MS).toISOString()
+  return {
+    id,
+    task: { id: 10, name: 'Dishes' },
+    option: null,
+    quantity: 1,
+    comment: null,
+    user: { id: user.id, username: user.username },
+    pointsEarned: 4,
+    completedAt: createdAt,
+    createdAt,
+  }
+}
+
+const mia = { id: 2, username: 'Mia' }
+
+// The API sorts by category name, with no category first.
+// tasksAnswer: a different answer for GET /api/tasks, like an error.
+function setUp({
+  user = alpInFlat,
+  tasks = [gym, dishes, fixSomething],
+  tasksAnswer = { body: { tasks } },
+  logs = [],
+} = {}) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/tasks': tasksAnswer,
+    'GET /api/completions?days=7': { body: { completions: logs } },
+  }
+  const fetchMock = mockApi(routes)
+  renderApp('/')
+  return { routes, fetchMock, user: userEvent.setup() }
+}
+
+function completionFor(task, pointsEarned) {
+  return { status: 201, body: { completion: { id: 99, task, pointsEarned } } }
+}
+
+function logsLoadCount(fetchMock) {
+  return sentBodies(fetchMock, 'GET', '/api/completions?days=7').length
+}
+
+describe('chore list', () => {
+  it('groups chores by category with "Other" last, and shows their points', async () => {
+    setUp()
+
+    const headings = await screen.findAllByRole('heading', { level: 3 })
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Kitchen', 'Other'])
+    // 2 points x medium (2), 5 x high (3), options 4 and 6 x low (1); Legs is archived.
+    expect(screen.getByRole('button', { name: /^Dishes/ })).toHaveTextContent('4 pts')
+    expect(screen.getByRole('button', { name: /^Fix something/ })).toHaveTextContent('15 pts')
+    expect(screen.getByRole('button', { name: /^Gym/ })).toHaveTextContent('4-6 pts')
+  })
+
+  it('shows no headings when no chore has a category', async () => {
+    setUp({ tasks: [{ ...dishes, category: null }] })
+
+    await screen.findByRole('button', { name: 'Log Dishes' })
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+  })
+
+  it('tells a member to ask an admin when there are no chores', async () => {
+    setUp({ tasks: [] })
+
+    expect(await screen.findByText('No chores yet. Ask an admin to add some.')).toBeInTheDocument()
+  })
+
+  it('shows the error and loads again on "Try again"', async () => {
+    const { routes, user } = setUp({
+      tasksAnswer: { status: 503, body: { error: 'The database is not available.' } },
+    })
+
+    expect(await screen.findByText('The database is not available.')).toBeInTheDocument()
+    routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+  })
+})
+
+describe('logging a chore', () => {
+  it('logs a simple chore in one tap, shows the points and loads the logs again', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Logged Dishes, +4 pts')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{}])
+    expect(logsLoadCount(fetchMock)).toBe(2)
+  })
+
+  it('opens the panel for a chore with options and needs a pick', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 12)
+
+    await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
+    expect(screen.queryByText('Legs')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Log it' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick which one you did.')
+
+    await user.click(screen.getByRole('radio', { name: /Pull/ }))
+    await user.click(screen.getByRole('button', { name: 'One more' }))
+    await user.click(screen.getByRole('button', { name: 'Log it, +12 pts' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Logged Gym, +12 pts')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
+      { quantity: 2, selectedOptionId: 6 },
+    ])
+  })
+
+  it('needs a note for a chore that requires one', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/12/complete'] = completionFor(fixSomething, 15)
+
+    await user.click(await screen.findByRole('button', { name: 'Log Fix something' }))
+    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('This chore needs a note.')
+
+    await user.type(screen.getByLabelText('Note'), '  The door hinge ')
+    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+
+    await screen.findByRole('status')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toEqual([
+      { quantity: 1, comment: 'The door hinge' },
+    ])
+  })
+
+  it('sends an earlier time as an exact moment, and blocks one in the future', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    // A tap on the name opens the panel, also for a simple chore.
+    await user.click(await screen.findByRole('button', { name: /^Dishes/ }))
+    await user.click(screen.getByRole('radio', { name: 'Earlier' }))
+    const timeInput = screen.getByLabelText('Date and time')
+
+    // The browser blocks a time after the field's max (now) and sends nothing.
+    fireEvent.change(timeInput, { target: { value: '2099-01-01T10:00' } })
+    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+    expect(timeInput).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
+
+    fireEvent.change(timeInput, { target: { value: '2026-12-01T09:30' } })
+    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+
+    await screen.findByRole('status')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
+      { quantity: 1, completedAt: new Date('2026-12-01T09:30').toISOString() },
+    ])
+  })
+
+  it('shows the API error when a log fails', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = {
+      status: 404,
+      body: { error: 'Task not found or not active.' },
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found or not active.')
+  })
+})
+
+describe('undo', () => {
+  it('a member can undo only their own logs from the last 24 hours', async () => {
+    setUp({
+      logs: [makeLog(1, alpInFlat, 1), makeLog(2, mia, 1), makeLog(3, alpInFlat, 25)],
+    })
+
+    expect(await screen.findByText('Mia')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
+  })
+
+  it("an admin can undo someone else's log", async () => {
+    setUp({ user: { ...alpInFlat, role: 'admin' }, logs: [makeLog(2, mia, 1)] })
+
+    expect(await screen.findByRole('button', { name: 'Undo Dishes by Mia' })).toBeInTheDocument()
+  })
+
+  it('undo deletes the log and loads the list again', async () => {
+    const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, alpInFlat, 1)] })
+    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    await waitFor(() => expect(logsLoadCount(fetchMock)).toBe(2))
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(1)
+  })
+
+  it('the message after a log has its own Undo', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+    const toast = await screen.findByRole('status')
+    await user.click(within(toast).getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
+  })
+})

@@ -6,6 +6,7 @@ const { isAdminRole } = require("../utils/roles");
 const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The only place where points are calculated. They are never stored.
 function calculatePoints(task, option, quantity) {
@@ -152,8 +153,21 @@ async function logCompletion(currentUser, taskId, input) {
   return withPoints(fullCompletion);
 }
 
-async function listForGroup(groupId) {
+// days (optional): only the logs typed in during the last that many days,
+// counted from now. By createdAt, so a chore logged late still shows and
+// can still be undone.
+async function listForGroup(groupId, days) {
+  const where = {};
+  if (days !== undefined) {
+    const dayCount = toWholeNumber(days);
+    if (dayCount === null || dayCount < 1 || dayCount > 366) {
+      throw new AppError(400, "days must be a whole number from 1 to 366.");
+    }
+    where.createdAt = { [Op.gte]: new Date(Date.now() - dayCount * DAY_MS) };
+  }
+
   const completions = await TaskCompletion.findAll({
+    where,
     include: completionIncludes(groupId),
     order: [["completedAt", "DESC"]],
   });
@@ -171,7 +185,7 @@ async function listForTask(groupId, taskId) {
   return completions.map(withPoints);
 }
 
-const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000;
+const UNDO_WINDOW_MS = DAY_MS;
 
 // The person who logged it, or an admin, can undo it for 24 hours.
 // It is for a misclick, not to rewrite history later. 24 hours, not

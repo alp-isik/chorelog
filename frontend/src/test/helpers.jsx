@@ -1,0 +1,66 @@
+// Shared test tools: test users, a fake API and the whole app in a test router.
+
+import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { vi } from 'vitest'
+import App from '../App'
+import { AuthProvider } from '../auth/AuthProvider'
+
+export const alp = {
+  id: 1,
+  username: 'Alp',
+  email: 'alp@test.com',
+  role: null,
+  groupId: null,
+  group: null,
+}
+
+export const alpInFlat = {
+  ...alp,
+  role: 'member',
+  groupId: 3,
+  group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
+}
+
+// The home page loads these. Tests that don't care about them get empty lists.
+const defaultRoutes = {
+  'GET /api/tasks': { body: { tasks: [] } },
+  'GET /api/completions?days=7': { body: { completions: [] } },
+}
+
+// routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
+// function of the request options. Tests can change the object later; the
+// fake fetch reads it on every call.
+export function mockApi(routes) {
+  const fetchMock = vi.fn(async (url, options = {}) => {
+    const key = `${options.method ?? 'GET'} ${url}`
+    const route = routes[key] ?? defaultRoutes[key]
+    const answer = typeof route === 'function' ? route(options) : route
+    if (!answer) {
+      throw new TypeError(`No fake answer for ${key}`)
+    }
+    const status = answer.status ?? 200
+    return { ok: status < 400, status, json: async () => answer.body }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+// The JSON body of every call to one method and URL, in order.
+export function sentBodies(fetchMock, method, url) {
+  return fetchMock.mock.calls
+    .filter(
+      ([calledUrl, options = {}]) => calledUrl === url && (options.method ?? 'GET') === method,
+    )
+    .map(([, options]) => (options.body ? JSON.parse(options.body) : undefined))
+}
+
+export function renderApp(path = '/') {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}

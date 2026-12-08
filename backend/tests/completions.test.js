@@ -9,6 +9,15 @@ const { TaskCompletion } = require("../models");
 
 let admin;
 
+// Sequelize won't change createdAt through the model, so this goes
+// straight to the table. The connection runs in UTC, like the column.
+function pretendLoggedHoursAgo(completion, hours) {
+  return TaskCompletion.sequelize.query(
+    "UPDATE task_completions SET createdAt = UTC_TIMESTAMP() - INTERVAL ? HOUR WHERE id = ?",
+    { replacements: [hours, completion.id] },
+  );
+}
+
 beforeAll(async () => {
   admin = await newUser("admin");
 });
@@ -318,16 +327,50 @@ describe("listing completions", () => {
   });
 });
 
-describe("deleting a completion", () => {
-  // Sequelize won't change createdAt through the model, so this goes
-  // straight to the table. The connection runs in UTC, like the column.
-  function pretendLoggedHoursAgo(completion, hours) {
-    return TaskCompletion.sequelize.query(
-      "UPDATE task_completions SET createdAt = UTC_TIMESTAMP() - INTERVAL ? HOUR WHERE id = ?",
-      { replacements: [hours, completion.id] },
-    );
-  }
+describe("listing only recent logs with ?days", () => {
+  test("returns the logs typed in during the last days, backdated ones too", async () => {
+    const owner = await newUser("owner");
+    const task = await createTask(owner, { name: "Dust", basePoints: 1 });
+    const recent = (await complete(owner, task)).body.completion;
+    const backdated = (
+      await complete(owner, task, { completedAt: "2026-01-05T09:00:00Z" })
+    ).body.completion;
+    const old = (await complete(owner, task)).body.completion;
+    await pretendLoggedHoursAgo(old, 8 * 24);
 
+    const res = await as(owner).get("/api/completions?days=7");
+
+    expect(res.status).toBe(200);
+    const ids = res.body.completions.map((completion) => completion.id);
+    expect(ids).toEqual([recent.id, backdated.id]);
+  });
+
+  test("without days, every log comes back", async () => {
+    const owner = await newUser("owner");
+    const task = await createTask(owner, { name: "Mop", basePoints: 1 });
+    const old = (await complete(owner, task)).body.completion;
+    await pretendLoggedHoursAgo(old, 400 * 24);
+
+    const res = await as(owner).get("/api/completions");
+
+    expect(res.body.completions).toHaveLength(1);
+  });
+
+  test.each(["0", "-1", "1.5", "abc", "367"])("days=%s gives 400", async (days) => {
+    const res = await as(admin).get(`/api/completions?days=${days}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("days must be a whole number from 1 to 366.");
+  });
+
+  test("days given twice gives 400", async () => {
+    const res = await as(admin).get("/api/completions?days=1&days=2");
+
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("deleting a completion", () => {
   test("you can undo your own log within 24 hours", async () => {
     const task = await createTask(admin, { name: "Oops", basePoints: 1 });
     const completion = (await complete(admin, task)).body.completion;
