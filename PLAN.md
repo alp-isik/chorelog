@@ -10,11 +10,15 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
-- **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter. Alp: "I think the light mode looks so much cuter than the dark mode", "not only the darkmode like we need a full review review project at some point".
+- **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter.
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. The profile page lists them already. Matters for a big household (Markus has 78 chores in 19 categories).
-  - Category jump chips at the top of the chore list, only when there are many categories. Not at the bottom: the tab bar is there.
+- **Load our own chore list** when our household is set up in the app: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
+- **Ideas from Alp:**
+  - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
+  - Pick a date range on the points board, next to Week, Month and All time. Needs `from` and `to` on `GET /group/points`.
+- **One list on the Household page:** each person with their points, role and "⋯", so the names don't show twice.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
@@ -37,10 +41,12 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
-- **5 tabs with icons only, like Instagram** (2026-12-08): Chores, Points, Manage (admins), Household, Profile. Labels did not fit 5 tabs on a 320px phone, so they are only for screen readers. Alp: "you know Instagram's bottom bar has 5 sections right we can do it", and for the profile tab: "make the profile tab a profile icon".
+- **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out and leave. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only. Alp: "put the household stuff to the 2nd tab, where we have the comparison".
+- **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Flat has the same set. Households that exist keep their chores. Alp's idea.
+- **Our own chore list** (2026-12-08): `HOME_CHORES` is Markus's list (78 chores) cleaned up: plain names, "pick one" chores as options, and the priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Alp kept these guesses: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix something" is 3 points and Dinner 2.
 - **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.
 
-- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the 5-tab decision above), not from "Back to..." links. Actions are buttons. Alp: "we should have a bottom bar, where we navigate through things instead of back to this back to that", and on underlined links: "it looks so html".
+- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the tabs decision above), not from "Back to..." links. Actions are buttons. Alp: "a bottom bar, where we navigate through things instead of back to this back to that", and on underlined links: "it looks so html".
 
 - **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now (Alp's idea). The "⋯" button next to it opens the panel for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens the panel. Undo is the safety net for a stray or double tap, in the message after a log and in the list.
 - **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.

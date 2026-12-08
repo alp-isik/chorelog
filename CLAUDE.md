@@ -15,12 +15,13 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 
 ### Commands
 - `npm run dev`: start with nodemon (auto-restart)
-- `npm start`: start normally
+- `npm start`: start normally. It does not reload: restart it after a backend change.
+- `npm run load-chores -- <email> <starter|home> [--archive-others]`: loads a list from `data/choreLists.js` into that person's household, in the database `.env` points to. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
 - `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `choresync_test` database, which is created if missing and emptied at the start of every run. Never touches `choresync_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 
 `choresync_dev` holds throwaway test data, all with password `test1234`:
-- "Demo Flat", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). 6 demo chores in 2 categories.
+- "Demo Flat", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
 - `alp@test.com`: in an old group from before households, with no owner and no invite code. Don't use it.
 To start clean, register a new account and create a household.
 
@@ -37,7 +38,8 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - `config/env.js` loads `.env` and stops the server at startup if a value is missing. `config/mysqlAuth.js` lets mysql2 log in to MySQL 8 without TLS, for a database on localhost only.
 - `models/index.js` defines all relationships and adds the foreign keys (e.g. `groupId` on users).
 - `controllers/` read the request and send the response. Simple ones (`auth`, `category`, `task`, `taskOption`) also talk to the models directly.
-- `services/` hold the rules and database calls where there are real rules: `services/group.js` and `services/completion.js`. Their controllers only pass values in and send the result back.
+- `services/` hold the rules and database calls where there are real rules: `services/group.js` and `services/completion.js`. Their controllers only pass values in and send the result back. `services/choreList.js` adds a ready-made chore list to a household.
+- `data/choreLists.js` holds the ready-made lists: `STARTER_CHORES` (16 common chores) and `HOME_CHORES` (Alp's own household). `scripts/loadChores.js` loads one into a household.
 - `utils/AppError.js` is an error with an HTTP status. Services throw it (`throw new AppError(400, "...")`) because they have no `res`.
 - `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation or a value MySQL refuses (400), broken JSON (400), a body over 100 KB (413), database down (503), anything else (500, logged). An unknown route gets a JSON 404 from `app.js`. Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
 - `middleware/checkId.js` refuses an id in the URL that is not a whole number from 1 up (`router.param`). `utils/wholeNumber.js` reads whole numbers from a number or a text like "5".
@@ -69,6 +71,7 @@ Decided on purpose. Don't "fix" these without asking.
 - **Roles: owner, admin, member.** A household has exactly one owner, who can't be removed or demoted. Only the owner makes or unmakes admins and hands over ownership (`make-owner`; the old owner becomes an admin). Admins manage tasks, categories and members, and can remove members but not admins. So two admins can never demote or remove each other, and a household never ends up without an owner. Built for a parent with a kid as much as for flatmates: a member can't change points or remove anyone.
 - **Invite codes.** 8 letters and digits, without 0/O and 1/I. Only admins see the code. An admin can make a new one, and the old one stops working at once.
 - **Leaving.** The owner must hand over first, unless they are the last one. The last one out closes the household: the invite code becomes null. Households are never deleted, so their history stays. Someone who leaves keeps their completions in the old household, but is not on its points list.
+- **Starter chores.** A new household gets the 16 common chores only when it asks (`starterChores: true`). The API default is none; the frontend tick box is on by default.
 - **`sync({ alter: true })`** stays for development. Before deploying anywhere real, replace it with migrations.
 
 ## Frontend
@@ -87,8 +90,8 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
 - `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
-- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses, like the header and `HouseholdLayout`, which puts the tab bar (`BottomNav`) under every page in a household. `src/tasks/`: the parts of the tasks page (chore list, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/household/`: the parts of the Household page (details, invite code, people, leave) and `ConfirmStep`. `src/profile/`: the parts of the profile page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
-- `/points`: everyone's points for the week, the month or all time (`GET /group/points`). `/household`: the name and time zone, the invite code (admins), the people and their roles, and leave. `/profile`: your points, place, streak, most logged chores and last logs, your name, and log out. The stats come from `/completions` and the points, worked out in the browser (`src/profile/stats.js`).
+- `src/pages/`: one file per page. `src/components/`: parts that more than one page uses, like the header and `HouseholdLayout`, which puts the tab bar (`BottomNav`) under every page in a household. `src/tasks/`: the parts of the tasks page (chore list with the room buttons, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/household/`: the parts of the Household page (`HouseholdSection`: people, invite code, name and time zone), `LeaveSection` (on the profile page) and `ConfirmStep`. `src/profile/`: the parts of the profile page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done before the API sees them.
+- `/household`, tab 2: everyone's points for the week, the month or all time (`GET /group/points`), then the people and their roles, the invite code (admins), and the name and time zone. `/profile`: your points, place, streak, most logged chores and last logs, your name, log out and leave. The stats come from `/completions` and the points, worked out in the browser (`src/profile/stats.js`).
 - Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
 - `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`. `src/theme.js`: reads and switches light or dark.
 - `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.choice`, `.field-input`).
