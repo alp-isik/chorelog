@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 require("./config/env");
 
 const authRoutes = require("./routes/auth");
@@ -9,12 +10,17 @@ const completionRoutes = require("./routes/completion");
 const groupRoutes = require("./routes/group");
 const { health } = require("./controllers/health");
 const errorHandler = require("./middleware/errorHandler");
+const { apiLimit } = require("./middleware/rateLimits");
 
 // The app itself, without starting it. server.js starts it for real use;
 // the tests load this file directly so no port is opened.
 const app = express();
 
+// helmet sets security headers, for example one that stops other sites
+// from showing the app in a frame.
+app.use(helmet());
 app.use(cors());
+app.use("/api", apiLimit);
 app.use(express.json());
 // Express 5 leaves req.body undefined when no JSON was sent; controllers expect an object.
 app.use((req, res, next) => {
