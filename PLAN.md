@@ -37,7 +37,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Before a deploy:**
   - Replace `sync({ alter: true })` with migrations.
   - Limit `cors()` to the frontend's address. Today it allows every origin.
-  - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, and one household's wrong tries lock out everyone.
+  - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
   - Docker and CI: a Dockerfile, a `.dockerignore`, a compose file with MySQL and a health check, and a GitHub Actions workflow that runs the tests with a MySQL service. Start from my bed-2 files: `1st-semester/assignments/ca2-facts-api/.github/workflows/CI.yml`, `1st-semester/13-ci-class-demo/class-demo/Dockerfile` and `1st-semester/05-docker-compose-todo-api/docker-compose.yml`.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).

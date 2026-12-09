@@ -9,13 +9,18 @@ const {
   changeEmail,
 } = require("../controllers/auth");
 const { verifyToken } = require("../middleware/auth");
-const { guessLimit, signupLimit } = require("../middleware/rateLimits");
+const {
+  loginLimit,
+  passwordLimit,
+  emailLimit,
+  signupLimit,
+} = require("../middleware/rateLimits");
 
 router.post("/register", signupLimit, register);
-router.post("/login", guessLimit, login);
+router.post("/login", loginLimit, login);
 router.get("/me", verifyToken, getMe);
 router.patch("/me", verifyToken, updateMe);
-router.patch("/password", verifyToken, guessLimit, changePassword);
-router.patch("/email", verifyToken, guessLimit, changeEmail);
+router.patch("/password", verifyToken, passwordLimit, changePassword);
+router.patch("/email", verifyToken, emailLimit, changeEmail);
 
 module.exports = router;

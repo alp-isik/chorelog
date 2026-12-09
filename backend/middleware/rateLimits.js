@@ -1,8 +1,7 @@
-const { rateLimit } = require("express-rate-limit");
+const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 
-// Limits count requests per IP address. Over the limit, the client gets 429.
-// A household on one Wi-Fi shares one IP address, so the limits are set
-// for a whole home, not one person.
+// Limits count requests per key: the IP address, or the person for the
+// guess limits. Over the limit, the client gets 429.
 
 const ONE_MINUTE = 60 * 1000;
 const FIFTEEN_MINUTES = 15 * ONE_MINUTE;
@@ -11,15 +10,35 @@ const FIFTEEN_MINUTES = 15 * ONE_MINUTE;
 // hundreds of users from one address.
 const skip = () => process.env.RATE_LIMITS === "off";
 
-// Stops password and invite code guessing. Only failed tries count, so
-// people who type the right one are never locked out.
-const guessLimit = rateLimit({
-  windowMs: FIFTEEN_MINUTES,
-  limit: 10,
-  skipSuccessfulRequests: true,
-  skip,
-  message: { error: "Too many wrong tries. Wait 15 minutes and try again." },
-});
+// Stops password and invite code guessing: 10 failed tries in 15 minutes.
+// Only failed tries count. Each route has its own counter, and each counter
+// is per person, not per address: a household shares one address, so a kid
+// who guesses invite codes must not lock out the rest of the home.
+function guessLimit(keyGenerator) {
+  return rateLimit({
+    windowMs: FIFTEEN_MINUTES,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    skip,
+    keyGenerator,
+    message: { error: "Too many wrong tries. Wait 15 minutes and try again." },
+  });
+}
+
+// Login has no user yet: count per address and email. The email is in lower
+// case because MySQL finds the account in any case.
+function addressAndEmail(req) {
+  const email = typeof req.body.email === "string" ? req.body.email : "";
+  return `${ipKeyGenerator(req.ip)}:${email.trim().toLowerCase()}`;
+}
+
+// The other guess routes need a login, so count per user.
+const userId = (req) => `user:${req.user.id}`;
+
+const loginLimit = guessLimit(addressAndEmail);
+const joinLimit = guessLimit(userId);
+const passwordLimit = guessLimit(userId);
+const emailLimit = guessLimit(userId);
 
 // Stops one address from making accounts in bulk.
 const signupLimit = rateLimit({
@@ -38,4 +57,11 @@ const apiLimit = rateLimit({
   message: { error: "Too many requests. Wait a minute and try again." },
 });
 
-module.exports = { guessLimit, signupLimit, apiLimit };
+module.exports = {
+  loginLimit,
+  joinLimit,
+  passwordLimit,
+  emailLimit,
+  signupLimit,
+  apiLimit,
+};

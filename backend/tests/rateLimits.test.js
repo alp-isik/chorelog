@@ -24,25 +24,74 @@ const login = (email, password) =>
   request(app).post("/api/auth/login").send({ email, password });
 
 describe("rate limits", () => {
-  test("after 10 wrong tries, login and join get 429; right tries don't count", async () => {
+  const TOO_MANY = "Too many wrong tries. Wait 15 minutes and try again.";
+
+  test("after 10 wrong passwords, login for that email gets 429; right tries don't count", async () => {
     const user = await userInDatabase();
 
     for (let i = 0; i < 15; i++) {
       expect((await login(user.email, user.password)).status).toBe(200);
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 10; i++) {
       expect((await login(user.email, "wrong-pass")).status).toBe(401);
-      const join = await as(user).post("/api/group/join").send({ inviteCode: "ZZZZZZZZ" });
-      expect(join.status).toBeGreaterThanOrEqual(400);
     }
 
     const blocked = await login(user.email, user.password);
     expect(blocked.status).toBe(429);
-    expect(blocked.body.error).toBe(
-      "Too many wrong tries. Wait 15 minutes and try again.",
-    );
-    const join = await as(user).post("/api/group/join").send({ inviteCode: "ZZZZZZZZ" });
-    expect(join.status).toBe(429);
+    expect(blocked.body.error).toBe(TOO_MANY);
+    // The same email in capitals is the same account, so the same counter.
+    expect((await login(user.email.toUpperCase(), user.password)).status).toBe(429);
+  });
+
+  test("one person's wrong passwords don't lock out another person on the same address", async () => {
+    const kid = await userInDatabase();
+    const parent = await userInDatabase();
+
+    for (let i = 0; i < 11; i++) {
+      await login(kid.email, "wrong-pass");
+    }
+    expect((await login(kid.email, kid.password)).status).toBe(429);
+
+    expect((await login(parent.email, parent.password)).status).toBe(200);
+  });
+
+  test("wrong invite codes lock only that person's join", async () => {
+    const kid = await userInDatabase();
+    const parent = await userInDatabase();
+    const join = (user) =>
+      as(user).post("/api/group/join").send({ inviteCode: "ZZZZZZZZ" });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await join(kid)).status).toBe(404);
+    }
+    const blocked = await join(kid);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe(TOO_MANY);
+
+    expect((await join(parent)).status).toBe(404);
+    expect((await login(kid.email, kid.password)).status).toBe(200);
+  });
+
+  test("wrong current passwords lock only that person's password change", async () => {
+    const kid = await userInDatabase();
+    const parent = await userInDatabase();
+    const changePassword = (user, currentPassword) =>
+      as(user)
+        .patch("/api/auth/password")
+        .send({ currentPassword, newPassword: "new-pass-123" });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await changePassword(kid, "wrong-pass")).status).toBe(400);
+    }
+    const blocked = await changePassword(kid, kid.password);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe(TOO_MANY);
+
+    const changeEmail = await as(kid)
+      .patch("/api/auth/email")
+      .send({ email: `new-${kid.email}`, currentPassword: kid.password });
+    expect(changeEmail.status).toBe(200);
+    expect((await changePassword(parent, parent.password)).status).toBe(200);
   });
 
   test("register gets 429 after 10 new accounts", async () => {
