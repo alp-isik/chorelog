@@ -239,8 +239,8 @@ async function deleteCompletion(currentUser, completionId) {
 
 const PERIODS = ["week", "month", "all"];
 
-// Points per current member since the start of this week (from Monday),
-// this month, or all time. Week and month start in the household's time
+// Points per current member, with their role, since the start of this week
+// (from Monday), this month, or all time. Week and month start in the household's time
 // zone, so everyone in it sees the same totals, wherever they are.
 async function pointsPerMember(groupId, period = "week") {
   if (!PERIODS.includes(period)) {
@@ -251,7 +251,7 @@ async function pointsPerMember(groupId, period = "week") {
     Group.findByPk(groupId),
     User.findAll({
       where: { groupId, isActive: true },
-      attributes: ["id", "username"],
+      attributes: ["id", "username", "role"],
     }),
   ]);
 
@@ -283,6 +283,7 @@ async function pointsPerMember(groupId, period = "week") {
   const totals = members.map((member) => ({
     id: member.id,
     username: member.username,
+    role: member.role,
     points: pointsByUser.get(member.id) ?? 0,
   }));
   // Highest first. Equal points by name, so a tie keeps a fixed order.

@@ -18,9 +18,10 @@ import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
-// "Your usual": the chores you logged most in the last 30 days, at least
-// twice, most first.
+// "Your usual": the 3 chores you logged most in the last 30 days, each at
+// least twice, most first.
 const USUAL_DAYS = 30
+const USUAL_COUNT = 3
 const USUAL_MIN_TIMES = 2
 
 function usualTaskIds(monthLogs, userId) {
@@ -28,7 +29,7 @@ function usualTaskIds(monthLogs, userId) {
     return []
   }
   const myLogs = monthLogs.data.completions.filter((log) => log.user.id === userId)
-  return usualChores(myLogs)
+  return usualChores(myLogs, USUAL_COUNT)
     .filter((chore) => chore.times >= USUAL_MIN_TIMES)
     .map((chore) => chore.id)
 }
