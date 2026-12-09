@@ -45,12 +45,19 @@ const optionsOrder = [{ model: TaskOption, as: "options" }, "id", "ASC"];
 const categoryInclude = { model: Category, as: "category" };
 
 // Every task answer has the same shape: the task with its options and its
-// category, like the list.
-function taskWithDetails(id) {
-  return Task.findByPk(id, {
+// category, like the list. Read again after the change: a task deleted at
+// the same moment is gone, so 404.
+async function sendTask(res, id, groupId, status = 200) {
+  const task = await Task.findOne({
+    where: { id, groupId },
     include: [optionsInclude, categoryInclude],
     order: [optionsOrder],
   });
+
+  if (!task) {
+    return res.status(404).json({ error: "Task not found." });
+  }
+  res.status(status).json({ task });
 }
 
 // POST /api/tasks
@@ -127,7 +134,7 @@ async function createTask(req, res) {
     return task;
   });
 
-  res.status(201).json({ task: await taskWithDetails(task.id) });
+  await sendTask(res, task.id, req.user.groupId, 201);
 }
 
 // GET /api/tasks
@@ -200,7 +207,7 @@ async function updateTask(req, res) {
 
   await task.save();
 
-  res.json({ task: await taskWithDetails(task.id) });
+  await sendTask(res, task.id, req.user.groupId);
 }
 
 // PATCH /api/tasks/:id/archive
@@ -215,7 +222,7 @@ async function archiveTask(req, res) {
   task.isActive = false;
   await task.save();
 
-  res.json({ task: await taskWithDetails(task.id) });
+  await sendTask(res, task.id, req.user.groupId);
 }
 
 // PATCH /api/tasks/:id/reactivate
@@ -230,7 +237,7 @@ async function reactivateTask(req, res) {
   task.isActive = true;
   await task.save();
 
-  res.json({ task: await taskWithDetails(task.id) });
+  await sendTask(res, task.id, req.user.groupId);
 }
 
 // DELETE /api/tasks/:id
