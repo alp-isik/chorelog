@@ -7,8 +7,11 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
 // The location key of the first page. A key, not a yes/no flag: React's
-// StrictMode runs each effect twice in development.
+// StrictMode runs each effect twice in development, and the second run
+// must skip the focus too. After the first move, every page gets the focus,
+// also the first page again after Back.
 let firstPageKey = null
+let movedOn = false
 
 export function usePageTitle(title) {
   const heading = useRef(null)
@@ -23,9 +26,10 @@ export function usePageTitle(title) {
       firstPageKey = key
       return
     }
-    if (key === firstPageKey) {
+    if (key === firstPageKey && !movedOn) {
       return
     }
+    movedOn = true
     heading.current.focus()
   }, [key])
 
@@ -36,4 +40,5 @@ export function usePageTitle(title) {
 // calls this after each test.
 export function forgetFirstPage() {
   firstPageKey = null
+  movedOn = false
 }
