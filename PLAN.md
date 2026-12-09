@@ -4,11 +4,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-Review fixes from 2026-12-09 (code review, security check, UI review, user test). Alp said yes to all of them.
+The review fixes from 2026-12-09 are built (see the devlog).
 
-- **Accessibility:** live regions that stay on the page and change only their text (about 25 places; `PasswordForm` does it right); no focused button disabled or removed without moving focus; a title per page and focus on the `h1` after a route change; `scroll-padding-bottom` for the tab bar; `aria-invalid` and `aria-describedby` on the field that failed.
-- **Small UI fixes:** delete buttons busy while their request runs (archived chores, category, option); the category delete uses `ConfirmStep`; `refreshUser` must not bring back a user after logout; pill padding on Owner and Admin; "-" disabled with an empty amount; PointsBar color 3 to `bg-sticky`; EditChorePage gets `LoadFailed` and a message when categories fail; InviteCode "Copied" resets; "…", "×" and an en dash; heading levels on the tasks page; long words wrap at 320px; the points board reloads after a removal; a pasted invite code is trimmed before the 8-letter limit; "Joining..." never sticks; "No points yet" instead of "1st of N" at 0 points; Log buttons line up on every row.
 - **Not checked yet:**
+  - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker.
 - **Clean up on the PC MWAI-GAME-COMP:** its `choresync_dev` has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.

@@ -1,11 +1,11 @@
 // The Manage page: who can open it, the chore list, categories and
 // archived chores, through the whole app with a fake API.
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }
 const owner = { ...alpInFlat, role: 'owner' }
@@ -107,9 +107,9 @@ describe('categories', () => {
     await user.type(await screen.findByLabelText('New category'), 'kitchen')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'A category with that name already exists.',
-    )
+    expect(
+      await findMessage('alert', 'A category with that name already exists.'),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('New category')).toHaveValue('kitchen')
   })
 
@@ -126,14 +126,33 @@ describe('categories', () => {
 
   it('deletes a category only after a second tap that says where its chores go', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['DELETE /api/categories/1'] = { body: { message: 'Category deleted.' } }
+    let answerDelete
+    routes['DELETE /api/categories/1'] = () =>
+      new Promise((resolve) => {
+        answerDelete = resolve
+      })
 
     await user.click(await screen.findByRole('button', { name: 'Delete Kitchen' }))
-    expect(screen.getByText(/Its chores move to Other/)).toBeInTheDocument()
+    expect(screen.getByText(/Its chores move to Other/)).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    const confirm = screen.getByRole('button', { name: 'Delete' })
+    await user.click(confirm)
+    // Busy while the request runs: a second tap sends nothing.
+    expect(confirm).toHaveAttribute('aria-disabled', 'true')
+    await user.click(confirm)
+    answerDelete({ body: { message: 'Category deleted.' } })
 
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Categories' })).toHaveFocus())
     expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(1)
+  })
+
+  it('goes back to the Delete button when the delete is cancelled', async () => {
+    const { user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Kitchen' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('button', { name: 'Delete Kitchen' })).toHaveFocus()
   })
 })
 
@@ -165,6 +184,7 @@ describe('archived chores', () => {
     const field = screen.getByLabelText(/Type its name to confirm/)
     const deleteButton = screen.getByRole('button', { name: 'Delete for good' })
     expect(field).toHaveAttribute('autocapitalize', 'off')
+    expect(field).toHaveFocus()
 
     await user.type(field, 'wash the car')
     expect(deleteButton).toBeDisabled()
@@ -179,6 +199,29 @@ describe('archived chores', () => {
     ])
   })
 
+  it('keeps "Delete for good" busy while the delete runs', async () => {
+    const { routes, fetchMock, user } = setUp({ user: owner })
+    let answerDelete
+    routes['DELETE /api/tasks/20'] = () =>
+      new Promise((resolve) => {
+        answerDelete = resolve
+      })
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
+    await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
+
+    const busyButton = screen.getByRole('button', { name: 'Deleting…' })
+    expect(busyButton).toHaveAttribute('aria-disabled', 'true')
+    await user.click(busyButton)
+    answerDelete({ body: { message: 'Task deleted.' } })
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Archived chores' })).toHaveFocus(),
+    )
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/20')).toHaveLength(1)
+  })
+
   it('shows the API error when the delete fails', async () => {
     const { routes, user } = setUp({ user: owner })
     routes['DELETE /api/tasks/20'] = {
@@ -191,8 +234,7 @@ describe('archived chores', () => {
     await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
     const section = screen.getByRole('heading', { name: 'Archived chores' }).parentElement
-    expect(await within(section).findByRole('alert')).toHaveTextContent(
-      'Archive the task before deleting it.',
-    )
+    const message = await findMessage('alert', 'Archive the task before deleting it.')
+    expect(section).toContainElement(message)
   })
 })

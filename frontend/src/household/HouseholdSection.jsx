@@ -9,13 +9,17 @@ import HouseholdDetails from './HouseholdDetails'
 import InviteSection from './InviteSection'
 import MemberList from './MemberList'
 
-export default function HouseholdSection({ household }) {
+export default function HouseholdSection({ household, onPointsChanged }) {
   const { user, refreshUser } = useAuth()
 
-  // The name and the roles also live in the user from /auth/me, so a
-  // change to them loads the user again too.
-  async function handleChanged({ changedMe = true } = {}) {
+  // changedMe: the change is in the user from /auth/me too (your own role,
+  // the household name and time zone). changedPoints: the points can change
+  // (a member left, or the week starts in a new time zone).
+  async function handleChanged({ changedMe, changedPoints }) {
     household.reload()
+    if (changedPoints) {
+      onPointsChanged()
+    }
     if (changedMe) {
       await refreshUser()
     }
@@ -25,7 +29,7 @@ export default function HouseholdSection({ household }) {
     return <LoadFailed error={household.error} onRetry={household.reload} />
   }
   if (household.loading) {
-    return <p className="mt-8 text-muted">Loading...</p>
+    return <p className="mt-8 text-muted">Loading…</p>
   }
   const { group } = household.data
 

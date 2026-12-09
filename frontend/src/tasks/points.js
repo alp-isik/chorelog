@@ -9,7 +9,7 @@ export function pointsFor(task, option, quantity = 1) {
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
 }
 
-// "6 pts", or "4-8 pts" for a chore whose options are worth different points.
+// "6 pts", or "4–8 pts" for a chore whose options are worth different points.
 export function pointsLabel(task) {
   if (!task.hasOptions) {
     return `${pointsFor(task)} pts`
@@ -23,5 +23,5 @@ export function pointsLabel(task) {
   if (lowest === highest) {
     return `${lowest} pts`
   }
-  return `${lowest}-${highest} pts`
+  return `${lowest}–${highest} pts`
 }

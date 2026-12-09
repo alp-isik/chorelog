@@ -6,7 +6,8 @@
 import { useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
-import ConfirmStep from '../household/ConfirmStep'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
 import { formatLogTime } from './time'
 
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -53,9 +54,7 @@ export default function RecentLogs({ logs, user, onUndone }) {
 
   return (
     <>
-      <p role="alert" className="mt-4 font-bold text-danger empty:hidden">
-        {error ?? ''}
-      </p>
+      <ErrorMessage text={error} className="mt-4" />
       <ul className="mt-4 divide-y-2 divide-ink/15">
         {logs.map((log) => {
           const isMine = log.user.id === user.id
@@ -96,7 +95,7 @@ export default function RecentLogs({ logs, user, onUndone }) {
                     onClick={() => setConfirmId(log.id)}
                     aria-expanded={confirmId === log.id}
                     aria-label={`Remove ${log.task.name} by ${log.user.username}`}
-                    className="button-outline border-danger text-danger"
+                    className="button-danger"
                   >
                     Remove
                   </button>

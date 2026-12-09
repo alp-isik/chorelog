@@ -5,7 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000
 const dishes = { id: 10, name: 'Dishes' }
@@ -88,6 +88,18 @@ describe('profile page', () => {
     expect(within(week).getByText('Logs').nextSibling).toHaveTextContent('2')
   })
 
+  it('says "No points yet" instead of a place when you have no points', async () => {
+    setUp({
+      routes: { 'GET /api/group/points?period=week': points('week', 0, 0) },
+    })
+
+    await screen.findByRole('heading', { name: 'Points this week' })
+    const week = section('Points this week')
+    expect(week).toHaveTextContent('0 pts')
+    expect(week).toHaveTextContent('No points yet this week.')
+    expect(week).not.toHaveTextContent('1st of 2')
+  })
+
   it('shows only your own logs, newest first, and your usual chores', async () => {
     setUp({
       logs: [
@@ -135,7 +147,8 @@ describe('profile page', () => {
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, username: 'Alpi' } } }
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('heading', { name: 'Alpi' })).toBeInTheDocument()
+    // The Save button goes away: the focus moves to the heading with the new name.
+    expect(await screen.findByRole('heading', { name: 'Alpi' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/me')).toEqual([{ username: 'Alpi' }])
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument(),
@@ -149,7 +162,7 @@ describe('profile page', () => {
       },
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/completions'] = { body: { completions: [] } }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -164,25 +177,31 @@ describe('profile page', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: 'Change password' }))
+    // The button that opened the form is gone: the focus is in its first field.
+    expect(screen.getByLabelText('Current password')).toHaveFocus()
     await user.type(screen.getByLabelText('Current password'), 'old-pass-1')
     await user.type(screen.getByLabelText(/^New password \(/), 'new-pass-99')
     await user.type(screen.getByLabelText('New password again'), 'new-pass-98')
     await user.click(screen.getByRole('button', { name: 'Save password' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent("The new passwords don't match.")
+    expect(await findMessage('alert', "The new passwords don't match.")).toBeInTheDocument()
+    expect(screen.getByLabelText('New password again')).toHaveAccessibleDescription(
+      "The new passwords don't match.",
+    )
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/password')).toEqual([])
 
     await user.clear(screen.getByLabelText('New password again'))
     await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
     await user.click(screen.getByRole('button', { name: 'Save password' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Password changed. Other phones are logged out.',
-    )
+    expect(
+      await findMessage('status', 'Password changed. Other phones are logged out.'),
+    ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/password')).toEqual([
       { currentPassword: 'old-pass-1', newPassword: 'new-pass-99' },
     ])
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change password' })).toHaveFocus()
     // The old token stops working on the server, so this phone keeps the new one.
     expect(getToken()).toBe('new-tok')
   })
@@ -203,7 +222,7 @@ describe('profile page', () => {
     await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
     await user.click(screen.getByRole('button', { name: 'Save password' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is wrong.')
+    expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
     expect(getToken()).toBe('tok')
   })
 

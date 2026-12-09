@@ -1,15 +1,18 @@
 // Leave the household. An owner with others in the household must hand
 // it over first; the last one out closes it.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
-import ConfirmStep from './ConfirmStep'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
 
 export default function LeaveSection({ group }) {
   const { user, refreshUser } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
+  const leaveButton = useRef(null)
   const isLastOne = group.members.length === 1
   const mustHandOver = user.role === 'owner' && !isLastOne
 
@@ -23,6 +26,12 @@ export default function LeaveSection({ group }) {
     } catch (leaveError) {
       setError(leaveError.message)
     }
+  }
+
+  // The confirm step goes away: the focus goes back to the button that opened it.
+  function cancelLeave() {
+    flushSync(() => setConfirming(false))
+    leaveButton.current.focus()
   }
 
   let question = `Leave ${group.name}? Your logs stay, but you leave the points list.`
@@ -40,9 +49,10 @@ export default function LeaveSection({ group }) {
       )}
       {!mustHandOver && !confirming && (
         <button
+          ref={leaveButton}
           type="button"
           onClick={() => setConfirming(true)}
-          className="button-outline mt-3 block border-danger text-danger"
+          className="button-danger mt-3 block"
         >
           Leave household
         </button>
@@ -52,16 +62,12 @@ export default function LeaveSection({ group }) {
           confirmLabel="Leave household"
           danger
           onConfirm={handleLeave}
-          onCancel={() => setConfirming(false)}
+          onCancel={cancelLeave}
         >
           {question}
         </ConfirmStep>
       )}
-      {error && (
-        <p role="alert" className="mt-3 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage text={error} className="mt-3" />
     </section>
   )
 }

@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 // Monday 7 December 2026, 00:00 in Oslo. In UTC it is still Sunday.
 const weekStart = '2026-12-06T23:00:00.000Z'
@@ -131,7 +131,7 @@ describe('points on the Household page', () => {
       },
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not available.')
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/group/points?period=week'] = pointsAnswer('week', weekMembers)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('24 pts')).toBeInTheDocument()

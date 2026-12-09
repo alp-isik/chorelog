@@ -47,14 +47,23 @@ export function AuthProvider({ children }) {
 
   // Reads the user again without the loading screen, after a 403 or when
   // the tab comes back into view. A failed read keeps what is on screen.
+  // An answer that comes after a log out, or a log in as someone else, is
+  // thrown away: the token it was asked with is gone.
   const refreshUser = useCallback(async () => {
-    if (!getToken()) {
+    const token = getToken()
+    if (!token) {
       return
     }
     try {
       const data = await apiRequest('/auth/me')
+      if (getToken() !== token) {
+        return
+      }
       setUser(data.user)
     } catch (error) {
+      if (getToken() !== token) {
+        return
+      }
       if (error.status === 404) {
         logout()
       }

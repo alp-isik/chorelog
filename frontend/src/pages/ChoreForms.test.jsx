@@ -5,7 +5,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }
 const kitchen = { id: 1, name: 'Kitchen' }
@@ -118,12 +118,16 @@ describe('adding a chore', () => {
     await user.type(screen.getByLabelText('Points'), '2')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     expect(await screen.findByText('Give the chore a name.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Give the chore a name.')
 
     await user.type(screen.getByLabelText('Name'), 'Vacuum')
     await user.clear(screen.getByLabelText('Points'))
     await user.type(screen.getByLabelText('Points'), '3000000000')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     expect(await screen.findByText('Points must be a whole number from 0.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Points')).toHaveAttribute('aria-invalid', 'true')
 
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
   })
@@ -154,7 +158,7 @@ describe('editing a chore', () => {
     await user.selectOptions(screen.getByLabelText('Category'), 'No category')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(await findMessage('status', 'Saved.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
       {
         name: 'Dishes',
@@ -164,6 +168,34 @@ describe('editing a chore', () => {
         basePoints: 5,
       },
     ])
+  })
+
+  it('shows the error and loads again on "Try again"', async () => {
+    const { routes, user } = setUp('/admin/chores/10')
+    routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is not available.' } }
+
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
+    routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('heading', { name: 'Dishes', level: 1 })).toBeInTheDocument()
+  })
+
+  it('says so when the categories did not load, and keeps the chore editable', async () => {
+    const { routes, user } = setUp('/admin/chores/10')
+    routes['GET /api/categories'] = {
+      status: 503,
+      body: { error: 'The database is not available.' },
+    }
+
+    expect(
+      await findMessage('alert', "The categories did not load, so the category can't be changed"),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('Dishes')
+
+    routes['GET /api/categories'] = { body: { categories: [kitchen] } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('option', { name: 'Kitchen' })).toBeInTheDocument()
   })
 
   it('says so when the chore is not in the active list', async () => {
@@ -196,7 +228,7 @@ describe('editing options', () => {
     await user.type(screen.getByLabelText('New points'), '3')
     await user.click(screen.getByRole('button', { name: 'Add option' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(await findMessage('status', 'Saved.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toEqual([
       { label: 'Cardio', points: 3 },
     ])
@@ -225,7 +257,8 @@ describe('editing options', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Option archived.')
+    expect(await findMessage('status', 'Option archived.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Options' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(1)
   })
 

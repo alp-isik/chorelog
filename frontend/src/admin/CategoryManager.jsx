@@ -1,13 +1,17 @@
 // Admin: add, rename and delete categories. A delete asks once more,
 // because the chores in it move to "Other".
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { MAX_CATEGORY_NAME } from './choreInput'
 
 export default function CategoryManager({ categories, onChanged }) {
   const [error, setError] = useState(null)
+  const heading = useRef(null)
 
   // Runs one API call, then loads the lists again. Returns true on success.
   async function save(request) {
@@ -22,9 +26,19 @@ export default function CategoryManager({ categories, onChanged }) {
     }
   }
 
+  // A change can build the row again or take it away, with the button that
+  // had the focus: after a change that worked, the focus moves to the heading.
+  async function saveRow(request) {
+    if (await save(request)) {
+      heading.current.focus()
+    }
+  }
+
   return (
     <section className="mt-12">
-      <h2 className="font-marker text-2xl font-bold">Categories</h2>
+      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
+        Categories
+      </h2>
       {categories.length === 0 && <p className="mt-2 text-muted">No categories yet.</p>}
       <ul className="mt-2 divide-y-2 divide-ink/15">
         {categories.map((category) => (
@@ -32,21 +46,17 @@ export default function CategoryManager({ categories, onChanged }) {
             key={`${category.id}-${category.name}`}
             category={category}
             onRename={(name) =>
-              save(() =>
+              saveRow(() =>
                 apiRequest(`/categories/${category.id}`, { method: 'PATCH', body: { name } }),
               )
             }
             onDelete={() =>
-              save(() => apiRequest(`/categories/${category.id}`, { method: 'DELETE' }))
+              saveRow(() => apiRequest(`/categories/${category.id}`, { method: 'DELETE' }))
             }
           />
         ))}
       </ul>
-      {error && (
-        <p role="alert" className="mt-3 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage text={error} className="mt-3" />
       <AddCategoryForm
         onAdd={(name) => save(() => apiRequest('/categories', { method: 'POST', body: { name } }))}
       />
@@ -57,6 +67,7 @@ export default function CategoryManager({ categories, onChanged }) {
 function CategoryRow({ category, onRename, onDelete }) {
   const [name, setName] = useState(category.name)
   const [confirming, setConfirming] = useState(false)
+  const deleteButton = useRef(null)
   const changed = name.trim() !== category.name
 
   function handleRename(event) {
@@ -67,20 +78,18 @@ function CategoryRow({ category, onRename, onDelete }) {
     onRename(name.trim())
   }
 
+  // The confirm step goes away: the focus goes back to the button that opened it.
+  function cancelDelete() {
+    flushSync(() => setConfirming(false))
+    deleteButton.current.focus()
+  }
+
   if (confirming) {
     return (
       <li className="py-3">
-        <p>
+        <ConfirmStep confirmLabel="Delete" danger onConfirm={onDelete} onCancel={cancelDelete}>
           Delete <span className="font-bold">{category.name}</span>? Its chores move to Other.
-        </p>
-        <div className="mt-2 flex gap-2">
-          <button type="button" onClick={onDelete} className="button-outline">
-            Delete
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} className="button-outline">
-            Cancel
-          </button>
-        </div>
+        </ConfirmStep>
       </li>
     )
   }
@@ -102,6 +111,7 @@ function CategoryRow({ category, onRename, onDelete }) {
           </button>
         ) : (
           <button
+            ref={deleteButton}
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Delete ${category.name}`}
@@ -118,6 +128,7 @@ function CategoryRow({ category, onRename, onDelete }) {
 function AddCategoryForm({ onAdd }) {
   const [name, setName] = useState('')
   const [problem, setProblem] = useState(null)
+  const problemId = useId()
 
   async function handleAdd(event) {
     event.preventDefault()
@@ -139,14 +150,11 @@ function AddCategoryForm({ onAdd }) {
           label="New category"
           required
           maxLength={MAX_CATEGORY_NAME}
+          errorId={problem ? problemId : undefined}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        {problem && (
-          <p role="alert" className="mt-1 font-bold text-danger">
-            {problem}
-          </p>
-        )}
+        <ErrorMessage id={problemId} text={problem} className="mt-1" />
       </div>
       <button type="submit" className="button-outline h-12">
         Add

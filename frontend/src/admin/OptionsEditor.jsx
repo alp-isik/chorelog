@@ -2,13 +2,16 @@
 // then the page loads the chore again. Remove archives an option that was
 // logged (its logs keep their points) and deletes one that never was.
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
-import { MAX_OPTION_LABEL, isValidPoints } from './choreInput'
+import ErrorMessage from '../components/ErrorMessage'
+import StatusMessage from '../components/StatusMessage'
+import { MAX_OPTION_LABEL, checkOption } from './choreInput'
 
 export default function OptionsEditor({ task, onChanged }) {
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
+  const heading = useRef(null)
   const activeOptions = task.options.filter((option) => option.isActive)
   const archivedOptions = task.options.filter((option) => !option.isActive)
   const optionsPath = `/tasks/${task.id}/options`
@@ -28,9 +31,19 @@ export default function OptionsEditor({ task, onChanged }) {
     }
   }
 
+  // A change can build the row again or take it away, with the button that
+  // had the focus: after a change that worked, the focus moves to the heading.
+  async function saveRow(request) {
+    if (await save(request)) {
+      heading.current.focus()
+    }
+  }
+
   return (
     <section className="mt-12">
-      <h2 className="font-marker text-2xl font-bold">Options</h2>
+      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
+        Options
+      </h2>
       <p className="text-muted">Each change here saves at once.</p>
 
       <ul className="mt-4 space-y-4">
@@ -41,12 +54,12 @@ export default function OptionsEditor({ task, onChanged }) {
             option={option}
             isLast={activeOptions.length === 1}
             onSave={(fields) =>
-              save(() =>
+              saveRow(() =>
                 apiRequest(`${optionsPath}/${option.id}`, { method: 'PATCH', body: fields }),
               )
             }
             onRemove={() =>
-              save(() => apiRequest(`${optionsPath}/${option.id}`, { method: 'DELETE' }))
+              saveRow(() => apiRequest(`${optionsPath}/${option.id}`, { method: 'DELETE' }))
             }
           />
         ))}
@@ -56,16 +69,8 @@ export default function OptionsEditor({ task, onChanged }) {
         onAdd={(fields) => save(() => apiRequest(optionsPath, { method: 'POST', body: fields }))}
       />
 
-      {message && (
-        <p role="status" className="mt-4 font-bold">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <StatusMessage text={message} className="mt-4" />
+      <ErrorMessage text={error} className="mt-4" />
 
       {archivedOptions.length > 0 && (
         <>
@@ -73,13 +78,13 @@ export default function OptionsEditor({ task, onChanged }) {
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {archivedOptions.map((option) => (
               <li key={option.id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 break-words">
                   {option.label} <span className="text-muted">{option.points} pts</span>
                 </span>
                 <button
                   type="button"
                   onClick={() =>
-                    save(() =>
+                    saveRow(() =>
                       apiRequest(`${optionsPath}/${option.id}`, {
                         method: 'PATCH',
                         body: { isActive: true },
@@ -103,21 +108,31 @@ export default function OptionsEditor({ task, onChanged }) {
 function OptionRow({ option, isLast, onSave, onRemove }) {
   const [label, setLabel] = useState(option.label)
   const [points, setPoints] = useState(String(option.points))
-  const [problem, setProblem] = useState(null)
+  const [error, setError] = useState(null)
+  const [removing, setRemoving] = useState(false)
+  const errorId = useId()
+  const labelFailed = error?.field === 'label'
+  const pointsFailed = error?.field === 'points'
   const changed = label !== option.label || points !== String(option.points)
 
   function handleSave(event) {
     event.preventDefault()
-    if (!label.trim()) {
-      setProblem('The option needs a name.')
+    const problem = checkOption(label, points)
+    if (problem) {
+      setError(problem)
       return
     }
-    if (!isValidPoints(points)) {
-      setProblem('Points must be a whole number from 0.')
-      return
-    }
-    setProblem(null)
+    setError(null)
     onSave({ label: label.trim(), points: Number(points) })
+  }
+
+  async function handleRemove() {
+    if (removing) {
+      return
+    }
+    setRemoving(true)
+    await onRemove()
+    setRemoving(false)
   }
 
   return (
@@ -129,6 +144,8 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
             required
             maxLength={MAX_OPTION_LABEL}
             aria-label={`Name of ${option.label}`}
+            aria-invalid={labelFailed}
+            aria-describedby={labelFailed ? errorId : undefined}
             value={label}
             onChange={(event) => setLabel(event.target.value)}
             className="field-input mt-1"
@@ -143,6 +160,8 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
             step={1}
             required
             aria-label={`Points of ${option.label}`}
+            aria-invalid={pointsFailed}
+            aria-describedby={pointsFailed ? errorId : undefined}
             value={points}
             onChange={(event) => setPoints(event.target.value)}
             className="field-input mt-1"
@@ -155,8 +174,9 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
         ) : (
           <button
             type="button"
-            onClick={onRemove}
+            onClick={handleRemove}
             disabled={isLast}
+            aria-disabled={removing}
             aria-label={`Remove ${option.label}`}
             title={isLast ? 'A chore with options needs at least one.' : undefined}
             className="button-outline h-11"
@@ -165,11 +185,7 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
           </button>
         )}
       </form>
-      {problem && (
-        <p role="alert" className="mt-1 font-bold text-danger">
-          {problem}
-        </p>
-      )}
+      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
     </li>
   )
 }
@@ -177,19 +193,19 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
 function AddOptionForm({ onAdd }) {
   const [label, setLabel] = useState('')
   const [points, setPoints] = useState('')
-  const [problem, setProblem] = useState(null)
+  const [error, setError] = useState(null)
+  const errorId = useId()
+  const labelFailed = error?.field === 'label'
+  const pointsFailed = error?.field === 'points'
 
   async function handleAdd(event) {
     event.preventDefault()
-    if (!label.trim()) {
-      setProblem('The option needs a name.')
+    const problem = checkOption(label, points)
+    if (problem) {
+      setError(problem)
       return
     }
-    if (!isValidPoints(points)) {
-      setProblem('Points must be a whole number from 0.')
-      return
-    }
-    setProblem(null)
+    setError(null)
     const added = await onAdd({ label: label.trim(), points: Number(points) })
     if (added) {
       setLabel('')
@@ -205,6 +221,8 @@ function AddOptionForm({ onAdd }) {
           <input
             required
             maxLength={MAX_OPTION_LABEL}
+            aria-invalid={labelFailed}
+            aria-describedby={labelFailed ? errorId : undefined}
             value={label}
             onChange={(event) => setLabel(event.target.value)}
             className="field-input mt-1"
@@ -218,6 +236,8 @@ function AddOptionForm({ onAdd }) {
             min={0}
             step={1}
             required
+            aria-invalid={pointsFailed}
+            aria-describedby={pointsFailed ? errorId : undefined}
             value={points}
             onChange={(event) => setPoints(event.target.value)}
             className="field-input mt-1"
@@ -227,11 +247,7 @@ function AddOptionForm({ onAdd }) {
           Add option
         </button>
       </div>
-      {problem && (
-        <p role="alert" className="mt-1 font-bold text-danger">
-          {problem}
-        </p>
-      )}
+      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
     </form>
   )
 }

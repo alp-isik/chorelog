@@ -1,9 +1,11 @@
 // Your email, and a form to change it. The API asks for the current
 // password too, so a phone left logged in can't take over the account.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 
 export default function EmailForm() {
@@ -13,16 +15,24 @@ export default function EmailForm() {
   const [current, setCurrent] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const openButton = useRef(null)
 
+  // The form goes away: the focus goes back to the button that opened it.
   function close() {
-    setOpen(false)
-    setEmail('')
-    setCurrent('')
-    setError(null)
+    flushSync(() => {
+      setOpen(false)
+      setEmail('')
+      setCurrent('')
+      setError(null)
+    })
+    openButton.current.focus()
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     setError(null)
     setSending(true)
     try {
@@ -51,6 +61,8 @@ export default function EmailForm() {
             type="email"
             autoComplete="email"
             required
+            // The form opens after a tap on "Change email", which goes away.
+            autoFocus
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -62,18 +74,14 @@ export default function EmailForm() {
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          {error && (
-            <p role="alert" className="font-bold text-danger">
-              {error}
-            </p>
-          )}
+          <ErrorMessage text={error} />
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              disabled={sending}
+              aria-disabled={sending}
               className="button-outline border-marker bg-marker text-on-marker"
             >
-              {sending ? 'Saving...' : 'Save email'}
+              {sending ? 'Saving…' : 'Save email'}
             </button>
             <button type="button" onClick={close} className="button-outline">
               Cancel
@@ -81,7 +89,12 @@ export default function EmailForm() {
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="button-outline mt-2">
+        <button
+          ref={openButton}
+          type="button"
+          onClick={() => setOpen(true)}
+          className="button-outline mt-2"
+        >
           Change email
         </button>
       )}

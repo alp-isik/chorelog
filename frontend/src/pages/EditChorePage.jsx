@@ -2,47 +2,61 @@
 // options save one by one in their own part. There is no API route for
 // one chore, so the page loads the list and picks it by id.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import OptionsEditor from '../admin/OptionsEditor'
 import { checkChore, choreBody, choreValues } from '../admin/choreInput'
 import AppHeader from '../components/AppHeader'
+import ErrorMessage from '../components/ErrorMessage'
+import LoadFailed from '../components/LoadFailed'
+import StatusMessage from '../components/StatusMessage'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 export default function EditChorePage() {
   const { id } = useParams()
+  const heading = usePageTitle('Edit chore')
   const tasks = useFetch('/tasks')
   const categories = useFetch('/categories')
+  const task = tasks.data?.tasks.find((candidate) => candidate.id === Number(id))
 
   function content() {
     if (tasks.error) {
-      return (
-        <p role="alert" className="mt-6 font-bold text-danger">
-          {tasks.error.message}
-        </p>
-      )
+      return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
     }
     if (tasks.loading || categories.loading) {
-      return <p className="mt-6 text-muted">Loading...</p>
+      return <p className="mt-6 text-muted">Loading…</p>
     }
-    const task = tasks.data.tasks.find((candidate) => candidate.id === Number(id))
     if (!task) {
       return <p className="mt-6 text-lg">Not here. It may be archived.</p>
     }
     return (
-      <EditChoreForm
-        task={task}
-        categories={categories.data?.categories ?? []}
-        onSaved={tasks.reload}
-      />
+      <>
+        {categories.error && (
+          <LoadFailed
+            title="The categories did not load, so the category can't be changed now."
+            error={categories.error}
+            onRetry={categories.reload}
+          />
+        )}
+        <EditChoreForm
+          task={task}
+          categories={categories.data?.categories ?? []}
+          onSaved={tasks.reload}
+        />
+      </>
     )
   }
 
+  // The heading is always on the page, so it can take the focus.
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
+      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold break-words">
+        {task?.name ?? 'Edit chore'}
+      </h1>
       {content()}
     </main>
   )
@@ -54,6 +68,7 @@ function EditChoreForm({ task, categories, onSaved }) {
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
 
   function changeValue(field, value) {
     setMessage(null)
@@ -62,6 +77,9 @@ function EditChoreForm({ task, categories, onSaved }) {
 
   async function handleSave(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     const problem = checkChore(values, task.hasOptions)
     if (problem) {
       setError(problem)
@@ -78,7 +96,7 @@ function EditChoreForm({ task, categories, onSaved }) {
       setMessage('Saved.')
       onSaved()
     } catch (saveError) {
-      setError(saveError.message)
+      setError({ text: saveError.message })
     }
     setSending(false)
   }
@@ -89,34 +107,26 @@ function EditChoreForm({ task, categories, onSaved }) {
       await apiRequest(`/tasks/${task.id}/archive`, { method: 'PATCH' })
       navigate('/admin')
     } catch (archiveError) {
-      setError(archiveError.message)
+      setError({ text: archiveError.message })
     }
   }
 
   return (
     <>
-      <h1 className="mt-8 font-marker text-4xl font-bold">{task.name}</h1>
-
       <form onSubmit={handleSave} className="mt-6 space-y-5">
         <ChoreFields
           values={values}
           onChange={changeValue}
           categories={categories}
           hasOptions={task.hasOptions}
+          errorField={error?.field}
+          errorId={errorId}
         />
         <p className="text-muted">Changing points or priority also changes past logs.</p>
-        {message && (
-          <p role="status" className="font-bold">
-            {message}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="font-bold text-danger">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={sending} className="button-primary">
-          {sending ? 'Saving...' : 'Save'}
+        <StatusMessage text={message} />
+        <ErrorMessage id={errorId} text={error?.text} />
+        <button type="submit" aria-disabled={sending} className="button-primary">
+          {sending ? 'Saving…' : 'Save'}
         </button>
       </form>
 

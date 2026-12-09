@@ -2,9 +2,12 @@
 // stays closed until "Change password" is tapped. A change logs out the
 // other phones.
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import StatusMessage from '../components/StatusMessage'
 
 const MIN_PASSWORD = 8
 
@@ -16,28 +19,40 @@ export default function PasswordForm() {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState(false)
+  const openButton = useRef(null)
+  const errorId = useId()
 
   function handleOpen() {
     setDone(false)
     setOpen(true)
   }
 
+  // The form goes away: the focus goes back to the button that opened it.
   function close() {
-    setOpen(false)
-    setCurrent('')
-    setNewPassword('')
-    setAgain('')
-    setError(null)
+    flushSync(() => {
+      setOpen(false)
+      setCurrent('')
+      setNewPassword('')
+      setAgain('')
+      setError(null)
+    })
+    openButton.current.focus()
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     if (newPassword.length < MIN_PASSWORD) {
-      setError(`The new password needs at least ${MIN_PASSWORD} characters.`)
+      setError({
+        field: 'new',
+        text: `The new password needs at least ${MIN_PASSWORD} characters.`,
+      })
       return
     }
     if (newPassword !== again) {
-      setError("The new passwords don't match.")
+      setError({ field: 'again', text: "The new passwords don't match." })
       return
     }
 
@@ -53,7 +68,7 @@ export default function PasswordForm() {
       close()
       setDone(true)
     } catch (saveError) {
-      setError(saveError.message)
+      setError({ text: saveError.message })
     }
     setSending(false)
   }
@@ -70,6 +85,8 @@ export default function PasswordForm() {
             type="password"
             autoComplete="current-password"
             required
+            // The form opens after a tap on "Change password", which goes away.
+            autoFocus
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
@@ -79,6 +96,7 @@ export default function PasswordForm() {
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD}
+            errorId={error?.field === 'new' ? errorId : undefined}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
           />
@@ -87,21 +105,18 @@ export default function PasswordForm() {
             type="password"
             autoComplete="new-password"
             required
+            errorId={error?.field === 'again' ? errorId : undefined}
             value={again}
             onChange={(event) => setAgain(event.target.value)}
           />
-          {error && (
-            <p role="alert" className="font-bold text-danger">
-              {error}
-            </p>
-          )}
+          <ErrorMessage id={errorId} text={error?.text} />
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              disabled={sending}
+              aria-disabled={sending}
               className="button-outline border-marker bg-marker text-on-marker"
             >
-              {sending ? 'Saving...' : 'Save password'}
+              {sending ? 'Saving…' : 'Save password'}
             </button>
             <button type="button" onClick={close} className="button-outline">
               Cancel
@@ -109,14 +124,14 @@ export default function PasswordForm() {
           </div>
         </form>
       ) : (
-        <button type="button" onClick={handleOpen} className="button-outline">
+        <button ref={openButton} type="button" onClick={handleOpen} className="button-outline">
           Change password
         </button>
       )}
-      {/* Always on the page, so a screen reader reads the text when it comes. */}
-      <p role="status" className="mt-2 font-bold empty:hidden">
-        {done ? 'Password changed. Other phones are logged out.' : ''}
-      </p>
+      <StatusMessage
+        text={done ? 'Password changed. Other phones are logged out.' : null}
+        className="mt-2"
+      />
     </div>
   )
 }

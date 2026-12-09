@@ -5,8 +5,9 @@
 // or a note. A chore with options or a required note has no default, so a
 // tap on its row opens the panel.
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
+import ErrorMessage from '../components/ErrorMessage'
 import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
@@ -34,7 +35,9 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
       )}
       {shownGroups.map((group) => (
         <section key={group.id}>
-          {showHeadings && <h3 className="font-marker text-xl font-bold">{group.name}</h3>}
+          {showHeadings && (
+            <h2 className="font-marker text-xl font-bold break-words">{group.name}</h2>
+          )}
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {group.tasks.map((task) => (
               <ChoreRow key={task.id} task={task} onLogged={onLogged} />
@@ -64,11 +67,11 @@ function CategoryPicker({ groups, picked, onPick }) {
         aria-controls={buttonsId}
         className="flex w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
       >
-        Category: {pickedName}
+        <span className="min-w-0 break-words">Category: {pickedName}</span>
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className={`size-7 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+          className={`size-7 shrink-0 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
         >
           <path d="M6 9 L12 15 L18 9" />
         </svg>
@@ -77,7 +80,10 @@ function CategoryPicker({ groups, picked, onPick }) {
         <legend className="sr-only">Show chores for</legend>
         <div className="flex flex-wrap gap-1.5">
           {categories.map((category) => (
-            <label key={category.id} className="choice px-2.5 py-1 font-marker">
+            <label
+              key={category.id}
+              className="choice max-w-full px-2.5 py-1 font-marker break-words"
+            >
               <input
                 type="radio"
                 name="category"
@@ -100,10 +106,14 @@ function ChoreRow({ task, onLogged }) {
   const [sending, setSending] = useState(false)
   const needsPanel = task.hasOptions || task.requiresComment
   const pointsId = useId()
+  const rowButton = useRef(null)
 
   async function handleRowTap() {
     if (needsPanel) {
       setPanelOpen((open) => !open)
+      return
+    }
+    if (sending) {
       return
     }
 
@@ -118,8 +128,10 @@ function ChoreRow({ task, onLogged }) {
     setSending(false)
   }
 
+  // The panel and its button go away: the focus goes to the row's Log button.
   function handlePanelLogged(completion) {
     setPanelOpen(false)
+    rowButton.current.focus()
     onLogged(completion)
   }
 
@@ -129,16 +141,17 @@ function ChoreRow({ task, onLogged }) {
           readers and keyboards can't use a button inside a button. */}
       <div className="flex items-center gap-2">
         <button
+          ref={rowButton}
           type="button"
           onClick={handleRowTap}
-          disabled={sending}
+          aria-disabled={sending}
           aria-label={`Log ${task.name}`}
           aria-describedby={pointsId}
           aria-expanded={needsPanel ? panelOpen : undefined}
-          className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 disabled:opacity-60"
+          className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 aria-disabled:opacity-60"
         >
           <span className="min-w-0 flex-1">
-            <span className="block font-marker text-lg font-bold">{task.name}</span>
+            <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
             <span id={pointsId} className="block text-muted">
               {pointsLabel(task)}
             </span>
@@ -150,7 +163,10 @@ function ChoreRow({ task, onLogged }) {
             Log
           </span>
         </button>
-        {!needsPanel && (
+        {needsPanel ? (
+          // The same width as the "⋯" button, so every Log button lines up.
+          <span aria-hidden="true" className="w-11 shrink-0" />
+        ) : (
           <button
             type="button"
             onClick={() => setPanelOpen((open) => !open)}
@@ -162,11 +178,7 @@ function ChoreRow({ task, onLogged }) {
           </button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="mt-2 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage text={error} className="mt-2" />
       {panelOpen && <LogPanel task={task} onLogged={handlePanelLogged} />}
     </li>
   )

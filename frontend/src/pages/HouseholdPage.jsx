@@ -10,6 +10,7 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import HouseholdSection from '../household/HouseholdSection'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 const PERIODS = [
   { value: 'week', label: 'Week', empty: 'No points yet this week.' },
@@ -33,6 +34,7 @@ function sinceText(since, timeZone) {
 
 export default function HouseholdPage() {
   const { user } = useAuth()
+  const heading = usePageTitle('Household')
   const [period, setPeriod] = useState('week')
   const points = useFetch(`/group/points?period=${period}`)
   const household = useFetch('/group')
@@ -42,7 +44,7 @@ export default function HouseholdPage() {
       return <LoadFailed error={points.error} onRetry={points.reload} />
     }
     if (points.loading) {
-      return <p className="mt-6 text-muted">Loading points...</p>
+      return <p className="mt-6 text-muted">Loading points…</p>
     }
     const { members } = points.data
     // The old data stays on screen while a new period loads, so the
@@ -69,7 +71,7 @@ export default function HouseholdPage() {
             <li key={member.id}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2 text-lg font-bold">
-                  <span className="truncate font-marker">
+                  <span className="min-w-0 font-marker break-words">
                     {member.username}
                     {member.id === user.id && (
                       <span className="font-normal text-muted"> (you)</span>
@@ -102,8 +104,10 @@ export default function HouseholdPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <p className="mt-8 font-marker text-lg font-bold">{user.group.name}</p>
-      <h1 className="font-marker text-4xl font-bold">Points</h1>
+      <p className="mt-8 font-marker text-lg font-bold break-words">{user.group.name}</p>
+      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
+        Points
+      </h1>
 
       <fieldset className="mt-4">
         <legend className="sr-only">Show points for</legend>
@@ -126,7 +130,9 @@ export default function HouseholdPage() {
 
       {content()}
 
-      <HouseholdSection household={household} />
+      {/* A removed member leaves the points list, and a new time zone moves
+          the week start: both load the points again. */}
+      <HouseholdSection household={household} onPointsChanged={points.reload} />
     </main>
   )
 }

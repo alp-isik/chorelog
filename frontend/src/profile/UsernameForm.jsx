@@ -1,25 +1,31 @@
 // Change the name the household sees. "Save" shows only after a change.
-// The page gives this form the name as its key, so it starts fresh after a save.
+// The page gives this form the name as its key, so it starts fresh after a
+// save, and moves the focus with onSaved.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 
 const MAX_USERNAME = 30
 
-export default function UsernameForm() {
+export default function UsernameForm({ onSaved }) {
   const { user, refreshUser } = useAuth()
   const [username, setUsername] = useState(user.username)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
   const changed = username.trim() !== user.username
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     const trimmed = username.trim()
     if (!trimmed) {
-      setError('Your name needs at least one letter.')
+      setError({ field: 'name', text: 'Your name needs at least one letter.' })
       return
     }
 
@@ -27,9 +33,10 @@ export default function UsernameForm() {
     setSending(true)
     try {
       await apiRequest('/auth/me', { method: 'PATCH', body: { username: trimmed } })
+      onSaved()
       await refreshUser()
     } catch (saveError) {
-      setError(saveError.message)
+      setError({ text: saveError.message })
     }
     setSending(false)
   }
@@ -42,21 +49,18 @@ export default function UsernameForm() {
             label="Your name"
             required
             maxLength={MAX_USERNAME}
+            errorId={error?.field === 'name' ? errorId : undefined}
             value={username}
             onChange={(event) => setUsername(event.target.value)}
           />
         </div>
         {changed && (
-          <button type="submit" disabled={sending} className="button-outline h-12">
+          <button type="submit" aria-disabled={sending} className="button-outline h-12">
             Save
           </button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="mt-2 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage id={errorId} text={error?.text} className="mt-2" />
     </form>
   )
 }

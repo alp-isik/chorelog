@@ -1,6 +1,6 @@
 // Shared test tools: test users, a fake API and the whole app in a test router.
 
-import { render } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import App from '../App'
@@ -32,13 +32,14 @@ const defaultRoutes = {
 }
 
 // routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
-// function of the request options. Tests can change the object later; the
-// fake fetch reads it on every call.
+// function of the request options, which may return a promise for a slow
+// answer. Tests can change the object later; the fake fetch reads it on
+// every call.
 export function mockApi(routes) {
   const fetchMock = vi.fn(async (url, options = {}) => {
     const key = `${options.method ?? 'GET'} ${url}`
     const route = routes[key] ?? defaultRoutes[key]
-    const answer = typeof route === 'function' ? route(options) : route
+    const answer = typeof route === 'function' ? await route(options) : route
     if (!answer) {
       throw new TypeError(`No fake answer for ${key}`)
     }
@@ -56,6 +57,19 @@ export function sentBodies(fetchMock, method, url) {
       ([calledUrl, options = {}]) => calledUrl === url && (options.method ?? 'GET') === method,
     )
     .map(([, options]) => (options.body ? JSON.parse(options.body) : undefined))
+}
+
+// The alert and status lines stay on the page and only their text changes,
+// so a page can have several, most of them empty. Waits for the one with
+// the text. role: 'alert' or 'status'.
+export function findMessage(role, text) {
+  return waitFor(() => {
+    const found = screen.getAllByRole(role).find((element) => element.textContent.includes(text))
+    if (!found) {
+      throw new Error(`No ${role} says "${text}".`)
+    }
+    return found
+  })
 }
 
 // Acts like a browser that blocks site data: every localStorage call throws.

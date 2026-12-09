@@ -1,7 +1,7 @@
 // Admin: add a chore. Fixed points, or "pick one" with options. The API
 // can't change that later, and it saves the chore and its options at once.
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
@@ -13,7 +13,9 @@ import {
   emptyChoreValues,
 } from '../admin/choreInput'
 import AppHeader from '../components/AppHeader'
+import ErrorMessage from '../components/ErrorMessage'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 let nextOptionKey = 1
 
@@ -23,12 +25,15 @@ function newOptionRow() {
 
 export default function NewChorePage() {
   const navigate = useNavigate()
+  const heading = usePageTitle('New chore')
   const categories = useFetch('/categories')
   const [values, setValues] = useState(emptyChoreValues)
   const [kind, setKind] = useState('fixed')
   const [options, setOptions] = useState(() => [newOptionRow(), newOptionRow()])
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
+  const addOptionButton = useRef(null)
   const hasOptions = kind === 'pick'
 
   function changeValue(field, value) {
@@ -41,12 +46,17 @@ export default function NewChorePage() {
     )
   }
 
+  // The row and its button go away: the focus moves to "Add an option".
   function removeOption(key) {
     setOptions((current) => current.filter((option) => option.key !== key))
+    addOptionButton.current.focus()
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     let problem = checkChore(values, hasOptions)
     if (!problem && hasOptions) {
       problem = checkOptions(options)
@@ -70,7 +80,7 @@ export default function NewChorePage() {
       await apiRequest('/tasks', { method: 'POST', body })
       navigate('/admin')
     } catch (createError) {
-      setError(createError.message)
+      setError({ text: createError.message })
       setSending(false)
     }
   }
@@ -78,7 +88,9 @@ export default function NewChorePage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <h1 className="mt-8 font-marker text-4xl font-bold">Add a chore</h1>
+      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold">
+        Add a chore
+      </h1>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5">
         <fieldset>
@@ -113,6 +125,8 @@ export default function NewChorePage() {
           onChange={changeValue}
           categories={categories.data?.categories ?? []}
           hasOptions={hasOptions}
+          errorField={error?.field}
+          errorId={errorId}
         />
 
         {hasOptions && (
@@ -150,14 +164,15 @@ export default function NewChorePage() {
                     onClick={() => removeOption(option.key)}
                     disabled={options.length === 1}
                     aria-label={`Remove option ${index + 1}`}
-                    className="button-outline size-11 px-0"
+                    className="button-outline size-11 px-0 text-xl leading-none"
                   >
-                    x
+                    ×
                   </button>
                 </li>
               ))}
             </ul>
             <button
+              ref={addOptionButton}
               type="button"
               onClick={() => setOptions((current) => [...current, newOptionRow()])}
               className="button-outline mt-3"
@@ -167,13 +182,9 @@ export default function NewChorePage() {
           </fieldset>
         )}
 
-        {error && (
-          <p role="alert" className="font-bold text-danger">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={sending} className="button-primary">
-          {sending ? 'Adding...' : 'Add chore'}
+        <ErrorMessage id={errorId} text={error?.text} />
+        <button type="submit" aria-disabled={sending} className="button-primary">
+          {sending ? 'Adding…' : 'Add chore'}
         </button>
       </form>
     </main>

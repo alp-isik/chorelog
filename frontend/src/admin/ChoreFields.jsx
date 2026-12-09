@@ -1,6 +1,7 @@
 // The chore fields that the "add" and "edit" pages share: name, category,
 // points, priority and "needs a note". The points field is hidden for a
-// chore with options: each option has its own points.
+// chore with options: each option has its own points. errorField ('name'
+// or 'basePoints') marks the field the form's error (errorId) is about.
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
@@ -12,7 +13,14 @@ const PRIORITIES = [
   { value: 'high', label: 'High x3' },
 ]
 
-export default function ChoreFields({ values, onChange, categories, hasOptions }) {
+export default function ChoreFields({
+  values,
+  onChange,
+  categories,
+  hasOptions,
+  errorField,
+  errorId,
+}) {
   const id = useId()
 
   return (
@@ -21,6 +29,7 @@ export default function ChoreFields({ values, onChange, categories, hasOptions }
         label="Name"
         required
         maxLength={MAX_CHORE_NAME}
+        errorId={errorField === 'name' ? errorId : undefined}
         value={values.name}
         onChange={(event) => onChange('name', event.target.value)}
       />
@@ -52,6 +61,7 @@ export default function ChoreFields({ values, onChange, categories, hasOptions }
           min={0}
           step={1}
           required
+          errorId={errorField === 'basePoints' ? errorId : undefined}
           value={values.basePoints}
           onChange={(event) => onChange('basePoints', event.target.value)}
         />
