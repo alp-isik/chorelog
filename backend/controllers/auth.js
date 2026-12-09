@@ -4,7 +4,20 @@ const { generateToken } = require("../utils/token");
 const AppError = require("../utils/AppError");
 
 const MIN_PASSWORD = 8;
-const TOO_SHORT = `The password needs at least ${MIN_PASSWORD} characters.`;
+// bcrypt reads only the first 72 bytes. A longer password would match
+// every password that starts with the same 72 bytes.
+const MAX_PASSWORD_BYTES = 72;
+
+// The problem with a new password, or null if it is fine.
+function passwordProblem(password) {
+  if (typeof password !== "string" || password.length < MIN_PASSWORD) {
+    return `The password needs at least ${MIN_PASSWORD} characters.`;
+  }
+  if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+    return "The password is too long. The limit is 72 bytes, about 72 letters.";
+  }
+  return null;
+}
 
 function userSummary(user) {
   return {
@@ -29,8 +42,9 @@ async function register(req, res) {
     return res.status(400).json({ error: "Email and password must be text." });
   }
 
-  if (password.length < MIN_PASSWORD) {
-    return res.status(400).json({ error: TOO_SHORT });
+  const problem = passwordProblem(password);
+  if (problem) {
+    return res.status(400).json({ error: problem });
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -131,8 +145,9 @@ async function userWithPassword(userId, currentPassword) {
 async function changePassword(req, res) {
   const { currentPassword, newPassword } = req.body;
 
-  if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD) {
-    return res.status(400).json({ error: TOO_SHORT });
+  const problem = passwordProblem(newPassword);
+  if (problem) {
+    return res.status(400).json({ error: problem });
   }
 
   const user = await userWithPassword(req.user.id, currentPassword);
