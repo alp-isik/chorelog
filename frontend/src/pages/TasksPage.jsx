@@ -4,6 +4,7 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
+import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -14,15 +15,16 @@ import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 
-const TOAST_MS = 6000
-
 export default function TasksPage() {
   const { user } = useAuth()
   const tasks = useFetch('/tasks')
   const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
-  const [lastLog, setLastLog] = useState(null)
-  const toastTimer = useRef(null)
+  // The message after a log: { completion, undone, undoing, error }.
+  // It stays until it is closed or the next log replaces it: if it closed
+  // by itself, a late tap on Undo would log the chore under it.
+  const [message, setMessage] = useState(null)
+  const heading = useRef(null)
   const [logsOpen, setLogsOpen] = useState(false)
   const logsToggle = useRef(null)
   const logsId = useId()
@@ -41,17 +43,50 @@ export default function TasksPage() {
     logsToggle.current.focus({ preventScroll: true })
   }
 
+  // Changes the message only if it still shows that log: a new log may
+  // have replaced it while the undo ran.
+  function updateMessage(completionId, changes) {
+    setMessage((current) => {
+      if (current?.completion.id !== completionId) {
+        return current
+      }
+      return { ...current, ...changes }
+    })
+  }
+
   function handleLogged(completion) {
-    setLastLog(completion)
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setLastLog(null), TOAST_MS)
+    setMessage({ completion, undone: false, undoing: false, error: null })
     reloadLogs()
   }
 
-  function handleToastUndone() {
-    clearTimeout(toastTimer.current)
-    setLastLog(null)
+  // Returns true when the log was undone.
+  async function undoFromMessage() {
+    const { id } = message.completion
+    updateMessage(id, { undoing: true, error: null })
+    try {
+      await apiRequest(`/completions/${id}`, { method: 'DELETE' })
+      updateMessage(id, { undone: true, undoing: false })
+      reloadLogs()
+      return true
+    } catch (undoError) {
+      updateMessage(id, { undoing: false, error: undoError.message })
+      return false
+    }
+  }
+
+  // The close button goes away with the message: the focus moves to the
+  // page heading, without a jump to the top.
+  function closeMessage() {
+    setMessage(null)
+    heading.current.focus({ preventScroll: true })
+  }
+
+  // A log undone or removed in "Last 7 days". Its row goes away, so the
+  // focus moves to the "Last 7 days" button.
+  function handleListUndone(log) {
+    updateMessage(log.id, { undone: true, error: null })
     reloadLogs()
+    logsToggle.current.focus({ preventScroll: true })
   }
 
   let emptyMessage = 'No chores yet. Ask an admin to add some.'
@@ -95,7 +130,7 @@ export default function TasksPage() {
     if (logs.loading) {
       return <p className="mt-4 text-muted">Loading...</p>
     }
-    return <RecentLogs logs={logs.data.completions} user={user} onUndone={reloadLogs} />
+    return <RecentLogs logs={logs.data.completions} user={user} onUndone={handleListUndone} />
   }
 
   return (
@@ -103,7 +138,9 @@ export default function TasksPage() {
       <AppHeader />
       <p className="mt-8 font-marker text-lg font-bold">{user.group.name}</p>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-marker text-4xl font-bold">Chores</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold outline-none">
+          Chores
+        </h1>
         <button
           type="button"
           onClick={showLogs}
@@ -139,9 +176,7 @@ export default function TasksPage() {
         {logsContent()}
       </div>
 
-      {lastLog && (
-        <LoggedToast key={lastLog.id} completion={lastLog} onUndone={handleToastUndone} />
-      )}
+      <LoggedToast message={message} onUndo={undoFromMessage} onClose={closeMessage} />
     </main>
   )
 }

@@ -67,7 +67,8 @@
   .button-primary {
     @apply w-full rounded-lg bg-marker px-4 py-3 font-bold text-on-marker;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
-    @apply disabled:opacity-60;
+    /* aria-disabled: a busy button that keeps the focus (a disabled one drops it). */
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
   .field-input {
@@ -78,7 +79,7 @@
   .button-outline {
     @apply rounded-lg border-2 border-ink px-3 py-1.5 font-bold;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
-    @apply disabled:opacity-60;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
   /* A label around a hidden radio button: one pick in a row of choices. */
