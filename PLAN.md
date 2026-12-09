@@ -11,6 +11,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
+- **Fix: `localStorage` with no `try/catch`** in `frontend/index.html`, `src/theme.js` and `src/api.js`. A browser that blocks site data throws on each call, and the page goes blank. SP2 had the same bug: see its `frontend/index.html` for the fix.
 - **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter.
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
@@ -37,6 +38,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Limit `cors()` to the frontend's address. Today it allows every origin.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
   - Rate limits: a general one on every route, and a much stricter one on login and register (`express-rate-limit`).
+  - Docker and CI: a Dockerfile, a `.dockerignore`, a compose file with MySQL and a health check, and a GitHub Actions workflow that runs the tests with a MySQL service. Start from my bed-2 files: `1st-semester/assignments/ca2-facts-api/.github/workflows/CI.yml`, `1st-semester/13-ci-class-demo/class-demo/Dockerfile` and `1st-semester/05-docker-compose-todo-api/docker-compose.yml`. First: the database config and the test setup do not read `DB_PORT`, so a MySQL container on another port cannot be reached.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
 - **Parked ideas:**
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
