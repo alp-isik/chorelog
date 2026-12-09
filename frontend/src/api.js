@@ -3,16 +3,33 @@
 
 const TOKEN_KEY = 'choresync.token'
 
+// A browser that blocks site data throws on every localStorage call. Then
+// the token is kept here, and the login lasts until the page closes.
+let tokenInMemory = null
+
 export function getToken() {
-  return localStorage.getItem(TOKEN_KEY)
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return tokenInMemory
+  }
 }
 
 export function saveToken(token) {
-  localStorage.setItem(TOKEN_KEY, token)
+  try {
+    localStorage.setItem(TOKEN_KEY, token)
+  } catch {
+    tokenInMemory = token
+  }
 }
 
 export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY)
+  tokenInMemory = null
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Site data is blocked: the token was only in memory.
+  }
 }
 
 export class ApiError extends Error {

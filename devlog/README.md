@@ -2,6 +2,10 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-09
+
+- A browser that blocks site data no longer shows a blank page. The token and the theme choice are read and saved in `try/catch`: the login then lasts until the page closes, and the system setting picks the theme. 2 new tests.
+
 ## 2026-12-08
 
 - Added this devlog and `PLAN.md`. Moved the open work from the handoff note and from `backend/CLAUDE.md` to the plan. The handoff note now holds only the next goal: the frontend.

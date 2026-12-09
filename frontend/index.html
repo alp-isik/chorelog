@@ -9,7 +9,11 @@
       // Sets light or dark before the page draws, so it never flashes the
       // wrong one. Same key and colors as src/theme.js.
       ;(function () {
-        var saved = localStorage.getItem('choresync.theme')
+        // A browser that blocks site data throws here: then the system decides.
+        var saved = null
+        try {
+          saved = localStorage.getItem('choresync.theme')
+        } catch (error) {}
         var systemDark = matchMedia('(prefers-color-scheme: dark)').matches
         var theme = saved || (systemDark ? 'dark' : 'light')
         document.documentElement.dataset.theme = theme

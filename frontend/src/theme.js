@@ -15,7 +15,11 @@ export function currentTheme() {
 }
 
 export function chooseTheme(theme) {
-  localStorage.setItem(THEME_KEY, theme)
+  try {
+    localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    // Site data is blocked: the choice lasts until the page closes.
+  }
   document.documentElement.dataset.theme = theme
   document.querySelector('meta[name="theme-color"]').content = BAR_COLORS[theme]
 }

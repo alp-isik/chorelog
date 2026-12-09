@@ -11,7 +11,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
-- **Fix: `localStorage` with no `try/catch`** in `frontend/index.html`, `src/theme.js` and `src/api.js`. A browser that blocks site data throws on each call, and the page goes blank. SP2 had the same bug: see its `frontend/index.html` for the fix.
 - **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter.
 - **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
