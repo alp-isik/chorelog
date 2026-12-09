@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const { User, Group } = require("../models");
+const { sequelize, User, Group } = require("../models");
 const { generateToken } = require("../utils/token");
 const AppError = require("../utils/AppError");
 
@@ -152,9 +152,17 @@ async function changePassword(req, res) {
   }
 
   const user = await userWithPassword(req.user.id, currentPassword);
-  user.passwordHash = await bcrypt.hash(newPassword, 10);
-  user.tokenVersion += 1;
-  await user.save();
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+
+  // The database adds 1, not this code: two changes at once must end at
+  // two different versions. The update locks the row until the commit, so
+  // the reload reads this change's version, not the other one's.
+  await sequelize.transaction(async (transaction) => {
+    user.passwordHash = passwordHash;
+    await user.save({ transaction });
+    await user.increment("tokenVersion", { transaction });
+    await user.reload({ transaction });
+  });
 
   res.json({ message: "Password changed.", token: generateToken(user) });
 }
