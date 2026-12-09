@@ -13,7 +13,7 @@ const TaskCompletion = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 1,
-      validate: { min: 1 },
+      validate: { min: { args: [1], msg: "The amount must be at least 1." } },
     },
     comment: {
       type: DataTypes.TEXT,

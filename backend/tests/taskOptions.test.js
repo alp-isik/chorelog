@@ -68,8 +68,8 @@ describe("adding an option", () => {
     expect(longLabel.status).toBe(400);
     expect(longLabel.body.error).toContain("Option label must be 1 to 255 characters.");
     expect(bigPoints.status).toBe(400);
-    expect(bigPoints.body.error).toContain(
-      "points must be a whole number from 0 to 2147483647.",
+    expect(bigPoints.body.error).toBe(
+      "Option points must be a whole number from 0 to 2147483647.",
     );
   });
 

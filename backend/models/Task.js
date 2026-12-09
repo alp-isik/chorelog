@@ -21,7 +21,7 @@ const Task = sequelize.define(
 
     // Used directly unless hasOptions is true, in which case this is unused
     // filler (0) - the chosen TaskOption's points are used instead.
-    basePoints: pointsField("basePoints"),
+    basePoints: pointsField("Points"),
 
     priority: {
       type: DataTypes.ENUM(...PRIORITIES),
@@ -32,7 +32,7 @@ const Task = sequelize.define(
       validate: {
         isPriority(value) {
           if (!PRIORITIES.includes(value)) {
-            throw new Error("priority must be low, medium or high.");
+            throw new Error("Priority must be low, medium or high.");
           }
         },
       },

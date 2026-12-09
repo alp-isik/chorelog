@@ -313,7 +313,7 @@ describe("updating a task", () => {
       .send({ priority: ["low"] });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("priority must be low, medium or high.");
+    expect(res.body.error).toBe("Priority must be low, medium or high.");
   });
 
   test("a name longer than 255 characters is refused", async () => {
@@ -356,7 +356,7 @@ describe("wrong input when creating a task", () => {
       .send({ name: "Listed", basePoints: [5] });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("basePoints must be a whole number");
+    expect(res.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
   });
 
   test("basePoints must be a whole number that fits in the database", async () => {
@@ -365,9 +365,7 @@ describe("wrong input when creating a task", () => {
         .post("/api/tasks")
         .send({ name: "Points", basePoints });
       expect(res.status).toBe(400);
-      expect(res.body.error).toContain(
-        "basePoints must be a whole number from 0 to 2147483647.",
-      );
+      expect(res.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
     }
   });
 

@@ -27,7 +27,7 @@ const Group = sequelize.define(
       validate: {
         isTimeZone(value) {
           if (!IANAZone.isValidZone(value)) {
-            throw new Error("timeZone must be a time zone like Europe/Oslo.");
+            throw new Error("The time zone must be a name like Europe/Oslo.");
           }
         },
       },

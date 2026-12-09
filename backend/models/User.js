@@ -10,7 +10,7 @@ const User = sequelize.define(
     email: {
       type: DataTypes.STRING,
       allowNull: false,
-      validate: { isEmail: true },
+      validate: { isEmail: { msg: "That is not a valid email." } },
     },
     passwordHash: { type: DataTypes.STRING, allowNull: false },
     // The role in the household. null when the user is not in one.

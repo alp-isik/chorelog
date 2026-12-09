@@ -1,5 +1,5 @@
 const { ConnectionRefusedError, DatabaseError } = require("sequelize");
-const { app, request, newUser, as } = require("./helpers");
+const { app, request, newAccount, newUser, as } = require("./helpers");
 const { sequelize } = require("../models");
 
 describe("errors that come before a route", () => {
@@ -109,5 +109,32 @@ describe("when the database is down", () => {
       .set("Authorization", "Bearer not-a-real-token");
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe("validation messages", () => {
+  // The app shows these texts as they are, so they read like a sentence:
+  // no "Validation error:" in front, and no code names like basePoints.
+  test("read like a sentence", async () => {
+    const owner = await newUser();
+    const account = await newAccount();
+
+    const email = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "alp", email: "not-an-email", password: "test1234" });
+    const points = await as(owner)
+      .post("/api/tasks")
+      .send({ name: "Points", basePoints: "abc" });
+    const priority = await as(owner)
+      .post("/api/tasks")
+      .send({ name: "Priority", basePoints: 1, priority: "urgent" });
+    const timeZone = await as(account)
+      .post("/api/group")
+      .send({ name: "Home", timeZone: "Mars/Base" });
+
+    expect(email.body.error).toBe("That is not a valid email.");
+    expect(points.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
+    expect(priority.body.error).toBe("Priority must be low, medium or high.");
+    expect(timeZone.body.error).toBe("The time zone must be a name like Europe/Oslo.");
   });
 });
