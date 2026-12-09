@@ -13,6 +13,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Rate limits (`express-rate-limit`) and security headers (`helmet`): 10 wrong passwords or invite codes in 15 minutes per address, 10 new accounts in 15 minutes, 300 requests a minute. Right tries don't count, so a household on one Wi-Fi is not locked out by its own logins. 3 new tests.
 - The message after a log moved to the top and no longer closes by itself: a late tap on Undo, as it closed, logged the chore under it. It has a close button, says "Undid Dishes." after an undo, keeps an error on screen, and drops Undo when the same log is undone in "Last 7 days". An admin removes someone else's log with a confirm ("Remove Mia's Dishes? They lose 4 pts."); your own logs keep one-tap Undo. Busy buttons use `aria-disabled`, so the focus stays. 4 new tests, tried in Chrome in light and dark.
 - Every task answer (create, update, archive, reactivate, the archived list) has the task with its options and its category, like the list. 1 new test.
+- The API and the test setup read `DB_PORT` (empty means 3306), so a MySQL container on another port can be reached. Checked with a wrong port (the tests stop) and the right one.
 
 ## 2026-12-08
 
