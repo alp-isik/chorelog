@@ -35,8 +35,8 @@ function isListOfOptions(options) {
   return true;
 }
 
-function findInGroup(id, groupId) {
-  return Task.findOne({ where: { id, groupId } });
+function findInGroup(id, groupId, options = {}) {
+  return Task.findOne({ where: { id, groupId }, ...options });
 }
 
 // Options are sorted by id: the order they were created in.
@@ -48,8 +48,7 @@ const categoryInclude = { model: Category, as: "category" };
 // category, like the list. Read again after the change: a task deleted at
 // the same moment is gone, so 404.
 async function sendTask(res, id, groupId, status = 200) {
-  const task = await Task.findOne({
-    where: { id, groupId },
+  const task = await findInGroup(id, groupId, {
     include: [optionsInclude, categoryInclude],
     order: [optionsOrder],
   });

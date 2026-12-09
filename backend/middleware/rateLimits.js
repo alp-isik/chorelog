@@ -27,18 +27,20 @@ function guessLimit(keyGenerator) {
 
 // Login has no user yet: count per address and email. The email is in lower
 // case because MySQL finds the account in any case.
-function addressAndEmail(req) {
+function perAddressAndEmail(req) {
   const email = typeof req.body.email === "string" ? req.body.email : "";
   return `${ipKeyGenerator(req.ip)}:${email.trim().toLowerCase()}`;
 }
 
 // The other guess routes need a login, so count per user.
-const userId = (req) => `user:${req.user.id}`;
+function perUser(req) {
+  return `user:${req.user.id}`;
+}
 
-const loginLimit = guessLimit(addressAndEmail);
-const joinLimit = guessLimit(userId);
-const passwordLimit = guessLimit(userId);
-const emailLimit = guessLimit(userId);
+const loginLimit = guessLimit(perAddressAndEmail);
+const joinLimit = guessLimit(perUser);
+const passwordLimit = guessLimit(perUser);
+const emailLimit = guessLimit(perUser);
 
 // Stops one address from making accounts in bulk.
 const signupLimit = rateLimit({
