@@ -5,7 +5,7 @@ const {
   createTask,
   complete,
 } = require("./helpers");
-const { TaskCompletion } = require("../models");
+const { Task, TaskOption, TaskCompletion } = require("../models");
 
 let admin;
 
@@ -278,6 +278,67 @@ describe("logging a completion", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.completion.user.id).toBe(member.id);
+  });
+});
+
+// Someone deletes the chore or option at the same moment as the log is made.
+// A hook on the model runs the delete at that exact moment, just before or
+// just after the log is written.
+describe("a chore deleted while it is being logged", () => {
+  const GONE = "This chore or option was just deleted. Reload and try again.";
+
+  async function logWhileDeleting(task, when, deleteIt, body) {
+    TaskCompletion.addHook(when, "deleteAtTheSameMoment", deleteIt);
+    try {
+      return await complete(admin, task, body);
+    } finally {
+      TaskCompletion.removeHook(when, "deleteAtTheSameMoment");
+    }
+  }
+
+  test("deleted just before the log is written: 404", async () => {
+    const task = await createTask(admin, { name: "Gone before", basePoints: 1 });
+
+    const res = await logWhileDeleting(task, "beforeCreate", () =>
+      Task.destroy({ where: { id: task.id } }),
+    );
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe(GONE);
+  });
+
+  test("deleted just after the log is written: 404, and the log is gone", async () => {
+    const task = await createTask(admin, { name: "Gone after", basePoints: 1 });
+
+    const res = await logWhileDeleting(task, "afterCreate", () =>
+      Task.destroy({ where: { id: task.id } }),
+    );
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe(GONE);
+    expect(await TaskCompletion.count({ where: { taskId: task.id } })).toBe(0);
+  });
+
+  test("the picked option deleted just before the log is written: 404", async () => {
+    const task = await createTask(admin, {
+      name: "Option gone",
+      hasOptions: true,
+      options: [
+        { label: "Wash", points: 5 },
+        { label: "Fold", points: 8 },
+      ],
+    });
+    const option = task.options[0];
+
+    const res = await logWhileDeleting(
+      task,
+      "beforeCreate",
+      () => TaskOption.destroy({ where: { id: option.id } }),
+      { selectedOptionId: option.id },
+    );
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe(GONE);
   });
 });
 

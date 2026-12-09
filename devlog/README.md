@@ -20,6 +20,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - An empty error or status line stays in the accessibility tree: it is out of the flow (`empty:absolute`), not `display: none`, so a screen reader reads its first text too. 4 new tests.
   - Browser Back to the first page puts the focus on its `h1` again. Only the very first page view keeps the browser's own start. 1 new test.
   - Not a bug, kept as it is: when `tokenVersion` ships, every phone is logged out once, because older tokens have no `ver`. Noted under "Before a deploy" in `PLAN.md`.
+- A log made at the same moment as its chore or option is deleted gets 404 "This chore or option was just deleted. Reload and try again." Before: 500 when the delete came right after the write, or 400 with the wrong text when it came before. 3 new tests.
 
 ## 2026-12-08
 

@@ -1,4 +1,4 @@
-const { Op } = require("sequelize");
+const { Op, ForeignKeyConstraintError } = require("sequelize");
 const { DateTime } = require("luxon");
 const { Task, TaskOption, TaskCompletion, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
@@ -7,6 +7,7 @@ const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CHORE_GONE = "This chore or option was just deleted. Reload and try again.";
 
 // The only place where points are calculated. They are never stored.
 function calculatePoints(task, option, quantity) {
@@ -138,18 +139,35 @@ async function logCompletion(currentUser, taskId, input) {
     throw new AppError(400, "This chore needs a note.");
   }
 
-  const completion = await TaskCompletion.create({
-    taskId: task.id,
-    userId: currentUser.id,
-    selectedOptionId: option ? option.id : null,
-    quantity: pickQuantity(input.quantity),
-    comment: hasComment ? comment : null,
-    completedAt: pickCompletedAt(input.completedAt),
-  });
+  const quantity = pickQuantity(input.quantity);
+  const completedAt = pickCompletedAt(input.completedAt);
+
+  // Someone can delete the task or the option at the same moment: before
+  // the write (the foreign key fails), or right after it (deleting a task
+  // deletes its logs). Both mean the chore is gone.
+  let completion;
+  try {
+    completion = await TaskCompletion.create({
+      taskId: task.id,
+      userId: currentUser.id,
+      selectedOptionId: option ? option.id : null,
+      quantity,
+      comment: hasComment ? comment : null,
+      completedAt,
+    });
+  } catch (error) {
+    if (error instanceof ForeignKeyConstraintError) {
+      throw new AppError(404, CHORE_GONE);
+    }
+    throw error;
+  }
 
   const fullCompletion = await TaskCompletion.findByPk(completion.id, {
     include: completionIncludes(currentUser.groupId),
   });
+  if (!fullCompletion) {
+    throw new AppError(404, CHORE_GONE);
+  }
 
   return withPoints(fullCompletion);
 }
