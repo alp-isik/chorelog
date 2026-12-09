@@ -42,7 +42,7 @@ You need Node.js and a running MySQL server.
    | Variable | What it is |
    | --- | --- |
    | `PORT` | The port of the API. Default `3000`. |
-   | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. Create the database `DB_NAME` first. |
+   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. `DB_PORT` may be empty: then 3306. Create the database `DB_NAME` first. |
    | `JWT_SECRET` | A long random string that signs the tokens. |
    | `JWT_EXPIRES_IN` | How long a token stays valid, for example `7d`. |
 

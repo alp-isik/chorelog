@@ -11,6 +11,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - A password change logs out every other phone (`tokenVersion` on the user and in the token). The phone that made the change gets a new token and stays logged in. Tokens from before this change get 401 once: log in again. 3 new tests.
 - Rate limits (`express-rate-limit`) and security headers (`helmet`): 10 wrong passwords or invite codes in 15 minutes per address, 10 new accounts in 15 minutes, 300 requests a minute. Right tries don't count, so a household on one Wi-Fi is not locked out by its own logins. 3 new tests.
 - Every task answer (create, update, archive, reactivate, the archived list) has the task with its options and its category, like the list. 1 new test.
+- The API and the test setup read `DB_PORT` (empty means 3306), so a MySQL container on another port can be reached. Checked with a wrong port (the tests stop) and the right one.
 
 ## 2026-12-08
 
