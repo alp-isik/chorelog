@@ -1,17 +1,14 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
+const nameField = require("./nameField");
+
+const PRIORITIES = ["low", "medium", "high"];
 
 const Task = sequelize.define(
   "Task",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        len: { args: [1, 255], msg: "Task name must be 1 to 255 characters." },
-      },
-    },
+    name: nameField("Task name", 255),
     description: {
       type: DataTypes.TEXT,
       allowNull: true,
@@ -37,11 +34,18 @@ const Task = sequelize.define(
     },
 
     priority: {
-      type: DataTypes.ENUM("low", "medium", "high"),
+      type: DataTypes.ENUM(...PRIORITIES),
       allowNull: false,
       defaultValue: "low",
-      // ENUM alone lets a wrong value reach MySQL and come back as a 500
-      validate: { isIn: [["low", "medium", "high"]] },
+      // ENUM alone lets a wrong value reach MySQL and come back as a 500.
+      // Not isIn: it turns ["low"] into "low" and lets a list through.
+      validate: {
+        isPriority(value) {
+          if (!PRIORITIES.includes(value)) {
+            throw new Error("priority must be low, medium or high.");
+          }
+        },
+      },
     },
 
     hasOptions: {

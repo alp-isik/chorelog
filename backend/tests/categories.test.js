@@ -43,6 +43,23 @@ test("a blank name is rejected", async () => {
   expect(res.status).toBe(400);
 });
 
+test("a name of only spaces or a number is rejected", async () => {
+  const blank = await as(admin).post("/api/categories").send({ name: "   " });
+  const number = await as(admin).post("/api/categories").send({ name: 7 });
+
+  expect(blank.status).toBe(400);
+  expect(blank.body.error).toContain("Category name must be text, and not blank.");
+  expect(number.status).toBe(400);
+});
+
+test("spaces around a name go, so ' Hall ' and 'Hall' are the same name", async () => {
+  const created = await as(admin).post("/api/categories").send({ name: " Hall " });
+  const again = await as(admin).post("/api/categories").send({ name: "Hall" });
+
+  expect(created.body.category.name).toBe("Hall");
+  expect(again.status).toBe(409);
+});
+
 test("a missing name is rejected", async () => {
   const res = await as(admin).post("/api/categories").send({});
 

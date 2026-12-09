@@ -28,7 +28,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
   - Password reset ("forgot password"). Needs the app to send emails.
   - Log out other phones after a password change. Today a token works until it expires: store a token version on the user and check it in `verifyToken`.
-  - Names: `Task.name` accepts a blank string, and Category and Task names accept a number and keep spaces around the text. One shared model rule (text, trimmed, not blank) for Group, Category and Task names would replace `requireText` in `services/group.js`.
   - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
   - `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
   - Friendlier validation messages. Today they read like "Validation min on basePoints failed".
