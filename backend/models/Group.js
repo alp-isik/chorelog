@@ -1,14 +1,14 @@
 const { DataTypes } = require("sequelize");
 const { IANAZone } = require("luxon");
 const sequelize = require("../config/database");
-const nameField = require("./nameField");
+const { nameField } = require("./fields");
 
 // A household. People join it with its invite code.
 const Group = sequelize.define(
   "Group",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    name: nameField("Household name", 50),
+    name: nameField("name", "Household name", 50),
     // null when the household is closed: the last person has left.
     inviteCode: { type: DataTypes.STRING(8), allowNull: true },
     // Decides when "today" and "this week" start for the household,
@@ -17,6 +17,13 @@ const Group = sequelize.define(
       type: DataTypes.STRING,
       allowNull: false,
       defaultValue: "UTC",
+      // "europe/oslo" is saved as "Europe/Oslo", so every screen shows one spelling.
+      set(value) {
+        if (typeof value === "string" && IANAZone.isValidZone(value)) {
+          value = new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone;
+        }
+        this.setDataValue("timeZone", value);
+      },
       validate: {
         isTimeZone(value) {
           if (!IANAZone.isValidZone(value)) {

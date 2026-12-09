@@ -176,6 +176,15 @@ describe("changing the household", () => {
     });
   });
 
+  test("saves a time zone in its real spelling, whatever the letter case", async () => {
+    const owner = await newUser();
+
+    const res = await as(owner).patch("/api/group").send({ timeZone: "europe/oslo" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.group.timeZone).toBe("Europe/Oslo");
+  });
+
   test("refuses a blank name or a fake time zone", async () => {
     const owner = await newUser();
 

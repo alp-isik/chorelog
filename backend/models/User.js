@@ -1,15 +1,12 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
+const { nameField } = require("./fields");
 
 const User = sequelize.define(
   "User",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    username: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: { notEmpty: true, len: [1, 30] },
-    }, // display name, freely changeable, not unique
+    username: nameField("username", "Username", 30), // display name, freely changeable, not unique
     email: {
       type: DataTypes.STRING,
       allowNull: false,

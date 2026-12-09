@@ -73,6 +73,18 @@ describe("adding an option", () => {
     );
   });
 
+  test("a list as points, or a label of only spaces, is refused", async () => {
+    const { task } = await createGymTask(admin);
+    const add = (body) => as(admin).post(`/api/tasks/${task.id}/options`).send(body);
+
+    const listPoints = await add({ label: "Core", points: [7] });
+    const blankLabel = await add({ label: "   ", points: 7 });
+
+    expect(listPoints.status).toBe(400);
+    expect(blankLabel.status).toBe(400);
+    expect(blankLabel.body.error).toContain("Option label must be text, and not blank.");
+  });
+
   test("is not possible on a task that was created without options", async () => {
     const plain = (
       await as(admin).post("/api/tasks").send({ name: "Cardio", basePoints: 3 })

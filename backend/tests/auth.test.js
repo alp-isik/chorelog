@@ -226,6 +226,18 @@ describe("me", () => {
     expect(res.body.user.username).toBe("renamed");
   });
 
+  test("username must be text, and spaces around it go", async () => {
+    const user = await newUser();
+    const rename = (username) => as(user).patch("/api/auth/me").send({ username });
+
+    const notText = await rename(true);
+    const padded = await rename("  Sam  ");
+
+    expect(notText.status).toBe(400);
+    expect(notText.body.error).toContain("Username must be text, and not blank.");
+    expect(padded.body.user.username).toBe("Sam");
+  });
+
   test("username can't be only spaces", async () => {
     const user = await newUser();
 

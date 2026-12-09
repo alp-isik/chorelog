@@ -36,7 +36,7 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 
 - `app.js` builds the Express app; `server.js` connects to the database and starts it. They are separate so the tests can load the app without opening a port.
 - `config/env.js` loads `.env` and stops the server at startup if a value is missing. `config/mysqlAuth.js` lets mysql2 log in to MySQL 8 without TLS, for a database on localhost only.
-- `models/nameField.js` is the one name rule for households, categories and chores: text, trimmed, not blank.
+- `models/fields.js` holds the column rules that more than one model uses: `nameField` (text, trimmed, not blank) for names, labels and usernames, and `pointsField` (a whole number from 0, never a list).
 - `models/index.js` defines all relationships and adds the foreign keys (e.g. `groupId` on users).
 - `controllers/` read the request and send the response. Simple ones (`auth`, `category`, `task`, `taskOption`) also talk to the models directly.
 - `services/` hold the rules and database calls where there are real rules: `services/group.js` and `services/completion.js`. Their controllers only pass values in and send the result back. `services/choreList.js` adds a ready-made chore list to a household.
