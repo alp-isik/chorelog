@@ -126,13 +126,17 @@ async function updateMe(req, res) {
 }
 
 // The user with the password hash, if currentPassword is theirs. A wrong
-// password is a 400, not a 401: the app logs out on a 401.
-async function userWithPassword(userId, currentPassword) {
+// password is a 400, not a 401: the app logs out on a 401. In a
+// transaction, the row stays locked until the change is saved.
+async function userWithPassword(userId, currentPassword, transaction) {
   if (typeof currentPassword !== "string" || currentPassword === "") {
     throw new AppError(400, "Your current password is required.");
   }
 
-  const user = await User.scope("withPassword").findByPk(userId);
+  const user = await User.scope("withPassword").findByPk(userId, {
+    lock: true,
+    transaction,
+  });
   const matches = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!matches) {
     throw new AppError(400, "Your current password is wrong.");
@@ -151,17 +155,14 @@ async function changePassword(req, res) {
     return res.status(400).json({ error: problem });
   }
 
-  const user = await userWithPassword(req.user.id, currentPassword);
-  const passwordHash = await bcrypt.hash(newPassword, 10);
-
-  // The database adds 1, not this code: two changes at once must end at
-  // two different versions. The update locks the row until the commit, so
-  // the reload reads this change's version, not the other one's.
-  await sequelize.transaction(async (transaction) => {
-    user.passwordHash = passwordHash;
+  // Check and change under a row lock: a second change at the same moment
+  // waits, then finds that its current password is no longer the right one.
+  const user = await sequelize.transaction(async (transaction) => {
+    const user = await userWithPassword(req.user.id, currentPassword, transaction);
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.tokenVersion += 1;
     await user.save({ transaction });
-    await user.increment("tokenVersion", { transaction });
-    await user.reload({ transaction });
+    return user;
   });
 
   res.json({ message: "Password changed.", token: generateToken(user) });

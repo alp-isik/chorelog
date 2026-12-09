@@ -21,7 +21,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Fixes from the code review of `main...afk`:
   - Wrong tries no longer lock out a whole home. Login counts per address and email; join, password and email change count per user, each route on its own. Before, 10 wrong invite codes from a kid locked everyone on the Wi-Fi out of login, also with the right password. 3 new tests.
   - A password change no longer logs this phone out when a request with the old token was still on its way. The app logs out on a 401 only when the token it sent is still the saved one. 1 new test.
-  - Two password changes at the same moment now end at two token versions, so the later one logs out the phone of the first. The database adds 1 to `tokenVersion` in a transaction; before, both changes wrote 1. 1 new test.
+  - Two password changes at the same moment: the second one now waits and gets "Your current password is wrong.". The check and the change run in one transaction with the user row locked. Before, both passed and both wrote `tokenVersion` 1, so the first phone's token kept working with a password that was gone. 1 new test.
   - A task answer reads the task by its id and the household, like every other query, and gives 404 when the task was deleted at the same moment (before: 200 with an empty task). 1 new test.
   - An empty error or status line stays in the accessibility tree: it is out of the flow (`empty:absolute`), not `display: none`, so a screen reader reads its first text too. 4 new tests.
   - Browser Back to the first page puts the focus on its `h1` again. Only the very first page view keeps the browser's own start. 1 new test.
