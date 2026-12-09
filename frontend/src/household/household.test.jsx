@@ -15,7 +15,7 @@ const kim = { id: 4, username: 'Kim', role: 'admin' }
 
 // Everyone with 0 points: the list on the Household page is in points order.
 function noPoints(period, members) {
-  const zeros = members.map((member) => ({ id: member.id, username: member.username, points: 0 }))
+  const zeros = members.map((member) => ({ ...member, points: 0 }))
   return { body: { period, since: null, timeZone: 'Europe/Oslo', members: zeros } }
 }
 

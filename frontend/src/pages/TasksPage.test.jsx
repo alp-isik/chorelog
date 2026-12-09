@@ -66,7 +66,7 @@ function makeLog(id, user, createdHoursAgo) {
 const mia = { id: 2, username: 'Mia' }
 
 // A log of a chore, a day ago, for "Your usual".
-function logOf(id, task, user) {
+function usualLog(id, task, user) {
   return { ...makeLog(id, user, 24), task: { id: task.id, name: task.name } }
 }
 
@@ -206,13 +206,13 @@ describe('chore list', () => {
 describe('your usual', () => {
   // Alp: Dishes 3 times, Fix something twice, Gym once. Mia: Gym 5 times.
   const monthLogs = [
-    logOf(1, dishes, alpInFlat),
-    logOf(2, dishes, alpInFlat),
-    logOf(3, dishes, alpInFlat),
-    logOf(4, fixSomething, alpInFlat),
-    logOf(5, fixSomething, alpInFlat),
-    logOf(6, gym, alpInFlat),
-    ...[7, 8, 9, 10, 11].map((id) => logOf(id, gym, mia)),
+    usualLog(1, dishes, alpInFlat),
+    usualLog(2, dishes, alpInFlat),
+    usualLog(3, dishes, alpInFlat),
+    usualLog(4, fixSomething, alpInFlat),
+    usualLog(5, fixSomething, alpInFlat),
+    usualLog(6, gym, alpInFlat),
+    ...[7, 8, 9, 10, 11].map((id) => usualLog(id, gym, mia)),
   ]
 
   async function usualRows() {
@@ -237,7 +237,7 @@ describe('your usual', () => {
   })
 
   it('is not there when no chore was logged twice', async () => {
-    setUp({ monthLogs: [logOf(1, dishes, alpInFlat), logOf(2, gym, alpInFlat)] })
+    setUp({ monthLogs: [usualLog(1, dishes, alpInFlat), usualLog(2, gym, alpInFlat)] })
 
     await screen.findByRole('heading', { name: 'Kitchen' })
     expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()

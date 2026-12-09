@@ -99,7 +99,7 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
-| GET | `/group/points?period=week` | member | Points per member, highest first. `period` is `week` (default), `month` or `all` |
+| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `month` or `all` |
 | POST | `/group/leave` | member | Leave the household |
 | POST | `/group/invite-code` | admin | Make a new invite code |
 | DELETE | `/group/members/:id` | admin | Remove a member (only the owner removes an admin) |

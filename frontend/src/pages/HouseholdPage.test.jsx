@@ -16,9 +16,9 @@ function pointsAnswer(period, members, since = weekStart) {
 }
 
 const weekMembers = [
-  { id: 2, username: 'Mia', points: 24 },
-  { id: 1, username: 'Alp', points: 12 },
-  { id: 3, username: 'Sam', points: 0 },
+  { id: 2, username: 'Mia', role: 'owner', points: 24 },
+  { id: 1, username: 'Alp', role: 'member', points: 12 },
+  { id: 3, username: 'Sam', role: 'admin', points: 0 },
 ]
 
 const dishes = {
@@ -39,17 +39,7 @@ function setUp(path, routes = {}) {
     'GET /api/group/points?period=week': pointsAnswer('week', weekMembers),
     'GET /api/group': {
       body: {
-        group: {
-          id: 3,
-          name: 'Flat 4B',
-          timeZone: 'Europe/Oslo',
-          inviteCode: null,
-          members: [
-            { id: 1, username: 'Alp', role: 'member' },
-            { id: 2, username: 'Mia', role: 'owner' },
-            { id: 3, username: 'Sam', role: 'admin' },
-          ],
-        },
+        group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
       },
     },
     ...routes,
@@ -75,19 +65,6 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Sam')).toHaveLength(1)
   })
 
-  it('leaves out someone who left since the points loaded', async () => {
-    setUp('/household', {
-      'GET /api/group/points?period=week': pointsAnswer('week', [
-        ...weekMembers,
-        { id: 9, username: 'Gone', points: 3 },
-      ]),
-    })
-
-    await screen.findByRole('list', { name: 'Points' })
-    expect(rowNames()).toHaveLength(3)
-    expect(screen.queryByText('Gone')).not.toBeInTheDocument()
-  })
-
   it('goes back to the chores from the tab bar', async () => {
     const { user } = setUp('/household')
 
@@ -98,8 +75,8 @@ describe('points on the Household page', () => {
   it('marks everyone with the top score when there is a tie', async () => {
     setUp('/household', {
       'GET /api/group/points?period=week': pointsAnswer('week', [
-        { id: 1, username: 'Alp', points: 8 },
-        { id: 2, username: 'Mia', points: 8 },
+        { id: 1, username: 'Alp', role: 'member', points: 8 },
+        { id: 2, username: 'Mia', role: 'owner', points: 8 },
       ]),
     })
 
@@ -110,14 +87,14 @@ describe('points on the Household page', () => {
   it('loads this month and all time from the tabs', async () => {
     const { fetchMock, user } = setUp('/household', {
       'GET /api/group/points?period=month': pointsAnswer('month', [
-        { id: 1, username: 'Alp', points: 40 },
-        { id: 2, username: 'Mia', points: 30 },
+        { id: 1, username: 'Alp', role: 'member', points: 40 },
+        { id: 2, username: 'Mia', role: 'owner', points: 30 },
       ]),
       'GET /api/group/points?period=all': pointsAnswer(
         'all',
         [
-          { id: 2, username: 'Mia', points: 300 },
-          { id: 1, username: 'Alp', points: 200 },
+          { id: 2, username: 'Mia', role: 'owner', points: 300 },
+          { id: 1, username: 'Alp', role: 'member', points: 200 },
         ],
         null,
       ),
@@ -137,8 +114,8 @@ describe('points on the Household page', () => {
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
     const { user } = setUp('/household', {
       'GET /api/group/points?period=week': pointsAnswer('week', [
-        { id: 1, username: 'Alp', points: 0 },
-        { id: 2, username: 'Mia', points: 0 },
+        { id: 1, username: 'Alp', role: 'member', points: 0 },
+        { id: 2, username: 'Mia', role: 'owner', points: 0 },
       ]),
     })
 
@@ -181,7 +158,7 @@ describe('points bar on the tasks page', () => {
   it('says so when nobody has points this week', async () => {
     setUp('/', {
       'GET /api/group/points?period=week': pointsAnswer('week', [
-        { id: 1, username: 'Alp', points: 0 },
+        { id: 1, username: 'Alp', role: 'member', points: 0 },
       ]),
     })
 

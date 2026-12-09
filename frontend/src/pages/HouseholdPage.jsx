@@ -36,15 +36,6 @@ function sinceText(since, timeZone) {
   return `Since ${format.format(new Date(since))}.`
 }
 
-// The people in points order, each with their role from /group. Someone
-// who left since the points loaded has no role and is left out.
-function withRoles(pointsMembers, groupMembers) {
-  const roles = new Map(groupMembers.map((member) => [member.id, member.role]))
-  return pointsMembers
-    .filter((member) => roles.has(member.id))
-    .map((member) => ({ ...member, role: roles.get(member.id) }))
-}
-
 export default function HouseholdPage() {
   const { user, refreshUser } = useAuth()
   const heading = usePageTitle('Household')
@@ -76,7 +67,7 @@ export default function HouseholdPage() {
       return <p className="mt-6 text-muted">Loading…</p>
     }
     const { group } = household.data
-    const members = withRoles(points.data.members, group.members)
+    const { members } = points.data
     // The old data stays on screen while a new period loads, so the
     // texts follow the data, not the picked tab.
     const shown = PERIODS.find((item) => item.value === points.data.period)
@@ -96,7 +87,6 @@ export default function HouseholdPage() {
         )}
         <MemberList
           members={members}
-          top={top}
           me={user}
           focusAfterChange={heading}
           onChanged={handleChanged}

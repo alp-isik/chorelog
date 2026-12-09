@@ -55,10 +55,12 @@ function actionsFor(me, member) {
   return []
 }
 
-// members: [{ id, username, points, role }], highest first. top: the
-// highest points, 0 when nobody has any. focusAfterChange: the heading
-// that takes the focus after a change.
-export default function MemberList({ members, top, me, focusAfterChange, onChanged }) {
+// members: [{ id, username, role, points }], highest first, from
+// /group/points. focusAfterChange: the heading that takes the focus after a
+// change.
+export default function MemberList({ members, me, focusAfterChange, onChanged }) {
+  // 0 when nobody has points yet: then nobody is on top.
+  const top = members[0]?.points ?? 0
   // A change can build the row again or take it away, with the button that
   // had the focus: after a change that worked, the focus moves to the heading.
   // A failed request throws: the row shows the error.
