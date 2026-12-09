@@ -2,6 +2,9 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-10
+
+
 ## 2026-12-09
 
 - A browser that blocks site data, or has full storage, no longer shows a blank page or logs in the wrong account. The token and the theme choice are read and saved in `try/catch`: the login then lasts until the page closes, and the system setting picks the theme. The theme script uses `let` and `const`, not `var`. 3 new tests.

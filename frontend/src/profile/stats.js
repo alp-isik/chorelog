@@ -1,4 +1,5 @@
 // The numbers on the profile page, worked out from the user's own logs.
+// usualChores also gives "Your usual" on the chores page.
 // A "day" is a day in the household's time zone, like the points week.
 
 // "2026-12-08": the calendar day a moment falls on in a time zone.

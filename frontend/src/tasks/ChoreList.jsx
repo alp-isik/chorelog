@@ -1,4 +1,5 @@
-// The household's chores, grouped by category. With 2 or more groups, category
+// The household's chores, grouped by category, with "Your usual" on top
+// while all categories show. With 2 or more groups, category
 // buttons on top, folded away like "Last 7 days", show one category at a time,
 // or all of them. The pick is not saved. A tap on a simple chore's row logs
 // 1, now. Its side button opens the log panel for an amount, an earlier time
@@ -12,8 +13,10 @@ import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
 
-// emptyMessage: what to show when there are no chores, text or a link.
-export default function ChoreList({ tasks, emptyMessage, onLogged }) {
+// usualIds: the ids of your usual chores, most first. They show twice: on
+// top, and in their category. emptyMessage: what to show when there are no
+// chores, text or a link.
+export default function ChoreList({ tasks, usualIds, emptyMessage, onLogged }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
 
@@ -27,11 +30,25 @@ export default function ChoreList({ tasks, emptyMessage, onLogged }) {
   // A picked category that is gone after a reload shows all of them again.
   const picked = groups.find((group) => group.id === category)
   const shownGroups = picked ? [picked] : groups
+  // A usual chore that was archived since is no longer in the list.
+  const usualTasks = usualIds
+    .map((id) => tasks.find((task) => task.id === id))
+    .filter((task) => task !== undefined)
 
   return (
     <div className="mt-4 space-y-8">
       {groups.length > 1 && (
         <CategoryPicker groups={groups} picked={picked?.id ?? 'all'} onPick={setCategory} />
+      )}
+      {!picked && usualTasks.length > 0 && (
+        <section>
+          <h2 className="font-marker text-xl font-bold">Your usual</h2>
+          <ul className="mt-2 divide-y-2 divide-ink/15">
+            {usualTasks.map((task) => (
+              <ChoreRow key={task.id} task={task} onLogged={onLogged} />
+            ))}
+          </ul>
+        </section>
       )}
       {shownGroups.map((group) => (
         <section key={group.id}>
