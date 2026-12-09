@@ -11,13 +11,16 @@ const {
 const { verifyToken } = require("../middleware/auth");
 const {
   loginLimit,
+  loginAddressLimit,
   passwordLimit,
   emailLimit,
   signupLimit,
 } = require("../middleware/rateLimits");
 
 router.post("/register", signupLimit, register);
-router.post("/login", loginLimit, login);
+// The limit per email comes first: a try it blocks never reaches the
+// address limit, so one locked account does not use up the household's tries.
+router.post("/login", loginLimit, loginAddressLimit, login);
 router.get("/me", verifyToken, getMe);
 router.patch("/me", verifyToken, updateMe);
 router.patch("/password", verifyToken, passwordLimit, changePassword);
