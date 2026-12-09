@@ -6,8 +6,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 The review fixes from 2026-12-09 are built (see the devlog).
 
-- **Open from the afk run of 2026-12-09** (branch `afk`, not merged yet):
-  1. Prettier: Alp wants Prettier on every repo. `npx prettier --check src` flags 4 untouched files with CRLF line endings (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`). Fix with `endOfLine: "auto"`, like pull-the-lever.
+- **Branch `afk`** (2026-12-09): the afk run and the review fixes are done there, not merged yet.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
