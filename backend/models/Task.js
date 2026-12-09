@@ -8,7 +8,7 @@ const Task = sequelize.define(
   "Task",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    name: nameField("name", "Task name", 255),
+    name: nameField("name", "Chore name", 255),
     description: {
       type: DataTypes.TEXT,
       allowNull: true,

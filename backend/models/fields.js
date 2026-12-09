@@ -13,16 +13,19 @@ function nameField(column, label, maxLength) {
       // Trimmed before the checks run, so "   " counts as blank.
       this.setDataValue(column, typeof value === "string" ? value.trim() : value);
     },
+    // One check, so a wrong name gets one message.
     validate: {
       notNull: { msg: `${label} is required.` },
-      isText(value) {
-        if (typeof value !== "string" || value === "") {
-          throw new Error(`${label} must be text, and not blank.`);
+      isName(value) {
+        if (typeof value !== "string") {
+          throw new Error(`${label} must be text.`);
         }
-      },
-      len: {
-        args: [1, maxLength],
-        msg: `${label} must be 1 to ${maxLength} characters.`,
+        if (value === "") {
+          throw new Error(`${label} can't be blank.`);
+        }
+        if (value.length > maxLength) {
+          throw new Error(`${label} can be at most ${maxLength} characters.`);
+        }
       },
     },
   };

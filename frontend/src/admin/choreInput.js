@@ -1,5 +1,5 @@
-// Checks for the admin forms, done in the browser before the API sees
-// them: the API's own messages for these read like code.
+// Checks for the admin forms, done in the browser, so the answer comes at
+// once. The API checks every value again.
 
 const MAX_POINTS = 2147483647
 

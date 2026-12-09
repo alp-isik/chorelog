@@ -48,7 +48,7 @@ test("a name of only spaces or a number is rejected", async () => {
   const number = await as(admin).post("/api/categories").send({ name: 7 });
 
   expect(blank.status).toBe(400);
-  expect(blank.body.error).toContain("Category name must be text, and not blank.");
+  expect(blank.body.error).toBe("Category name can't be blank.");
   expect(number.status).toBe(400);
 });
 

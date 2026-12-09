@@ -100,7 +100,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `src/tasks/points.js` copies the API's points formula, only for the preview. If the formula changes in `backend/services/completion.js`, change it there too.
 - `completedAt`: leave it out for "now" (a phone clock that runs ahead gets a 400). For a past time, send `new Date(localValue).toISOString()`.
 - `api.js` must handle a body that is not JSON (the dev proxy answers when the API is down).
-- Check forms in the browser first: the API's validation messages read like code.
+- Forms: the API checks every value, and the app shows the API's error text as it is. In the browser, check only what a person gets wrong by hand. Use HTML attributes for limits (`required`, `maxLength`, `min`). Add a check in code only for what they miss: a name of only spaces, two fields that must match, a missing pick. Why: the answer comes at once, and a wrong try on join or password does not count toward the rate limit. If an API text reads badly, fix the text in the API.
 - Accessibility: an alert or status line is always on the page, and only its text changes (`ErrorMessage`, `StatusMessage`). Empty, it is `absolute` so it takes no room; never `hidden` (display: none), which takes it out of the accessibility tree. A busy button uses `aria-disabled` and ignores taps, not `disabled`, which drops the focus. When a focused button goes away, move the focus on. A field that failed a browser check gets `aria-invalid` and `aria-describedby` (FormField `errorId`). Why: the next change would otherwise undo the screen reader work.
 
 ### Look

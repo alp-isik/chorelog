@@ -66,7 +66,7 @@ describe("adding an option", () => {
       .send({ label: "Big", points: 1e12 });
 
     expect(longLabel.status).toBe(400);
-    expect(longLabel.body.error).toContain("Option label must be 1 to 255 characters.");
+    expect(longLabel.body.error).toBe("Option name can be at most 255 characters.");
     expect(bigPoints.status).toBe(400);
     expect(bigPoints.body.error).toBe(
       "Option points must be a whole number from 0 to 2147483647.",
@@ -82,7 +82,7 @@ describe("adding an option", () => {
 
     expect(listPoints.status).toBe(400);
     expect(blankLabel.status).toBe(400);
-    expect(blankLabel.body.error).toContain("Option label must be text, and not blank.");
+    expect(blankLabel.body.error).toBe("Option name can't be blank.");
   });
 
   test("is not possible on a task that was created without options", async () => {

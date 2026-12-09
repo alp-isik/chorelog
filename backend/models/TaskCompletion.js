@@ -8,12 +8,12 @@ const TaskCompletion = sequelize.define(
   "TaskCompletion",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    // how many times it was done, e.g. 3 trash bags
+    // How many times it was done, e.g. 3 trash bags. services/completion.js
+    // checks it (pickQuantity).
     quantity: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 1,
-      validate: { min: { args: [1], msg: "The amount must be at least 1." } },
     },
     comment: {
       type: DataTypes.TEXT,
@@ -21,7 +21,7 @@ const TaskCompletion = sequelize.define(
       validate: {
         // A MySQL TEXT column holds 65535 bytes. len counts characters, so
         // text with many multi-byte characters is caught by the error handler.
-        len: { args: [0, 65535], msg: "Comment is too long (max 64 KB)." },
+        len: { args: [0, 65535], msg: "The note is too long (max 64 KB)." },
       },
     },
     completedAt: {

@@ -234,7 +234,7 @@ describe("me", () => {
     const padded = await rename("  Sam  ");
 
     expect(notText.status).toBe(400);
-    expect(notText.body.error).toContain("Username must be text, and not blank.");
+    expect(notText.body.error).toBe("Username must be text.");
     expect(padded.body.user.username).toBe("Sam");
   });
 

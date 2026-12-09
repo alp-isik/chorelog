@@ -93,7 +93,7 @@ async function createTask(req, res) {
 
   if (!hasOptions && (basePoints === undefined || basePoints === null)) {
     return res.status(400).json({
-      error: "basePoints is required when the task has no options.",
+      error: "The chore needs points, or options with points.",
     });
   }
 

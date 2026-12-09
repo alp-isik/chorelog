@@ -1,5 +1,13 @@
 const { ConnectionRefusedError, DatabaseError } = require("sequelize");
-const { app, request, newAccount, newUser, as } = require("./helpers");
+const {
+  app,
+  request,
+  newAccount,
+  newUser,
+  as,
+  createTask,
+  complete,
+} = require("./helpers");
 const { sequelize } = require("../models");
 
 describe("errors that come before a route", () => {
@@ -114,7 +122,8 @@ describe("when the database is down", () => {
 
 describe("validation messages", () => {
   // The app shows these texts as they are, so they read like a sentence:
-  // no "Validation error:" in front, and no code names like basePoints.
+  // no "Validation error:" in front, no code names like basePoints, one
+  // sentence per problem, and the app's words (chore, note, amount, time).
   test("read like a sentence", async () => {
     const owner = await newUser();
     const account = await newAccount();
@@ -136,5 +145,44 @@ describe("validation messages", () => {
     expect(points.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
     expect(priority.body.error).toBe("Priority must be low, medium or high.");
     expect(timeZone.body.error).toBe("The time zone must be a name like Europe/Oslo.");
+  });
+
+  test("use the app's words when a chore is added or logged", async () => {
+    const owner = await newUser();
+    const noteChore = await createTask(owner, {
+      name: "Fix",
+      basePoints: 1,
+      requiresComment: true,
+    });
+    const optionChore = await createTask(owner, {
+      name: "Gym",
+      hasOptions: true,
+      options: [{ label: "Push", points: 5 }],
+    });
+    const addChore = (body) => as(owner).post("/api/tasks").send(body);
+    const logWithNote = (body) =>
+      complete(owner, noteChore, { comment: "Tap", ...body });
+
+    const blankName = await addChore({ name: "   ", basePoints: 1 });
+    const noPoints = await addChore({ name: "Dust" });
+    const noNote = await complete(owner, noteChore, {});
+    const notTextNote = await complete(owner, noteChore, { comment: 5 });
+    const noOption = await complete(owner, optionChore, {});
+    const zeroAmount = await logWithNote({ quantity: 0 });
+    const future = await logWithNote({ completedAt: "2099-01-01T00:00:00Z" });
+    const notATime = await logWithNote({ completedAt: "banana" });
+
+    expect(blankName.body.error).toBe("Chore name can't be blank.");
+    expect(noPoints.body.error).toBe("The chore needs points, or options with points.");
+    expect(noNote.body.error).toBe("This chore needs a note.");
+    expect(notTextNote.body.error).toBe("The note must be text.");
+    expect(noOption.body.error).toBe("Pick which one you did.");
+    expect(zeroAmount.body.error).toBe(
+      "The amount must be a whole number from 1 to 2147483647.",
+    );
+    expect(future.body.error).toBe("The time must be from the year 2000 up to now.");
+    expect(notATime.body.error).toBe(
+      "The time must be a real date and time with a time zone, like 2026-09-29T18:30:00Z.",
+    );
   });
 });
