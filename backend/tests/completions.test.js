@@ -168,7 +168,7 @@ describe("logging a completion", () => {
     const res = await complete(admin, task, { comment: "y".repeat(70000) });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("Comment is too long (max 64 KB).");
+    expect(res.body.error).toBe("The note is too long (max 64 KB).");
   });
 
   test("quantity and option id can be sent as text, like a form sends them", async () => {

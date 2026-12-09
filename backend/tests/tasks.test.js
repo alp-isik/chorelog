@@ -59,7 +59,7 @@ describe("creating a task", () => {
       .send({ name: "   ", basePoints: 5 });
 
     expect(missing.status).toBe(400);
-    expect(missing.body.error).toContain("Task name is required.");
+    expect(missing.body.error).toBe("Chore name is required.");
     expect(blank.status).toBe(400);
   });
 
@@ -67,6 +67,7 @@ describe("creating a task", () => {
     const res = await as(admin).post("/api/tasks").send({ name: "No points" });
 
     expect(res.status).toBe(400);
+    expect(res.body.error).toBe("The chore needs points, or options with points.");
   });
 
   test("points can't be negative", async () => {
@@ -300,7 +301,7 @@ describe("updating a task", () => {
     const padded = await edit("  Sweep the hall  ");
 
     expect(blank.status).toBe(400);
-    expect(blank.body.error).toContain("Task name must be text, and not blank.");
+    expect(blank.body.error).toBe("Chore name can't be blank.");
     expect(number.status).toBe(400);
     expect(padded.status).toBe(200);
     expect(padded.body.task.name).toBe("Sweep the hall");
@@ -325,7 +326,7 @@ describe("updating a task", () => {
       .send({ name: "x".repeat(256) });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain("Task name must be 1 to 255 characters.");
+    expect(res.body.error).toBe("Chore name can be at most 255 characters.");
   });
 });
 

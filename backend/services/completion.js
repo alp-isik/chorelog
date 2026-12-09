@@ -37,14 +37,14 @@ function pickOption(task, selectedOptionId) {
   }
 
   if (!selectedOptionId) {
-    throw new AppError(400, "This task requires selecting an option.");
+    throw new AppError(400, "Pick which one you did.");
   }
 
   // A number or a text like "5": a frontend <select> sends its value as text.
   const optionId = toWholeNumber(selectedOptionId);
   const option = task.options.find((opt) => opt.id === optionId);
   if (!option) {
-    throw new AppError(400, "Selected option does not belong to this task.");
+    throw new AppError(400, "Pick one of this chore's options.");
   }
 
   if (!option.isActive) {
@@ -61,7 +61,7 @@ function pickQuantity(quantity) {
   if (finalQuantity === null || finalQuantity < 1 || finalQuantity > MAX_INT) {
     throw new AppError(
       400,
-      `quantity must be a whole number from 1 to ${MAX_INT}.`,
+      `The amount must be a whole number from 1 to ${MAX_INT}.`,
     );
   }
 
@@ -95,21 +95,22 @@ function pickCompletedAt(completedAt) {
     return new Date();
   }
 
-  const message =
-    "completedAt must be a time with a time zone, like 2026-09-29T18:30:00Z, from the year 2000 up to now.";
+  // The app always sends this shape, so only other API clients see it.
+  const notATime =
+    "The time must be a real date and time with a time zone, like 2026-09-29T18:30:00Z.";
 
   // Only text: new Date(5) would be 1970, new Date([2020, 1]) would be 2020.
   if (typeof completedAt !== "string" || !ISO_MOMENT.test(completedAt)) {
-    throw new AppError(400, message);
+    throw new AppError(400, notATime);
   }
 
   const date = new Date(completedAt);
   if (isNaN(date) || !isRealDay(completedAt)) {
-    throw new AppError(400, message);
+    throw new AppError(400, notATime);
   }
 
   if (date < EARLIEST_DATE || date > new Date()) {
-    throw new AppError(400, message);
+    throw new AppError(400, "The time must be from the year 2000 up to now.");
   }
 
   return date;
@@ -130,11 +131,11 @@ async function logCompletion(currentUser, taskId, input) {
 
   const comment = input.comment ?? null;
   if (comment !== null && typeof comment !== "string") {
-    throw new AppError(400, "comment must be text.");
+    throw new AppError(400, "The note must be text.");
   }
   const hasComment = comment !== null && comment.trim() !== "";
   if (task.requiresComment && !hasComment) {
-    throw new AppError(400, "This task requires a comment.");
+    throw new AppError(400, "This chore needs a note.");
   }
 
   const completion = await TaskCompletion.create({

@@ -6,7 +6,7 @@ const TaskOption = sequelize.define(
   "TaskOption",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    label: nameField("label", "Option label", 255), // e.g. "Easy", "Push Day"
+    label: nameField("label", "Option name", 255), // e.g. "Easy", "Push Day"
     // used instead of the task's basePoints when this option is picked
     points: pointsField("Option points"),
     // archive flag - an option that has been logged is hidden, not deleted,

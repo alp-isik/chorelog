@@ -26,6 +26,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - An empty error or status line stays in the accessibility tree: it is out of the flow (`empty:absolute`), not `display: none`, so a screen reader reads its first text too. 4 new tests.
   - Browser Back to the first page puts the focus on its `h1` again. Only the very first page view keeps the browser's own start. 1 new test.
   - Not a bug, kept as it is: when `tokenVersion` ships, every phone is logged out once, because older tokens have no `ver`. Noted under "Before a deploy" in `PLAN.md`.
+- New form rule in `CLAUDE.md`: the API checks every value and the app shows its text; the browser checks only what a person gets wrong by hand. The last API texts with code names now use the app's words: "Pick which one you did.", "This chore needs a note.", "The amount must be...", "The time must be from the year 2000 up to now.", "The chore needs points, or options with points.". A wrong name gets one sentence ("Chore name can't be blank."), and the amount has one check, not two. 1 new test.
 
 ## 2026-12-08
 

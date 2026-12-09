@@ -7,8 +7,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Open from the afk run of 2026-12-09** (branch `afk`, not merged yet):
-  1. The form rule in `CLAUDE.md` ("the API's validation messages read like code"): `/sceptic` says rewrite it, and finish the API texts (some still use code names, like `completedAt`). Waits for Alp.
-  2. Prettier: Alp wants Prettier on every repo. `npx prettier --check src` flags 4 untouched files with CRLF line endings (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`). Fix with `endOfLine: "auto"`, like pull-the-lever.
+  1. Prettier: Alp wants Prettier on every repo. `npx prettier --check src` flags 4 untouched files with CRLF line endings (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`). Fix with `endOfLine: "auto"`, like pull-the-lever.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -25,6 +24,9 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
   - Pick a date range on the points board, next to Week, Month and All time. Needs `from` and `to` on `GET /group/points`.
   - More than chores: we also track what we did, like in Markus's app. "Gym time" gets options for the workout, and "Cook a meal" a way to say what we ate (a note, or options). Then it is a household log, not only a chore app: think of a new app name.
+- **Form checks, ideas from the new form rule** (2026-12-09):
+  - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
+  - The limits are copied by hand: names (50, 255, 30), points (2147483647), passwords (8 characters, 72 bytes). The username form has no `maxLength` (register has 30), and no form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **One list on the Household page:** each person with their points, role and "⋯", so the names don't show twice.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.

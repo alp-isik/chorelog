@@ -20,9 +20,9 @@ function newInviteCode() {
   return code;
 }
 
-function requireText(value, field) {
+function requireText(value, label) {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new AppError(400, `${field} is required and must be text.`);
+    throw new AppError(400, `${label} is required and must be text.`);
   }
 }
 
@@ -102,7 +102,7 @@ async function getGroup(currentUser) {
 // chore list. Not sent means no chores.
 async function createGroup(currentUser, { name, timeZone, starterChores }) {
   if (timeZone !== undefined) {
-    requireText(timeZone, "timeZone");
+    requireText(timeZone, "The time zone");
   }
   if (starterChores !== undefined && typeof starterChores !== "boolean") {
     throw new AppError(400, "starterChores must be true or false.");
@@ -142,7 +142,7 @@ async function createGroup(currentUser, { name, timeZone, starterChores }) {
 
 async function updateGroup(currentUser, { name, timeZone }) {
   if (timeZone !== undefined) {
-    requireText(timeZone, "timeZone");
+    requireText(timeZone, "The time zone");
   }
 
   return sequelize.transaction(async (t) => {
@@ -169,7 +169,7 @@ async function renewInviteCode(currentUser) {
 }
 
 async function joinGroup(currentUser, inviteCode) {
-  requireText(inviteCode, "inviteCode");
+  requireText(inviteCode, "The invite code");
   const code = inviteCode.trim().toUpperCase();
 
   // Find the id first, then lock by id like every other change does.
