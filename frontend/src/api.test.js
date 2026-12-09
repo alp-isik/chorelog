@@ -33,6 +33,19 @@ describe('apiRequest', () => {
     expect(options.body).toBe('{"name":"Kitchen"}')
   })
 
+  it('sends the new token when the browser storage is full', async () => {
+    saveToken('old')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The storage is full.', 'QuotaExceededError')
+    })
+    const fetchMock = mockFetchAnswer(200, {})
+
+    saveToken('new')
+    await apiRequest('/auth/me')
+
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer new')
+  })
+
   it('sends no Authorization header without a token', async () => {
     const fetchMock = mockFetchAnswer(200, {})
 
