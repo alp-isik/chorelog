@@ -103,6 +103,27 @@ describe("register", () => {
     expect(seven.body.error).toBe("The password needs at least 8 characters.");
     expect(eight.status).toBe(201);
   });
+  test("refuses a password over 72 bytes, which bcrypt would cut", async () => {
+    const register = (password) =>
+      request(app)
+        .post("/api/auth/register")
+        .send({
+          username: "alp",
+          email: `long-${Date.now()}-${password.length}@test.com`,
+          password,
+        });
+
+    const [tooLong, longest] = await Promise.all([
+      register("a".repeat(73)),
+      register("a".repeat(72)),
+    ]);
+
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.error).toBe(
+      "The password is too long. The limit is 72 bytes, about 72 letters.",
+    );
+    expect(longest.status).toBe(201);
+  });
 });
 
 describe("login", () => {
@@ -253,18 +274,19 @@ describe("changing the password", () => {
     expect((await login(user.email, user.password)).status).toBe(200);
   });
 
-  test("needs a new password of at least 8 characters, and the current one", async () => {
+  test("needs a new password of 8 characters to 72 bytes, and the current one", async () => {
     const user = await newUser();
     const change = (body) => as(user).patch("/api/auth/password").send(body);
 
     const results = await Promise.all([
       change({ currentPassword: user.password, newPassword: "1234567" }),
+      change({ currentPassword: user.password, newPassword: "a".repeat(73) }),
       change({ currentPassword: user.password, newPassword: 12345678 }),
       change({ newPassword: "new-pass-99" }),
       change({ currentPassword: [user.password], newPassword: "new-pass-99" }),
     ]);
 
-    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400]);
+    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
     expect((await login(user.email, user.password)).status).toBe(200);
   });
 
