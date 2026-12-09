@@ -6,11 +6,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 The review fixes from 2026-12-09 are built (see the devlog).
 
-- **Questions from the afk run of 2026-12-09** (branch `afk`, not merged yet):
-  1. `CLAUDE.md` says to check forms in the browser first because "the API's validation messages read like code". They read like sentences now. Change the reason to "the browser check answers at once"?
-  2. Add a frontend rule to `CLAUDE.md`, so the next change keeps the accessibility work: an alert or status line is always on the page (`ErrorMessage`, `StatusMessage`); a busy button uses `aria-disabled`, not `disabled`; when a focused button goes away, move the focus on; a field that failed gets `aria-invalid` and `aria-describedby`.
-  3. The "Logged" message no longer closes by itself (a 6-second close at the top still let a late tap log the chore under it). Keep it, or bring the timer back?
-  4. `npx prettier --check src` flags 4 untouched files (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`): their checkout has CRLF line endings. pull-the-lever fixed the same with `endOfLine: "auto"` in its Prettier config. Do the same here?
+- **Open from the afk run of 2026-12-09** (branch `afk`, not merged yet):
+  1. The form rule in `CLAUDE.md` ("the API's validation messages read like code"): `/sceptic` says rewrite it, and finish the API texts (some still use code names, like `completedAt`). Waits for Alp.
+  2. Prettier: Alp wants Prettier on every repo. `npx prettier --check src` flags 4 untouched files with CRLF line endings (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`). Fix with `endOfLine: "auto"`, like pull-the-lever.
+  3. The fresh code review of `main...afk` found 7 problems (rate limit by address only, a 401 race after a password change, `tokenVersion` math on an old read, `taskWithDetails` without `groupId`, live regions in `display: none`, Back skips the h1 focus, every phone logged out once). Fix them on `afk` before the merge, after Alp's yes.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.

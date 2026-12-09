@@ -84,8 +84,8 @@ function setUp({
   return { routes, fetchMock, user: userEvent.setup() }
 }
 
-function completionFor(task, pointsEarned) {
-  return { status: 201, body: { completion: { id: 99, task, pointsEarned } } }
+function completionFor(task, pointsEarned, id = 99) {
+  return { status: 201, body: { completion: { id, task, pointsEarned } } }
 }
 
 function logsLoadCount(fetchMock) {
@@ -403,8 +403,49 @@ describe('undo', () => {
     expect(close).toHaveFocus()
 
     await user.click(close)
-    expect(screen.getByRole('status')).toHaveTextContent('')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(screen.getByRole('heading', { name: 'Chores' })).toHaveFocus()
+  })
+
+  // jsdom runs no CSS animations: animationEnd stands in for the 8 seconds.
+  function countdownRing() {
+    return document.querySelector('.countdown-ring')
+  }
+
+  it('the message closes itself when the ring runs out, after a log and after an undo', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+
+    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
+    await user.click(logDishes)
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
+    fireEvent.animationEnd(countdownRing())
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(logDishes).toHaveFocus()
+
+    await user.click(logDishes)
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    fireEvent.animationEnd(countdownRing())
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    // The focus was on Close, in the message: it moves to the heading.
+    expect(screen.getByRole('heading', { name: 'Chores' })).toHaveFocus()
+  })
+
+  it('a tap on the message keeps it open, until the next log', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+    await user.click(await findMessage('status', 'Logged Dishes, +4 pts'))
+
+    expect(countdownRing()).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Logged Dishes, +4 pts')
+
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 100)
+    await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+    await waitFor(() => expect(countdownRing()).not.toBeNull())
   })
 
   it('the message stays open with the error when Undo fails', async () => {
@@ -421,6 +462,7 @@ describe('undo', () => {
     expect(
       await findMessage('status', 'Only the person who logged it or an admin can delete it.'),
     ).toBeInTheDocument()
+    expect(countdownRing()).toBeNull()
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
   })
 
