@@ -139,9 +139,6 @@ async function logCompletion(currentUser, taskId, input) {
     throw new AppError(400, "This chore needs a note.");
   }
 
-  const quantity = pickQuantity(input.quantity);
-  const completedAt = pickCompletedAt(input.completedAt);
-
   // Someone can delete the task or the option at the same moment: before
   // the write (the foreign key fails), or right after it (deleting a task
   // deletes its logs). Both mean the chore is gone.
@@ -151,9 +148,9 @@ async function logCompletion(currentUser, taskId, input) {
       taskId: task.id,
       userId: currentUser.id,
       selectedOptionId: option ? option.id : null,
-      quantity,
+      quantity: pickQuantity(input.quantity),
       comment: hasComment ? comment : null,
-      completedAt,
+      completedAt: pickCompletedAt(input.completedAt),
     });
   } catch (error) {
     if (error instanceof ForeignKeyConstraintError) {

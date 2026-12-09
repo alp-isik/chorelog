@@ -10,11 +10,10 @@ const FIFTEEN_MINUTES = 15 * ONE_MINUTE;
 // hundreds of users from one address.
 const skip = () => process.env.RATE_LIMITS === "off";
 
-// Stops password and invite code guessing: 10 failed tries in 15 minutes,
-// unless another limit is given. Only failed tries count. Each route has its
-// own counter, and each counter is per person: a household shares one
-// address, so a kid who guesses invite codes must not lock out the rest of
-// the home. Only login has a looser extra limit per address (below).
+// Stops password and invite code guessing: 10 failed tries in 15 minutes by
+// default. Only failed tries count. Each route has its own counter, and each
+// counter is per person, not per address: a household shares one address, so
+// a kid who guesses invite codes must not lock out the rest of the home.
 function guessLimit(keyGenerator, limit = 10) {
   return rateLimit({
     windowMs: FIFTEEN_MINUTES,
@@ -43,8 +42,9 @@ function perAddress(req) {
 }
 
 const loginLimit = guessLimit(perAddressAndEmail);
-// Stops one address from trying a few passwords on many emails. Looser than
-// the limit per email, so a household's own typing mistakes don't reach it.
+// The one limit per address: it stops one address from trying a few
+// passwords on many emails. Looser than the limit per email, so a
+// household's own typing mistakes don't reach it.
 const loginAddressLimit = guessLimit(perAddress, 50);
 const joinLimit = guessLimit(perUser);
 const passwordLimit = guessLimit(perUser);
