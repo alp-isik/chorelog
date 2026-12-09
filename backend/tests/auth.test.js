@@ -290,6 +290,32 @@ describe("changing the password", () => {
     expect((await as({ token: res.body.token }).get("/api/auth/me")).status).toBe(200);
   });
 
+  test("two changes at once: the later one logs out the phone of the first", async () => {
+    const user = await newUser();
+    const otherPhone = {
+      token: (await login(user.email, user.password)).body.token,
+    };
+
+    const [first, second] = await Promise.all([
+      as(user)
+        .patch("/api/auth/password")
+        .send({ currentPassword: user.password, newPassword: "new-pass-11" }),
+      as(otherPhone)
+        .patch("/api/auth/password")
+        .send({ currentPassword: user.password, newPassword: "new-pass-22" }),
+    ]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    // Each change ends every older token, so only one of the two new ones works.
+    const statuses = await Promise.all(
+      [first, second].map((res) =>
+        as({ token: res.body.token }).get("/api/auth/me").then((me) => me.status),
+      ),
+    );
+    expect(statuses.sort()).toEqual([200, 401]);
+  });
+
   test("a failed change keeps everyone logged in", async () => {
     const user = await newUser();
 
