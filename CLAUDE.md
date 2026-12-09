@@ -44,13 +44,13 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - `utils/AppError.js` is an error with an HTTP status. Services throw it (`throw new AppError(400, "...")`) because they have no `res`.
 - `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation or a value MySQL refuses (400), broken JSON (400), a body over 100 KB (413), database down (503), anything else (500, logged). An unknown route gets a JSON 404 from `app.js`. Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
 - `middleware/checkId.js` refuses an id in the URL that is not a whole number from 1 up (`router.param`). `utils/wholeNumber.js` reads whole numbers from a number or a text like "5".
-- `utils/token.js` creates the JWT. It holds only the user id.
+- `utils/token.js` creates the JWT. It holds only the user id and `tokenVersion`.
 - Endpoints: `/api/auth`, `/api/categories`, `/api/tasks` (including `/:id/options` and `/:taskId/complete`), `/api/completions`, `/api/group` (the household, its members, roles and points). `/api/health` is public and reports status, version, uptime and whether the database answers (503 if not).
 - Models are PascalCase (`TaskOption`); tables are lowercase snake_case plural (`task_options`), set via `tableName`.
 
 ### Rules
 - Every query must be limited to the user's group (`req.user.groupId`).
-- `role` and `groupId` are read fresh from the DB in `verifyToken`. The token holds only the user id.
+- `role` and `groupId` are read fresh from the DB in `verifyToken`. The token holds only the user id and the user's `tokenVersion`. A password change raises `tokenVersion`, so every older token gets 401, and sends a new token back to the phone that made the change.
 - Routes check access with the middleware in `middleware/auth.js`: `requireGroup` (403 "Create or join a household first."), `requireAdmin` (owner or admin), `requireOwner`.
 - Every change to who is in a household, or to a role, runs in a transaction that first locks the household row by its id (`lockGroup` in `services/group.js`), then reads the acting user again under the lock. Lock by id only: locking through the invite code index deadlocked with a leave.
 - `passwordHash` is excluded from every query by default; only login asks for it, with `User.scope("withPassword")`.

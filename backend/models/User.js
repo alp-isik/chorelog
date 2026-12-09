@@ -21,6 +21,13 @@ const User = sequelize.define(
       defaultValue: null,
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag - deleting the row would wipe the user's completions
+    // Goes up on a password change. A token made with an older number
+    // is refused, so every other phone is logged out.
+    tokenVersion: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
   },
   {
     tableName: "users",

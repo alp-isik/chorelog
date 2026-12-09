@@ -158,7 +158,9 @@ describe('profile page', () => {
 
   it('changes the password after checking the new one twice in the browser', async () => {
     const { fetchMock, user } = setUp({
-      routes: { 'PATCH /api/auth/password': { body: { message: 'Password changed.' } } },
+      routes: {
+        'PATCH /api/auth/password': { body: { message: 'Password changed.', token: 'new-tok' } },
+      },
     })
 
     await user.click(await screen.findByRole('button', { name: 'Change password' }))
@@ -174,11 +176,15 @@ describe('profile page', () => {
     await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
     await user.click(screen.getByRole('button', { name: 'Save password' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Password changed.')
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Password changed. Other phones are logged out.',
+    )
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/password')).toEqual([
       { currentPassword: 'old-pass-1', newPassword: 'new-pass-99' },
     ])
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    // The old token stops working on the server, so this phone keeps the new one.
+    expect(getToken()).toBe('new-tok')
   })
 
   it('shows a wrong current password, and stays logged in', async () => {

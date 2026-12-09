@@ -141,7 +141,8 @@ async function userWithPassword(userId, currentPassword) {
 }
 
 // PATCH /api/auth/password
-// Tokens made before the change still work until they expire.
+// Logs out every other phone: tokens made before the change stop working.
+// This phone gets a new token, so it stays logged in.
 async function changePassword(req, res) {
   const { currentPassword, newPassword } = req.body;
 
@@ -152,9 +153,10 @@ async function changePassword(req, res) {
 
   const user = await userWithPassword(req.user.id, currentPassword);
   user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.tokenVersion += 1;
   await user.save();
 
-  res.json({ message: "Password changed." });
+  res.json({ message: "Password changed.", token: generateToken(user) });
 }
 
 // PATCH /api/auth/email

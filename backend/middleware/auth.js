@@ -22,7 +22,8 @@ async function verifyToken(req, res, next) {
 
   // Read from the DB, so the household and the role are always current.
   const user = await User.findByPk(decoded.id);
-  if (!user || !user.isActive) {
+  // An older token version: the password was changed since this login.
+  if (!user || !user.isActive || decoded.ver !== user.tokenVersion) {
     return res.status(401).json({ error: "Invalid or expired token." });
   }
 
