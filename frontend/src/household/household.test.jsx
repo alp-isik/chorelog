@@ -1,6 +1,7 @@
-// The lower part of the Household page: who sees what, the role changes
+// The Household page beyond the points: who sees what, the role changes
 // with their confirm step, the invite code and editing. And leaving, which
-// is on the profile page. Through the whole app with a fake API.
+// is on the profile page. Through the whole app with a fake API. The points
+// are in src/pages/HouseholdPage.test.jsx.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +12,12 @@ import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const sam = { id: 3, username: 'Sam', role: 'member' }
 const kim = { id: 4, username: 'Kim', role: 'admin' }
-const NO_POINTS = { period: 'week', since: null, timeZone: 'Europe/Oslo', members: [] }
+
+// Everyone with 0 points: the list on the Household page is in points order.
+function noPoints(period, members) {
+  const zeros = members.map((member) => ({ id: member.id, username: member.username, points: 0 }))
+  return { body: { period, since: null, timeZone: 'Europe/Oslo', members: zeros } }
+}
 
 // role: Alp's role. members: everyone, Alp included.
 function setUp({
@@ -26,9 +32,7 @@ function setUp({
   const routes = {
     'GET /api/auth/me': { body: { user: me } },
     // The rest of the profile page, empty.
-    'GET /api/group/points?period=week': { body: NO_POINTS },
-    'GET /api/group/points?period=month': { body: NO_POINTS },
-    'GET /api/group/points?period=all': { body: NO_POINTS },
+    'GET /api/group/points?period=week': noPoints('week', members),
     'GET /api/completions': { body: { completions: [] } },
     // The member actions. The page reloads what it shows after them.
     'DELETE /api/group/members/3': { body: {} },
@@ -55,9 +59,9 @@ function loads(fetchMock, url) {
   return sentBodies(fetchMock, 'GET', url).length
 }
 
-// The person's row in the People list. The profile page shows your name at the top too.
+// The person's row in the list. The profile page shows your name at the top too.
 function row(name) {
-  const people = screen.getByRole('heading', { name: 'People' }).closest('section')
+  const people = screen.getByRole('list', { name: 'Points' })
   return within(people).getByText(name).closest('li')
 }
 
@@ -99,7 +103,7 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
 
-  it('loads the points again after a member is removed, and moves the focus to People', async () => {
+  it('loads the points again after a member is removed, and moves the focus to the heading', async () => {
     const { fetchMock, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
@@ -114,7 +118,7 @@ describe('household page: people, invite code, name and time zone', () => {
     await waitFor(() =>
       expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
     )
-    expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toHaveFocus()
   })
 
   it('gives the owner the role actions, and makes an admin after the confirm step', async () => {
