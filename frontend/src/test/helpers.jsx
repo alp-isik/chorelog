@@ -58,6 +58,17 @@ export function sentBodies(fetchMock, method, url) {
     .map(([, options]) => (options.body ? JSON.parse(options.body) : undefined))
 }
 
+// Acts like a browser that blocks site data: every localStorage call throws.
+// setup.js puts localStorage back after each test.
+export function blockSiteData() {
+  const blocked = () => {
+    throw new DOMException('Site data is blocked.', 'SecurityError')
+  }
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked)
+}
+
 export function renderApp(path = '/') {
   render(
     <MemoryRouter initialEntries={[path]}>

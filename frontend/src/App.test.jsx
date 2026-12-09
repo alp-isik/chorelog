@@ -5,7 +5,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from './api'
-import { alp, alpInFlat, mockApi, renderApp, sentBodies } from './test/helpers'
+import { alp, alpInFlat, blockSiteData, mockApi, renderApp, sentBodies } from './test/helpers'
 
 describe('login and guards', () => {
   it('sends a visitor without a token to the login page', async () => {
@@ -104,6 +104,24 @@ describe('login and guards', () => {
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(getToken()).toBeNull()
+  })
+
+  it('logs in and stays logged in when the browser blocks site data', async () => {
+    blockSiteData()
+    const fetchMock = mockApi({
+      'POST /api/auth/login': { body: { token: 'tok', user: { id: 1, username: 'Alp' } } },
+      'GET /api/auth/me': { body: { user: alp } },
+    })
+    renderApp('/login')
+    const user = userEvent.setup()
+
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password'), 'test1234')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+    const meCall = fetchMock.mock.calls.find(([url]) => url === '/api/auth/me')
+    expect(meCall[1].headers.Authorization).toBe('Bearer tok')
   })
 
   it('reads the user again when the tab comes back into view', async () => {
