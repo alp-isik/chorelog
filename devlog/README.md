@@ -25,6 +25,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - A task answer reads the task by its id and the household, like every other query, and gives 404 when the task was deleted at the same moment (before: 200 with an empty task). 1 new test.
   - An empty error or status line stays in the accessibility tree: it is out of the flow (`empty:absolute`), not `display: none`, so a screen reader reads its first text too. 4 new tests.
   - Browser Back to the first page puts the focus on its `h1` again. Only the very first page view keeps the browser's own start. 1 new test.
+  - Not a bug, kept as it is: when `tokenVersion` ships, every phone is logged out once, because older tokens have no `ver`. Noted under "Before a deploy" in `PLAN.md`.
 
 ## 2026-12-08
 

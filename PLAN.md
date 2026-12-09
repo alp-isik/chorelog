@@ -9,7 +9,6 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Open from the afk run of 2026-12-09** (branch `afk`, not merged yet):
   1. The form rule in `CLAUDE.md` ("the API's validation messages read like code"): `/sceptic` says rewrite it, and finish the API texts (some still use code names, like `completedAt`). Waits for Alp.
   2. Prettier: Alp wants Prettier on every repo. `npx prettier --check src` flags 4 untouched files with CRLF line endings (`api.js`, `api.test.js`, `ThemeToggle.test.jsx`, `theme.js`). Fix with `endOfLine: "auto"`, like pull-the-lever.
-  3. The fresh code review of `main...afk` found 7 problems (rate limit by address only, a 401 race after a password change, `tokenVersion` math on an old read, `taskWithDetails` without `groupId`, live regions in `display: none`, Back skips the h1 focus, every phone logged out once). Fix them on `afk` before the merge, after Alp's yes.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -35,6 +34,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - Password reset ("forgot password"). Needs the app to send emails.
   - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
 - **Before a deploy:**
+  - Tell the household: every phone is logged out once when the `tokenVersion` change ships, because older tokens have no `ver`. Log in again once.
   - Replace `sync({ alter: true })` with migrations.
   - Limit `cors()` to the frontend's address. Today it allows every origin.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit and the general limit count all users together.
