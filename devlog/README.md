@@ -2,6 +2,10 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-10
+
+- "Your usual" on the chores page (afk run): your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. It does not change after a log, so no row moves under your finger. An archived chore drops out. 5 new tests; tried in Chrome on the Demo Household (a log from the group, then Undo).
+
 ## 2026-12-09
 
 - A browser that blocks site data, or has full storage, no longer shows a blank page or logs in the wrong account. The token and the theme choice are read and saved in `try/catch`: the login then lasts until the page closes, and the system setting picks the theme. The theme script uses `let` and `const`, not `var`. 3 new tests.

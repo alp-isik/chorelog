@@ -65,6 +65,11 @@ function makeLog(id, user, createdHoursAgo) {
 
 const mia = { id: 2, username: 'Mia' }
 
+// A log of a chore, a day ago, for "Your usual".
+function logOf(id, task, user) {
+  return { ...makeLog(id, user, 24), task: { id: task.id, name: task.name } }
+}
+
 // The API sorts by category name, with no category first.
 // tasksAnswer: a different answer for GET /api/tasks, like an error.
 function setUp({
@@ -72,12 +77,14 @@ function setUp({
   tasks = [gym, dishes, fixSomething],
   tasksAnswer = { body: { tasks } },
   logs = [],
+  monthLogs = [],
 } = {}) {
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': tasksAnswer,
     'GET /api/completions?days=7': { body: { completions: logs } },
+    'GET /api/completions?days=30': { body: { completions: monthLogs } },
   }
   const fetchMock = mockApi(routes)
   renderApp('/')
@@ -193,6 +200,75 @@ describe('chore list', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+  })
+})
+
+describe('your usual', () => {
+  // Alp: Dishes 3 times, Fix something twice, Gym once. Mia: Gym 5 times.
+  const monthLogs = [
+    logOf(1, dishes, alpInFlat),
+    logOf(2, dishes, alpInFlat),
+    logOf(3, dishes, alpInFlat),
+    logOf(4, fixSomething, alpInFlat),
+    logOf(5, fixSomething, alpInFlat),
+    logOf(6, gym, alpInFlat),
+    ...[7, 8, 9, 10, 11].map((id) => logOf(id, gym, mia)),
+  ]
+
+  async function usualRows() {
+    const usual = (await screen.findByRole('heading', { name: 'Your usual' })).parentElement
+    const rows = within(usual).getAllByRole('button', { name: /^Log / })
+    return rows.map((row) => row.getAttribute('aria-label'))
+  }
+
+  it('shows the chores you logged at least twice on top, most first', async () => {
+    setUp({ monthLogs })
+
+    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Your usual',
+      'Kitchen',
+      'Other',
+      'Last 7 days',
+    ])
+    // They show in their category too.
+    expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(2)
+  })
+
+  it('is not there when no chore was logged twice', async () => {
+    setUp({ monthLogs: [logOf(1, dishes, alpInFlat), logOf(2, gym, alpInFlat)] })
+
+    await screen.findByRole('heading', { name: 'Kitchen' })
+    expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+  })
+
+  it('leaves out an archived chore', async () => {
+    setUp({ tasks: [gym, fixSomething], monthLogs })
+
+    expect(await usualRows()).toEqual(['Log Fix something'])
+  })
+
+  it('hides while one category shows', async () => {
+    const { user } = setUp({ monthLogs })
+    await screen.findByRole('heading', { name: 'Your usual' })
+
+    await user.click(screen.getByRole('button', { name: 'Category: All' }))
+    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+    expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+  })
+
+  it('logs in one tap, and stays the same after the log, so no row moves', async () => {
+    const { routes, fetchMock, user } = setUp({ monthLogs })
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    await usualRows()
+
+    await user.click(screen.getAllByRole('button', { name: 'Log Dishes' })[0])
+
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
+    expect(logsLoadCount(fetchMock)).toBe(2)
+    expect(sentBodies(fetchMock, 'GET', '/api/completions?days=30')).toHaveLength(1)
+    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
   })
 })
 

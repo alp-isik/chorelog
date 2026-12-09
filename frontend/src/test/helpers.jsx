@@ -26,6 +26,7 @@ export const alpInFlat = {
 const defaultRoutes = {
   'GET /api/tasks': { body: { tasks: [] } },
   'GET /api/completions?days=7': { body: { completions: [] } },
+  'GET /api/completions?days=30': { body: { completions: [] } },
   'GET /api/group/points?period=week': {
     body: { period: 'week', since: null, timeZone: 'UTC', members: [] },
   },

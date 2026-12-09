@@ -6,7 +6,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 The review fixes from 2026-12-09 are built (see the devlog).
 
-- **Branch `afk`** (2026-12-09): the afk run and the review fixes are done there, not merged yet.
+- **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -16,8 +16,6 @@ The review fixes from 2026-12-09 are built (see the devlog).
 ## Next
 
 - **Look touch-up.** Dark mode first: the light mode looks cuter.
-- **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
-  - "Your usual": the chores you log most, in a short group at the top of the chore list. The profile page lists them already. Matters for a big household (Markus has 78 chores in 19 categories).
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `choresync_dev` on 2026-12-08.
 - **Ideas from Alp:**
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
@@ -25,7 +23,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - More than chores: we also track what we did, like in Markus's app. "Gym time" gets options for the workout, and "Cook a meal" a way to say what we ate (a note, or options). Then it is a household log, not only a chore app: think of a new app name.
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
-  - The limits are copied by hand: names (50, 255, 30), points (2147483647), passwords (8 characters, 72 bytes). The username form has no `maxLength` (register has 30), and no form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
+  - The limits are copied by hand: names (50, 255, 30), points (2147483647), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **One list on the Household page:** each person with their points, role and "⋯", so the names don't show twice.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
@@ -48,6 +46,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 ## Decisions
 
+- **"Your usual" on the chores page** (2026-12-10, afk run): an idea from Markus's app (take the idea, not the look: his has wide tables and ALL CAPS). Your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. They show in their category too. Loaded once per visit, so a log never moves a row under your finger. The profile's "Your usual" counts all your logs and has no minimum: make them one rule if the two lists confuse.
 - **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Alp: "the room names look nice but the chore names themselves look off", and on keeping it for the whole app: "Shantell gives handwritten vibes, like something on the fridge with a magnet".
 - **Category buttons that wrap, folded away** (2026-12-08). A row that scrolled sideways came first, then a dropdown. Alp chose the buttons: "the room dropdown is not very cute". They fold like "Last 7 days": a "Category: Kitchen" row with a chevron at the side opens them, so closed they take one line. A pick keeps them open. Alp: "maybe I'm just navigating through". Called "Category", not "Room": Trash and Errands are not rooms (Alp).
 - **Wrinkled paper background, made in code** (2026-12-08): SVG noise in `src/index.css`, in both modes. Not the downloaded Freepik image: its free license needs a credit line, the file is big, and it has no dark version. Alp's idea.

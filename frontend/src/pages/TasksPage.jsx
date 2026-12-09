@@ -1,5 +1,6 @@
-// The home page in a household: this week's points, the chores to log,
-// and what the household logged in the last 7 days (closed until opened).
+// The home page in a household: this week's points, the chores to log
+// (with your usual ones on top), and what the household logged in the last
+// 7 days (closed until opened).
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -10,11 +11,27 @@ import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PointsBar from '../points/PointsBar'
+import { usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+
+// "Your usual": the chores you logged most in the last 30 days, at least
+// twice, most first.
+const USUAL_DAYS = 30
+const USUAL_MIN_TIMES = 2
+
+function usualTaskIds(monthLogs, userId) {
+  if (monthLogs.loading || monthLogs.error) {
+    return []
+  }
+  const myLogs = monthLogs.data.completions.filter((log) => log.user.id === userId)
+  return usualChores(myLogs)
+    .filter((chore) => chore.times >= USUAL_MIN_TIMES)
+    .map((chore) => chore.id)
+}
 
 export default function TasksPage() {
   const { user } = useAuth()
@@ -22,6 +39,9 @@ export default function TasksPage() {
   const tasks = useFetch('/tasks')
   const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
+  // Loaded once: a log does not change "Your usual" until the next visit,
+  // so no row moves under your finger.
+  const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`)
   // The message after a log: { completion, undone, undoing, error }.
   // LoggedToast closes it after 8 seconds, unless it is kept open.
   const [message, setMessage] = useState(null)
@@ -119,7 +139,12 @@ export default function TasksPage() {
       return <p className="mt-4 text-muted">Loading chores…</p>
     }
     return (
-      <ChoreList tasks={tasks.data.tasks} emptyMessage={emptyMessage} onLogged={handleLogged} />
+      <ChoreList
+        tasks={tasks.data.tasks}
+        usualIds={usualTaskIds(monthLogs, user.id)}
+        emptyMessage={emptyMessage}
+        onLogged={handleLogged}
+      />
     )
   }
 
