@@ -4,6 +4,14 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
+Review fixes from 2026-12-09 (code review, security check, UI review, user test). Alp said yes to all of them.
+
+- **"Logged" message at the top**, under the header, so it never covers a chore row (a late tap on Undo hit the row behind it). It stays open while Undo runs or shows an error, has a close button, and leaves "Undid ..." text in a status region. No Undo once the same log was undone from "Last 7 days".
+- **Admin on someone else's log: "Remove" with a confirm** (`ConfirmStep`, danger style). Your own logs keep one-tap Undo.
+- **A password change logs out other phones:** a `tokenVersion` on the user, in the token, checked in `verifyToken`, raised on a password change.
+- **Rate limits and `helmet`** (both MIT): about 10 tries per 15 minutes on login, register, join and the current-password checks; a general limit on the rest.
+- **Accessibility:** live regions that stay on the page and change only their text (about 25 places; `PasswordForm` does it right); no focused button disabled or removed without moving focus; a title per page and focus on the `h1` after a route change; `scroll-padding-bottom` for the tab bar; `aria-invalid` and `aria-describedby` on the field that failed.
+- **Small UI fixes:** delete buttons busy while their request runs (archived chores, category, option); the category delete uses `ConfirmStep`; `refreshUser` must not bring back a user after logout; pill padding on Owner and Admin; "-" disabled with an empty amount; PointsBar color 3 to `bg-sticky`; EditChorePage gets `LoadFailed` and a message when categories fail; InviteCode "Copied" resets; "…", "×" and an en dash; heading levels on the tasks page; long words wrap at 320px; the points board reloads after a removal; a pasted invite code is trimmed before the 8-letter limit; "Joining..." never sticks; "No points yet" instead of "1st of N" at 0 points; Log buttons line up on every row.
 - **Not checked yet:**
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker, and Undo on someone else's log as an admin.
@@ -11,8 +19,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
-- **Full review with `review-project`**, then a look touch-up. Dark mode first: the light mode looks cuter.
-- **The "Logged" message closes after 6 seconds**, and a late tap on its Undo then lands on the chore row under it, which logs that chore. Seen in Chrome on 2026-12-08. Look at it in the touch-up: a longer time, or keep it open while a finger is near.
+- **Look touch-up.** Dark mode first: the light mode looks cuter.
 - **Ideas from Markus's app** (looked through 2026-12-08). Take the idea, not the look: his has wide tables and ALL CAPS.
   - "Your usual": the chores you log most, in a short group at the top of the chore list. The profile page lists them already. Matters for a big household (Markus has 78 chores in 19 categories).
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `choresync_dev` on 2026-12-08.
@@ -27,7 +34,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Smaller:**
   - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
   - Password reset ("forgot password"). Needs the app to send emails.
-  - Log out other phones after a password change. Today a token works until it expires: store a token version on the user and check it in `verifyToken`.
   - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
   - `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
   - Friendlier validation messages. Today they read like "Validation min on basePoints failed".
@@ -35,7 +41,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Replace `sync({ alter: true })` with migrations.
   - Limit `cors()` to the frontend's address. Today it allows every origin.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
-  - Rate limits: a general one on every route, and a much stricter one on login and register (`express-rate-limit`).
   - Docker and CI: a Dockerfile, a `.dockerignore`, a compose file with MySQL and a health check, and a GitHub Actions workflow that runs the tests with a MySQL service. Start from my bed-2 files: `1st-semester/assignments/ca2-facts-api/.github/workflows/CI.yml`, `1st-semester/13-ci-class-demo/class-demo/Dockerfile` and `1st-semester/05-docker-compose-todo-api/docker-compose.yml`. First: the database config and the test setup do not read `DB_PORT`, so a MySQL container on another port cannot be reached.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
 - **Parked ideas:**
