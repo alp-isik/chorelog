@@ -57,8 +57,11 @@ function errorHandler(error, req, res, next) {
     });
   }
 
+  // error.message starts with "Validation error:". The app shows the
+  // text as it is, so send only the rules' own messages.
   if (error.name === "SequelizeValidationError") {
-    return res.status(400).json({ error: error.message });
+    const messages = error.errors.map((item) => item.message);
+    return res.status(400).json({ error: messages.join(" ") });
   }
 
   // An id that points to a row that does not exist, for example a categoryId.

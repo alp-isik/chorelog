@@ -14,6 +14,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The message after a log moved to the top and no longer closes by itself: a late tap on Undo, as it closed, logged the chore under it. It has a close button, says "Undid Dishes." after an undo, keeps an error on screen, and drops Undo when the same log is undone in "Last 7 days". An admin removes someone else's log with a confirm ("Remove Mia's Dishes? They lose 4 pts."); your own logs keep one-tap Undo. Busy buttons use `aria-disabled`, so the focus stays. 4 new tests, tried in Chrome in light and dark.
 - Every task answer (create, update, archive, reactivate, the archived list) has the task with its options and its category, like the list. 1 new test.
 - The API and the test setup read `DB_PORT` (empty means 3306), so a MySQL container on another port can be reached. Checked with a wrong port (the tests stop) and the right one.
+- Validation messages read like a sentence: no "Validation error:" in front, and no code names ("Points must be...", not "basePoints must be..."). The email and the amount got their own messages. 1 new test.
 
 ## 2026-12-08
 
