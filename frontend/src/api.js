@@ -3,19 +3,25 @@
 
 const TOKEN_KEY = 'choresync.token'
 
-// A browser that blocks site data throws on every localStorage call. Then
-// the token is kept here, and the login lasts until the page closes.
+// A browser can refuse to save the token: site data is blocked, or the
+// storage is full. Then the token is kept here, and the login lasts until
+// the page closes.
 let tokenInMemory = null
 
 export function getToken() {
+  if (tokenInMemory) {
+    return tokenInMemory
+  }
   try {
     return localStorage.getItem(TOKEN_KEY)
   } catch {
-    return tokenInMemory
+    return null
   }
 }
 
 export function saveToken(token) {
+  // Clear first, so an old token is never left behind if the save fails.
+  clearToken()
   try {
     localStorage.setItem(TOKEN_KEY, token)
   } catch {
