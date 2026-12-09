@@ -1,39 +1,50 @@
 // What the household logged in the last 7 days, newest chore first.
-// Undo shows for 24 hours after a log was typed in: on your own logs, or
-// on every log for an admin. The API checks the same rules.
+// For 24 hours after a log was typed in, its maker can undo it in one tap,
+// and an admin can remove someone else's log after a confirm. The API
+// checks the same rules.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
+import ConfirmStep from '../household/ConfirmStep'
 import { formatLogTime } from './time'
 
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
 
-function canUndo(log, user) {
-  const isRecent = Date.now() - new Date(log.createdAt).getTime() < UNDO_WINDOW_MS
-  if (!isRecent) {
-    return false
-  }
-  if (log.user.id === user.id || isAdmin(user)) {
-    return true
-  }
-  return false
+function isRecent(log) {
+  return Date.now() - new Date(log.createdAt).getTime() < UNDO_WINDOW_MS
 }
 
 export default function RecentLogs({ logs, user, onUndone }) {
   const [error, setError] = useState(null)
   const [undoingId, setUndoingId] = useState(null)
+  const [confirmId, setConfirmId] = useState(null)
+  const removeButtons = useRef({})
 
-  async function handleUndo(log) {
+  async function deleteLog(log) {
     setError(null)
     setUndoingId(log.id)
     try {
       await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
-      onUndone()
+      setConfirmId(null)
+      onUndone(log)
     } catch (undoError) {
       setError(undoError.message)
     }
     setUndoingId(null)
+  }
+
+  function handleUndo(log) {
+    if (undoingId === log.id) {
+      return
+    }
+    deleteLog(log)
+  }
+
+  // Back to the Remove button that opened the confirm.
+  function cancelRemove(log) {
+    setConfirmId(null)
+    removeButtons.current[log.id].focus()
   }
 
   if (logs.length === 0) {
@@ -42,38 +53,68 @@ export default function RecentLogs({ logs, user, onUndone }) {
 
   return (
     <>
-      {error && (
-        <p role="alert" className="mt-4 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <p role="alert" className="mt-4 font-bold text-danger empty:hidden">
+        {error ?? ''}
+      </p>
       <ul className="mt-4 divide-y-2 divide-ink/15">
-        {logs.map((log) => (
-          <li key={log.id} className="flex items-start gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-marker">
-                <span className="font-bold">{log.user.username}</span> {log.task.name}
-                {log.option && `: ${log.option.label}`}
-                {log.quantity > 1 && ` x${log.quantity}`}
-              </p>
-              <p className="text-muted">
-                {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
-              </p>
-              {log.comment && <p className="mt-1 text-muted italic">{log.comment}</p>}
-            </div>
-            {canUndo(log, user) && (
-              <button
-                type="button"
-                onClick={() => handleUndo(log)}
-                disabled={undoingId === log.id}
-                aria-label={`Undo ${log.task.name} by ${log.user.username}`}
-                className="button-outline"
-              >
-                Undo
-              </button>
-            )}
-          </li>
-        ))}
+        {logs.map((log) => {
+          const isMine = log.user.id === user.id
+          const canRemove = !isMine && isAdmin(user) && isRecent(log)
+          return (
+            <li key={log.id} className="py-3">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-marker break-words">
+                    <span className="font-bold">{log.user.username}</span> {log.task.name}
+                    {log.option && `: ${log.option.label}`}
+                    {log.quantity > 1 && ` x${log.quantity}`}
+                  </p>
+                  <p className="text-muted">
+                    {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
+                  </p>
+                  {log.comment && (
+                    <p className="mt-1 break-words text-muted italic">{log.comment}</p>
+                  )}
+                </div>
+                {isMine && isRecent(log) && (
+                  <button
+                    type="button"
+                    onClick={() => handleUndo(log)}
+                    aria-disabled={undoingId === log.id}
+                    aria-label={`Undo ${log.task.name} by ${log.user.username}`}
+                    className="button-outline"
+                  >
+                    Undo
+                  </button>
+                )}
+                {canRemove && (
+                  <button
+                    ref={(button) => {
+                      removeButtons.current[log.id] = button
+                    }}
+                    type="button"
+                    onClick={() => setConfirmId(log.id)}
+                    aria-expanded={confirmId === log.id}
+                    aria-label={`Remove ${log.task.name} by ${log.user.username}`}
+                    className="button-outline border-danger text-danger"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {confirmId === log.id && (
+                <ConfirmStep
+                  confirmLabel="Remove"
+                  danger
+                  onConfirm={() => deleteLog(log)}
+                  onCancel={() => cancelRemove(log)}
+                >
+                  {`Remove ${log.user.username}'s ${log.task.name}? They lose ${log.pointsEarned} pts.`}
+                </ConfirmStep>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </>
   )

@@ -1,37 +1,76 @@
-// The message at the bottom after a log: "Logged Dishes, +6 pts", with
-// Undo, the quickest fix for a wrong tap.
+// The message at the top after a log: "Logged Dishes, +6 pts", with Undo,
+// the quickest fix for a wrong tap, and a close button. It never closes by
+// itself, so a late tap on Undo can't land on the chore row under it.
+// TasksPage holds the message and runs the undo.
+//
+// The status line is always on the page and only its text changes, so a
+// screen reader reads each new message.
 
-import { useState } from 'react'
-import { apiRequest } from '../api'
+import { useRef } from 'react'
 
-export default function LoggedToast({ completion, onUndone }) {
-  const [error, setError] = useState(null)
-  const [undoing, setUndoing] = useState(false)
+function messageText(message) {
+  if (!message) {
+    return ''
+  }
+  if (message.error) {
+    return message.error
+  }
+  if (message.undone) {
+    return `Undid ${message.completion.task.name}.`
+  }
+  return `Logged ${message.completion.task.name}, +${message.completion.pointsEarned} pts`
+}
 
+export default function LoggedToast({ message, onUndo, onClose }) {
+  const closeButton = useRef(null)
+  const canUndo = message && !message.undone
+
+  // The Undo button goes away after an undo: move the focus to Close.
   async function handleUndo() {
-    setError(null)
-    setUndoing(true)
-    try {
-      await apiRequest(`/completions/${completion.id}`, { method: 'DELETE' })
-      onUndone()
-    } catch (undoError) {
-      setError(undoError.message)
-      setUndoing(false)
+    if (message.undoing) {
+      return
+    }
+    if (await onUndo()) {
+      closeButton.current.focus()
     }
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] mx-auto w-full max-w-md px-5">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 mx-auto w-full max-w-md px-5">
       <div
-        role="status"
-        className="flex items-center gap-3 rounded-lg border-2 border-ink bg-paper px-4 py-3 shadow-lg"
+        className={
+          message
+            ? 'pointer-events-auto flex items-center gap-2 rounded-lg border-2 border-ink bg-paper py-2 pr-2 pl-4 shadow-lg'
+            : ''
+        }
       >
-        <p className="min-w-0 flex-1 font-bold">
-          {error ?? `Logged ${completion.task.name}, +${completion.pointsEarned} pts`}
+        <p
+          role="status"
+          className={`min-w-0 flex-1 font-bold break-words ${message?.error ? 'text-danger' : ''}`}
+        >
+          {messageText(message)}
         </p>
-        <button type="button" onClick={handleUndo} disabled={undoing} className="button-outline">
-          Undo
-        </button>
+        {canUndo && (
+          <button
+            type="button"
+            onClick={handleUndo}
+            aria-disabled={message.undoing}
+            className="button-outline shrink-0"
+          >
+            {message.undoing ? 'Undoing…' : 'Undo'}
+          </button>
+        )}
+        {message && (
+          <button
+            ref={closeButton}
+            type="button"
+            onClick={onClose}
+            aria-label="Close the message"
+            className="button-outline size-11 shrink-0 px-0 text-xl leading-none"
+          >
+            ×
+          </button>
+        )}
       </div>
     </div>
   )
