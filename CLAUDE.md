@@ -85,7 +85,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 ### Commands
 - `npm run dev`: the dev server on port 5173, open to the local network for phones. It sends every `/api` call to the API on port 3000.
 - `npm test`: Vitest and React Testing Library with a fake `fetch`. Needs no API or database.
-- `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`.
+- `npm run lint` (oxlint, with `no-var` and `prefer-const`: `const` by default, `let` only for a value that changes), `npm run format` (Prettier), `npm run build`.
 
 ### Structure
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
