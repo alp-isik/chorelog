@@ -1,4 +1,5 @@
 const { newUser, newMemberOf, as, createTask } = require("./helpers");
+const { Task } = require("../models");
 
 let admin;
 
@@ -479,6 +480,23 @@ describe("archiving and deleting", () => {
 
     expect(res.status).toBe(200);
     expect(completions.body.completions).toHaveLength(0);
+  });
+
+  test("a task deleted while it is being brought back gives 404, not an empty task", async () => {
+    const owner = await newUser("owner");
+    const task = await createTask(owner, { name: "Gone", basePoints: 1 });
+    await as(owner).patch(`/api/tasks/${task.id}/archive`);
+    // The owner's delete runs between the reactivate's read and its save.
+    jest.spyOn(Task.prototype, "save").mockImplementationOnce(async function () {
+      await Task.destroy({ where: { id: this.id } });
+      return this;
+    });
+
+    const res = await as(owner).patch(`/api/tasks/${task.id}/reactivate`);
+    jest.restoreAllMocks();
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Task not found.");
   });
 });
 

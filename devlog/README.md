@@ -22,6 +22,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - Wrong tries no longer lock out a whole home. Login counts per address and email; join, password and email change count per user, each route on its own. Before, 10 wrong invite codes from a kid locked everyone on the Wi-Fi out of login, also with the right password. 3 new tests.
   - A password change no longer logs this phone out when a request with the old token was still on its way. The app logs out on a 401 only when the token it sent is still the saved one. 1 new test.
   - Two password changes at the same moment now end at two token versions, so the later one logs out the phone of the first. The database adds 1 to `tokenVersion` in a transaction; before, both changes wrote 1. 1 new test.
+  - A task answer reads the task by its id and the household, like every other query, and gives 404 when the task was deleted at the same moment (before: 200 with an empty task). 1 new test.
 
 ## 2026-12-08
 
