@@ -10,6 +10,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Full review: code review, security check, UI review and a user test. The fixes still open are under Now in `PLAN.md`. Dropped: a race between deleting an option and logging it (the option row lock makes the log wait).
 - A password change logs out every other phone (`tokenVersion` on the user and in the token). The phone that made the change gets a new token and stays logged in. Tokens from before this change get 401 once: log in again. 3 new tests.
 - Rate limits (`express-rate-limit`) and security headers (`helmet`): 10 wrong passwords or invite codes in 15 minutes per address, 10 new accounts in 15 minutes, 300 requests a minute. Right tries don't count, so a household on one Wi-Fi is not locked out by its own logins. 3 new tests.
+- Every task answer (create, update, archive, reactivate, the archived list) has the task with its options and its category, like the list. 1 new test.
 
 ## 2026-12-08
 

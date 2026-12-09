@@ -161,6 +161,43 @@ describe("listing tasks", () => {
   });
 });
 
+describe("every task answer has the same shape", () => {
+  // Like GET /api/tasks: the task with its category and its options, so the
+  // app can show an answer without loading the list again.
+  test("create, update, archive, reactivate and the archived list", async () => {
+    const category = (
+      await as(admin).post("/api/categories").send({ name: "Gym room" })
+    ).body.category;
+    const created = (
+      await as(admin).post("/api/tasks").send({
+        name: "Lift",
+        categoryId: category.id,
+        hasOptions: true,
+        options: [
+          { label: "Push", points: 3 },
+          { label: "Pull", points: 4 },
+        ],
+      })
+    ).body.task;
+    const path = `/api/tasks/${created.id}`;
+
+    const answers = [
+      created,
+      (await as(admin).patch(path).send({ priority: "high" })).body.task,
+      (await as(admin).patch(`${path}/archive`)).body.task,
+      (await as(admin).get("/api/tasks/archived")).body.tasks.find(
+        (t) => t.id === created.id,
+      ),
+      (await as(admin).patch(`${path}/reactivate`)).body.task,
+    ];
+
+    for (const task of answers) {
+      expect(task.category).toMatchObject({ id: category.id, name: "Gym room" });
+      expect(task.options.map((o) => o.label)).toEqual(["Push", "Pull"]);
+    }
+  });
+});
+
 describe("updating a task", () => {
   test("changes only the fields that were sent", async () => {
     const task = await createTask(admin, { name: "Mop", basePoints: 4 });
