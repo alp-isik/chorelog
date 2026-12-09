@@ -101,7 +101,6 @@ async function getGroup(currentUser) {
 // With starterChores: true, the household starts with a small, basic
 // chore list. Not sent means no chores.
 async function createGroup(currentUser, { name, timeZone, starterChores }) {
-  requireText(name, "name");
   if (timeZone !== undefined) {
     requireText(timeZone, "timeZone");
   }
@@ -122,7 +121,7 @@ async function createGroup(currentUser, { name, timeZone, starterChores }) {
     }
 
     const group = await Group.create(
-      { name: name.trim(), timeZone, inviteCode: newInviteCode() },
+      { name, timeZone, inviteCode: newInviteCode() },
       { transaction: t },
     );
     user.groupId = group.id;
@@ -142,9 +141,6 @@ async function createGroup(currentUser, { name, timeZone, starterChores }) {
 }
 
 async function updateGroup(currentUser, { name, timeZone }) {
-  if (name !== undefined) {
-    requireText(name, "name");
-  }
   if (timeZone !== undefined) {
     requireText(timeZone, "timeZone");
   }
@@ -152,7 +148,7 @@ async function updateGroup(currentUser, { name, timeZone }) {
   return sequelize.transaction(async (t) => {
     const { group } = await lockAsAdmin(currentUser, t);
     if (name !== undefined) {
-      group.name = name.trim();
+      group.name = name;
     }
     if (timeZone !== undefined) {
       group.timeZone = timeZone;

@@ -57,10 +57,6 @@ async function createTask(req, res) {
     options,
   } = req.body;
 
-  if (!name) {
-    return res.status(400).json({ error: "Task name is required." });
-  }
-
   if (!isBooleanOrMissing(hasOptions)) {
     return res.status(400).json({ error: "hasOptions must be true or false." });
   }
@@ -233,7 +229,7 @@ async function reactivateTask(req, res) {
 }
 
 // DELETE /api/tasks/:id
-// Admin only. Only allowed on already-archived tasks. Requires the task's
+// Owner only, because it deletes the task's history. Only allowed on already-archived tasks. Requires the task's
 // exact name typed as confirmation in the body.
 async function deleteTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId);

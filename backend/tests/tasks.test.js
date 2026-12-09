@@ -51,10 +51,15 @@ describe("creating a task", () => {
     ]);
   });
 
-  test("a name is required", async () => {
-    const res = await as(admin).post("/api/tasks").send({ basePoints: 5 });
+  test("a name is required, and only spaces don't count", async () => {
+    const missing = await as(admin).post("/api/tasks").send({ basePoints: 5 });
+    const blank = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "   ", basePoints: 5 });
 
-    expect(res.status).toBe(400);
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toContain("Task name is required.");
+    expect(blank.status).toBe(400);
   });
 
   test("basePoints is required when there are no options", async () => {
@@ -246,6 +251,32 @@ describe("updating a task", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("requiresComment must be true or false.");
+  });
+
+  test("a name of only spaces or a number is refused, and spaces around a name go", async () => {
+    const task = await createTask(admin, { name: "Sweep", basePoints: 1 });
+    const edit = (name) => as(admin).patch(`/api/tasks/${task.id}`).send({ name });
+
+    const blank = await edit("   ");
+    const number = await edit(5);
+    const padded = await edit("  Sweep the hall  ");
+
+    expect(blank.status).toBe(400);
+    expect(blank.body.error).toContain("Task name must be text, and not blank.");
+    expect(number.status).toBe(400);
+    expect(padded.status).toBe(200);
+    expect(padded.body.task.name).toBe("Sweep the hall");
+  });
+
+  test("a priority that is not low, medium or high is refused", async () => {
+    const task = await createTask(admin, { name: "Mop", basePoints: 1 });
+
+    const res = await as(admin)
+      .patch(`/api/tasks/${task.id}`)
+      .send({ priority: ["low"] });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("priority must be low, medium or high.");
   });
 
   test("a name longer than 255 characters is refused", async () => {
