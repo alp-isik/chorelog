@@ -101,6 +101,28 @@ describe('apiRequest', () => {
     expect(handlers.onUnauthorized).toHaveBeenCalledOnce()
   })
 
+  it('does not log out on a 401 for a token that was replaced while the request ran', async () => {
+    saveToken('old')
+    const handlers = mockAuthHandlers()
+    // A password change on this phone saves a new token before the old request answers.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        saveToken('new')
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ error: 'Invalid or expired token.' }),
+        }
+      }),
+    )
+
+    const error = await apiRequest('/tasks').catch((e) => e)
+
+    expect(error.status).toBe(401)
+    expect(handlers.onUnauthorized).not.toHaveBeenCalled()
+  })
+
   it('does not log out on a 401 without a token (a wrong password)', async () => {
     const handlers = mockAuthHandlers()
     mockFetchAnswer(401, { error: 'Invalid credentials.' })

@@ -20,6 +20,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Validation messages read like a sentence: no "Validation error:" in front, and no code names ("Points must be...", not "basePoints must be..."). The email and the amount got their own messages. 1 new test.
 - Fixes from the code review of `main...afk`:
   - Wrong tries no longer lock out a whole home. Login counts per address and email; join, password and email change count per user, each route on its own. Before, 10 wrong invite codes from a kid locked everyone on the Wi-Fi out of login, also with the right password. 3 new tests.
+  - A password change no longer logs this phone out when a request with the old token was still on its way. The app logs out on a 401 only when the token it sent is still the saved one. 1 new test.
 
 ## 2026-12-08
 

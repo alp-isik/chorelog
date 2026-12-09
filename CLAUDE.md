@@ -102,7 +102,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 ### Rules
 - `localStorage` holds only the token and the theme choice (`choresync.theme`). The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
 - On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
-- On a 401, log out only if the request sent a token. A wrong password is a 401 too.
+- On a 401, log out only if the request sent a token, and that token is still the saved one. A wrong password is a 401 too, and a request that was sent before a password change gets 401 with the old token.
 - Four guards: logged out, logged in without a household, in a household, and admin (`RequireAdmin` sends others to `/`). Show admin and owner UI from `user.role`.
 - Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some responses leave out fields.
 - `src/tasks/points.js` copies the API's points formula, only for the preview. If the formula changes in `backend/services/completion.js`, change it there too.
