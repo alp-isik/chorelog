@@ -313,6 +313,15 @@ describe("wrong input when creating a task", () => {
     expect(longLabel.status).toBe(400);
   });
 
+  test("a list is refused as points", async () => {
+    const res = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "Listed", basePoints: [5] });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("basePoints must be a whole number");
+  });
+
   test("basePoints must be a whole number that fits in the database", async () => {
     for (const basePoints of [1e12, 2 ** 31, 1.5, "abc"]) {
       const res = await as(admin)

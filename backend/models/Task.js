@@ -1,6 +1,6 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
-const nameField = require("./nameField");
+const { nameField, pointsField } = require("./fields");
 
 const PRIORITIES = ["low", "medium", "high"];
 
@@ -8,7 +8,7 @@ const Task = sequelize.define(
   "Task",
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    name: nameField("Task name", 255),
+    name: nameField("name", "Task name", 255),
     description: {
       type: DataTypes.TEXT,
       allowNull: true,
@@ -21,17 +21,7 @@ const Task = sequelize.define(
 
     // Used directly unless hasOptions is true, in which case this is unused
     // filler (0) - the chosen TaskOption's points are used instead.
-    basePoints: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        // 2147483647 is the largest number a MySQL INT column holds.
-        isInt: {
-          args: [{ min: 0, max: 2147483647 }],
-          msg: "basePoints must be a whole number from 0 to 2147483647.",
-        },
-      },
-    },
+    basePoints: pointsField("basePoints"),
 
     priority: {
       type: DataTypes.ENUM(...PRIORITIES),
