@@ -122,6 +122,30 @@
   }
 }
 
+/* The ring on the close button of the "Logged" message empties in 8 s. The
+   end of the animation closes the message (LoggedToast), so the ring and the
+   time can't drift apart. It also runs with reduced motion: it is the timer. */
+.countdown-ring {
+  animation: countdown-ring 8s linear forwards;
+}
+
+@keyframes countdown-ring {
+  to {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+
+/* A mouse on the message, or the keyboard focus in it, pauses the ring. */
+@media (hover: hover) {
+  .countdown:hover .countdown-ring {
+    animation-play-state: paused;
+  }
+}
+
+.countdown:has(:focus-visible) .countdown-ring {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tick-draw {
     animation: none;

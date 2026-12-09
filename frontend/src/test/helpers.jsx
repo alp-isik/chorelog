@@ -61,10 +61,13 @@ export function sentBodies(fetchMock, method, url) {
 
 // The alert and status lines stay on the page and only their text changes,
 // so a page can have several, most of them empty. Waits for the one with
-// the text. role: 'alert' or 'status'.
+// the text. role: 'alert' or 'status'. A no-break space counts as a space,
+// as it looks the same.
 export function findMessage(role, text) {
   return waitFor(() => {
-    const found = screen.getAllByRole(role).find((element) => element.textContent.includes(text))
+    const found = screen
+      .getAllByRole(role)
+      .find((element) => element.textContent.replace(/\s/g, ' ').includes(text))
     if (!found) {
       throw new Error(`No ${role} says "${text}".`)
     }

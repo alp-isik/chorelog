@@ -23,8 +23,7 @@ export default function TasksPage() {
   const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
   // The message after a log: { completion, undone, undoing, error }.
-  // It stays until it is closed or the next log replaces it: if it closed
-  // by itself, a late tap on Undo would log the chore under it.
+  // LoggedToast closes it after 8 seconds, unless it is kept open.
   const [message, setMessage] = useState(null)
   const [logsOpen, setLogsOpen] = useState(false)
   const logsToggle = useRef(null)
@@ -177,7 +176,12 @@ export default function TasksPage() {
         {logsContent()}
       </div>
 
-      <LoggedToast message={message} onUndo={undoFromMessage} onClose={closeMessage} />
+      <LoggedToast
+        message={message}
+        onUndo={undoFromMessage}
+        onClose={closeMessage}
+        onTimeUp={() => setMessage(null)}
+      />
     </main>
   )
 }
