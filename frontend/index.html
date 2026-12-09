@@ -10,12 +10,14 @@
       // wrong one. Same key and colors as src/theme.js.
       ;(function () {
         // A browser that blocks site data throws here: then the system decides.
-        var saved = null
+        let saved = null
         try {
           saved = localStorage.getItem('choresync.theme')
-        } catch (error) {}
-        var systemDark = matchMedia('(prefers-color-scheme: dark)').matches
-        var theme = saved || (systemDark ? 'dark' : 'light')
+        } catch {
+          // No saved choice.
+        }
+        const systemDark = matchMedia('(prefers-color-scheme: dark)').matches
+        const theme = saved || (systemDark ? 'dark' : 'light')
         document.documentElement.dataset.theme = theme
         if (theme === 'dark') {
           document.querySelector('meta[name="theme-color"]').content = '#1d1b36'
