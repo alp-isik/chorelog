@@ -1,8 +1,9 @@
 // Change your password: the current one, then the new one twice. The form
-// stays closed until "Change password" is tapped.
+// stays closed until "Change password" is tapped. A change logs out the
+// other phones.
 
 import { useState } from 'react'
-import { apiRequest } from '../api'
+import { apiRequest, saveToken } from '../api'
 import FormField from '../components/FormField'
 
 const MIN_PASSWORD = 8
@@ -43,10 +44,12 @@ export default function PasswordForm() {
     setError(null)
     setSending(true)
     try {
-      await apiRequest('/auth/password', {
+      // The server logs out every other phone. This one gets a new token.
+      const data = await apiRequest('/auth/password', {
         method: 'PATCH',
         body: { currentPassword: current, newPassword },
       })
+      saveToken(data.token)
       close()
       setDone(true)
     } catch (saveError) {
@@ -112,7 +115,7 @@ export default function PasswordForm() {
       )}
       {/* Always on the page, so a screen reader reads the text when it comes. */}
       <p role="status" className="mt-2 font-bold empty:hidden">
-        {done ? 'Password changed.' : ''}
+        {done ? 'Password changed. Other phones are logged out.' : ''}
       </p>
     </div>
   )

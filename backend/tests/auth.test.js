@@ -274,6 +274,32 @@ describe("changing the password", () => {
     expect((await login(user.email, user.password)).status).toBe(401);
   });
 
+  test("logs out the other phones, and the new token works", async () => {
+    const user = await newUser();
+    const otherPhone = {
+      token: (await login(user.email, user.password)).body.token,
+    };
+
+    const res = await as(user)
+      .patch("/api/auth/password")
+      .send({ currentPassword: user.password, newPassword: "new-pass-99" });
+
+    expect(res.status).toBe(200);
+    expect((await as(user).get("/api/auth/me")).status).toBe(401);
+    expect((await as(otherPhone).get("/api/auth/me")).status).toBe(401);
+    expect((await as({ token: res.body.token }).get("/api/auth/me")).status).toBe(200);
+  });
+
+  test("a failed change keeps everyone logged in", async () => {
+    const user = await newUser();
+
+    await as(user)
+      .patch("/api/auth/password")
+      .send({ currentPassword: "not-mine-1", newPassword: "new-pass-99" });
+
+    expect((await as(user).get("/api/auth/me")).status).toBe(200);
+  });
+
   test("refuses a wrong current password with 400, and keeps the old one", async () => {
     const user = await newUser();
 

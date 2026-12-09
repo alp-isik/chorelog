@@ -8,6 +8,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - One name rule for households, categories and chores (`models/nameField.js`): a name of only spaces or a number is refused, and spaces around it are removed. A priority sent as a list gets 400, not 500. 4 new tests.
 - A new password over 72 bytes is refused: bcrypt reads only the first 72. A root `.gitignore` keeps a `.env` anywhere in the repo out of git.
 - Full review: code review, security check, UI review and a user test. The fixes still open are under Now in `PLAN.md`. Dropped: a race between deleting an option and logging it (the option row lock makes the log wait).
+- A password change logs out every other phone (`tokenVersion` on the user and in the token). The phone that made the change gets a new token and stays logged in. Tokens from before this change get 401 once: log in again. 3 new tests.
 
 ## 2026-12-08
 
