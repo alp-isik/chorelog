@@ -8,7 +8,6 @@ Review fixes from 2026-12-09 (code review, security check, UI review, user test)
 
 - **"Logged" message at the top**, under the header, so it never covers a chore row (a late tap on Undo hit the row behind it). It stays open while Undo runs or shows an error, has a close button, and leaves "Undid ..." text in a status region. No Undo once the same log was undone from "Last 7 days".
 - **Admin on someone else's log: "Remove" with a confirm** (`ConfirmStep`, danger style). Your own logs keep one-tap Undo.
-- **Rate limits and `helmet`** (both MIT): about 10 tries per 15 minutes on login, register, join and the current-password checks; a general limit on the rest.
 - **Accessibility:** live regions that stay on the page and change only their text (about 25 places; `PasswordForm` does it right); no focused button disabled or removed without moving focus; a title per page and focus on the `h1` after a route change; `scroll-padding-bottom` for the tab bar; `aria-invalid` and `aria-describedby` on the field that failed.
 - **Small UI fixes:** delete buttons busy while their request runs (archived chores, category, option); the category delete uses `ConfirmStep`; `refreshUser` must not bring back a user after logout; pill padding on Owner and Admin; "-" disabled with an empty amount; PointsBar color 3 to `bg-sticky`; EditChorePage gets `LoadFailed` and a message when categories fail; InviteCode "Copied" resets; "…", "×" and an en dash; heading levels on the tasks page; long words wrap at 320px; the points board reloads after a removal; a pasted invite code is trimmed before the 8-letter limit; "Joining..." never sticks; "No points yet" instead of "1st of N" at 0 points; Log buttons line up on every row.
 - **Not checked yet:**
@@ -39,6 +38,7 @@ Review fixes from 2026-12-09 (code review, security check, UI review, user test)
 - **Before a deploy:**
   - Replace `sync({ alter: true })` with migrations.
   - Limit `cors()` to the frontend's address. Today it allows every origin.
+  - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, and one household's wrong tries lock out everyone.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
   - Docker and CI: a Dockerfile, a `.dockerignore`, a compose file with MySQL and a health check, and a GitHub Actions workflow that runs the tests with a MySQL service. Start from my bed-2 files: `1st-semester/assignments/ca2-facts-api/.github/workflows/CI.yml`, `1st-semester/13-ci-class-demo/class-demo/Dockerfile` and `1st-semester/05-docker-compose-todo-api/docker-compose.yml`. First: the database config and the test setup do not read `DB_PORT`, so a MySQL container on another port cannot be reached.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).

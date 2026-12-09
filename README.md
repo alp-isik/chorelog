@@ -6,8 +6,9 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 ## Features
 
-- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). Then create a household, or join one with its invite code. One household at a time.
+- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
+- **Limits on guessing.** 10 wrong passwords or invite codes in 15 minutes, and the address must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
@@ -22,7 +23,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 ## Tech stack
 
-- **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT and bcryptjs, Luxon, Jest and Supertest.
+- **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT and bcryptjs, Luxon, helmet and express-rate-limit, Jest and Supertest.
 - **Frontend:** React 19 with Vite, React Router, Tailwind CSS 4, Vitest and React Testing Library, oxlint and Prettier.
 
 ## Run it
@@ -92,7 +93,7 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/auth/login` | anyone | Log in and get a token |
 | GET | `/auth/me` | member | Show my account |
 | PATCH | `/auth/me` | member | Change my username |
-| PATCH | `/auth/password` | member | Change my password: `currentPassword` and `newPassword` (at least 8 characters) |
+| PATCH | `/auth/password` | member | Change my password: `currentPassword` and `newPassword` (at least 8 characters). Logs out the other phones and returns a new `token` |
 | PATCH | `/auth/email` | member | Change my email: `email` and `currentPassword` |
 | POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
 | POST | `/group/join` | no household | Join a household with its invite code |
@@ -138,7 +139,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `server.js` | Connects to the database and starts the app. |
 | `config/` | Reads `.env` and sets up the database connection. |
 | `routes/` | The endpoints, with the auth and admin checks. |
-| `middleware/` | The token, role and id checks, and the error handler. |
+| `middleware/` | The token, role and id checks, the rate limits, and the error handler. |
 | `controllers/` | Read the request and send the response. |
 | `services/` | The rules for households, completions and points, and adding a chore list. |
 | `data/` | The ready-made chore lists. |
