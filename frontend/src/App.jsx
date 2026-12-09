@@ -23,7 +23,7 @@ export default function App() {
   const { status, retry } = useAuth()
 
   if (status === 'loading') {
-    return <StatusScreen message="Loading..." />
+    return <StatusScreen message="Loading…" />
   }
   if (status === 'error') {
     return (

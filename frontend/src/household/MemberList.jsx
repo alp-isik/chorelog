@@ -2,10 +2,11 @@
 // the actions the user may take on that person, each with a confirm step.
 // The API checks the same rules.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import { ROLE_NAMES } from '../auth/roles'
-import ConfirmStep from './ConfirmStep'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
 
 const ACTIONS = {
   makeAdmin: {
@@ -54,9 +55,22 @@ function actionsFor(me, member) {
 }
 
 export default function MemberList({ members, me, onChanged }) {
+  const heading = useRef(null)
+
+  // A change can build the row again or take it away, with the button that
+  // had the focus: after a change that worked, the focus moves to the heading.
+  // A failed request throws: the row shows the error.
+  async function saveRow(request, changes) {
+    await request()
+    heading.current.focus()
+    onChanged(changes)
+  }
+
   return (
     <section className="mt-10">
-      <h2 className="font-marker text-2xl font-bold">People</h2>
+      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
+        People
+      </h2>
       <ul className="mt-2 divide-y-2 divide-ink/15">
         {members.map((member) => (
           <MemberRow
@@ -64,7 +78,7 @@ export default function MemberList({ members, me, onChanged }) {
             member={member}
             isMe={member.id === me.id}
             actions={actionsFor(me, member)}
-            onChanged={onChanged}
+            onAction={saveRow}
           />
         ))}
       </ul>
@@ -72,10 +86,11 @@ export default function MemberList({ members, me, onChanged }) {
   )
 }
 
-function MemberRow({ member, isMe, actions, onChanged }) {
+function MemberRow({ member, isMe, actions, onAction }) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null)
   const [error, setError] = useState(null)
+  const actionsButton = useRef(null)
 
   function close() {
     setOpen(false)
@@ -85,12 +100,20 @@ function MemberRow({ member, isMe, actions, onChanged }) {
   async function handleConfirm() {
     setError(null)
     try {
-      await ACTIONS[picked].request(member.id)
+      await onAction(() => ACTIONS[picked].request(member.id), {
+        changedMe: picked === 'makeOwner',
+        changedPoints: picked === 'remove',
+      })
       close()
-      await onChanged({ changedMe: picked === 'makeOwner' })
     } catch (actionError) {
       setError(actionError.message)
     }
+  }
+
+  // The action buttons come back: the focus goes to the "⋯" button.
+  function cancelAction() {
+    setPicked(null)
+    actionsButton.current.focus()
   }
 
   return (
@@ -104,6 +127,7 @@ function MemberRow({ member, isMe, actions, onChanged }) {
           <RoleTag role={member.role} />
           {actions.length > 0 && (
             <button
+              ref={actionsButton}
               type="button"
               onClick={() => (open ? close() : setOpen(true))}
               aria-label={`Actions for ${member.username}`}
@@ -123,9 +147,7 @@ function MemberRow({ member, isMe, actions, onChanged }) {
               key={key}
               type="button"
               onClick={() => setPicked(key)}
-              className={
-                ACTIONS[key].danger ? 'button-outline border-danger text-danger' : 'button-outline'
-              }
+              className={ACTIONS[key].danger ? 'button-danger' : 'button-outline'}
             >
               {ACTIONS[key].label}
             </button>
@@ -137,16 +159,12 @@ function MemberRow({ member, isMe, actions, onChanged }) {
           confirmLabel={ACTIONS[picked].label}
           danger={ACTIONS[picked].danger}
           onConfirm={handleConfirm}
-          onCancel={() => setPicked(null)}
+          onCancel={cancelAction}
         >
           {ACTIONS[picked].question(member.username)}
         </ConfirmStep>
       )}
-      {error && (
-        <p role="alert" className="mt-2 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage text={error} className="mt-2" />
     </li>
   )
 }
@@ -154,14 +172,14 @@ function MemberRow({ member, isMe, actions, onChanged }) {
 function RoleTag({ role }) {
   if (role === 'owner') {
     return (
-      <span className="rounded-full bg-marker px-2.5 py-0.5 text-sm font-bold text-on-marker">
+      <span className="rounded-full border-2 border-marker bg-marker px-2.5 py-0.5 text-sm font-bold text-on-marker">
         {ROLE_NAMES.owner}
       </span>
     )
   }
   if (role === 'admin') {
     return (
-      <span className="rounded-full border-2 border-ink px-2.5 text-sm font-bold">
+      <span className="rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold">
         {ROLE_NAMES.admin}
       </span>
     )

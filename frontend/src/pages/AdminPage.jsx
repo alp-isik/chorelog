@@ -6,9 +6,11 @@ import ArchivedChores from '../admin/ArchivedChores'
 import CategoryManager from '../admin/CategoryManager'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import LoadFailed from '../components/LoadFailed'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { pointsLabel } from '../tasks/points'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 export default function AdminPage() {
   const { user } = useAuth()
@@ -28,19 +30,14 @@ export default function AdminPage() {
   if (loadError) {
     return (
       <AdminFrame>
-        <p role="alert" className="mt-6 font-bold text-danger">
-          {loadError.message}
-        </p>
-        <button type="button" onClick={reloadAll} className="button-outline mt-3">
-          Try again
-        </button>
+        <LoadFailed error={loadError} onRetry={reloadAll} />
       </AdminFrame>
     )
   }
   if (tasks.loading || archived.loading || categories.loading) {
     return (
       <AdminFrame>
-        <p className="mt-6 text-muted">Loading...</p>
+        <p className="mt-6 text-muted">Loading…</p>
       </AdminFrame>
     )
   }
@@ -58,12 +55,12 @@ export default function AdminPage() {
         {groups.length === 0 && <p className="mt-2 text-muted">No chores yet.</p>}
         {groups.map((group) => (
           <div key={group.id} className="mt-4">
-            <h3 className="font-marker text-xl font-bold">{group.name}</h3>
+            <h3 className="font-marker text-xl font-bold break-words">{group.name}</h3>
             <ul className="mt-1 divide-y-2 divide-ink/15">
               {group.tasks.map((task) => (
                 <li key={task.id} className="flex items-center gap-3 py-2">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-marker font-bold">{task.name}</span>
+                    <span className="block font-marker font-bold break-words">{task.name}</span>
                     <span className="block text-muted">{pointsLabel(task)}</span>
                   </span>
                   <Link
@@ -91,10 +88,14 @@ export default function AdminPage() {
 }
 
 function AdminFrame({ children }) {
+  const heading = usePageTitle('Manage')
+
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <h1 className="mt-8 font-marker text-4xl font-bold">Manage</h1>
+      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold">
+        Manage
+      </h1>
       {children}
     </main>
   )

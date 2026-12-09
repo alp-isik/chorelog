@@ -1,7 +1,9 @@
 // The household's name and time zone. Admins can change both.
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 
 const MAX_NAME = 50
@@ -23,17 +25,24 @@ function zoneOptions(current) {
 
 export default function HouseholdDetails({ group, canEdit, onSaved }) {
   const [editing, setEditing] = useState(false)
+  const editButton = useRef(null)
 
-  async function handleSaved() {
-    setEditing(false)
-    await onSaved()
+  // The form goes away: the focus goes back to the button that opened it.
+  function closeForm() {
+    flushSync(() => setEditing(false))
+    editButton.current.focus()
+  }
+
+  async function handleSaved(changes) {
+    closeForm()
+    await onSaved(changes)
   }
 
   return (
     <section className="mt-10">
       <h2 className="font-marker text-2xl font-bold">Name and time zone</h2>
       {editing ? (
-        <EditForm group={group} onCancel={() => setEditing(false)} onSaved={handleSaved} />
+        <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />
       ) : (
         <>
           <p className="mt-1 font-marker text-lg font-bold break-words">{group.name}</p>
@@ -41,7 +50,12 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
             The points week starts on Monday, {zoneLabel(group.timeZone)} time.
           </p>
           {canEdit && (
-            <button type="button" onClick={() => setEditing(true)} className="button-outline mt-3">
+            <button
+              ref={editButton}
+              type="button"
+              onClick={() => setEditing(true)}
+              className="button-outline mt-3"
+            >
               Edit name and time zone
             </button>
           )}
@@ -56,12 +70,16 @@ function EditForm({ group, onCancel, onSaved }) {
   const [timeZone, setTimeZone] = useState(group.timeZone)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('Give the household a name.')
+      setError({ field: 'name', text: 'Give the household a name.' })
       return
     }
 
@@ -69,9 +87,9 @@ function EditForm({ group, onCancel, onSaved }) {
     setSending(true)
     try {
       await apiRequest('/group', { method: 'PATCH', body: { name: trimmedName, timeZone } })
-      await onSaved()
+      await onSaved({ changedMe: true, changedPoints: timeZone !== group.timeZone })
     } catch (saveError) {
-      setError(saveError.message)
+      setError({ text: saveError.message })
       setSending(false)
     }
   }
@@ -82,6 +100,9 @@ function EditForm({ group, onCancel, onSaved }) {
         label="Household name"
         required
         maxLength={MAX_NAME}
+        // The form opens after a tap on "Edit", which goes away.
+        autoFocus
+        errorId={error?.field === 'name' ? errorId : undefined}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
@@ -100,14 +121,10 @@ function EditForm({ group, onCancel, onSaved }) {
           ))}
         </select>
       </label>
-      {error && (
-        <p role="alert" className="font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage id={errorId} text={error?.text} />
       <div className="flex gap-2">
-        <button type="submit" disabled={sending} className="button-primary flex-1">
-          {sending ? 'Saving...' : 'Save'}
+        <button type="submit" aria-disabled={sending} className="button-primary flex-1">
+          {sending ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onCancel} className="button-outline px-4">
           Cancel

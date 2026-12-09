@@ -14,9 +14,11 @@ import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 export default function TasksPage() {
   const { user } = useAuth()
+  const heading = usePageTitle('Chores')
   const tasks = useFetch('/tasks')
   const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
@@ -24,7 +26,6 @@ export default function TasksPage() {
   // It stays until it is closed or the next log replaces it: if it closed
   // by itself, a late tap on Undo would log the chore under it.
   const [message, setMessage] = useState(null)
-  const heading = useRef(null)
   const [logsOpen, setLogsOpen] = useState(false)
   const logsToggle = useRef(null)
   const logsId = useId()
@@ -116,7 +117,7 @@ export default function TasksPage() {
       return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
     }
     if (tasks.loading) {
-      return <p className="mt-4 text-muted">Loading chores...</p>
+      return <p className="mt-4 text-muted">Loading chores…</p>
     }
     return (
       <ChoreList tasks={tasks.data.tasks} emptyMessage={emptyMessage} onLogged={handleLogged} />
@@ -128,7 +129,7 @@ export default function TasksPage() {
       return <LoadFailed error={logs.error} onRetry={logs.reload} />
     }
     if (logs.loading) {
-      return <p className="mt-4 text-muted">Loading...</p>
+      return <p className="mt-4 text-muted">Loading…</p>
     }
     return <RecentLogs logs={logs.data.completions} user={user} onUndone={handleListUndone} />
   }
@@ -136,9 +137,9 @@ export default function TasksPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
-      <p className="mt-8 font-marker text-lg font-bold">{user.group.name}</p>
+      <p className="mt-8 font-marker text-lg font-bold break-words">{user.group.name}</p>
       <div className="flex items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold outline-none">
+        <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Chores
         </h1>
         <button

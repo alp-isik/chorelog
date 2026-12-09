@@ -1,11 +1,19 @@
 // The login flow, the household start page and the route guards, through
 // the whole app with a fake API.
 
-import { screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from './api'
-import { alp, alpInFlat, blockSiteData, mockApi, renderApp, sentBodies } from './test/helpers'
+import {
+  alp,
+  alpInFlat,
+  blockSiteData,
+  findMessage,
+  mockApi,
+  renderApp,
+  sentBodies,
+} from './test/helpers'
 
 describe('login and guards', () => {
   it('sends a visitor without a token to the login page', async () => {
@@ -40,7 +48,7 @@ describe('login and guards', () => {
     await user.type(screen.getByLabelText('Password'), 'wrong')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.')
+    expect(await findMessage('alert', 'Wrong email or password.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(getToken()).toBeNull()
   })
@@ -60,7 +68,7 @@ describe('login and guards', () => {
     await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')
     await user.click(screen.getByRole('button', { name: 'Make an account' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('That email is already registered.')
+    expect(await findMessage('alert', 'That email is already registered.')).toBeInTheDocument()
   })
 
   it('sends a logged-in user away from the login page', async () => {
@@ -122,6 +130,32 @@ describe('login and guards', () => {
     expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
     const meCall = fetchMock.mock.calls.find(([url]) => url === '/api/auth/me')
     expect(meCall[1].headers.Authorization).toBe('Bearer tok')
+  })
+
+  it('ignores a slow answer about the user that comes after a log out', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+    await screen.findByRole('heading', { name: 'Your household' })
+
+    let answerMe
+    routes['GET /api/auth/me'] = () =>
+      new Promise((resolve) => {
+        answerMe = resolve
+      })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+
+    // Let the late answer arrive, and React draw what it changed, before the check.
+    await act(async () => {
+      answerMe({ body: { user: alp } })
+    })
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
   })
 
   it('reads the user again when the tab comes back into view', async () => {
@@ -189,8 +223,75 @@ describe('household start page', () => {
     await user.type(await screen.findByLabelText('Invite code'), 'ZZZZ9999')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No household has this invite code.')
+    expect(await findMessage('alert', 'No household has this invite code.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Join household' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
+  it('does not stay on "Joining…" when the join worked but the user did not load', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    routes['POST /api/group/join'] = () => {
+      routes['GET /api/auth/me'] = {
+        status: 503,
+        body: { error: 'The database is not available.' },
+      }
+      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+    }
+    mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Invite code'), 'ABCD2345')
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(await screen.findByRole('button', { name: 'Join household' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
+  it('trims a pasted code with spaces around it before it counts the 8 characters', async () => {
+    saveToken('tok')
+    const routes = {
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group/join': {
+        status: 404,
+        body: { error: 'No household has this invite code.' },
+      },
+    }
+    const fetchMock = mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByLabelText('Invite code'))
+    await user.paste('  abcd2345 ')
+    expect(screen.getByLabelText('Invite code')).toHaveValue('ABCD2345')
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([
+        { inviteCode: 'ABCD2345' },
+      ]),
+    )
+  })
+
+  it('refuses a code that is not 8 characters, and marks the field', async () => {
+    saveToken('tok')
+    const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    const field = await screen.findByLabelText('Invite code')
+    await user.type(field, 'ABCD23456')
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('The code has 8 letters and digits.')
+    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
   })
 
   it('refuses a blank household name without calling the API', async () => {
@@ -199,10 +300,13 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Household name'), '   ')
+    const field = await screen.findByLabelText('Household name')
+    await user.type(field, '   ')
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Give the household a name.')
+    expect(await findMessage('alert', 'Give the household a name.')).toBeInTheDocument()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Give the household a name.')
     expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([])
   })
 
@@ -220,7 +324,8 @@ describe('household start page', () => {
     await user.type(await screen.findByLabelText('Household name'), '  Flat 4B ')
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
-    expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
+    // The form is gone, so the focus moves to the heading.
+    expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toHaveFocus()
     expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([
       {

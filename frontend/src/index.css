@@ -55,6 +55,17 @@
 }
 
 @layer base {
+  /* The tab bar (BottomNav) is fixed at the bottom. This keeps an element
+     that gets the focus above it when the browser scrolls to it. */
+  html {
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* Headings and questions that take the focus by script show no ring. */
+  [tabindex='-1'] {
+    outline: none;
+  }
+
   body {
     @apply bg-board font-sans text-ink antialiased;
     background-image: var(--paper-texture);
@@ -76,10 +87,16 @@
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
   }
 
-  .button-outline {
+  .button-outline,
+  .button-danger {
     @apply rounded-lg border-2 border-ink px-3 py-1.5 font-bold;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
     @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* An outline button for a remove, a leave or a delete. */
+  .button-danger {
+    @apply border-danger text-danger;
   }
 
   /* A label around a hidden radio button: one pick in a row of choices. */

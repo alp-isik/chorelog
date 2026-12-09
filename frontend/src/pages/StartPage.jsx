@@ -1,26 +1,40 @@
 // For someone in no household: join one with an invite code, or start a
 // new one. After a start, the page shows the invite code to share.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import InviteCode from '../components/InviteCode'
+import { usePageTitle } from '../usePageTitle'
+
+const CODE_LENGTH = 8
 
 export default function StartPage() {
   const { refreshUser } = useAuth()
+  const heading = usePageTitle('Join or start')
   // The household this user just started: { name, inviteCode }.
   const [newHousehold, setNewHousehold] = useState(null)
+
+  // The form and its button go away: the focus moves to the heading, which
+  // now says the household is ready.
+  function handleCreated(household) {
+    setNewHousehold(household)
+    heading.current.focus()
+  }
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
       <AppHeader withLogout />
+      <h1 ref={heading} tabIndex={-1} className="mt-10 font-marker text-4xl font-bold break-words">
+        {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
+      </h1>
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={refreshUser} />
       ) : (
         <>
-          <h1 className="mt-10 font-marker text-4xl font-bold">Your household</h1>
           <p className="mt-3 text-lg text-muted">
             Join the household you live in, or start a new one.
           </p>
@@ -33,7 +47,7 @@ export default function StartPage() {
             or
             <span className="h-0.5 flex-1 bg-muted/40" />
           </p>
-          <CreateForm onCreated={setNewHousehold} />
+          <CreateForm onCreated={handleCreated} />
         </>
       )}
     </main>
@@ -44,43 +58,52 @@ function JoinForm({ onJoined }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
+    if (code.length !== CODE_LENGTH) {
+      setError({ field: 'code', text: `The code has ${CODE_LENGTH} letters and digits.` })
+      return
+    }
+
     setError(null)
     setSending(true)
     try {
       await apiRequest('/group/join', { method: 'POST', body: { inviteCode: code } })
+      // The guards open the household when the user is loaded again.
       await onJoined()
     } catch (joinError) {
-      setError(joinError.message)
-      setSending(false)
+      setError({ text: joinError.message })
     }
+    setSending(false)
   }
 
   return (
     <section className="mt-8">
       <h2 className="font-marker text-2xl font-bold">Join with a code</h2>
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        {/* No maxLength: a pasted code with spaces around it would be cut
+            before the spaces are trimmed. */}
         <FormField
           label="Invite code"
           required
-          minLength={8}
-          maxLength={8}
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
+          errorId={error?.field === 'code' ? errorId : undefined}
           value={code}
           onChange={(event) => setCode(event.target.value.toUpperCase().trim())}
         />
-        <p className="text-muted">Ask someone in the household for the 8-character code.</p>
-        {error && (
-          <p role="alert" className="font-bold text-danger">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={sending} className="button-primary">
-          {sending ? 'Joining...' : 'Join household'}
+        <p className="text-muted">
+          Ask someone in the household for the {CODE_LENGTH}-character code.
+        </p>
+        <ErrorMessage id={errorId} text={error?.text} />
+        <button type="submit" aria-disabled={sending} className="button-primary">
+          {sending ? 'Joining…' : 'Join household'}
         </button>
       </form>
     </section>
@@ -92,14 +115,18 @@ function CreateForm({ onCreated }) {
   const [starterChores, setStarterChores] = useState(true)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
   // The phone's time zone. It decides when a week starts for the points.
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('Give the household a name.')
+      setError({ field: 'name', text: 'Give the household a name.' })
       return
     }
 
@@ -112,7 +139,7 @@ function CreateForm({ onCreated }) {
       })
       onCreated({ name: data.group.name, inviteCode: data.group.inviteCode })
     } catch (createError) {
-      setError(createError.message)
+      setError({ text: createError.message })
       setSending(false)
     }
   }
@@ -125,6 +152,7 @@ function CreateForm({ onCreated }) {
           label="Household name"
           required
           maxLength={50}
+          errorId={error?.field === 'name' ? errorId : undefined}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -143,13 +171,9 @@ function CreateForm({ onCreated }) {
         <p className="text-muted">
           Dishes, laundry, cleaning and more. Admins can change them or add your own later.
         </p>
-        {error && (
-          <p role="alert" className="font-bold text-danger">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={sending} className="button-primary">
-          {sending ? 'Starting...' : 'Start household'}
+        <ErrorMessage id={errorId} text={error?.text} />
+        <button type="submit" aria-disabled={sending} className="button-primary">
+          {sending ? 'Starting…' : 'Start household'}
         </button>
       </form>
     </section>
@@ -159,7 +183,6 @@ function CreateForm({ onCreated }) {
 function HouseholdReady({ household, onContinue }) {
   return (
     <section>
-      <h1 className="mt-10 font-marker text-4xl font-bold">{household.name} is ready</h1>
       <p className="mt-3 text-lg">Send this code to the people you live with. They join with it.</p>
       <div className="mt-6">
         <InviteCode code={household.inviteCode} />

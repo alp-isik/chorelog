@@ -1,6 +1,7 @@
 // The invite code on a sticky note, with a button that copies it.
+// "Copied" turns back into "Copy the code" after a few seconds.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const COPY_LABELS = {
   idle: 'Copy the code',
@@ -8,12 +9,22 @@ const COPY_LABELS = {
   failed: "Can't copy here. Write the code down.",
 }
 
+const COPIED_SHOWS_MS = 3000
+
 export default function InviteCode({ code }) {
   // 'idle', 'copied' or 'failed'
   const [copyStatus, setCopyStatus] = useState('idle')
   // The clipboard works only on https or localhost, not on a phone that
   // opens the dev server by its network address.
   const canCopy = Boolean(navigator.clipboard)
+
+  useEffect(() => {
+    if (copyStatus !== 'copied') {
+      return
+    }
+    const timer = setTimeout(() => setCopyStatus('idle'), COPIED_SHOWS_MS)
+    return () => clearTimeout(timer)
+  }, [copyStatus])
 
   async function handleCopy() {
     try {

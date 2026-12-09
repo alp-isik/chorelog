@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { usePageTitle } from '../usePageTitle'
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const heading = usePageTitle('Log in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -13,6 +16,9 @@ export default function LoginPage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     setError(null)
     setSending(true)
     try {
@@ -25,7 +31,9 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <h1 className="font-marker text-3xl font-bold">Log in</h1>
+      <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold">
+        Log in
+      </h1>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <FormField
           label="Email"
@@ -43,13 +51,9 @@ export default function LoginPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        {error && (
-          <p role="alert" className="font-bold text-danger">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={sending} className="button-primary">
-          {sending ? 'Logging in...' : 'Log in'}
+        <ErrorMessage text={error} />
+        <button type="submit" aria-disabled={sending} className="button-primary">
+          {sending ? 'Logging in…' : 'Log in'}
         </button>
       </form>
       <div className="mt-8">

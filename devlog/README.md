@@ -12,6 +12,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Rate limits (`express-rate-limit`) and security headers (`helmet`): 10 wrong passwords or invite codes in 15 minutes per address, 10 new accounts in 15 minutes, 300 requests a minute. Right tries don't count, so a household on one Wi-Fi is not locked out by its own logins. 3 new tests.
 - Every task answer (create, update, archive, reactivate, the archived list) has the task with its options and its category, like the list. 1 new test.
 - The API and the test setup read `DB_PORT` (empty means 3306), so a MySQL container on another port can be reached. Checked with a wrong port (the tests stop) and the right one.
+- Accessibility: every error and status line stays on the page and only its text changes (`ErrorMessage`, `StatusMessage`), so screen readers read it. Busy buttons use `aria-disabled` and the focus never gets lost: it goes back to the button that opened a form or a confirm step, or to the section heading after a row goes away. Each page has its own tab title, and its `h1` takes the focus after a tab change. A field that fails a check is marked for screen readers. `scroll-padding-bottom` keeps a focused element out from under the tab bar.
 
 ## 2026-12-08
 

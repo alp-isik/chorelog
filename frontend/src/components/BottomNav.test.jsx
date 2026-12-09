@@ -48,6 +48,19 @@ describe('tab bar', () => {
     expect(bar.getByRole('link', { name: 'Chores' })).not.toHaveAttribute('aria-current')
   })
 
+  it("names each page in the browser tab, and puts the focus on the new page's heading", async () => {
+    const user = setUp(alpInFlat)
+
+    const chores = await screen.findByRole('heading', { name: 'Chores' })
+    expect(document.title).toBe('Chores - ChoreSync')
+    // The first page keeps the browser's own start.
+    expect(chores).not.toHaveFocus()
+
+    await user.click((await tabBar()).getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByRole('heading', { name: 'Alp', level: 1 })).toHaveFocus()
+    expect(document.title).toBe('Profile - ChoreSync')
+  })
+
   it('is not on the page to start or join a household', async () => {
     setUp({ ...alpInFlat, role: null, groupId: null, group: null }, '/start')
 

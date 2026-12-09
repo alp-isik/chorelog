@@ -3,8 +3,9 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api'
-import { pointsFor } from './points'
+import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { pointsFor } from './points'
 import { toLocalInputValue } from './time'
 
 export default function LogPanel({ task, onLogged }) {
@@ -19,38 +20,49 @@ export default function LogPanel({ task, onLogged }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const id = useId()
+  const errorId = `${id}-error`
 
   const option = activeOptions.find((activeOption) => activeOption.id === optionId)
   const canShowPoints = !task.hasOptions || option
   const quantityIsValid = Number.isInteger(quantity) && quantity >= 1
+  const canLower = quantityIsValid && quantity > 1
+  const quantityFailed = error?.field === 'quantity'
 
   let submitLabel = 'Log it'
   if (sending) {
-    submitLabel = 'Logging...'
+    submitLabel = 'Logging…'
   } else if (canShowPoints && quantityIsValid) {
     submitLabel = `Log it, +${pointsFor(task, option, quantity)} pts`
   }
 
+  // The first problem as { text, field }, or null.
   function checkInput() {
     if (task.hasOptions && !option) {
-      return 'Pick which one you did.'
+      return { text: 'Pick which one you did.' }
     }
     if (!quantityIsValid) {
-      return 'The amount must be a whole number from 1.'
+      return { field: 'quantity', text: 'The amount must be a whole number from 1.' }
     }
     if (task.requiresComment && !note.trim()) {
-      return 'This chore needs a note.'
+      return { field: 'note', text: 'This chore needs a note.' }
     }
     if (when === 'earlier') {
       const earlier = new Date(earlierTime)
       if (!earlierTime || isNaN(earlier)) {
-        return 'Pick when you did it.'
+        return { field: 'time', text: 'Pick when you did it.' }
       }
       if (earlier > new Date()) {
-        return 'Pick a time that is not in the future.'
+        return { field: 'time', text: 'Pick a time that is not in the future.' }
       }
     }
     return null
+  }
+
+  function lowerQuantity() {
+    if (!canLower) {
+      return
+    }
+    setQuantity((count) => count - 1)
   }
 
   function pickEarlier() {
@@ -64,6 +76,9 @@ export default function LogPanel({ task, onLogged }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (sending) {
+      return
+    }
     const problem = checkInput()
     if (problem) {
       setError(problem)
@@ -89,7 +104,7 @@ export default function LogPanel({ task, onLogged }) {
       const data = await apiRequest(`/tasks/${task.id}/complete`, { method: 'POST', body })
       onLogged(data.completion)
     } catch (logError) {
-      setError(logError.message)
+      setError({ text: logError.message })
       setSending(false)
     }
   }
@@ -104,7 +119,7 @@ export default function LogPanel({ task, onLogged }) {
           <legend className="font-bold">Which one?</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {activeOptions.map((activeOption) => (
-              <label key={activeOption.id} className="choice">
+              <label key={activeOption.id} className="choice max-w-full break-words">
                 <input
                   type="radio"
                   name={`${id}-option`}
@@ -125,14 +140,15 @@ export default function LogPanel({ task, onLogged }) {
           How many
         </label>
         <div className="mt-2 flex items-center gap-2">
+          {/* aria-disabled, not disabled: at 1 the button keeps the focus. */}
           <button
             type="button"
             className="button-outline size-11 px-0"
             aria-label="One less"
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((count) => count - 1)}
+            aria-disabled={!canLower}
+            onClick={lowerQuantity}
           >
-            -
+            −
           </button>
           <input
             id={`${id}-quantity`}
@@ -141,6 +157,8 @@ export default function LogPanel({ task, onLogged }) {
             min={1}
             step={1}
             required
+            aria-invalid={quantityFailed}
+            aria-describedby={quantityFailed ? errorId : undefined}
             value={Number.isNaN(quantity) ? '' : quantity}
             onChange={(event) => setQuantity(event.target.valueAsNumber)}
             className="field-input w-20 text-center"
@@ -159,6 +177,7 @@ export default function LogPanel({ task, onLogged }) {
       <FormField
         label={task.requiresComment ? 'Note' : 'Note (optional)'}
         maxLength={500}
+        errorId={error?.field === 'note' ? errorId : undefined}
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />
@@ -194,6 +213,7 @@ export default function LogPanel({ task, onLogged }) {
               type="datetime-local"
               min="2000-01-01T00:00"
               max={latestTime}
+              errorId={error?.field === 'time' ? errorId : undefined}
               value={earlierTime}
               onChange={(event) => setEarlierTime(event.target.value)}
             />
@@ -201,13 +221,9 @@ export default function LogPanel({ task, onLogged }) {
         )}
       </fieldset>
 
-      {error && (
-        <p role="alert" className="font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage id={errorId} text={error?.text} />
 
-      <button type="submit" disabled={sending} className="button-primary">
+      <button type="submit" aria-disabled={sending} className="button-primary">
         {submitLabel}
       </button>
     </form>

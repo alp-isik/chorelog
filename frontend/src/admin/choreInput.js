@@ -37,28 +37,41 @@ export const emptyChoreValues = {
   basePoints: '',
 }
 
-// A message for the first problem, or null.
+// The first problem as { text, field }, or null. field is 'name' or
+// 'basePoints': the form field the problem is about. Every form keeps its
+// error in this shape, with no field for an error that is about no one
+// field, like one from the API.
 export function checkChore(values, hasOptions) {
   if (!values.name.trim()) {
-    return 'Give the chore a name.'
+    return { field: 'name', text: 'Give the chore a name.' }
   }
   if (!hasOptions && !isValidPoints(values.basePoints)) {
-    return 'Points must be a whole number from 0.'
+    return { field: 'basePoints', text: 'Points must be a whole number from 0.' }
   }
   return null
 }
 
-// options: [{ label, points }] with points as text.
+// One option, with its points as text. The first problem, or null. field
+// is 'label' or 'points'.
+export function checkOption(label, points) {
+  if (!label.trim()) {
+    return { field: 'label', text: 'Every option needs a name.' }
+  }
+  if (!isValidPoints(points)) {
+    return { field: 'points', text: 'Option points must be a whole number from 0.' }
+  }
+  return null
+}
+
+// options: [{ label, points }] with points as text. The first problem, or null.
 export function checkOptions(options) {
   if (options.length === 0) {
-    return 'Add at least one option.'
+    return { text: 'Add at least one option.' }
   }
   for (const option of options) {
-    if (!option.label.trim()) {
-      return 'Every option needs a name.'
-    }
-    if (!isValidPoints(option.points)) {
-      return 'Option points must be a whole number from 0.'
+    const problem = checkOption(option.label, option.points)
+    if (problem) {
+      return problem
     }
   }
   return null

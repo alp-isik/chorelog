@@ -1,19 +1,28 @@
 // Admins only: the invite code, and a new code that stops the old one.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
-import ConfirmStep from './ConfirmStep'
 
 export default function InviteSection({ code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
+  const newCodeButton = useRef(null)
+
+  // The confirm step goes away: the focus goes back to the button that opened it.
+  function closeConfirm() {
+    flushSync(() => setConfirming(false))
+    newCodeButton.current.focus()
+  }
 
   async function handleNewCode() {
     setError(null)
     try {
       await apiRequest('/group/invite-code', { method: 'POST' })
-      setConfirming(false)
+      closeConfirm()
       onChanged()
     } catch (codeError) {
       setError(codeError.message)
@@ -32,20 +41,21 @@ export default function InviteSection({ code, onChanged }) {
         <ConfirmStep
           confirmLabel="Make a new code"
           onConfirm={handleNewCode}
-          onCancel={() => setConfirming(false)}
+          onCancel={closeConfirm}
         >
           Make a new code? The old one stops working at once.
         </ConfirmStep>
       ) : (
-        <button type="button" onClick={() => setConfirming(true)} className="button-outline mt-3">
+        <button
+          ref={newCodeButton}
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="button-outline mt-3"
+        >
           Make a new code
         </button>
       )}
-      {error && (
-        <p role="alert" className="mt-3 font-bold text-danger">
-          {error}
-        </p>
-      )}
+      <ErrorMessage text={error} className="mt-3" />
     </section>
   )
 }

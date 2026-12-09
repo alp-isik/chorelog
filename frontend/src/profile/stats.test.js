@@ -105,6 +105,10 @@ describe('placeText', () => {
     expect(placeText(members, 2)).toBe('1st of 4')
     expect(placeText(members, 1)).toBe('2nd of 4')
     expect(placeText(members, 3)).toBe('2nd of 4')
-    expect(placeText(members, 4)).toBe('4th of 4')
+  })
+
+  it('gives no place to someone with 0 points', () => {
+    expect(placeText(members, 4)).toBeNull()
+    expect(placeText([{ id: 1, points: 0 }], 1)).toBeNull()
   })
 })

@@ -14,6 +14,7 @@ import WeekStrip from '../profile/WeekStrip'
 import { lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
 import { formatLogTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
+import { usePageTitle } from '../usePageTitle'
 
 const RECENT_COUNT = 10
 
@@ -27,6 +28,7 @@ function plural(count, word) {
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
+  const heading = usePageTitle('Profile')
   const week = useFetch('/group/points?period=week')
   const month = useFetch('/group/points?period=month')
   const allTime = useFetch('/group/points?period=all')
@@ -46,21 +48,22 @@ export default function ProfilePage() {
       return <LoadFailed error={failed.error} onRetry={retry} />
     }
     if (loads.some((load) => load.loading)) {
-      return <p className="mt-8 text-muted">Loading...</p>
+      return <p className="mt-8 text-muted">Loading…</p>
     }
 
     const timeZone = week.data.timeZone
     const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
     const streak = streakDays(myLogs, timeZone)
     const usual = usualChores(myLogs)
+    const place = placeText(week.data.members, user.id)
 
     return (
       <>
         <section className="mt-10">
           <h2 className="font-bold">Points this week</h2>
           <p className="font-marker text-5xl font-bold">{pointsOf(week.data, user.id)} pts</p>
-          <p className="text-muted">
-            {placeText(week.data.members, user.id)} in {user.group.name}
+          <p className="text-muted break-words">
+            {place ? `${place} in ${user.group.name}` : 'No points yet this week.'}
           </p>
           <dl className="mt-6 grid grid-cols-3 divide-x-2 divide-ink/15 border-y-2 border-ink/15 py-3 text-center">
             <div>
@@ -96,7 +99,7 @@ export default function ProfilePage() {
             <ol className="mt-2 divide-y-2 divide-ink/15">
               {usual.map((chore) => (
                 <li key={chore.id} className="flex justify-between gap-3 py-2.5">
-                  <span className="font-marker font-bold">{chore.name}</span>
+                  <span className="min-w-0 font-marker font-bold break-words">{chore.name}</span>
                   <span className="shrink-0 text-muted">{plural(chore.times, 'time')}</span>
                 </li>
               ))}
@@ -112,7 +115,7 @@ export default function ProfilePage() {
             <ul className="mt-2 divide-y-2 divide-ink/15">
               {myLogs.slice(0, RECENT_COUNT).map((log) => (
                 <li key={log.id} className="py-2.5">
-                  <p className="font-marker font-bold">
+                  <p className="font-marker font-bold break-words">
                     {log.task.name}
                     {log.option && `: ${log.option.label}`}
                     {log.quantity > 1 && ` x${log.quantity}`}
@@ -140,8 +143,10 @@ export default function ProfilePage() {
           {Array.from(user.username)[0].toUpperCase()}
         </span>
         <div className="min-w-0">
-          <h1 className="font-marker text-3xl font-bold break-words">{user.username}</h1>
-          <p className="text-muted">
+          <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold break-words">
+            {user.username}
+          </h1>
+          <p className="text-muted break-words">
             {ROLE_NAMES[user.role]} in {user.group.name}
           </p>
         </div>
@@ -151,7 +156,9 @@ export default function ProfilePage() {
 
       <section className="mt-12">
         <h2 className="font-marker text-2xl font-bold">Account</h2>
-        <UsernameForm key={user.username} />
+        {/* A saved name starts the form fresh. The Save button goes away
+            with it, so the focus moves to the heading with the new name. */}
+        <UsernameForm key={user.username} onSaved={() => heading.current.focus()} />
         <EmailForm />
         <PasswordForm />
         <button type="button" onClick={logout} className="button-outline mt-8">

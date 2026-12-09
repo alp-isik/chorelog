@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 // The ink lines between the parts keep them apart, so the fills need no
 // contrast with each other. After 4 people the colors come round again;
 // the names under the bar are in the same order.
-const SHARE_COLORS = ['bg-marker', 'bg-tick', 'bg-muted', 'bg-paper']
+const SHARE_COLORS = ['bg-marker', 'bg-tick', 'bg-sticky', 'bg-paper']
 
 export default function PointsBar({ members, userId }) {
   const scorers = members.filter((member) => member.points > 0)
@@ -48,12 +48,14 @@ export default function PointsBar({ members, userId }) {
       {scorers.length > 0 && (
         <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member, index) => (
-            <span key={member.id} className="flex items-center gap-1.5">
+            <span key={member.id} className="flex max-w-full min-w-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className={`size-3 rounded-full border-2 border-ink ${SHARE_COLORS[index % SHARE_COLORS.length]}`}
+                className={`size-3 shrink-0 rounded-full border-2 border-ink ${SHARE_COLORS[index % SHARE_COLORS.length]}`}
               />
-              {member.id === userId ? 'You' : member.username} {member.points}
+              <span className="min-w-0 break-words">
+                {member.id === userId ? 'You' : member.username} {member.points}
+              </span>
             </span>
           ))}
         </span>

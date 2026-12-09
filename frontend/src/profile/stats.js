@@ -70,10 +70,11 @@ export function usualChores(logs, limit = 3) {
 const ORDINAL_ENDINGS = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
 const ordinalRules = new Intl.PluralRules('en-US', { type: 'ordinal' })
 
-// "2nd of 3". People with the same points share a place.
+// "2nd of 3". People with the same points share a place. null with no
+// points: "1st of 3" with 0 points says nothing.
 export function placeText(members, userId) {
   const me = members.find((member) => member.id === userId)
-  if (!me) {
+  if (!me || me.points === 0) {
     return null
   }
   const place = 1 + members.filter((member) => member.points > me.points).length

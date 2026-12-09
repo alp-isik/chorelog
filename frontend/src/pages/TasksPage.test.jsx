@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const kitchen = { id: 1, name: 'Kitchen' }
 
@@ -88,11 +88,6 @@ function completionFor(task, pointsEarned) {
   return { status: 201, body: { completion: { id: 99, task, pointsEarned } } }
 }
 
-// The message at the top is always on the page; only its text changes.
-async function expectMessage(text) {
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(text))
-}
-
 function logsLoadCount(fetchMock) {
   return sentBodies(fetchMock, 'GET', '/api/completions?days=7').length
 }
@@ -101,12 +96,19 @@ describe('chore list', () => {
   it('groups chores by category with "Other" last, and shows their points', async () => {
     setUp()
 
-    const headings = await screen.findAllByRole('heading', { level: 3 })
-    expect(headings.map((heading) => heading.textContent)).toEqual(['Kitchen', 'Other'])
+    // The page heading (h1), then one h2 per category, then "Last 7 days".
+    await screen.findByRole('heading', { name: 'Kitchen' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Chores')
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Kitchen',
+      'Other',
+      'Last 7 days',
+    ])
     // 2 points x medium (2), 5 x high (3), options 4 and 6 x low (1); Legs is archived.
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveTextContent('4 pts')
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveTextContent('15 pts')
-    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveTextContent('4-6 pts')
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveTextContent('4–6 pts')
   })
 
   it('shows one category at a time with the category buttons, and all again', async () => {
@@ -172,7 +174,7 @@ describe('chore list', () => {
     setUp({ tasks: [{ ...dishes, category: null }] })
 
     await screen.findByRole('button', { name: 'Log Dishes' })
-    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Other' })).not.toBeInTheDocument()
   })
 
   it('tells a member to ask an admin when there are no chores', async () => {
@@ -201,9 +203,29 @@ describe('logging a chore', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
-    await expectMessage('Logged Dishes, +4 pts')
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{}])
     expect(logsLoadCount(fetchMock)).toBe(2)
+  })
+
+  it('keeps the focus on a Log button while it is busy, and sends one log only', async () => {
+    const { routes, fetchMock, user } = setUp()
+    let answerLog
+    routes['POST /api/tasks/10/complete'] = () =>
+      new Promise((resolve) => {
+        answerLog = resolve
+      })
+
+    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
+    await user.click(logDishes)
+    await user.click(logDishes)
+
+    expect(logDishes).toHaveAttribute('aria-disabled', 'true')
+    expect(logDishes).toHaveFocus()
+    answerLog(completionFor(dishes, 4))
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+    expect(logDishes).toHaveAttribute('aria-disabled', 'false')
   })
 
   it('has no side button for a chore that always needs the panel', async () => {
@@ -222,16 +244,34 @@ describe('logging a chore', () => {
     await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
     expect(screen.queryByText('Legs')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Log it' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Pick which one you did.')
+    expect(await findMessage('alert', 'Pick which one you did.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: /Pull/ }))
     await user.click(screen.getByRole('button', { name: 'One more' }))
     await user.click(screen.getByRole('button', { name: 'Log it, +12 pts' }))
 
-    await expectMessage('Logged Gym, +12 pts')
+    expect(await findMessage('status', 'Logged Gym, +12 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
       { quantity: 2, selectedOptionId: 6 },
     ])
+    // The panel closed with its button: the focus is back on the chore's row.
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
+  })
+
+  it('does not lower an empty amount', async () => {
+    const { user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    const oneLess = screen.getByRole('button', { name: 'One less' })
+    expect(oneLess).toHaveAttribute('aria-disabled', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'One more' }))
+    expect(oneLess).toHaveAttribute('aria-disabled', 'false')
+
+    await user.clear(screen.getByLabelText('How many'))
+    expect(oneLess).toHaveAttribute('aria-disabled', 'true')
+    await user.click(oneLess)
+    expect(screen.getByLabelText('How many')).toHaveValue(null)
   })
 
   it('needs a note for a chore that requires one', async () => {
@@ -240,12 +280,14 @@ describe('logging a chore', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Log Fix something' }))
     await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('This chore needs a note.')
+    expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('This chore needs a note.')
 
     await user.type(screen.getByLabelText('Note'), '  The door hinge ')
     await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
 
-    await expectMessage('Logged Fix something')
+    expect(await findMessage('status', 'Logged Fix something')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toEqual([
       { quantity: 1, comment: 'The door hinge' },
     ])
@@ -269,7 +311,7 @@ describe('logging a chore', () => {
     fireEvent.change(timeInput, { target: { value: '2026-12-01T09:30' } })
     await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
 
-    await expectMessage('Logged Dishes')
+    expect(await findMessage('status', 'Logged Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
       { quantity: 1, completedAt: new Date('2026-12-01T09:30').toISOString() },
     ])
@@ -284,7 +326,7 @@ describe('logging a chore', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Task not found or not active.')
+    expect(await findMessage('alert', 'Task not found or not active.')).toBeInTheDocument()
   })
 })
 
@@ -351,10 +393,10 @@ describe('undo', () => {
     routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
-    await expectMessage('Logged Dishes, +4 pts')
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
-    await expectMessage('Undid Dishes.')
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
     const close = screen.getByRole('button', { name: 'Close the message' })
@@ -376,7 +418,9 @@ describe('undo', () => {
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
 
-    await expectMessage('Only the person who logged it or an admin can delete it.')
+    expect(
+      await findMessage('status', 'Only the person who logged it or an admin can delete it.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
   })
 
@@ -389,11 +433,11 @@ describe('undo', () => {
     // The list loads again after the log, and then holds it.
     routes['GET /api/completions?days=7'] = { body: { completions: [makeLog(99, alpInFlat, 0)] } }
     await user.click(logDishes)
-    await expectMessage('Logged Dishes, +4 pts')
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
     await openLogs(user)
     await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
 
-    await expectMessage('Undid Dishes.')
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
 })

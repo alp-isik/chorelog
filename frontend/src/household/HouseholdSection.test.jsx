@@ -99,6 +99,24 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
 
+  it('loads the points again after a member is removed, and moves the focus to People', async () => {
+    const { fetchMock, user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
+    })
+    await screen.findByText('Sam')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+
+    await waitFor(() =>
+      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+    )
+    expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
+  })
+
   it('gives the owner the role actions, and makes an admin after the confirm step', async () => {
     const { fetchMock, user } = setUp({
       role: 'owner',
@@ -118,13 +136,14 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(row('Sam')).toHaveTextContent('Make Sam an admin?')
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
     const meLoads = loads(fetchMock, '/api/auth/me')
+    const groupLoads = loads(fetchMock, '/api/group')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
     await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
 
-    await waitFor(() =>
-      expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([
-        { role: 'admin' },
-      ]),
-    )
+    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
+    // A role change moves no points, and Sam's role is not in Alp's user.
+    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads)
     expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads)
   })
 
@@ -158,6 +177,7 @@ describe('household page: people, invite code, name and time zone', () => {
 
     expect(row('Sam')).not.toHaveTextContent('Remove Sam from the household?')
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Actions for Sam' })).toHaveFocus()
   })
 
   it('makes a new invite code after the confirm step', async () => {
@@ -169,14 +189,16 @@ describe('household page: people, invite code, name and time zone', () => {
     await screen.findByText('ABCD2345')
 
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
-    expect(screen.getByText(/The old one stops working at once/)).toBeInTheDocument()
+    // The button that opened the question is gone: the focus is on the question.
+    expect(screen.getByText(/The old one stops working at once/)).toHaveFocus()
     routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
 
     expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
   })
 
-  it('saves a new name and time zone, and loads the user again', async () => {
+  it('saves a new name and time zone, and loads the user and the points again', async () => {
     const { routes, fetchMock, user } = setUp({
       role: 'owner',
       timeZone: 'UTC',
@@ -194,12 +216,37 @@ describe('household page: people, invite code, name and time zone', () => {
     await user.type(screen.getByRole('textbox', { name: 'Household name' }), '  Home ')
     await user.selectOptions(zone, 'Asia/Tokyo')
     const meLoads = loads(fetchMock, '/api/auth/me')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
     expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
       { name: 'Home', timeZone: 'Asia/Tokyo' },
     ])
+    // A new time zone moves the start of the points week.
+    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1)
+  })
+
+  it('does not load the points again after a new name only', async () => {
+    const { routes, fetchMock, user } = setUp({
+      role: 'owner',
+      members: [{ id: 1, username: 'Alp', role: 'owner' }],
+    })
+    routes['PATCH /api/group'] = {
+      body: { group: { id: 3, name: 'Home', timeZone: 'Europe/Oslo' } },
+    }
+    await user.click(await screen.findByRole('button', { name: 'Edit name and time zone' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
+    await user.type(screen.getByRole('textbox', { name: 'Household name' }), 'Home')
+    const meLoads = loads(fetchMock, '/api/auth/me')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
+      { name: 'Home', timeZone: 'Europe/Oslo' },
+    ])
+    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads)
   })
 })
 
