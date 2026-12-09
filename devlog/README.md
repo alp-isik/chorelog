@@ -14,6 +14,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The API and the test setup read `DB_PORT` (empty means 3306), so a MySQL container on another port can be reached. Checked with a wrong port (the tests stop) and the right one.
 - Accessibility: every error and status line stays on the page and only its text changes (`ErrorMessage`, `StatusMessage`), so screen readers read it. Busy buttons use `aria-disabled` and the focus never gets lost: it goes back to the button that opened a form or a confirm step, or to the section heading after a row goes away. Each page has its own tab title, and its `h1` takes the focus after a tab change. A field that fails a check is marked for screen readers. `scroll-padding-bottom` keeps a focused element out from under the tab bar.
   - Wrong tries no longer lock out a whole home. Login counts per address and email; join, password and email change count per user, each route on its own. Before, 10 wrong invite codes from a kid locked everyone on the Wi-Fi out of login, also with the right password. 3 new tests.
+  - A password change no longer logs this phone out when a request with the old token was still on its way. The app logs out on a 401 only when the token it sent is still the saved one. 1 new test.
 
 ## 2026-12-08
 

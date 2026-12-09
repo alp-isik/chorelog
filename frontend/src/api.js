@@ -83,8 +83,10 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     return data
   }
 
-  // A wrong password is a 401 too, but then no token was sent.
-  if (response.status === 401 && token) {
+  // A wrong password is a 401 too, but then no token was sent. A token that
+  // was replaced while the request ran (a password change on this phone) is
+  // old, but the new one is still good.
+  if (response.status === 401 && token && getToken() === token) {
     authHandlers.onUnauthorized()
   }
   if (response.status === 403) {
