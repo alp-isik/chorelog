@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- One list on the Household page: each person with their points, a bar, their role and the "⋯" actions, so the names show once. It stays when nobody has points yet, so the roles can still be changed. After an action the focus goes to the "Points" heading. The bars line up, also when only some rows have a "⋯". `HouseholdSection` is gone; its tests moved to `household/household.test.jsx`. Tried in Chrome in light and dark, and at 320px.
 
 ## 2026-12-09
 

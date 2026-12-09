@@ -1,6 +1,7 @@
-// The people in the household, with their roles. The "⋯" button opens
-// the actions the user may take on that person, each with a confirm step.
-// The API checks the same rules.
+// The people in the household, highest points first: each with their
+// points for the picked period, a bar, their role, and a "⋯" button for the
+// actions the user may take on that person, each with a confirm step. The
+// API checks the same rules.
 
 import { useRef, useState } from 'react'
 import { apiRequest } from '../api'
@@ -54,39 +55,40 @@ function actionsFor(me, member) {
   return []
 }
 
-export default function MemberList({ members, me, onChanged }) {
-  const heading = useRef(null)
-
+// members: [{ id, username, points, role }], highest first. top: the
+// highest points, 0 when nobody has any. focusAfterChange: the heading
+// that takes the focus after a change.
+export default function MemberList({ members, top, me, focusAfterChange, onChanged }) {
   // A change can build the row again or take it away, with the button that
   // had the focus: after a change that worked, the focus moves to the heading.
   // A failed request throws: the row shows the error.
   async function saveRow(request, changes) {
     await request()
-    heading.current.focus()
+    focusAfterChange.current.focus()
     onChanged(changes)
   }
 
+  // When any row has a "⋯" button, the others keep its room, so the bars line up.
+  const hasActions = members.some((member) => actionsFor(me, member).length > 0)
+
   return (
-    <section className="mt-10">
-      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
-        People
-      </h2>
-      <ul className="mt-2 divide-y-2 divide-ink/15">
-        {members.map((member) => (
-          <MemberRow
-            key={member.id}
-            member={member}
-            isMe={member.id === me.id}
-            actions={actionsFor(me, member)}
-            onAction={saveRow}
-          />
-        ))}
-      </ul>
-    </section>
+    <ol aria-label="Points" className="mt-4 divide-y-2 divide-ink/15">
+      {members.map((member) => (
+        <MemberRow
+          key={member.id}
+          member={member}
+          top={top}
+          isMe={member.id === me.id}
+          actions={actionsFor(me, member)}
+          keepActionsRoom={hasActions}
+          onAction={saveRow}
+        />
+      ))}
+    </ol>
   )
 }
 
-function MemberRow({ member, isMe, actions, onAction }) {
+function MemberRow({ member, top, isMe, actions, keepActionsRoom, onAction }) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null)
   const [error, setError] = useState(null)
@@ -118,26 +120,47 @@ function MemberRow({ member, isMe, actions, onAction }) {
 
   return (
     <li className="py-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-lg">
-          <span className="font-marker font-bold break-words">{member.username}</span>
-          {isMe && <span className="text-muted"> (you)</span>}
-        </p>
-        <div className="flex shrink-0 items-center gap-2">
-          <RoleTag role={member.role} />
-          {actions.length > 0 && (
-            <button
-              ref={actionsButton}
-              type="button"
-              onClick={() => (open ? close() : setOpen(true))}
-              aria-label={`Actions for ${member.username}`}
-              aria-expanded={open}
-              className="button-outline size-11 px-0 text-xl leading-none"
-            >
-              ⋯
-            </button>
-          )}
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-lg">
+              <span className="min-w-0 font-marker font-bold break-words">
+                {member.username}
+                {isMe && <span className="font-normal text-muted"> (you)</span>}
+              </span>
+              {top > 0 && member.points === top && (
+                <span className="-rotate-3 bg-sticky px-2 font-marker text-sm text-on-sticky">
+                  Top
+                </span>
+              )}
+              <RoleTag role={member.role} />
+            </p>
+            <span className="shrink-0 font-bold">{member.points} pts</span>
+          </div>
+          <div
+            aria-hidden="true"
+            className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-ink"
+          >
+            <div
+              className="h-full bg-marker"
+              style={{ width: `${top > 0 ? (member.points / top) * 100 : 0}%` }}
+            />
+          </div>
         </div>
+        {actions.length > 0 ? (
+          <button
+            ref={actionsButton}
+            type="button"
+            onClick={() => (open ? close() : setOpen(true))}
+            aria-label={`Actions for ${member.username}`}
+            aria-expanded={open}
+            className="button-outline size-11 px-0 text-xl leading-none"
+          >
+            ⋯
+          </button>
+        ) : (
+          keepActionsRoom && <span aria-hidden="true" className="w-11 shrink-0" />
+        )}
       </div>
 
       {open && !picked && (

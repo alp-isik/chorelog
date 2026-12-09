@@ -1,6 +1,6 @@
 // The points on the Household page, and the points bar on the tasks page,
-// through the whole app with a fake API. The rest of the Household page is
-// in src/household/HouseholdSection.test.jsx.
+// through the whole app with a fake API. The roles, the actions and the rest
+// of the Household page are in src/household/household.test.jsx.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,7 +39,17 @@ function setUp(path, routes = {}) {
     'GET /api/group/points?period=week': pointsAnswer('week', weekMembers),
     'GET /api/group': {
       body: {
-        group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
+        group: {
+          id: 3,
+          name: 'Flat 4B',
+          timeZone: 'Europe/Oslo',
+          inviteCode: null,
+          members: [
+            { id: 1, username: 'Alp', role: 'member' },
+            { id: 2, username: 'Mia', role: 'owner' },
+            { id: 3, username: 'Sam', role: 'admin' },
+          ],
+        },
       },
     },
     ...routes,
@@ -56,11 +66,26 @@ function rowNames() {
 }
 
 describe('points on the Household page', () => {
-  it('lists everyone highest first, marks you and the top, from the household week start', async () => {
+  it('lists everyone highest first with their role, marks you and the top, from the household week start', async () => {
     setUp('/household')
 
     expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
-    expect(rowNames()).toEqual(['MiaTop24 pts', 'Alp (you)12 pts', 'Sam0 pts'])
+    expect(rowNames()).toEqual(['MiaTopOwner24 pts', 'Alp (you)Member12 pts', 'SamAdmin0 pts'])
+    // Each name shows once on the page.
+    expect(screen.getAllByText('Sam')).toHaveLength(1)
+  })
+
+  it('leaves out someone who left since the points loaded', async () => {
+    setUp('/household', {
+      'GET /api/group/points?period=week': pointsAnswer('week', [
+        ...weekMembers,
+        { id: 9, username: 'Gone', points: 3 },
+      ]),
+    })
+
+    await screen.findByRole('list', { name: 'Points' })
+    expect(rowNames()).toHaveLength(3)
+    expect(screen.queryByText('Gone')).not.toBeInTheDocument()
   })
 
   it('goes back to the chores from the tab bar', async () => {
@@ -101,23 +126,25 @@ describe('points on the Household page', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Month' }))
     expect(await screen.findByText('40 pts')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('Alp (you)Top40 pts')
+    expect(rowNames()[0]).toBe('Alp (you)TopMember40 pts')
 
     await user.click(screen.getByRole('radio', { name: 'All time' }))
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('MiaTop300 pts')
+    expect(rowNames()[0]).toBe('MiaTopOwner300 pts')
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
   })
 
-  it('says so when nobody has points yet, with a way back to the chores', async () => {
+  it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
     const { user } = setUp('/household', {
       'GET /api/group/points?period=week': pointsAnswer('week', [
         { id: 1, username: 'Alp', points: 0 },
+        { id: 2, username: 'Mia', points: 0 },
       ]),
     })
 
     expect(await screen.findByText(/No points yet this week/)).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Points' })).not.toBeInTheDocument()
+    // Nobody is on top with 0 points.
+    expect(rowNames()).toEqual(['Alp (you)Member0 pts', 'MiaOwner0 pts'])
 
     await user.click(screen.getByRole('link', { name: 'Log a chore' }))
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
