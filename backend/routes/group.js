@@ -19,14 +19,14 @@ const {
   requireOwner,
 } = require("../middleware/auth");
 const checkId = require("../middleware/checkId");
-const { guessLimit } = require("../middleware/rateLimits");
+const { joinLimit } = require("../middleware/rateLimits");
 
 router.use(verifyToken);
 router.param("id", checkId);
 
 // For someone who is not in a household yet.
 router.post("/", createGroup);
-router.post("/join", guessLimit, joinGroup);
+router.post("/join", joinLimit, joinGroup);
 
 // Every route below needs a household.
 router.use(requireGroup);
