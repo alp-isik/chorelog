@@ -6,10 +6,11 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
-// The location key of the first page. A key, not a yes/no flag: React's
-// StrictMode runs each effect twice in development, and the second run
-// must skip the focus too. After the first move, every page gets the focus,
-// also the first page again after Back.
+// firstPageKey: the location key of the first page. A key, not a yes/no
+// flag, because React's StrictMode runs each effect twice in development,
+// and the second run must skip the focus too.
+// movedOn: true after the first move. From then on every page gets the
+// focus, also the first page again after Back.
 let firstPageKey = null
 let movedOn = false
 

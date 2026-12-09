@@ -147,7 +147,8 @@ describe("validation messages", () => {
     expect(timeZone.body.error).toBe("The time zone must be a name like Europe/Oslo.");
   });
 
-  test("use the app's words when a chore is added or logged", async () => {
+  // A chore's name and points: tests/tasks.test.js.
+  test("use the app's words when a chore is logged", async () => {
     const owner = await newUser();
     const noteChore = await createTask(owner, {
       name: "Fix",
@@ -159,12 +160,9 @@ describe("validation messages", () => {
       hasOptions: true,
       options: [{ label: "Push", points: 5 }],
     });
-    const addChore = (body) => as(owner).post("/api/tasks").send(body);
     const logWithNote = (body) =>
       complete(owner, noteChore, { comment: "Tap", ...body });
 
-    const blankName = await addChore({ name: "   ", basePoints: 1 });
-    const noPoints = await addChore({ name: "Dust" });
     const noNote = await complete(owner, noteChore, {});
     const notTextNote = await complete(owner, noteChore, { comment: 5 });
     const noOption = await complete(owner, optionChore, {});
@@ -172,8 +170,6 @@ describe("validation messages", () => {
     const future = await logWithNote({ completedAt: "2099-01-01T00:00:00Z" });
     const notATime = await logWithNote({ completedAt: "banana" });
 
-    expect(blankName.body.error).toBe("Chore name can't be blank.");
-    expect(noPoints.body.error).toBe("The chore needs points, or options with points.");
     expect(noNote.body.error).toBe("This chore needs a note.");
     expect(notTextNote.body.error).toBe("The note must be text.");
     expect(noOption.body.error).toBe("Pick which one you did.");
