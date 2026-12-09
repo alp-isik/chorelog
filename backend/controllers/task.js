@@ -42,6 +42,16 @@ function findInGroup(id, groupId) {
 // Options are sorted by id: the order they were created in.
 const optionsInclude = { model: TaskOption, as: "options" };
 const optionsOrder = [{ model: TaskOption, as: "options" }, "id", "ASC"];
+const categoryInclude = { model: Category, as: "category" };
+
+// Every task answer has the same shape: the task with its options and its
+// category, like the list.
+function taskWithDetails(id) {
+  return Task.findByPk(id, {
+    include: [optionsInclude, categoryInclude],
+    order: [optionsOrder],
+  });
+}
 
 // POST /api/tasks
 // Admin only. If hasOptions is true, expects an `options` array in the body.
@@ -117,12 +127,7 @@ async function createTask(req, res) {
     return task;
   });
 
-  const fullTask = await Task.findByPk(task.id, {
-    include: [optionsInclude],
-    order: [optionsOrder],
-  });
-
-  res.status(201).json({ task: fullTask });
+  res.status(201).json({ task: await taskWithDetails(task.id) });
 }
 
 // GET /api/tasks
@@ -130,9 +135,9 @@ async function createTask(req, res) {
 async function listTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: true },
-    include: [optionsInclude, { model: Category, as: "category" }],
+    include: [optionsInclude, categoryInclude],
     order: [
-      [{ model: Category, as: "category" }, "name", "ASC"],
+      [categoryInclude, "name", "ASC"],
       ["name", "ASC"],
       optionsOrder,
     ],
@@ -146,7 +151,7 @@ async function listTasks(req, res) {
 async function listArchivedTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: false },
-    include: [optionsInclude],
+    include: [optionsInclude, categoryInclude],
     order: [["updatedAt", "DESC"], optionsOrder],
   });
 
@@ -195,7 +200,7 @@ async function updateTask(req, res) {
 
   await task.save();
 
-  res.json({ task });
+  res.json({ task: await taskWithDetails(task.id) });
 }
 
 // PATCH /api/tasks/:id/archive
@@ -210,7 +215,7 @@ async function archiveTask(req, res) {
   task.isActive = false;
   await task.save();
 
-  res.json({ task });
+  res.json({ task: await taskWithDetails(task.id) });
 }
 
 // PATCH /api/tasks/:id/reactivate
@@ -225,7 +230,7 @@ async function reactivateTask(req, res) {
   task.isActive = true;
   await task.save();
 
-  res.json({ task });
+  res.json({ task: await taskWithDetails(task.id) });
 }
 
 // DELETE /api/tasks/:id

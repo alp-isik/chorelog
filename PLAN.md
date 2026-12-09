@@ -31,7 +31,6 @@ Review fixes from 2026-12-09 (code review, security check, UI review, user test)
   - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
   - Password reset ("forgot password"). Needs the app to send emails.
   - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
-  - `updateTask` and the archived list return a task without its category (and `updateTask` without its options), unlike the other task responses.
   - Friendlier validation messages. Today they read like "Validation min on basePoints failed".
 - **Before a deploy:**
   - Replace `sync({ alter: true })` with migrations.
