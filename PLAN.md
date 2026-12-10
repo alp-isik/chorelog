@@ -7,11 +7,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
-- **Fixes from the code review of the afk branch** (2026-12-10):
-  - With no categories (every new household), all chores look like part of "Your usual": show a heading like "All chores" over the rest when "Your usual" shows (`tasks/ChoreList.jsx`).
-  - One failed request hides the whole Household page, invite code too: keep the invite and details sections outside the points error (`pages/HouseholdPage.jsx`).
-  - The profile's "Your usual" still shows archived chores: leave them out, like the chores page (`pages/ProfilePage.jsx`, comment in `profile/stats.js`).
-  - After a role change the focus goes to the h1 and the page jumps to the top: use `preventScroll`, or focus near the list.
 - **Fixes decided by Alp** (2026-12-10, from the user test):
   - Refuse a second option with the same name on one chore ("Push" and " push "). Alp: "yes refuse".
   - Ignore a second tap on the same chore for about 1 second, so 5 quick taps send 1 log.

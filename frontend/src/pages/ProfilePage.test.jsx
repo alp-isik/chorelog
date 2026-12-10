@@ -8,8 +8,8 @@ import { getToken, saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000
-const dishes = { id: 10, name: 'Dishes' }
-const bins = { id: 11, name: 'Take out bins' }
+const dishes = { id: 10, name: 'Dishes', isActive: true }
+const bins = { id: 11, name: 'Take out bins', isActive: true }
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const alp = { id: 1, username: 'Alp', role: 'member' }
 
@@ -120,6 +120,25 @@ describe('profile page', () => {
     const usual = within(section('Your usual')).getAllByRole('listitem')
     // Take out bins only once: not usual yet.
     expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
+  })
+
+  it('leaves an archived chore out of your usual, like the chores page', async () => {
+    const mop = { id: 12, name: 'Mop', isActive: false }
+    setUp({
+      logs: [
+        logOf(alp, mop, 1),
+        logOf(alp, mop, 2),
+        logOf(alp, mop, 3),
+        logOf(alp, dishes, 4),
+        logOf(alp, dishes, 5),
+      ],
+    })
+
+    await screen.findByRole('heading', { name: 'Your usual' })
+    const usual = within(section('Your usual')).getAllByRole('listitem')
+    expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
+    // Its logs still count in your logs.
+    expect(within(section('Your logs')).getAllByRole('listitem')).toHaveLength(5)
   })
 
   it('counts a streak of today and yesterday', async () => {

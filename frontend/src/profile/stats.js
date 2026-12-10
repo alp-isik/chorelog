@@ -56,8 +56,10 @@ export function lastSevenDays(logs, timeZone, now = new Date()) {
 
 // "Your usual", on the profile and on top of the chore list: the chores
 // logged at least twice in the last 30 days, most first: [{ id, name,
-// times }]. A tie goes by name, so the order stays the same. The pages show
-// the first USUAL_COUNT of them that are still in use.
+// times }]. A tie goes by name, so the order stays the same. Both pages
+// leave out the archived chores, then show the first USUAL_COUNT: the
+// chores page keeps those in its active list, the profile those whose logs
+// say isActive.
 export const USUAL_DAYS = 30
 export const USUAL_COUNT = 3
 const USUAL_MIN_TIMES = 2
