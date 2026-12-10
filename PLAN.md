@@ -6,7 +6,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 The review fixes from 2026-12-09 are built (see the devlog).
 
-- **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
 - **Old test data over the new limits** (2026-12-10): `chorelog_dev` has 3 afk test chores at 2147483647 points (ids 206, 264, 281, all named `afk-...`) and 1 log with quantity 2147483647 (id 47), from the first afk run. They are over the new limits and give huge totals. Not changed: lower their points or delete them after Alp's yes.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
