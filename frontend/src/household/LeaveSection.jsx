@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
@@ -14,7 +15,7 @@ export default function LeaveSection({ group }) {
   const [error, setError] = useState(null)
   const leaveButton = useRef(null)
   const isLastOne = group.members.length === 1
-  const mustHandOver = user.role === 'owner' && !isLastOne
+  const handOverFirst = mustHandOver(user, group)
 
   // After the leave, the user has no household, and the guards send them
   // to the start page.
@@ -42,12 +43,13 @@ export default function LeaveSection({ group }) {
   return (
     <section className="mt-12">
       <h2 className="font-marker text-2xl font-bold">Leave</h2>
-      {mustHandOver && (
+      {handOverFirst && (
         <p className="mt-1 text-muted">
-          You own this household. To leave it, make someone else the owner first.
+          You own this household. To leave it or delete your account, make someone else the owner
+          first.
         </p>
       )}
-      {!mustHandOver && !confirming && (
+      {!handOverFirst && !confirming && (
         <button
           ref={leaveButton}
           type="button"
@@ -57,7 +59,7 @@ export default function LeaveSection({ group }) {
           Leave household
         </button>
       )}
-      {!mustHandOver && confirming && (
+      {!handOverFirst && confirming && (
         <ConfirmStep
           confirmLabel="Leave household"
           danger

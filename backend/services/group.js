@@ -223,8 +223,7 @@ async function leaveGroup(currentUser) {
   return sequelize.transaction((t) => leaveInTransaction(currentUser, t));
 }
 
-// The steps of a leave, in a transaction the caller runs. Deleting an
-// account leaves the household this way first.
+// The steps of a leave, in a transaction the caller runs.
 async function leaveInTransaction(currentUser, t) {
   const group = await lockGroup(currentUser.groupId, t);
   const user = await lockActor(currentUser, group.id, t);
@@ -237,7 +236,7 @@ async function leaveInTransaction(currentUser, t) {
   if (user.role === "owner" && memberCount > 1) {
     throw new AppError(
       400,
-      "You own this household. Make another member the owner before you leave.",
+      "You own this household. Make another member the owner first.",
     );
   }
 

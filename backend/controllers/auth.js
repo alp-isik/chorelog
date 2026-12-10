@@ -190,22 +190,24 @@ async function changeEmail(req, res) {
 }
 
 // DELETE /api/auth/me
-// Needs the current password, like an email change. The account is
-// archived, not deleted: its logs keep their points in the household, and
-// the token stops working. It leaves the household first, by the rules of
+// The account is archived, not deleted: its logs keep their points in the
+// household, and the token stops working. It leaves the household first, by the rules of
 // a leave, so an owner with others must hand it over first.
 async function deleteMe(req, res) {
   const { currentPassword } = req.body;
 
-  // One transaction: a wrong password undoes the leave. The household row
-  // is locked before the user row, like in every change to a household.
+  // The password first, so a wrong one locks and changes nothing.
+  await userWithPassword(req.user.id, currentPassword);
+
+  // The leave and the archive together: both happen, or neither.
   await sequelize.transaction(async (transaction) => {
     if (req.user.groupId) {
       await groupService.leaveInTransaction(req.user, transaction);
     }
-    const user = await userWithPassword(req.user.id, currentPassword, transaction);
-    user.isActive = false;
-    await user.save({ transaction });
+    await User.update(
+      { isActive: false },
+      { where: { id: req.user.id }, transaction },
+    );
   });
 
   res.status(204).end();

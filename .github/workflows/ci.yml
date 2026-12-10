@@ -26,13 +26,11 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     # A throwaway database that only lives for this run, so the values are
-    # not secrets. The tests make and empty chorelog_test themselves.
+    # not secrets. The tests pick, make and empty chorelog_test themselves.
     env:
       DB_HOST: 127.0.0.1
-      DB_PORT: 3306
       DB_USER: root
       DB_PASSWORD: ci-only-password
-      DB_NAME: chorelog_test
       JWT_SECRET: ci-only-secret
       JWT_EXPIRES_IN: 1h
     steps:

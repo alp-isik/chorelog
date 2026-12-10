@@ -1,12 +1,9 @@
 const request = require("supertest");
 
 // The app reads CORS_ORIGIN when it loads, so each test loads its own copy.
+// "" means not set: .env does not replace a value that is set already.
 function loadAppWith(corsOrigin) {
-  if (corsOrigin === undefined) {
-    delete process.env.CORS_ORIGIN;
-  } else {
-    process.env.CORS_ORIGIN = corsOrigin;
-  }
+  process.env.CORS_ORIGIN = corsOrigin;
   let app;
   jest.isolateModules(() => {
     app = require("../app");
@@ -22,12 +19,8 @@ function askFrom(app, origin) {
     .set("Access-Control-Request-Method", "POST");
 }
 
-afterEach(() => {
-  delete process.env.CORS_ORIGIN;
-});
-
 test("without CORS_ORIGIN, no other site may call the API from a browser", async () => {
-  const app = loadAppWith(undefined);
+  const app = loadAppWith("");
 
   const res = await askFrom(app, "https://other-site.example");
 

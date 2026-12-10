@@ -1,10 +1,12 @@
 // Delete your account, with the current password. It leaves the household
-// first, like Leave: an owner with others must hand it over first. The
-// logs stay in the household. After it, the app logs out.
+// first, like Leave. An owner with others must hand it over first: then
+// this section stays away, and the Leave section says so. The logs stay in
+// the household. After it, the app logs out.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
@@ -16,7 +18,6 @@ export default function DeleteAccountSection({ group }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const openButton = useRef(null)
-  const mustHandOver = user.role === 'owner' && group.members.length > 1
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -44,15 +45,14 @@ export default function DeleteAccountSection({ group }) {
     }
   }
 
+  if (mustHandOver(user, group)) {
+    return null
+  }
+
   return (
     <section className="mt-12">
       <h2 className="font-marker text-2xl font-bold">Delete account</h2>
-      {mustHandOver && (
-        <p className="mt-1 text-muted">
-          You own this household. To delete your account, make someone else the owner first.
-        </p>
-      )}
-      {!mustHandOver && !open && (
+      {!open && (
         <button
           ref={openButton}
           type="button"
@@ -62,7 +62,7 @@ export default function DeleteAccountSection({ group }) {
           Delete account
         </button>
       )}
-      {!mustHandOver && open && (
+      {open && (
         <form
           onSubmit={handleSubmit}
           className="mt-3 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
