@@ -9,6 +9,7 @@ const {
   complete,
 } = require("./helpers");
 const groupService = require("../services/group");
+const { User } = require("../models");
 
 describe("register", () => {
   test("creates an account that is in no household yet", async () => {
@@ -449,6 +450,20 @@ describe("deleting the account", () => {
 
     expect(res.status).toBe(204);
     expect((await login(user.email, user.password)).status).toBe(401);
+  });
+
+  test("the email is no longer stored, so the same person can register again", async () => {
+    const user = await newAccount();
+
+    await deleteAccount(user, user.password);
+    const stored = await User.findOne({ where: { email: user.email } });
+    const again = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "back", email: user.email, password: "test1234" });
+
+    expect(stored).toBeNull();
+    expect(again.status).toBe(201);
+    expect(again.body.user.id).not.toBe(user.id);
   });
 
   test("the last one in a household closes it, like a leave", async () => {

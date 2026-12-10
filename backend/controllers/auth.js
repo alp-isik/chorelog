@@ -211,8 +211,10 @@ async function deleteMe(req, res) {
         throw new AppError(409, "Your household just changed. Try again.");
       }
     }
+    // The email is replaced, so it is no longer stored and the person can
+    // register again. The .invalid domain can never get mail.
     await User.update(
-      { isActive: false },
+      { isActive: false, email: `deleted-${req.user.id}@deleted.invalid` },
       { where: { id: req.user.id }, transaction },
     );
   });

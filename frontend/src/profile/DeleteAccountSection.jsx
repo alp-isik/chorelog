@@ -69,7 +69,7 @@ export default function DeleteAccountSection({ group }) {
         >
           <p className="break-words">
             Your account closes for good, and you leave {group.name}. Your logs stay there, with
-            your name.
+            your name. Your email is removed, so you can sign up with it again.
           </p>
           <FormField
             label="Current password"

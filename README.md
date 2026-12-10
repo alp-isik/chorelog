@@ -8,7 +8,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 ## Features
 
-- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
+- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, your email is removed (so you can register again with it), and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
 - **Limits on guessing.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, and 10 wrong invite codes or current passwords for one user. Then the next try must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
