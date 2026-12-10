@@ -1,5 +1,7 @@
 # ChoreLog
 
+[![CI](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml/badge.svg)](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml)
+
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
 ![The chores page on a phone, in light and dark mode](docs/screenshot.webp)
@@ -97,7 +99,7 @@ docker compose up --build
 
 It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request. It has not run on GitHub yet: the first run comes with the next push.
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request.
 
 ## API
 

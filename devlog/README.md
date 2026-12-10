@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- The CI workflow ran on GitHub for the first time and passed (backend tests on MySQL, frontend lint, tests and build). The README has its badge now.
 - Docker Compose ran for the first time: both containers start and report healthy, `/api/health` answers, and a register (`afk-docker@test.com`, in the container's own database) returns 201. The README no longer says it has not run.
 - A deleted account frees its email (Alp's choice): the email becomes `deleted-<id>@deleted.invalid`, so it is no longer stored, and the same person can register again. Before, the email stayed taken (409). The account row stays archived, so the logs keep their points. 1 new test, failed on the old code.
 - The README shows the chores page on a phone, in light and dark mode (`docs/screenshot.webp`, taken with Playwright from the Demo Household).

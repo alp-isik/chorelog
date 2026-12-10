@@ -35,7 +35,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
-  - See the first GitHub Actions run after the push (`.github/workflows/ci.yml`), then add a CI badge to the README.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
 - **Parked ideas:**
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
