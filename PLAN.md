@@ -21,7 +21,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker.
-- **Clean up on the PC MWAI-GAME-COMP:** its `choresync_dev` must become `chorelog_dev` (a check in `windows/pc-checks.json` does it). It has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
+- **Clean up on the PC MWAI-GAME-COMP:** the app now reads `chorelog_dev`, but that PC still has `choresync_dev`. Its data is throwaway: run `CREATE DATABASE chorelog_dev` in MySQL there (the API makes the tables), and drop `choresync_dev` after Alp's yes. The old one has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
 
 ## Next
 
