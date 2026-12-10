@@ -15,8 +15,8 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Fixes decided by Alp** (2026-12-10, from the user test):
   - Refuse a second option with the same name on one chore ("Push" and " push "). Alp: "yes refuse".
   - Ignore a second tap on the same chore for about 1 second, so 5 quick taps send 1 log.
-  - A top limit for the quantity in one log (the "x3" on one log, not the number of chores). Claude's pick: 100.
-  - Open: a real top limit for a chore's points (like 1000) instead of 2147483647. Alp asked how it fits the points bar.
+  - A top limit of 10 for the quantity in one log (the "x3" on one log). More than 10: log it again.
+  - A top limit of 100 points for a chore and for each option, in the API and the forms, instead of 2147483647. Alp: "we wanna keep it fair, as fair as possible". Check the chores in the dev database and `backend/data/choreLists.js` first.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
