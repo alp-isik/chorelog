@@ -16,6 +16,8 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 ## Next
 
+- **Talk about the limits again** (Alp, 2026-12-10: "we might discuss quantities and points again later"). Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
+
 - **Look touch-up.** Dark mode first: the light mode looks cuter.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
 - **Ideas from Alp:**

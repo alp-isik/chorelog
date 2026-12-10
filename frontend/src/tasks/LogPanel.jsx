@@ -27,15 +27,13 @@ export default function LogPanel({ task, onLogged }) {
 
   const option = activeOptions.find((activeOption) => activeOption.id === optionId)
   const canShowPoints = !task.hasOptions || option
-  const quantityIsValid = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY
-  const canLower = quantityIsValid && quantity > 1
-  const canRaise = !Number.isInteger(quantity) || quantity < MAX_QUANTITY
-  const quantityFailed = error?.field === 'quantity'
+  const canLower = quantity > 1
+  const canRaise = quantity < MAX_QUANTITY
 
   let submitLabel = 'Log it'
   if (sending) {
     submitLabel = 'Logging…'
-  } else if (canShowPoints && quantityIsValid) {
+  } else if (canShowPoints) {
     submitLabel = `Log it, +${pointsFor(task, option, quantity)} pts`
   }
 
@@ -43,12 +41,6 @@ export default function LogPanel({ task, onLogged }) {
   function checkInput() {
     if (task.hasOptions && !option) {
       return { text: 'Pick which one you did.' }
-    }
-    if (!quantityIsValid) {
-      return {
-        field: 'quantity',
-        text: `The amount must be a whole number from 1 to ${MAX_QUANTITY}. For more, log it again.`,
-      }
     }
     if (task.requiresComment && !note.trim()) {
       return { field: 'note', text: 'This chore needs a note.' }
@@ -76,7 +68,7 @@ export default function LogPanel({ task, onLogged }) {
     if (!canRaise) {
       return
     }
-    setQuantity((count) => (Number.isInteger(count) ? count + 1 : 1))
+    setQuantity((count) => count + 1)
   }
 
   function pickEarlier() {
@@ -150,9 +142,9 @@ export default function LogPanel({ task, onLogged }) {
       )}
 
       <div>
-        <label htmlFor={`${id}-quantity`} className="font-bold">
+        <p id={`${id}-quantity`} className="font-bold">
           How many
-        </label>
+        </p>
         <div className="mt-2 flex items-center gap-2">
           {/* aria-disabled, not disabled: at 1 or 10 the button keeps the focus. */}
           <button
@@ -164,20 +156,13 @@ export default function LogPanel({ task, onLogged }) {
           >
             −
           </button>
-          <input
-            id={`${id}-quantity`}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX_QUANTITY}
-            step={1}
-            required
-            aria-invalid={quantityFailed}
-            aria-describedby={quantityFailed ? errorId : undefined}
-            value={Number.isNaN(quantity) ? '' : quantity}
-            onChange={(event) => setQuantity(event.target.valueAsNumber)}
-            className="field-input w-20 text-center"
-          />
+          {/* Only the buttons change it, so a plain number, read out when it changes. */}
+          <output
+            aria-labelledby={`${id}-quantity`}
+            className="w-12 text-center text-xl font-bold tabular-nums"
+          >
+            {quantity}
+          </output>
           <button
             type="button"
             className="button-outline size-11 px-0"

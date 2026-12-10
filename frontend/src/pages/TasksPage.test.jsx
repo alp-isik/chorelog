@@ -370,21 +370,21 @@ describe('logging a chore', () => {
   })
 
   it('takes an amount of at most 10, and "One more" stops at 10', async () => {
-    const { fetchMock, user } = setUp()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 40)
 
     await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
     const oneMore = screen.getByRole('button', { name: 'One more' })
     for (let tap = 0; tap < 12; tap += 1) {
       await user.click(oneMore)
     }
-    expect(screen.getByLabelText('How many')).toHaveValue(10)
+    expect(screen.getByLabelText('How many')).toHaveTextContent('10')
     expect(oneMore).toHaveAttribute('aria-disabled', 'true')
 
-    await user.clear(screen.getByLabelText('How many'))
-    await user.type(screen.getByLabelText('How many'), '11')
-    await user.click(screen.getByRole('button', { name: 'Log it' }))
-    expect(screen.getByLabelText('How many')).toBeInvalid()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: /^Log it/ }))
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{ quantity: 10 }]),
+    )
   })
 
   it('has no side button for a chore that always needs the panel', async () => {
@@ -417,20 +417,21 @@ describe('logging a chore', () => {
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
   })
 
-  it('does not lower an empty amount', async () => {
+  it('does not lower the amount below 1', async () => {
     const { user } = setUp()
 
     await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
     const oneLess = screen.getByRole('button', { name: 'One less' })
+    expect(screen.getByLabelText('How many')).toHaveTextContent('1')
     expect(oneLess).toHaveAttribute('aria-disabled', 'true')
 
     await user.click(screen.getByRole('button', { name: 'One more' }))
+    expect(screen.getByLabelText('How many')).toHaveTextContent('2')
     expect(oneLess).toHaveAttribute('aria-disabled', 'false')
 
-    await user.clear(screen.getByLabelText('How many'))
-    expect(oneLess).toHaveAttribute('aria-disabled', 'true')
     await user.click(oneLess)
-    expect(screen.getByLabelText('How many')).toHaveValue(null)
+    await user.click(oneLess)
+    expect(screen.getByLabelText('How many')).toHaveTextContent('1')
   })
 
   it('needs a note for a chore that requires one', async () => {
