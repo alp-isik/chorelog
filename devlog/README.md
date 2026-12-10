@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- Fixed a flaky frontend test that turned CI red on a plan-only commit: the tab bar test read the page title and focus the moment the heading showed, but the page sets them in an effect just after. On a slow runner it saw the title of the test before. The test now waits for them. Proved with a 30 ms delay on the effects: the old test failed with the CI error, the new one passed.
 - The CI workflow ran on GitHub for the first time and passed (backend tests on MySQL, frontend lint, tests and build). The README has its badge now.
 - The README shows the chores page on a phone, in light and dark mode (`docs/screenshot.webp`, taken with Playwright from the Demo Household).
 - CORS is off unless `.env` has `CORS_ORIGIN`, the frontend's address after a deploy. Before, every site could call the API from a browser. The dev server and a phone on the Wi-Fi need none: the Vite proxy makes the API the same address. 2 new tests, both failed on the old code. Checked in Chrome: the app loads and logs in through the proxy.

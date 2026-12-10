@@ -1,6 +1,6 @@
 // The tab bar at the bottom: which tabs show, and which one is open.
 
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -51,13 +51,16 @@ describe('tab bar', () => {
   it("names each page in the browser tab, and puts the focus on the new page's heading", async () => {
     const user = setUp(alpInFlat)
 
+    // The page sets its title and focus in effects that run just after the heading is drawn, so
+    // the test waits for them. Read at once, a slow CI runner saw the title of the test before.
     const chores = await screen.findByRole('heading', { name: 'Chores' })
-    expect(document.title).toBe('Chores - ChoreLog')
+    await waitFor(() => expect(document.title).toBe('Chores - ChoreLog'))
     // The first page keeps the browser's own start.
     expect(chores).not.toHaveFocus()
 
     await user.click((await tabBar()).getByRole('link', { name: 'Profile' }))
-    expect(await screen.findByRole('heading', { name: 'Alp', level: 1 })).toHaveFocus()
+    const profile = await screen.findByRole('heading', { name: 'Alp', level: 1 })
+    await waitFor(() => expect(profile).toHaveFocus())
     expect(document.title).toBe('Profile - ChoreLog')
   })
 
