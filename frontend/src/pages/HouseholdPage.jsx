@@ -56,17 +56,16 @@ export default function HouseholdPage() {
     }
   }
 
-  function content() {
+  // The points and the household load on their own, so one that fails
+  // does not hide the other: the invite code still shows when the points
+  // fail.
+  function pointsContent() {
     if (points.error) {
       return <LoadFailed error={points.error} onRetry={points.reload} />
     }
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
-    if (points.loading || household.loading) {
+    if (points.loading) {
       return <p className="mt-6 text-muted">Loading…</p>
     }
-    const { group } = household.data
     const { members } = points.data
     // The old data stays on screen while a new period loads, so the
     // texts follow the data, not the picked tab.
@@ -91,6 +90,28 @@ export default function HouseholdPage() {
           focusAfterChange={heading}
           onChanged={handleChanged}
         />
+      </>
+    )
+  }
+
+  function householdContent() {
+    if (household.error) {
+      return (
+        <LoadFailed
+          title="The household details did not load."
+          error={household.error}
+          onRetry={household.reload}
+        />
+      )
+    }
+    // Waits for the points list above it too, so it does not jump down.
+    if (household.loading || points.loading) {
+      return null
+    }
+    const { group } = household.data
+
+    return (
+      <>
         {isAdmin(user) && group.inviteCode && (
           <InviteSection code={group.inviteCode} onChanged={household.reload} />
         )}
@@ -126,7 +147,8 @@ export default function HouseholdPage() {
         </div>
       </fieldset>
 
-      {content()}
+      {pointsContent()}
+      {householdContent()}
     </main>
   )
 }

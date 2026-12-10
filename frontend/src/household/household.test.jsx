@@ -5,7 +5,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 
@@ -103,13 +103,14 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
 
-  it('loads the points again after a member is removed, and moves the focus to the heading', async () => {
+  it('loads the points again after a member is removed, and moves the focus to the heading without a jump to the top', async () => {
     const { fetchMock, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
     await screen.findByText('Sam')
     const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
 
     await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
@@ -118,7 +119,13 @@ describe('household page: people, invite code, name and time zone', () => {
     await waitFor(() =>
       expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
     )
-    expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toHaveFocus()
+    const heading = screen.getByRole('heading', { level: 1, name: 'Points' })
+    expect(heading).toHaveFocus()
+    // jsdom does not scroll, so the test checks that the focus asks for no scroll.
+    const headingCalls = focus.mock.calls.filter(
+      (call, index) => focus.mock.contexts[index] === heading,
+    )
+    expect(headingCalls).toEqual([[{ preventScroll: true }]])
   })
 
   it('gives the owner the role actions, makes an admin after the confirm step, and shows the new role', async () => {

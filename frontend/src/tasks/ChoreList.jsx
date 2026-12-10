@@ -1,10 +1,11 @@
 // The household's chores, grouped by category, with "Your usual" on top
-// while all categories show. With 2 or more groups, category
-// buttons on top, folded away like "Last 7 days", show one category at a time,
-// or all of them. The pick is not saved. A tap on a simple chore's row logs
-// 1, now. Its side button opens the log panel for an amount, an earlier time
-// or a note. A chore with options or a required note has no default, so a
-// tap on its row opens the panel.
+// while all categories show. With no categories, an "All chores" heading
+// under "Your usual" keeps the rest from looking like part of it. With 2 or
+// more groups, category buttons on top, folded away like "Last 7 days", show
+// one category at a time, or all of them. The pick is not saved. A tap on a
+// simple chore's row logs 1, now. Its side button opens the log panel for an
+// amount, an earlier time or a note. A chore with options or a required note
+// has no default, so a tap on its row opens the panel.
 
 import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
@@ -25,18 +26,19 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
   }
 
   const groups = groupByCategory(tasks)
-  // With no categories at all, an "Other" heading says nothing.
-  const showHeadings = groups.length > 1 || groups[0].id !== 'none'
   // A picked category that is gone after a reload shows all of them again.
   const picked = groups.find((group) => group.id === category)
   const shownGroups = picked ? [picked] : groups
+  const showUsual = !picked && usualTasks.length > 0
+  // With no categories at all, an "Other" heading says nothing.
+  const hasCategories = groups.length > 1 || groups[0].id !== 'none'
 
   return (
     <div className="mt-4 space-y-8">
       {groups.length > 1 && (
         <CategoryPicker groups={groups} picked={picked?.id ?? 'all'} onPick={setCategory} />
       )}
-      {!picked && usualTasks.length > 0 && (
+      {showUsual && (
         <section>
           <h2 className="font-marker text-xl font-bold">Your usual</h2>
           <ul className="mt-2 divide-y-2 divide-ink/15">
@@ -48,8 +50,11 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
       )}
       {shownGroups.map((group) => (
         <section key={group.id}>
-          {showHeadings && (
+          {hasCategories && (
             <h2 className="font-marker text-xl font-bold break-words">{group.name}</h2>
+          )}
+          {!hasCategories && showUsual && (
+            <h2 className="font-marker text-xl font-bold">All chores</h2>
           )}
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {group.tasks.map((task) => (

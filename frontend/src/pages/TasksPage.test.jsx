@@ -236,6 +236,20 @@ describe('your usual', () => {
     expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(2)
   })
 
+  it('has "All chores" over the rest when no chore has a category', async () => {
+    const plainDishes = { ...dishes, category: null }
+    const plainFix = { ...fixSomething, category: null }
+    setUp({ tasks: [plainDishes, plainFix], monthLogs })
+
+    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Your usual',
+      'All chores',
+      'Last 7 days',
+    ])
+  })
+
   it('is not there when no chore was logged twice', async () => {
     setUp({ monthLogs: [usualLog(1, dishes, alpInFlat), usualLog(2, gym, alpInFlat)] })
 

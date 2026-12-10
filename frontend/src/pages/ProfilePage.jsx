@@ -54,7 +54,9 @@ export default function ProfilePage() {
     const timeZone = week.data.timeZone
     const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
     const streak = streakDays(myLogs, timeZone)
-    const usual = usualChores(myLogs).slice(0, USUAL_COUNT)
+    // Like the chores page: an archived chore takes no place in "Your usual".
+    const activeLogs = myLogs.filter((log) => log.task.isActive)
+    const usual = usualChores(activeLogs).slice(0, USUAL_COUNT)
     const place = placeText(week.data.members, user.id)
 
     return (

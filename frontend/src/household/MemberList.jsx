@@ -62,11 +62,12 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
   // 0 when nobody has points yet: then nobody is on top.
   const top = members[0]?.points ?? 0
   // A change can build the row again or take it away, with the button that
-  // had the focus: after a change that worked, the focus moves to the heading.
-  // A failed request throws: the row shows the error.
+  // had the focus: after a change that worked, the focus moves to the
+  // heading, without a jump to the top. A failed request throws: the row
+  // shows the error.
   async function saveRow(request, changes) {
     await request()
-    focusAfterChange.current.focus()
+    focusAfterChange.current.focus({ preventScroll: true })
     onChanged(changes)
   }
 

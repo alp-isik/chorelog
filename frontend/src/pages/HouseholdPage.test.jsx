@@ -142,6 +142,52 @@ describe('points on the Household page', () => {
   })
 })
 
+describe('a part of the Household page that fails to load', () => {
+  const admin = { ...alpInFlat, role: 'admin' }
+  const flatWithCode = {
+    body: {
+      group: {
+        id: 3,
+        name: 'Flat 4B',
+        timeZone: 'Europe/Oslo',
+        inviteCode: 'ABCD2345',
+        members: [],
+      },
+    },
+  }
+
+  it('keeps the invite code and the details when the points fail', async () => {
+    setUp('/household', {
+      'GET /api/auth/me': { body: { user: admin } },
+      'GET /api/group': flatWithCode,
+      'GET /api/group/points?period=week': {
+        status: 503,
+        body: { error: 'The database is not available.' },
+      },
+    })
+
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
+    expect(await screen.findByText('ABCD2345')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Name and time zone' })).toBeInTheDocument()
+  })
+
+  it('keeps the points when the details fail', async () => {
+    setUp('/household', {
+      'GET /api/auth/me': { body: { user: admin } },
+      'GET /api/group': { status: 503, body: { error: 'The database is not available.' } },
+    })
+
+    expect(
+      await findMessage(
+        'alert',
+        'The household details did not load. The database is not available.',
+      ),
+    ).toBeInTheDocument()
+    expect(rowNames()).toEqual(['MiaTopOwner24 pts', 'Alp (you)Member12 pts', 'SamAdmin0 pts'])
+    expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
+  })
+})
+
 describe('points bar on the tasks page', () => {
   it("shows this week's share of everyone with points, and opens the Household page", async () => {
     const { user } = setUp('/')
