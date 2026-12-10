@@ -8,9 +8,8 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Old test data over the new limits** (2026-12-10): `chorelog_dev` has 3 afk test chores at 2147483647 points (ids 206, 264, 281, all named `afk-...`) and 1 log with quantity 2147483647 (id 47), from the first afk run. They are over the new limits and give huge totals. Not changed: lower their points or delete them after Alp's yes.
 - **Not checked yet:**
-  - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
+  - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
-  - In Chrome (only in tests): the "Earlier" time picker.
 - **Clean up on the PC MWAI-GAME-COMP:** the app now reads `chorelog_dev`, but that PC still has `choresync_dev`. Its data is throwaway: run `CREATE DATABASE chorelog_dev` in MySQL there (the API makes the tables), and drop `choresync_dev` after Alp's yes. The old one has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
 
 ## Next
