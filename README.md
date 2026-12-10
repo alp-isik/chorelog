@@ -10,7 +10,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 - **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
-- **Limits on guessing.** 10 wrong passwords or invite codes in 15 minutes, and the address must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
+- **Limits on guessing.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, and 10 wrong invite codes or current passwords for one user. Then the next try must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
@@ -19,7 +19,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 - **Starter chores.** A new household can start with 16 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Points totals.** Points per member for this week, this month or all time. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
-- **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only when the admin types its name to confirm.
+- **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
 - **Clear errors.** Every error comes back as JSON with the right status code: 400 for bad input, broken JSON or an id that is not a whole number, 404 for an unknown route, 409 for duplicates, 413 for a body over 100 KB, 503 when the database is down, 500 for the rest.
 
@@ -95,9 +95,9 @@ With Docker Desktop, the API and its own MySQL run in containers, from `backend/
 docker compose up --build
 ```
 
-It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
+It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume. Not run yet: the images were never pulled on the PC where this was written.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request.
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request. It has not run on GitHub yet: the first run comes with the next push.
 
 ## API
 

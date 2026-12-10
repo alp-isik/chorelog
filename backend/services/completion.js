@@ -225,8 +225,8 @@ async function deleteCompletion(currentUser, completionId) {
     throw new AppError(404, "Completion not found.");
   }
 
-  const isOwner = completion.userId === currentUser.id;
-  if (!isOwner && !isAdminRole(currentUser.role)) {
+  const isOwnLog = completion.userId === currentUser.id;
+  if (!isOwnLog && !isAdminRole(currentUser.role)) {
     throw new AppError(403, "You can only delete your own logged completions.");
   }
 
