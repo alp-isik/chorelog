@@ -68,3 +68,35 @@ Content-Type: application/json
 {
   "username": "abcdefghijklmnopqrstuvwxyz12345"
 }
+
+# The next three send a wrong current password, so they change nothing and the login above keeps working.
+# With the right one, they change the password (and log out the other phones), the email, or delete the account.
+
+### Change password - wrong current password (expect 400)
+PATCH {{baseUrl}}/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "wrong-password",
+  "newPassword": "new-password-123"
+}
+
+### Change email - wrong current password (expect 400)
+PATCH {{baseUrl}}/auth/email
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "alp-new@test.com",
+  "currentPassword": "wrong-password"
+}
+
+### Delete account - wrong current password (expect 400)
+DELETE {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "wrong-password"
+}
