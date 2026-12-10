@@ -16,7 +16,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Talk about the limits again** (Alp, 2026-12-10: "we might discuss quantities and points again later"). Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 
-- **Look touch-up.** Dark mode first: the light mode looks cuter.
+- **Look touch-up.** Dark mode first: the light mode looks cuter. First step done on the afk run (2026-12-10): a calmer board texture, and the paper (cards, inputs, tab bar) a step lighter than the board, like white paper on the light board. Tried and dropped: a warm "night-light" glow at the top (amber on purple looks muddy).
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
 - **Ideas from Alp:**
   - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.

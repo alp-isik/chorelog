@@ -30,7 +30,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-board: #1d1b36;
-  --color-paper: #2a2750;
+  --color-paper: #332f60;
   --color-ink: #f7f0e3;
   --color-muted: #bdb5d3;
   --color-marker: #a5b8ff;
@@ -51,7 +51,7 @@
 
 :root[data-theme='dark'] {
   --paper-blend: soft-light;
-  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.5' intercept='-0.72'/%3E%3CfeFuncG type='linear' slope='1.5' intercept='-0.72'/%3E%3CfeFuncB type='linear' slope='1.5' intercept='-0.72'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.3'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.3'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
 }
 
 @layer base {
