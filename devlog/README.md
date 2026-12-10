@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- CORS is off unless `.env` has `CORS_ORIGIN`, the frontend's address after a deploy. Before, every site could call the API from a browser. The dev server and a phone on the Wi-Fi need none: the Vite proxy makes the API the same address. 2 new tests, both failed on the old code. Checked in Chrome: the app loads and logs in through the proxy.
 - Checked in Chrome (afk run): the "Earlier" time picker blocks a time in the future, and a past time logs with the right points. The longest names the API allows (household, category, chore, option, username, note) wrap on every page at 320px wide, in light and dark: no page scrolls sideways. Nothing needed a fix. The test household is `afk-Householdwithaverylongname...` (`afk-long@test.com`).
 - Renamed the app to ChoreLog (was ChoreSync, the name of Markus's first app): the page titles, header, messages, packages, docs, the GitHub repo and the folder. The dev database moved to `chorelog_dev` with its data; the tests use `chorelog_test`. A saved login and theme move to the new `chorelog.*` keys, so nobody is logged out (checked in Chrome).
 - "Your usual" on the chores page (afk run): your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. It does not change after a log, so no row moves under your finger. An archived chore drops out. 5 new tests; tried in Chrome on the Demo Household (a log from the group, then Undo).

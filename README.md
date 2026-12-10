@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 200 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has 202 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
@@ -45,6 +45,7 @@ You need Node.js and a running MySQL server.
    | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. `DB_PORT` may be empty: then 3306. Create the database `DB_NAME` first. |
    | `JWT_SECRET` | A long random string that signs the tokens. |
    | `JWT_EXPIRES_IN` | How long a token stays valid, for example `7d`. |
+   | `CORS_ORIGIN` | Optional. The frontend's address, when it runs on another host than the API, for example `https://chorelog.example`. Empty: no other site may call the API from a browser. The dev server needs none. |
 
    The server stops at the start with a clear message if a value is missing.
 

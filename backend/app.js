@@ -19,7 +19,12 @@ const app = express();
 // helmet sets security headers, for example one that stops other sites
 // from showing the app in a frame.
 app.use(helmet());
-app.use(cors());
+// CORS_ORIGIN is the frontend's address, for a deploy where it runs on
+// another host. Not set: no other site may call the API from a browser.
+// The dev server needs none: its proxy makes the API the same address.
+if (process.env.CORS_ORIGIN) {
+  app.use(cors({ origin: process.env.CORS_ORIGIN }));
+}
 app.use("/api", apiLimit);
 app.use(express.json());
 // Express 5 leaves req.body undefined when no JSON was sent; controllers expect an object.

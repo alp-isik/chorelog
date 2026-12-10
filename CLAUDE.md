@@ -34,7 +34,7 @@ To start clean, register a new account and create a household.
 ### Structure
 server.js → app.js → routes/ → middleware/auth.js → controllers/ → (services/) → models/ → MySQL
 
-- `app.js` builds the Express app; `server.js` connects to the database and starts it. They are separate so the tests can load the app without opening a port.
+- `app.js` builds the Express app; `server.js` connects to the database and starts it. They are separate so the tests can load the app without opening a port. CORS is on only when `.env` has `CORS_ORIGIN` (the frontend's address after a deploy); the dev server's proxy needs none.
 - `config/env.js` loads `.env` and stops the server at startup if a value is missing. `config/mysqlAuth.js` lets mysql2 log in to MySQL 8 without TLS, for a database on localhost only.
 - `models/fields.js` holds the column rules that more than one model uses: `nameField` (text, trimmed, not blank) for names, labels and usernames, and `pointsField` (a whole number from 0 to `MAX_POINTS`, 100, never a list).
 - `models/index.js` defines all relationships and adds the foreign keys (e.g. `groupId` on users).
