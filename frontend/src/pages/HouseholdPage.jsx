@@ -44,11 +44,11 @@ export default function HouseholdPage() {
   const household = useFetch('/group')
 
   // changedMe: the change is in the user from /auth/me too (your own role,
-  // the household name and time zone). changedPoints: the points can change
-  // (a member left, or the week starts in a new time zone).
-  async function handleChanged({ changedMe, changedPoints }) {
+  // the household name and time zone). changedList: the list of people can
+  // change (a role, a member left, or the week starts in a new time zone).
+  async function handleChanged({ changedMe, changedList }) {
     household.reload()
-    if (changedPoints) {
+    if (changedList) {
       points.reload()
     }
     if (changedMe) {

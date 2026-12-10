@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
@@ -14,18 +14,24 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const errorId = useId()
 
   async function handleSubmit(event) {
     event.preventDefault()
     if (sending) {
       return
     }
+    const trimmed = username.trim()
+    if (!trimmed) {
+      setError({ field: 'name', text: 'Your name needs at least one letter.' })
+      return
+    }
     setError(null)
     setSending(true)
     try {
-      await register(username.trim(), email, password)
+      await register(trimmed, email, password)
     } catch (registerError) {
-      setError(registerError.message)
+      setError({ text: registerError.message })
       setSending(false)
     }
   }
@@ -41,6 +47,7 @@ export default function RegisterPage() {
           autoComplete="nickname"
           required
           maxLength={30}
+          errorId={error?.field === 'name' ? errorId : undefined}
           value={username}
           onChange={(event) => setUsername(event.target.value)}
         />
@@ -61,7 +68,7 @@ export default function RegisterPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <ErrorMessage text={error} />
+        <ErrorMessage id={errorId} text={error?.text} />
         <button type="submit" aria-disabled={sending} className="button-primary">
           {sending ? 'Making your account…' : 'Make an account'}
         </button>

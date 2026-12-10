@@ -106,7 +106,7 @@ function MemberRow({ member, top, isMe, actions, keepActionsRoom, onAction }) {
     try {
       await onAction(() => ACTIONS[picked].request(member.id), {
         changedMe: picked === 'makeOwner',
-        changedPoints: picked === 'remove',
+        changedList: true,
       })
       close()
     } catch (actionError) {

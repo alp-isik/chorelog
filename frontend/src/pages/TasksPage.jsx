@@ -11,27 +11,25 @@ import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PointsBar from '../points/PointsBar'
-import { usualChores } from '../profile/stats'
+import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
-// "Your usual": the 3 chores you logged most in the last 30 days, each at
-// least twice, most first.
-const USUAL_DAYS = 30
-const USUAL_COUNT = 3
-const USUAL_MIN_TIMES = 2
-
-function usualTaskIds(monthLogs, userId) {
-  if (monthLogs.loading || monthLogs.error) {
+// "Your usual" (see usualChores): your top chores that are still in use. A
+// chore archived since is left out, so it takes no place. Without the logs
+// (they failed to load), there is no "Your usual".
+function findUsualTasks(monthLogs, tasks, userId) {
+  if (monthLogs.error) {
     return []
   }
   const myLogs = monthLogs.data.completions.filter((log) => log.user.id === userId)
-  return usualChores(myLogs, USUAL_COUNT)
-    .filter((chore) => chore.times >= USUAL_MIN_TIMES)
-    .map((chore) => chore.id)
+  return usualChores(myLogs)
+    .map((chore) => tasks.find((task) => task.id === chore.id))
+    .filter((task) => task !== undefined)
+    .slice(0, USUAL_COUNT)
 }
 
 export default function TasksPage() {
@@ -136,13 +134,15 @@ export default function TasksPage() {
     if (tasks.error) {
       return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
     }
-    if (tasks.loading) {
+    // The list waits for "Your usual" and the points bar above it, so no row
+    // moves under a finger after it shows.
+    if (tasks.loading || monthLogs.loading || points.loading) {
       return <p className="mt-4 text-muted">Loading chores…</p>
     }
     return (
       <ChoreList
         tasks={tasks.data.tasks}
-        usualIds={usualTaskIds(monthLogs, user.id)}
+        usualTasks={findUsualTasks(monthLogs, tasks.data.tasks, user.id)}
         emptyMessage={emptyMessage}
         onLogged={handleLogged}
       />

@@ -118,7 +118,8 @@ describe('profile page', () => {
       'Dishes',
     ])
     const usual = within(section('Your usual')).getAllByRole('listitem')
-    expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times', 'Take out bins1 time'])
+    // Take out bins only once: not usual yet.
+    expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
   })
 
   it('counts a streak of today and yesterday', async () => {
@@ -132,7 +133,9 @@ describe('profile page', () => {
 
     expect(await screen.findByText(/No streak yet/)).toBeInTheDocument()
     expect(screen.getByText('Nothing logged yet.')).toBeInTheDocument()
-    expect(screen.getByText('The chores you log most show up here.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The chores you log twice or more in 30 days show up here.'),
+    ).toBeInTheDocument()
   })
 
   it('changes your name and loads the user again', async () => {

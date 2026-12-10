@@ -13,10 +13,10 @@ import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
 
-// usualIds: the ids of your usual chores, most first. They show twice: on
-// top, and in their category. emptyMessage: what to show when there are no
-// chores, text or a link.
-export default function ChoreList({ tasks, usualIds, emptyMessage, onLogged }) {
+// usualTasks: your usual chores, most first. They show twice: on top, and in
+// their category. emptyMessage: what to show when there are no chores, text
+// or a link.
+export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
 
@@ -30,10 +30,6 @@ export default function ChoreList({ tasks, usualIds, emptyMessage, onLogged }) {
   // A picked category that is gone after a reload shows all of them again.
   const picked = groups.find((group) => group.id === category)
   const shownGroups = picked ? [picked] : groups
-  // A usual chore that was archived since is no longer in the list.
-  const usualTasks = usualIds
-    .map((id) => tasks.find((task) => task.id === id))
-    .filter((task) => task !== undefined)
 
   return (
     <div className="mt-4 space-y-8">
