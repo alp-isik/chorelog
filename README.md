@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 202 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has 204 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
@@ -25,6 +25,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 - **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT and bcryptjs, Luxon, helmet and express-rate-limit, Jest and Supertest.
 - **Frontend:** React 19 with Vite, React Router, Tailwind CSS 4, Vitest and React Testing Library, oxlint and Prettier.
+- **Build and test:** Docker Compose for the API and MySQL, GitHub Actions for the tests, lint and build.
 
 ## Run it
 
@@ -83,6 +84,18 @@ You need Node.js and a running MySQL server.
    Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`.
 
 To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
+
+### Run the API in Docker
+
+With Docker Desktop, the API and its own MySQL run in containers, from `backend/`:
+
+```
+docker compose up --build
+```
+
+It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request.
 
 ## API
 

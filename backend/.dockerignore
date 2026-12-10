@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.env
+tests
+requests
+jest.config.js
+Dockerfile
+docker-compose.yml
+.dockerignore
