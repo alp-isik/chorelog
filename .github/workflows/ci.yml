@@ -1,5 +1,5 @@
 # Runs the backend tests against MySQL, and the frontend lint, tests and
-# build, on every push and pull request.
+# build, on each push to main and each pull request.
 name: CI
 
 on:
@@ -21,7 +21,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -pci-only-password"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
