@@ -12,7 +12,11 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - One failed request hides the whole Household page, invite code too: keep the invite and details sections outside the points error (`pages/HouseholdPage.jsx`).
   - The profile's "Your usual" still shows archived chores: leave them out, like the chores page (`pages/ProfilePage.jsx`, comment in `profile/stats.js`).
   - After a role change the focus goes to the h1 and the page jumps to the top: use `preventScroll`, or focus near the list.
-- **Open questions from the afk run** (from the user test, each a product choice): an option label "Push" and " push " are both accepted on one chore - refuse the copy? A quantity has no top limit - set one? 5 quick taps on a chore send 5 logs (each has Undo) - block a second tap for a moment?
+- **Fixes decided by Alp** (2026-12-10, from the user test):
+  - Refuse a second option with the same name on one chore ("Push" and " push "). Alp: "yes refuse".
+  - Ignore a second tap on the same chore for about 1 second, so 5 quick taps send 1 log.
+  - A top limit for the quantity in one log (the "x3" on one log, not the number of chores). Claude's pick: 100.
+  - Open: a real top limit for a chore's points (like 1000) instead of 2147483647. Alp asked how it fits the points bar.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
