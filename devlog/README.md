@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- Docker Compose ran for the first time: both containers start and report healthy, `/api/health` answers, and a register (`afk-docker@test.com`, in the container's own database) returns 201. The README no longer says it has not run.
 - A deleted account frees its email (Alp's choice): the email becomes `deleted-<id>@deleted.invalid`, so it is no longer stored, and the same person can register again. Before, the email stayed taken (409). The account row stays archived, so the logs keep their points. 1 new test, failed on the old code.
 - The README shows the chores page on a phone, in light and dark mode (`docs/screenshot.webp`, taken with Playwright from the Demo Household).
 - Dark mode, a first touch-up (afk run): the wrinkled board texture is calmer (it looked like storm clouds), and the paper color (cards, inputs, the tab bar) is a step lighter than the board, so they stand off it like white paper on the light board. Every text pair still passes WCAG AA (ink on paper 10.8:1, muted 6.2:1). Compared in phone shots of every page, before and after. Tried and dropped: a warm "night-light" glow at the top (amber on purple looks muddy).
