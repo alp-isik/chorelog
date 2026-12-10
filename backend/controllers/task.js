@@ -1,5 +1,6 @@
 const { sequelize, Task, TaskOption, Category } = require("../models");
 const { toWholeNumber } = require("../utils/wholeNumber");
+const { checkLabelIsFree } = require("../utils/optionLabels");
 
 // A task can only use a category from the user's own group. The id must be
 // a whole number (12 or "12"): MySQL would read "12abc" as 12.
@@ -87,6 +88,14 @@ async function createTask(req, res) {
     return res.status(400).json({
       error:
         "hasOptions is true, so options must be a list of at least one { label, points }.",
+    });
+  }
+
+  // Each option is compared with the new ones before it in the list.
+  if (hasOptions) {
+    options.forEach((opt, index) => {
+      const earlier = options.slice(0, index).map(({ label }) => ({ label }));
+      checkLabelIsFree(opt.label, earlier);
     });
   }
 

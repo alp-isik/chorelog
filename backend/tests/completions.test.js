@@ -153,6 +153,20 @@ describe("logging a completion", () => {
     expect(withTime.body.completion.completedAt).toBe("2026-09-29T18:30:00.000Z");
   });
 
+  test("quantity can be at most 10: for more, log it again", async () => {
+    const task = await createTask(admin, { name: "Bags of 10", basePoints: 1 });
+
+    const ten = await complete(admin, task, { quantity: 10 });
+    const eleven = await complete(admin, task, { quantity: 11 });
+
+    expect(ten.status).toBe(201);
+    expect(ten.body.completion.quantity).toBe(10);
+    expect(eleven.status).toBe(400);
+    expect(eleven.body.error).toBe(
+      "The amount must be a whole number from 1 to 10. For more, log it again.",
+    );
+  });
+
   test("quantity must fit in the database", async () => {
     const task = await createTask(admin, { name: "Huge", basePoints: 1 });
 

@@ -30,4 +30,4 @@ function parseId(value) {
   return id;
 }
 
-module.exports = { MAX_INT, toWholeNumber, parseId };
+module.exports = { toWholeNumber, parseId };

@@ -1,7 +1,8 @@
 // Checks for the admin forms, done in the browser, so the answer comes at
 // once. The API checks every value again.
 
-const MAX_POINTS = 2147483647
+// The most points a chore or an option can be worth, like the API.
+export const MAX_POINTS = 100
 
 export const MAX_CHORE_NAME = 255
 export const MAX_OPTION_LABEL = 255
@@ -66,13 +67,47 @@ export function checkOption(label, points) {
   return null
 }
 
-// options: [{ label, points }] with points as text. The first problem, or null.
+function isSameLabel(a, b) {
+  if (a.trim() === '') {
+    return false
+  }
+  if (a.trim().toLowerCase() === b.trim().toLowerCase()) {
+    return true
+  }
+  return false
+}
+
+// Two options of one chore can't have the same name, like in the API.
+// Names are compared trimmed and without case: "Push" and " push " are the
+// same. otherOptions: [{ label, isActive }], isActive false for an archived
+// one and left out for a new one. The problem, or null.
+export function checkLabelIsFree(label, otherOptions) {
+  const clash = otherOptions.find((option) => isSameLabel(label, option.label))
+  if (!clash) {
+    return null
+  }
+  if (clash.isActive === false) {
+    return {
+      field: 'label',
+      text: `"${clash.label}" is an archived option of this chore. Bring it back instead.`,
+    }
+  }
+  return {
+    field: 'label',
+    text: `Each option needs its own name. "${label.trim()}" is used twice.`,
+  }
+}
+
+// options: [{ label, points }] with points as text, all new. The first
+// problem, or null.
 export function checkOptions(options) {
   if (options.length === 0) {
     return { text: 'Add at least one option.' }
   }
-  for (const option of options) {
-    const problem = checkOption(option.label, option.points)
+  for (const [index, option] of options.entries()) {
+    const earlier = options.slice(0, index).map(({ label }) => ({ label }))
+    const problem =
+      checkOption(option.label, option.points) ?? checkLabelIsFree(option.label, earlier)
     if (problem) {
       return problem
     }

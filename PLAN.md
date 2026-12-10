@@ -7,11 +7,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
-- **Fixes decided by Alp** (2026-12-10, from the user test):
-  - Refuse a second option with the same name on one chore ("Push" and " push "). Alp: "yes refuse".
-  - Ignore a second tap on the same chore for about 1 second, so 5 quick taps send 1 log.
-  - A top limit of 10 for the quantity in one log (the "x3" on one log). More than 10: log it again.
-  - A top limit of 100 points for a chore and for each option, in the API and the forms, instead of 2147483647. Alp: "we wanna keep it fair, as fair as possible". Check the chores in the dev database and `backend/data/choreLists.js` first.
+- **Old test data over the new limits** (2026-12-10): `chorelog_dev` has 3 afk test chores at 2147483647 points (ids 206, 264, 281, all named `afk-...`) and 1 log with quantity 2147483647 (id 47), from the first afk run. They are over the new limits and give huge totals. Not changed: lower their points or delete them after Alp's yes.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -29,7 +25,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - More than chores: we also track what we did, like in Markus's app. "Gym time" gets options for the workout, and "Cook a meal" a way to say what we ate (a note, or options). Then it is a household log, not only a chore app: think of a new app name.
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
-  - The limits are copied by hand: names (50, 255, 30), points (2147483647), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
+  - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README picture.** Add a screenshot or GIF when the frontend shows something.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
@@ -51,6 +47,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 ## Decisions
 
+- **Fair limits** (2026-12-10): at most 100 points for a chore or an option, and at most 10 in one log (more: log it again). Alp: "we wanna keep it fair, as fair as possible". A second option with the same name on one chore is refused, "Push" and " push " too (Alp: "yes refuse"). A second tap on the same chore within 1 second is ignored, so quick taps send one log.
 - **Name: ChoreLog** (2026-12-10). Was ChoreSync, the name of Markus's first app (Alp: "markus doesnt like me using his apps name", "its not only a chore app"). Only English names (Alp). Checked online: no app is called ChoreLog. The databases are `chorelog_dev` and `chorelog_test`; the saved login and theme move from the `choresync.*` keys once (`frontend/index.html`).
 - **"Your usual" on the chores page** (2026-12-10, afk run): an idea from Markus's app (take the idea, not the look: his has wide tables and ALL CAPS). Your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. They show in their category too. Loaded once per visit, so a log never moves a row under your finger, and the list waits for it. The profile uses the same rule (`usualChores` in `profile/stats.js`), so the two lists match.
 - **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Alp: "the room names look nice but the chore names themselves look off", and on keeping it for the whole app: "Shantell gives handwritten vibes, like something on the fridge with a magnet".

@@ -1,0 +1,39 @@
+// Two options of one chore can't have the same name. Names are compared
+// trimmed and without case, so "Push" and " push " are the same.
+const AppError = require("./AppError");
+
+function isSameLabel(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") {
+    return false;
+  }
+  // A blank name gets its own message from the model.
+  if (a.trim() === "") {
+    return false;
+  }
+  if (a.trim().toLowerCase() === b.trim().toLowerCase()) {
+    return true;
+  }
+  return false;
+}
+
+// Throws a 400 when label is the name of one of otherOptions
+// ([{ label, isActive }]). An option with no isActive is a new one.
+function checkLabelIsFree(label, otherOptions) {
+  const clash = otherOptions.find((option) => isSameLabel(label, option.label));
+  if (!clash) {
+    return;
+  }
+
+  if (clash.isActive === false) {
+    throw new AppError(
+      400,
+      `"${clash.label}" is an archived option of this chore. Bring it back instead.`,
+    );
+  }
+  throw new AppError(
+    400,
+    `Each option needs its own name. "${label.trim()}" is used twice.`,
+  );
+}
+
+module.exports = { checkLabelIsFree };

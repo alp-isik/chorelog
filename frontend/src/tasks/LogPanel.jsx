@@ -8,6 +8,9 @@ import FormField from '../components/FormField'
 import { pointsFor } from './points'
 import { toLocalInputValue } from './time'
 
+// The most times one log can count, like the API. More: log it again.
+const MAX_QUANTITY = 10
+
 export default function LogPanel({ task, onLogged }) {
   const activeOptions = task.options.filter((option) => option.isActive)
   const [optionId, setOptionId] = useState(activeOptions.length === 1 ? activeOptions[0].id : null)
@@ -24,8 +27,9 @@ export default function LogPanel({ task, onLogged }) {
 
   const option = activeOptions.find((activeOption) => activeOption.id === optionId)
   const canShowPoints = !task.hasOptions || option
-  const quantityIsValid = Number.isInteger(quantity) && quantity >= 1
+  const quantityIsValid = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY
   const canLower = quantityIsValid && quantity > 1
+  const canRaise = !Number.isInteger(quantity) || quantity < MAX_QUANTITY
   const quantityFailed = error?.field === 'quantity'
 
   let submitLabel = 'Log it'
@@ -41,7 +45,10 @@ export default function LogPanel({ task, onLogged }) {
       return { text: 'Pick which one you did.' }
     }
     if (!quantityIsValid) {
-      return { field: 'quantity', text: 'The amount must be a whole number from 1.' }
+      return {
+        field: 'quantity',
+        text: `The amount must be a whole number from 1 to ${MAX_QUANTITY}. For more, log it again.`,
+      }
     }
     if (task.requiresComment && !note.trim()) {
       return { field: 'note', text: 'This chore needs a note.' }
@@ -63,6 +70,13 @@ export default function LogPanel({ task, onLogged }) {
       return
     }
     setQuantity((count) => count - 1)
+  }
+
+  function raiseQuantity() {
+    if (!canRaise) {
+      return
+    }
+    setQuantity((count) => (Number.isInteger(count) ? count + 1 : 1))
   }
 
   function pickEarlier() {
@@ -140,7 +154,7 @@ export default function LogPanel({ task, onLogged }) {
           How many
         </label>
         <div className="mt-2 flex items-center gap-2">
-          {/* aria-disabled, not disabled: at 1 the button keeps the focus. */}
+          {/* aria-disabled, not disabled: at 1 or 10 the button keeps the focus. */}
           <button
             type="button"
             className="button-outline size-11 px-0"
@@ -155,6 +169,7 @@ export default function LogPanel({ task, onLogged }) {
             type="number"
             inputMode="numeric"
             min={1}
+            max={MAX_QUANTITY}
             step={1}
             required
             aria-invalid={quantityFailed}
@@ -167,7 +182,8 @@ export default function LogPanel({ task, onLogged }) {
             type="button"
             className="button-outline size-11 px-0"
             aria-label="One more"
-            onClick={() => setQuantity((count) => (Number.isInteger(count) ? count + 1 : 1))}
+            aria-disabled={!canRaise}
+            onClick={raiseQuantity}
           >
             +
           </button>

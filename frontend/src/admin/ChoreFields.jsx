@@ -5,7 +5,7 @@
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
-import { MAX_CHORE_NAME } from './choreInput'
+import { MAX_CHORE_NAME, MAX_POINTS } from './choreInput'
 
 const PRIORITIES = [
   { value: 'low', label: 'Low x1' },
@@ -59,6 +59,7 @@ export default function ChoreFields({
           type="number"
           inputMode="numeric"
           min={0}
+          max={MAX_POINTS}
           step={1}
           required
           errorId={errorField === 'basePoints' ? errorId : undefined}

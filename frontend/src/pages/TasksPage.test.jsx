@@ -3,7 +3,7 @@
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
@@ -93,6 +93,14 @@ function setUp({
 
 function completionFor(task, pointsEarned, id = 99) {
   return { status: 201, body: { completion: { id, task, pointsEarned } } }
+}
+
+// A clock that moves only when the test says so. A second tap on a chore
+// within a second is ignored, so a test that logs it again moves past that.
+function fakeClock() {
+  let now = Date.now()
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+  return { pass: (ms) => (now += ms) }
 }
 
 function logsLoadCount(fetchMock) {
@@ -341,6 +349,44 @@ describe('logging a chore', () => {
     expect(logDishes).toHaveAttribute('aria-disabled', 'false')
   })
 
+  it('ignores more taps on the same chore for a second, so quick taps send one log', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
+    for (let tap = 0; tap < 5; tap += 1) {
+      await user.click(logDishes)
+    }
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+
+    // After the second has passed, a tap logs again.
+    clock.pass(1000)
+    await user.click(logDishes)
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(2),
+    )
+  })
+
+  it('takes an amount of at most 10, and "One more" stops at 10', async () => {
+    const { fetchMock, user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    const oneMore = screen.getByRole('button', { name: 'One more' })
+    for (let tap = 0; tap < 12; tap += 1) {
+      await user.click(oneMore)
+    }
+    expect(screen.getByLabelText('How many')).toHaveValue(10)
+    expect(oneMore).toHaveAttribute('aria-disabled', 'true')
+
+    await user.clear(screen.getByLabelText('How many'))
+    await user.type(screen.getByLabelText('How many'), '11')
+    await user.click(screen.getByRole('button', { name: 'Log it' }))
+    expect(screen.getByLabelText('How many')).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(0)
+  })
+
   it('has no side button for a chore that always needs the panel', async () => {
     setUp()
 
@@ -526,6 +572,7 @@ describe('undo', () => {
   }
 
   it('the message closes itself when the ring runs out, after a log and after an undo', async () => {
+    const clock = fakeClock()
     const { routes, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
     routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
@@ -537,6 +584,7 @@ describe('undo', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(logDishes).toHaveFocus()
 
+    clock.pass(1000)
     await user.click(logDishes)
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
@@ -547,6 +595,7 @@ describe('undo', () => {
   })
 
   it('a tap on the message keeps it open, until the next log', async () => {
+    const clock = fakeClock()
     const { routes, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
@@ -557,6 +606,7 @@ describe('undo', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Logged Dishes, +4 pts')
 
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 100)
+    clock.pass(1000)
     await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
     await waitFor(() => expect(countdownRing()).not.toBeNull())
   })

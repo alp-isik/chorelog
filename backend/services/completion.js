@@ -3,10 +3,12 @@ const { DateTime } = require("luxon");
 const { Task, TaskOption, TaskCompletion, User, Group } = require("../models");
 const AppError = require("../utils/AppError");
 const { isAdminRole } = require("../utils/roles");
-const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
+const { toWholeNumber } = require("../utils/wholeNumber");
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// The most times one log can count. More than that: log it again.
+const MAX_QUANTITY = 10;
 const CHORE_GONE = "This chore or option was just deleted. Reload and try again.";
 
 // The only place where points are calculated. They are never stored.
@@ -55,14 +57,18 @@ function pickOption(task, selectedOptionId) {
   return option;
 }
 
-// A number or a text like "2", from 1 to the largest number MySQL can store.
+// A number or a text like "2", from 1 to MAX_QUANTITY.
 function pickQuantity(quantity) {
   const finalQuantity = toWholeNumber(quantity ?? 1);
 
-  if (finalQuantity === null || finalQuantity < 1 || finalQuantity > MAX_INT) {
+  if (
+    finalQuantity === null ||
+    finalQuantity < 1 ||
+    finalQuantity > MAX_QUANTITY
+  ) {
     throw new AppError(
       400,
-      `The amount must be a whole number from 1 to ${MAX_INT}.`,
+      `The amount must be a whole number from 1 to ${MAX_QUANTITY}. For more, log it again.`,
     );
   }
 
