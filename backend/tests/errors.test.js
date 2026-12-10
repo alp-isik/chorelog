@@ -142,7 +142,7 @@ describe("validation messages", () => {
       .send({ name: "Home", timeZone: "Mars/Base" });
 
     expect(email.body.error).toBe("That is not a valid email.");
-    expect(points.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
+    expect(points.body.error).toBe("Points must be a whole number from 0 to 100.");
     expect(priority.body.error).toBe("Priority must be low, medium or high.");
     expect(timeZone.body.error).toBe("The time zone must be a name like Europe/Oslo.");
   });
@@ -174,7 +174,7 @@ describe("validation messages", () => {
     expect(notTextNote.body.error).toBe("The note must be text.");
     expect(noOption.body.error).toBe("Pick which one you did.");
     expect(zeroAmount.body.error).toBe(
-      "The amount must be a whole number from 1 to 2147483647.",
+      "The amount must be a whole number from 1 to 10. For more, log it again.",
     );
     expect(future.body.error).toBe("The time must be from the year 2000 up to now.");
     expect(notATime.body.error).toBe(

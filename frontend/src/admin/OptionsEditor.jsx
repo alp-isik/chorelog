@@ -6,7 +6,7 @@ import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import StatusMessage from '../components/StatusMessage'
-import { MAX_OPTION_LABEL, checkOption } from './choreInput'
+import { MAX_OPTION_LABEL, MAX_POINTS, checkLabelIsFree, checkOption } from './choreInput'
 
 export default function OptionsEditor({ task, onChanged }) {
   const [message, setMessage] = useState(null)
@@ -52,6 +52,7 @@ export default function OptionsEditor({ task, onChanged }) {
             // A new key after a save, so the fields show the saved values.
             key={`${option.id}-${option.label}-${option.points}`}
             option={option}
+            otherOptions={task.options.filter((other) => other.id !== option.id)}
             isLast={activeOptions.length === 1}
             onSave={(fields) =>
               saveRow(() =>
@@ -66,6 +67,7 @@ export default function OptionsEditor({ task, onChanged }) {
       </ul>
 
       <AddOptionForm
+        options={task.options}
         onAdd={(fields) => save(() => apiRequest(optionsPath, { method: 'POST', body: fields }))}
       />
 
@@ -105,7 +107,7 @@ export default function OptionsEditor({ task, onChanged }) {
   )
 }
 
-function OptionRow({ option, isLast, onSave, onRemove }) {
+function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
   const [label, setLabel] = useState(option.label)
   const [points, setPoints] = useState(String(option.points))
   const [error, setError] = useState(null)
@@ -117,7 +119,7 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
 
   function handleSave(event) {
     event.preventDefault()
-    const problem = checkOption(label, points)
+    const problem = checkOption(label, points) ?? checkLabelIsFree(label, otherOptions)
     if (problem) {
       setError(problem)
       return
@@ -157,6 +159,7 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
             type="number"
             inputMode="numeric"
             min={0}
+            max={MAX_POINTS}
             step={1}
             required
             aria-label={`Points of ${option.label}`}
@@ -190,7 +193,7 @@ function OptionRow({ option, isLast, onSave, onRemove }) {
   )
 }
 
-function AddOptionForm({ onAdd }) {
+function AddOptionForm({ options, onAdd }) {
   const [label, setLabel] = useState('')
   const [points, setPoints] = useState('')
   const [error, setError] = useState(null)
@@ -200,7 +203,7 @@ function AddOptionForm({ onAdd }) {
 
   async function handleAdd(event) {
     event.preventDefault()
-    const problem = checkOption(label, points)
+    const problem = checkOption(label, points) ?? checkLabelIsFree(label, options)
     if (problem) {
       setError(problem)
       return
@@ -234,6 +237,7 @@ function AddOptionForm({ onAdd }) {
             type="number"
             inputMode="numeric"
             min={0}
+            max={MAX_POINTS}
             step={1}
             required
             aria-invalid={pointsFailed}

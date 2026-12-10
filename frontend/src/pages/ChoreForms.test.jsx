@@ -1,7 +1,7 @@
 // The "add a chore" and "edit a chore" pages, through the whole app with a
 // fake API.
 
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -110,7 +110,7 @@ describe('adding a chore', () => {
     ])
   })
 
-  it('stops a blank name or points the database cannot hold before the API sees them', async () => {
+  it('stops a blank name before the API sees it', async () => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
     // Only spaces passes the browser's "required" check, so the page checks it.
@@ -121,16 +121,55 @@ describe('adding a chore', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Give the chore a name.')
 
-    await user.type(screen.getByLabelText('Name'), 'Vacuum')
-    await user.clear(screen.getByLabelText('Points'))
-    await user.type(screen.getByLabelText('Points'), '3000000000')
-    await user.click(screen.getByRole('button', { name: 'Add chore' }))
-    expect(
-      await screen.findByText('Points must be a whole number from 0 to 2147483647.'),
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByLabelText('Points')).toHaveAttribute('aria-invalid', 'true')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+  })
 
+  it('takes at most 100 points, to keep the points fair', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30 } } }
+
+    await user.type(await screen.findByLabelText('Name'), 'Vacuum')
+    await user.type(screen.getByLabelText('Points'), '101')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    expect(screen.getByLabelText('Points')).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+
+    await user.clear(screen.getByLabelText('Points'))
+    await user.type(screen.getByLabelText('Points'), '100')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    await screen.findByRole('heading', { name: 'Manage' })
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0].basePoints).toBe(100)
+  })
+
+  it('takes at most 100 points for an option', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/new')
+
+    await user.click(await screen.findByLabelText('Pick one'))
+    await user.type(screen.getByLabelText('Name'), 'Gym')
+    await user.type(screen.getByLabelText('Option 1'), 'Push')
+    await user.type(screen.getAllByLabelText('Points')[0], '101')
+    await user.type(screen.getByLabelText('Option 2'), 'Pull')
+    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    expect(screen.getAllByLabelText('Points')[0]).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+  })
+
+  it('refuses two options with the same name, also in other case and with spaces', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/new')
+
+    await user.click(await screen.findByLabelText('Pick one'))
+    await user.type(screen.getByLabelText('Name'), 'Gym')
+    await user.type(screen.getByLabelText('Option 1'), 'Push')
+    await user.type(screen.getAllByLabelText('Points')[0], '4')
+    await user.type(screen.getByLabelText('Option 2'), ' push ')
+    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    expect(
+      await findMessage('alert', 'Each option needs its own name. "push" is used twice.'),
+    ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
   })
 
@@ -249,6 +288,72 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
       { label: 'Push', points: 5 },
     ])
+  })
+
+  it('refuses a new name that another option has, also an archived one', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/11')
+
+    await user.type(await screen.findByLabelText('New option'), ' pull ')
+    await user.type(screen.getByLabelText('New points'), '3')
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    expect(
+      await findMessage('alert', 'Each option needs its own name. "pull" is used twice.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('New option')).toHaveAttribute('aria-invalid', 'true')
+
+    await user.clear(screen.getByLabelText('New option'))
+    await user.type(screen.getByLabelText('New option'), 'LEGS')
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    expect(
+      await findMessage(
+        'alert',
+        '"Legs" is an archived option of this chore. Bring it back instead.',
+      ),
+    ).toBeInTheDocument()
+
+    const name = screen.getByLabelText('Name of Push')
+    await user.clear(name)
+    await user.type(name, 'Pull')
+    await user.click(screen.getByRole('button', { name: 'Save Push' }))
+    expect(
+      await findMessage('alert', 'Each option needs its own name. "Pull" is used twice.'),
+    ).toBeInTheDocument()
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toHaveLength(0)
+  })
+
+  it('lets an option keep its own name in other case', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    routes['PATCH /api/tasks/11/options/5'] = { body: { option: {} } }
+
+    const name = await screen.findByLabelText('Name of Push')
+    await user.clear(name)
+    await user.type(name, 'PUSH')
+    await user.click(screen.getByRole('button', { name: 'Save Push' }))
+
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
+        { label: 'PUSH', points: 4 },
+      ]),
+    )
+  })
+
+  it('takes at most 100 points for an option when editing', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/11')
+
+    const points = await screen.findByLabelText('Points of Push')
+    await user.clear(points)
+    await user.type(points, '101')
+    await user.click(screen.getByRole('button', { name: 'Save Push' }))
+    await user.type(screen.getByLabelText('New option'), 'Core')
+    await user.type(screen.getByLabelText('New points'), '101')
+    await user.click(screen.getByRole('button', { name: 'Add option' }))
+
+    expect(points).toBeInvalid()
+    expect(screen.getByLabelText('New points')).toBeInvalid()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
   })
 
   it('removes an option and shows what the API did', async () => {

@@ -7,6 +7,7 @@ import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import {
   MAX_OPTION_LABEL,
+  MAX_POINTS,
   checkChore,
   checkOptions,
   choreBody,
@@ -152,6 +153,7 @@ export default function NewChorePage() {
                       type="number"
                       inputMode="numeric"
                       min={0}
+                      max={MAX_POINTS}
                       step={1}
                       required
                       value={option.points}

@@ -1,7 +1,11 @@
 // Column rules that more than one model uses, so the same input gets the
 // same check and the same message everywhere.
 const { DataTypes } = require("sequelize");
-const { MAX_INT, toWholeNumber } = require("../utils/wholeNumber");
+const { toWholeNumber } = require("../utils/wholeNumber");
+
+// The most points a chore or an option can be worth, to keep the points
+// fair between chores.
+const MAX_POINTS = 100;
 
 // A name: text, spaces around it removed, not blank, and not too long.
 // For households, categories, chores, options and usernames.
@@ -31,7 +35,7 @@ function nameField(column, label, maxLength) {
   };
 }
 
-// Points: a whole number from 0 up to the largest MySQL INT.
+// Points: a whole number from 0 to MAX_POINTS.
 // Not isInt: it turns [5] into "5" and lets a list through.
 function pointsField(label) {
   return {
@@ -40,12 +44,12 @@ function pointsField(label) {
     validate: {
       isPoints(value) {
         const points = toWholeNumber(value);
-        if (points === null || points < 0 || points > MAX_INT) {
-          throw new Error(`${label} must be a whole number from 0 to ${MAX_INT}.`);
+        if (points === null || points < 0 || points > MAX_POINTS) {
+          throw new Error(`${label} must be a whole number from 0 to ${MAX_POINTS}.`);
         }
       },
     },
   };
 }
 
-module.exports = { nameField, pointsField };
+module.exports = { MAX_POINTS, nameField, pointsField };

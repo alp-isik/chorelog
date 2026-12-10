@@ -358,16 +358,34 @@ describe("wrong input when creating a task", () => {
       .send({ name: "Listed", basePoints: [5] });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
+    expect(res.body.error).toBe("Points must be a whole number from 0 to 100.");
   });
 
-  test("basePoints must be a whole number that fits in the database", async () => {
+  test("basePoints can be at most 100, to keep the points fair", async () => {
+    const top = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "Top", basePoints: 100 });
+    const tooMany = await as(admin)
+      .post("/api/tasks")
+      .send({ name: "Too many", basePoints: 101 });
+    const raised = await as(admin)
+      .patch(`/api/tasks/${top.body.task.id}`)
+      .send({ basePoints: 101 });
+
+    expect(top.status).toBe(201);
+    expect(tooMany.status).toBe(400);
+    expect(tooMany.body.error).toBe("Points must be a whole number from 0 to 100.");
+    expect(raised.status).toBe(400);
+    expect(raised.body.error).toBe("Points must be a whole number from 0 to 100.");
+  });
+
+  test("basePoints must be a whole number", async () => {
     for (const basePoints of [1e12, 2 ** 31, 1.5, "abc"]) {
       const res = await as(admin)
         .post("/api/tasks")
         .send({ name: "Points", basePoints });
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe("Points must be a whole number from 0 to 2147483647.");
+      expect(res.body.error).toBe("Points must be a whole number from 0 to 100.");
     }
   });
 

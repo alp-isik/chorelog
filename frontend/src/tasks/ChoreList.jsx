@@ -3,9 +3,10 @@
 // under "Your usual" keeps the rest from looking like part of it. With 2 or
 // more groups, category buttons on top, folded away like "Last 7 days", show
 // one category at a time, or all of them. The pick is not saved. A tap on a
-// simple chore's row logs 1, now. Its side button opens the log panel for an
-// amount, an earlier time or a note. A chore with options or a required note
-// has no default, so a tap on its row opens the panel.
+// simple chore's row logs 1, now, and more taps in the next second are
+// ignored. Its side button opens the log panel for an amount, an earlier
+// time or a note. A chore with options or a required note has no default,
+// so a tap on its row opens the panel.
 
 import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
@@ -13,6 +14,10 @@ import ErrorMessage from '../components/ErrorMessage'
 import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
+
+// After a one-tap log, more taps on the row in this time are ignored, so
+// quick taps send one log. Undo is there for a tap that was meant.
+const TAP_PAUSE_MS = 1000
 
 // usualTasks: your usual chores, most first. They show twice: on top, and in
 // their category. emptyMessage: what to show when there are no chores, text
@@ -125,13 +130,15 @@ function ChoreRow({ task, onLogged }) {
   const needsPanel = task.hasOptions || task.requiresComment
   const pointsId = useId()
   const rowButton = useRef(null)
+  // The time of the last one-tap log that worked.
+  const loggedAt = useRef(0)
 
   async function handleRowTap() {
     if (needsPanel) {
       setPanelOpen((open) => !open)
       return
     }
-    if (sending) {
+    if (sending || Date.now() - loggedAt.current < TAP_PAUSE_MS) {
       return
     }
 
@@ -139,6 +146,7 @@ function ChoreRow({ task, onLogged }) {
     setSending(true)
     try {
       const data = await apiRequest(`/tasks/${task.id}/complete`, { method: 'POST', body: {} })
+      loggedAt.current = Date.now()
       onLogged(data.completion)
     } catch (logError) {
       setError(logError.message)

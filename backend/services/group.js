@@ -31,6 +31,7 @@ function requireText(value, label) {
 // same household then run one after the other, and each one sees the
 // result of the one before. Without this, an owner could leave at the same
 // moment someone joins, and the household would be left without an owner.
+// Adding or changing a chore's option uses it too (controllers/taskOption.js).
 async function lockGroup(groupId, transaction) {
   return Group.findByPk(groupId, { lock: true, transaction });
 }
@@ -312,6 +313,7 @@ async function makeOwner(currentUser, targetUserId) {
 }
 
 module.exports = {
+  lockGroup,
   getGroup,
   createGroup,
   updateGroup,

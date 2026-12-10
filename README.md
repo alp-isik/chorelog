@@ -2,7 +2,7 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 191 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has 200 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
@@ -12,8 +12,8 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
-- **Tasks and categories.** Tasks have base points and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points.
-- **Completions.** A member logs a chore with a quantity, and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
+- **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
+- **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
 - **Starter chores.** A new household can start with 16 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Points totals.** Points per member for this week, this month or all time. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
@@ -145,7 +145,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `data/` | The ready-made chore lists. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 

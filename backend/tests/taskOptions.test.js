@@ -69,8 +69,38 @@ describe("adding an option", () => {
     expect(longLabel.body.error).toBe("Option name can be at most 255 characters.");
     expect(bigPoints.status).toBe(400);
     expect(bigPoints.body.error).toBe(
-      "Option points must be a whole number from 0 to 2147483647.",
+      "Option points must be a whole number from 0 to 100.",
     );
+  });
+
+  test("points can be at most 100, to keep the points fair", async () => {
+    const { task, legs } = await createGymTask(admin);
+
+    const top = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Marathon", points: 100 });
+    const tooMany = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "Ultra", points: 101 });
+    const raised = await as(admin)
+      .patch(`/api/tasks/${task.id}/options/${legs.id}`)
+      .send({ points: 101 });
+    const created = await as(admin)
+      .post("/api/tasks")
+      .send({
+        name: "Too much",
+        hasOptions: true,
+        options: [{ label: "Big", points: 101 }],
+      });
+
+    const message = "Option points must be a whole number from 0 to 100.";
+    expect(top.status).toBe(201);
+    expect(tooMany.status).toBe(400);
+    expect(tooMany.body.error).toBe(message);
+    expect(raised.status).toBe(400);
+    expect(raised.body.error).toBe(message);
+    expect(created.status).toBe(400);
+    expect(created.body.error).toBe(message);
   });
 
   test("a list as points, or a label of only spaces, is refused", async () => {
@@ -131,6 +161,106 @@ describe("changing an option", () => {
       .send({ label: "Wrong task" });
 
     expect(res.status).toBe(404);
+  });
+});
+
+describe("option names", () => {
+  // Compared trimmed and without case: "Push" and " push " are the same.
+  test("a second option with the same name is refused", async () => {
+    const { task } = await createGymTask(admin);
+
+    const res = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: " push ", points: 4 });
+    const options = await optionsOf(admin, task.id);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      'Each option needs its own name. "push" is used twice.',
+    );
+    expect(options.map((o) => o.label)).toEqual(["Push", "Pull", "Legs"]);
+  });
+
+  test("a new chore can't have two options with the same name", async () => {
+    const res = await as(admin)
+      .post("/api/tasks")
+      .send({
+        name: "Twice",
+        hasOptions: true,
+        options: [
+          { label: "Push", points: 5 },
+          { label: "PUSH ", points: 6 },
+        ],
+      });
+    const tasks = await as(admin).get("/api/tasks");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      'Each option needs its own name. "PUSH" is used twice.',
+    );
+    expect(tasks.body.tasks.some((t) => t.name === "Twice")).toBe(false);
+  });
+
+  test("an option can't be renamed to another option's name, only to its own in other case", async () => {
+    const { task, pull, legs } = await createGymTask(admin);
+    const rename = (option, label) =>
+      as(admin)
+        .patch(`/api/tasks/${task.id}/options/${option.id}`)
+        .send({ label });
+
+    const toOther = await rename(legs, "pull");
+    const ownCase = await rename(pull, "PULL");
+
+    expect(toOther.status).toBe(400);
+    expect(toOther.body.error).toBe(
+      'Each option needs its own name. "pull" is used twice.',
+    );
+    expect(ownCase.status).toBe(200);
+    expect(ownCase.body.option.label).toBe("PULL");
+  });
+
+  test("the name of an archived option is taken too: bring it back instead", async () => {
+    const { task, legs } = await createGymTask(admin);
+    await as(admin)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: legs.id });
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+
+    const res = await as(admin)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: "legs", points: 5 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      '"Legs" is an archived option of this chore. Bring it back instead.',
+    );
+  });
+
+  test("two adds of the same name at the same moment save one", async () => {
+    const { task } = await createGymTask(admin);
+
+    const results = await Promise.all(
+      [1, 2, 3].map(() =>
+        as(admin)
+          .post(`/api/tasks/${task.id}/options`)
+          .send({ label: "Core", points: 4 }),
+      ),
+    );
+    const options = await optionsOf(admin, task.id);
+
+    expect(results.map((r) => r.status).sort()).toEqual([201, 400, 400]);
+    expect(options.filter((o) => o.label === "Core")).toHaveLength(1);
+  });
+
+  test("the same name on two different chores is fine", async () => {
+    await createGymTask(admin);
+    const second = await createGymTask(admin);
+
+    expect(second.task.options.map((o) => o.label)).toEqual([
+      "Push",
+      "Pull",
+      "Legs",
+    ]);
   });
 });
 
