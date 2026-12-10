@@ -326,8 +326,10 @@ describe('profile page', () => {
     })
 
     expect(
-      await screen.findByText(/To delete your account, make someone else the owner first/),
+      await screen.findByText(
+        /To leave it or delete your account, make someone else the owner first/,
+      ),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Delete account' })).not.toBeInTheDocument()
   })
 })

@@ -26,7 +26,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
-- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.png`.
+- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`.
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
 - **Smaller:**

@@ -6,7 +6,7 @@ WORKDIR /app
 # The package files first, so Docker reuses the installed packages when
 # only the code changed.
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . .
 
