@@ -30,7 +30,6 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **QR codes** made from the invite code. Belongs in the frontend.
 - **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
 - **Smaller:**
-  - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
   - Password reset ("forgot password"). Needs the app to send emails.
 - **Before a deploy:**
   - Tell the household: every phone is logged out once when the `tokenVersion` change ships, because older tokens have no `ver`. Log in again once.
@@ -54,7 +53,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Wrinkled paper background, made in code** (2026-12-08): SVG noise in `src/index.css`, in both modes. Not the downloaded Freepik image: its free license needs a credit line, the file is big, and it has no dark version. Alp's idea.
 - **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
 
-- **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out and leave. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only. Alp: "put the household stuff to the 2nd tab, where we have the comparison".
+- **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out, leave and delete. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only. Alp: "put the household stuff to the 2nd tab, where we have the comparison".
 - **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Household has the same set. Households that exist keep their chores. Alp's idea.
 - **Our own chore list** (2026-12-08): `HOME_CHORES` is Markus's list (78 chores) cleaned up to 52, in 9 categories with short names and Other. A chore done every day stays one tap; rare steps of the same job are one chore with options. The priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Alp kept these guesses: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix or install something" is 3 points and Dinner 2. "Clean the toilet" was missing and is added.
 - **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.

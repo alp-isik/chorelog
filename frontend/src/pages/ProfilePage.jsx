@@ -1,12 +1,13 @@
 // The profile page: your points and place, your streak, the chores you
 // log most, your last logs, and your account (name, email, password, log
-// out and leave).
+// out, leave and delete).
 
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import LeaveSection from '../household/LeaveSection'
+import DeleteAccountSection from '../profile/DeleteAccountSection'
 import EmailForm from '../profile/EmailForm'
 import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
@@ -170,7 +171,12 @@ export default function ProfilePage() {
         </button>
       </section>
 
-      {household.data && <LeaveSection group={household.data.group} />}
+      {household.data && (
+        <>
+          <LeaveSection group={household.data.group} />
+          <DeleteAccountSection group={household.data.group} />
+        </>
+      )}
     </main>
   )
 }

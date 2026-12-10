@@ -1,4 +1,13 @@
-const { app, request, newUser, as } = require("./helpers");
+const {
+  app,
+  request,
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require("./helpers");
 
 describe("register", () => {
   test("creates an account that is in no household yet", async () => {
@@ -407,5 +416,75 @@ describe("changing the email", () => {
     expect((await as(user).get("/api/auth/me")).body.user.email).toBe(
       user.email,
     );
+  });
+});
+
+describe("deleting the account", () => {
+  function deleteAccount(user, currentPassword) {
+    return as(user).delete("/api/auth/me").send({ currentPassword });
+  }
+
+  test("a member's account is gone: no login, off the points list, the logs stay", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+    const task = await createTask(owner, { name: "Dishes", basePoints: 2 });
+    await complete(member, task);
+
+    const res = await deleteAccount(member, member.password);
+
+    expect(res.status).toBe(204);
+    expect((await as(member).get("/api/auth/me")).status).toBe(401);
+    expect((await login(member.email, member.password)).status).toBe(401);
+    const points = await as(owner).get("/api/group/points?period=week");
+    expect(points.body.members.map((m) => m.id)).not.toContain(member.id);
+    const logs = await as(owner).get("/api/completions");
+    expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id);
+  });
+
+  test("an account in no household can be deleted", async () => {
+    const user = await newAccount();
+
+    const res = await deleteAccount(user, user.password);
+
+    expect(res.status).toBe(204);
+    expect((await login(user.email, user.password)).status).toBe(401);
+  });
+
+  test("the last one in a household closes it, like a leave", async () => {
+    const owner = await newUser();
+    const stranger = await newAccount();
+
+    const res = await deleteAccount(owner, owner.password);
+    const join = await as(stranger)
+      .post("/api/group/join")
+      .send({ inviteCode: owner.inviteCode });
+
+    expect(res.status).toBe(204);
+    expect(join.status).toBe(404);
+  });
+
+  test("an owner with others must hand the household over first", async () => {
+    const owner = await newUser();
+    await newMemberOf(owner);
+
+    const res = await deleteAccount(owner, owner.password);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Make another member the owner/);
+    expect((await as(owner).get("/api/auth/me")).body.user.role).toBe("owner");
+  });
+
+  test("a wrong or missing password changes nothing, also not the household", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+
+    const wrong = await deleteAccount(member, "nope-nope");
+    const missing = await deleteAccount(member, undefined);
+
+    expect(wrong.status).toBe(400);
+    expect(missing.status).toBe(400);
+    const me = await as(member).get("/api/auth/me");
+    expect(me.status).toBe(200);
+    expect(me.body.user).toMatchObject({ groupId: owner.groupId, role: "member" });
   });
 });

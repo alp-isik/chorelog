@@ -7,6 +7,7 @@ const {
   updateMe,
   changePassword,
   changeEmail,
+  deleteMe,
 } = require("../controllers/auth");
 const { verifyToken } = require("../middleware/auth");
 const {
@@ -14,6 +15,7 @@ const {
   loginAddressLimit,
   passwordLimit,
   emailLimit,
+  deleteLimit,
   signupLimit,
 } = require("../middleware/rateLimits");
 
@@ -25,5 +27,6 @@ router.get("/me", verifyToken, getMe);
 router.patch("/me", verifyToken, updateMe);
 router.patch("/password", verifyToken, passwordLimit, changePassword);
 router.patch("/email", verifyToken, emailLimit, changeEmail);
+router.delete("/me", verifyToken, deleteLimit, deleteMe);
 
 module.exports = router;

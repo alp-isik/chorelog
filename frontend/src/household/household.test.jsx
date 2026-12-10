@@ -274,7 +274,9 @@ describe('leaving the household, on the profile page', () => {
       path: '/profile',
     })
 
-    expect(await screen.findByText(/make someone else the owner first/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/To leave it, make someone else the owner first/),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
   })
 
