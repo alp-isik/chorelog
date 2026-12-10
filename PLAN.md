@@ -32,14 +32,13 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Smaller:**
   - "Delete my account": set `User.isActive` to false. It is checked everywhere, but nothing sets it yet. An owner must hand over the household first, like for leave.
   - Password reset ("forgot password"). Needs the app to send emails.
-  - `config/mysqlAuth.js` trusts only `localhost`, `127.0.0.1` and `::1`. With Docker Compose the host is a service name like `db`: switch to a `.env` flag then.
 - **Before a deploy:**
   - Tell the household: every phone is logged out once when the `tokenVersion` change ships, because older tokens have no `ver`. Log in again once.
   - Replace `sync({ alter: true })` with migrations.
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
-  - Docker and CI: a Dockerfile, a `.dockerignore`, a compose file with MySQL and a health check, and a GitHub Actions workflow that runs the tests with a MySQL service. Start from my bed-2 files: `1st-semester/assignments/ca2-facts-api/.github/workflows/CI.yml`, `1st-semester/13-ci-class-demo/class-demo/Dockerfile` and `1st-semester/05-docker-compose-todo-api/docker-compose.yml`.
+  - Run `docker compose up --build` once (the files are there, not run yet: the images were not on the PC), and see the first GitHub Actions run after the push.
   - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
 - **Parked ideas:**
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.

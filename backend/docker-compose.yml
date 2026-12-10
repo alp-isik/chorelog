@@ -1,0 +1,51 @@
+# The API and its MySQL database in containers: docker compose up --build
+# Reads .env for the database name, the password and the JWT values.
+name: chorelog
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_NAME}
+    # No port on the host: only the API reaches the database, and the
+    # MySQL on this PC keeps port 3306.
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      # $$ reads the password in the container, so it is not written into
+      # the container's settings.
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # MySQL needs time to set itself up on the first start.
+      start_period: 30s
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # The service name, not localhost: it is found on the compose network.
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PRIVATE_NETWORK: "true"
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        # Waits until MySQL takes connections, not only until it started.
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  db_data:
