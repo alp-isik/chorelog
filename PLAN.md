@@ -7,6 +7,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 The review fixes from 2026-12-09 are built (see the devlog).
 
 - **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
+- **Open questions from the afk run** (from the user test, each a product choice): an option label "Push" and " push " are both accepted on one chore - refuse the copy? A quantity has no top limit - set one? 5 quick taps on a chore send 5 logs (each has Undo) - block a second tap for a moment?
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
