@@ -14,7 +14,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Talk about the limits again** (Alp, 2026-12-10: "we might discuss quantities and points again later"). Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 
-- **Look touch-up.** Dark mode first: the light mode looks cuter. The next step after Alp has seen the first one (devlog, 2026-12-10).
+- **Look touch-up.** Dark mode first: the light mode looks cuter. Alp kept the first step (2026-12-10: "i like the after better"). Next steps with Alp's eye on each one.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
 - **Ideas from Alp:**
   - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
@@ -26,7 +26,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`.
 - **QR codes** made from the invite code. Belongs in the frontend.
-- **Walk Alp through the code**, one file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
+- **Walk Alp through the code**, at some point, not before the 16 Dec interview (Alp, 2026-12-10: "leetcode is the most important"). One file at a time: `models/TaskCompletion.js`, `models/index.js`, `middleware/auth.js`, `app.js` and `server.js`, `utils/AppError.js` with `middleware/errorHandler.js`, then each controller and service.
 - **Smaller:**
   - Password reset ("forgot password"). Needs the app to send emails.
 - **Before a deploy:**
@@ -42,6 +42,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - A "not done in a while" view: tasks sorted by their last completion. Needs no new field. Markus's app has a list like this, and an "every N days" field that no chore uses. Our old `frequency` field was never read and was removed with the cooldown (4 Oct 2026): this view gives the value without a setting per chore.
 
 ## Decisions
+
+- **A deleted account frees its email** (2026-12-10, Alp: "then if they want they can reregister"): the email becomes `deleted-<id>@deleted.invalid`, so the real one is no longer stored and can register again. The row stays, archived, so the household's logs keep their points and name.
 
 - **Fair limits** (2026-12-10): at most 100 points for a chore or an option, and at most 10 in one log (more: log it again). Alp: "we wanna keep it fair, as fair as possible". A second option with the same name on one chore is refused, "Push" and " push " too (Alp: "yes refuse"). A second tap on the same chore within 1 second is ignored, so quick taps send one log.
 - **Name: ChoreLog** (2026-12-10). Was ChoreSync, the name of Markus's first app (Alp: "markus doesnt like me using his apps name", "its not only a chore app"). Only English names (Alp). Checked online: no app is called ChoreLog. The databases are `chorelog_dev` and `chorelog_test`; the saved login and theme move from the `choresync.*` keys once (`frontend/index.html`).
