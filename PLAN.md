@@ -19,6 +19,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 - **Look touch-up.** Dark mode first: the light mode looks cuter.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `choresync_dev` on 2026-12-08.
 - **Ideas from Alp:**
+  - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
   - Pick a date range on the points board, next to Week, Month and All time. Needs `from` and `to` on `GET /group/points`.
   - More than chores: we also track what we did, like in Markus's app. "Gym time" gets options for the workout, and "Cook a meal" a way to say what we ate (a note, or options). Then it is a household log, not only a chore app: think of a new app name.
