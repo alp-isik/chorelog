@@ -76,19 +76,21 @@ describe('lastSevenDays', () => {
 })
 
 describe('usualChores', () => {
-  it('lists the most logged chores first, a tie by name, at most 3', () => {
+  it('lists the chores logged twice or more in 30 days, most first, a tie by name', () => {
     const dishes = { id: 1, name: 'Dishes' }
     const bins = { id: 2, name: 'Bins' }
     const laundry = { id: 3, name: 'Laundry' }
     const cooking = { id: 4, name: 'Cooking' }
-    const logs = [dishes, laundry, dishes, bins, laundry, dishes, cooking].map((task) =>
+    const logs = [dishes, laundry, dishes, cooking, laundry, dishes, bins, cooking].map((task) =>
       logAt('2026-12-08T08:00:00Z', task),
     )
+    // Bins twice, but once 31 days before 9 December: too long ago.
+    logs.push(logAt('2026-11-08T08:00:00Z', bins))
 
-    expect(usualChores(logs)).toEqual([
+    expect(usualChores(logs, new Date('2026-12-09T12:00:00Z'))).toEqual([
       { id: 1, name: 'Dishes', times: 3 },
+      { id: 4, name: 'Cooking', times: 2 },
       { id: 3, name: 'Laundry', times: 2 },
-      { id: 2, name: 'Bins', times: 1 },
     ])
   })
 })

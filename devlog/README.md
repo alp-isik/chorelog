@@ -7,6 +7,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - "Your usual" on the chores page (afk run): your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. It does not change after a log, so no row moves under your finger. An archived chore drops out. 5 new tests; tried in Chrome on the Demo Household (a log from the group, then Undo).
 - One list on the Household page: each person with their points, a bar, their role and the "⋯" actions, so the names show once. It stays when nobody has points yet, so the roles can still be changed. After an action the focus goes to the "Points" heading. The bars line up, also when only some rows have a "⋯". `HouseholdSection` is gone; its tests moved to `household/household.test.jsx`. Tried in Chrome in light and dark, and at 320px.
 - `/group/points` sends each member's role too, so the list needs no merge with `/group` in the browser. 1 backend test changed.
+- Fixed from a user test (afk run): a role change shows at once in the Household list. The chore list waits for "Your usual" and the points, so no row jumps after it shows. An archived chore no longer takes a "Your usual" place. The profile's "Your usual" uses the same rule as the chores page. A name of only spaces on register gets a clear message, not the server's. The points error says the top number. 8 new or changed tests, each failed on the old code.
 
 ## 2026-12-09
 

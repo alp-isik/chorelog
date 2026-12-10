@@ -46,7 +46,7 @@ export function checkChore(values, hasOptions) {
     return { field: 'name', text: 'Give the chore a name.' }
   }
   if (!hasOptions && !isValidPoints(values.basePoints)) {
-    return { field: 'basePoints', text: 'Points must be a whole number from 0.' }
+    return { field: 'basePoints', text: `Points must be a whole number from 0 to ${MAX_POINTS}.` }
   }
   return null
 }
@@ -58,7 +58,10 @@ export function checkOption(label, points) {
     return { field: 'label', text: 'Every option needs a name.' }
   }
   if (!isValidPoints(points)) {
-    return { field: 'points', text: 'Option points must be a whole number from 0.' }
+    return {
+      field: 'points',
+      text: `Option points must be a whole number from 0 to ${MAX_POINTS}.`,
+    }
   }
   return null
 }

@@ -71,6 +71,21 @@ describe('login and guards', () => {
     expect(await findMessage('alert', 'That email is already registered.')).toBeInTheDocument()
   })
 
+  it('refuses a name of only spaces on register, and marks the name field', async () => {
+    const fetchMock = mockApi({})
+    renderApp('/register')
+    const user = userEvent.setup()
+
+    await user.type(screen.getByLabelText('Your name'), '   ')
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')
+    await user.click(screen.getByRole('button', { name: 'Make an account' }))
+
+    expect(await findMessage('alert', 'Your name needs at least one letter.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Your name')).toHaveAttribute('aria-invalid', 'true')
+    expect(sentBodies(fetchMock, 'POST', '/api/auth/register')).toHaveLength(0)
+  })
+
   it('sends a logged-in user away from the login page', async () => {
     saveToken('tok')
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })

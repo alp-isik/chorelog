@@ -125,7 +125,9 @@ describe('adding a chore', () => {
     await user.clear(screen.getByLabelText('Points'))
     await user.type(screen.getByLabelText('Points'), '3000000000')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
-    expect(await screen.findByText('Points must be a whole number from 0.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Points must be a whole number from 0 to 2147483647.'),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
     expect(screen.getByLabelText('Points')).toHaveAttribute('aria-invalid', 'true')
 

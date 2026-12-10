@@ -243,10 +243,33 @@ describe('your usual', () => {
     expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
   })
 
-  it('leaves out an archived chore', async () => {
-    setUp({ tasks: [gym, fixSomething], monthLogs })
+  it('leaves out an archived chore, so it takes no place', async () => {
+    const mop = { ...dishes, id: 14, name: 'Mop' }
+    const logs = [
+      ...monthLogs,
+      usualLog(20, gym, alpInFlat),
+      usualLog(21, mop, alpInFlat),
+      usualLog(22, mop, alpInFlat),
+    ]
+    // Dishes (3 logs) is archived: Fix something, Gym and Mop (2 each) fill the 3 places.
+    setUp({ tasks: [gym, fixSomething, mop], monthLogs: logs })
 
-    expect(await usualRows()).toEqual(['Log Fix something'])
+    expect(await usualRows()).toEqual(['Log Fix something', 'Log Gym', 'Log Mop'])
+  })
+
+  it('shows no chore until "Your usual" has loaded, so no row moves', async () => {
+    let answerLogs
+    const { routes } = setUp({ monthLogs })
+    routes['GET /api/completions?days=30'] = () =>
+      new Promise((resolve) => {
+        answerLogs = resolve
+      })
+
+    expect(await screen.findByText('Loading chores…')).toBeInTheDocument()
+    await waitFor(() => expect(answerLogs).toBeDefined())
+    expect(screen.queryByRole('button', { name: /^Log / })).not.toBeInTheDocument()
+    answerLogs({ body: { completions: monthLogs } })
+    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
   })
 
   it('hides while one category shows', async () => {

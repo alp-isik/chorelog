@@ -121,8 +121,8 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toHaveFocus()
   })
 
-  it('gives the owner the role actions, and makes an admin after the confirm step', async () => {
-    const { fetchMock, user } = setUp({
+  it('gives the owner the role actions, makes an admin after the confirm step, and shows the new role', async () => {
+    const { routes, fetchMock, user } = setUp({
       role: 'owner',
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam, kim],
     })
@@ -141,13 +141,18 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
     const meLoads = loads(fetchMock, '/api/auth/me')
     const groupLoads = loads(fetchMock, '/api/group')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    // The list comes from the points: after the change it has Sam as an admin.
+    routes['GET /api/group/points?period=week'] = noPoints('week', [
+      { id: 1, username: 'Alp', role: 'owner' },
+      { ...sam, role: 'admin' },
+      kim,
+    ])
     await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
-    // A role change moves no points, and Sam's role is not in Alp's user.
-    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads)
+    await waitFor(() => expect(row('Sam')).toHaveTextContent('SamAdmin'))
+    // Sam's role is not in Alp's user.
     expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads)
   })
 

@@ -11,7 +11,7 @@ import EmailForm from '../profile/EmailForm'
 import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
 import WeekStrip from '../profile/WeekStrip'
-import { lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
+import { USUAL_COUNT, lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
 import { formatLogTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
@@ -54,7 +54,7 @@ export default function ProfilePage() {
     const timeZone = week.data.timeZone
     const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
     const streak = streakDays(myLogs, timeZone)
-    const usual = usualChores(myLogs)
+    const usual = usualChores(myLogs).slice(0, USUAL_COUNT)
     const place = placeText(week.data.members, user.id)
 
     return (
@@ -94,7 +94,9 @@ export default function ProfilePage() {
         <section className="mt-10">
           <h2 className="font-marker text-2xl font-bold">Your usual</h2>
           {usual.length === 0 ? (
-            <p className="mt-1 text-muted">The chores you log most show up here.</p>
+            <p className="mt-1 text-muted">
+              The chores you log twice or more in 30 days show up here.
+            </p>
           ) : (
             <ol className="mt-2 divide-y-2 divide-ink/15">
               {usual.map((chore) => (

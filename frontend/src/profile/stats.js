@@ -54,18 +54,29 @@ export function lastSevenDays(logs, timeZone, now = new Date()) {
   return result
 }
 
-// The chores the user logs most: [{ id, name, times }], most first.
-// A tie goes by name, so the order stays the same.
-export function usualChores(logs, limit = 3) {
+// "Your usual", on the profile and on top of the chore list: the chores
+// logged at least twice in the last 30 days, most first: [{ id, name,
+// times }]. A tie goes by name, so the order stays the same. The pages show
+// the first USUAL_COUNT of them that are still in use.
+export const USUAL_DAYS = 30
+export const USUAL_COUNT = 3
+const USUAL_MIN_TIMES = 2
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function usualChores(logs, now = new Date()) {
+  const since = now.getTime() - USUAL_DAYS * DAY_MS
   const byTask = new Map()
   for (const log of logs) {
+    if (new Date(log.completedAt).getTime() < since) {
+      continue
+    }
     const entry = byTask.get(log.task.id) ?? { id: log.task.id, name: log.task.name, times: 0 }
     entry.times += 1
     byTask.set(log.task.id, entry)
   }
   return [...byTask.values()]
+    .filter((entry) => entry.times >= USUAL_MIN_TIMES)
     .sort((a, b) => b.times - a.times || a.name.localeCompare(b.name))
-    .slice(0, limit)
 }
 
 const ORDINAL_ENDINGS = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
