@@ -16,6 +16,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Look touch-up.** Dark mode first: the light mode looks cuter. Alp kept the first step (2026-12-10: "i like the after better"). Next steps with Alp's eye on each one.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
+- **From the afk review (2026-12-10), not decided yet:** the deploy as the one Now item (Alp: "idk"); delete the old afk test data over the limits in `chorelog_dev` (chores 206, 264, 281, log 47); a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a web app manifest and apple-touch-icon for "Add to Home Screen"; a README picture of 3 pages with real names; GitHub topics for the repo; a short glossary (group = household, task = chore, completion = log).
 - **Ideas from Alp:**
   - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
