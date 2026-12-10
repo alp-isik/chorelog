@@ -1,5 +1,5 @@
 {
-  "name": "choresync-frontend",
+  "name": "chorelog-frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -34,6 +34,6 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
-  "description": "React frontend for ChoreSync: log chores and see the household points.",
+  "description": "React frontend for ChoreLog: log chores and see the household points.",
   "license": "UNLICENSED"
 }

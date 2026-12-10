@@ -27,7 +27,7 @@ export default function App() {
   }
   if (status === 'error') {
     return (
-      <StatusScreen message="Can't reach ChoreSync right now.">
+      <StatusScreen message="Can't reach ChoreLog right now.">
         <button type="button" onClick={retry} className="button-primary mt-6">
           Try again
         </button>

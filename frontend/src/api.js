@@ -1,7 +1,7 @@
-// Every call to the ChoreSync API goes through apiRequest. It adds the
+// Every call to the ChoreLog API goes through apiRequest. It adds the
 // token, reads the JSON answer and turns every failure into an ApiError.
 
-const TOKEN_KEY = 'choresync.token'
+const TOKEN_KEY = 'chorelog.token'
 
 // A browser can refuse to save the token: site data is blocked, or the
 // storage is full. Then the token is kept here, and the login lasts until
@@ -73,7 +73,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, "Can't reach ChoreSync. Check your connection.")
+    throw new ApiError(0, "Can't reach ChoreLog. Check your connection.")
   }
 
   // When the API is down, the dev proxy answers with a body that is not JSON.
@@ -93,6 +93,6 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     authHandlers.onForbidden()
   }
 
-  const message = data?.error ?? 'ChoreSync is not answering. Try again later.'
+  const message = data?.error ?? 'ChoreLog is not answering. Try again later.'
   throw new ApiError(response.status, message)
 }

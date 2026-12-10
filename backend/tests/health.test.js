@@ -6,7 +6,7 @@ test("health is public and reports the service and its database", async () => {
   expect(res.status).toBe(200);
   expect(res.body).toMatchObject({
     status: "ok",
-    service: "choresync-backend",
+    service: "chorelog-backend",
     environment: "test",
     database: { status: "ok" },
   });

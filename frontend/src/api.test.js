@@ -79,7 +79,7 @@ describe('apiRequest', () => {
     const error = await apiRequest('/tasks').catch((e) => e)
 
     expect(error.status).toBe(502)
-    expect(error.message).toBe('ChoreSync is not answering. Try again later.')
+    expect(error.message).toBe('ChoreLog is not answering. Try again later.')
   })
 
   it('gives status 0 when the server cannot be reached', async () => {
@@ -88,7 +88,7 @@ describe('apiRequest', () => {
     const error = await apiRequest('/tasks').catch((e) => e)
 
     expect(error.status).toBe(0)
-    expect(error.message).toBe("Can't reach ChoreSync. Check your connection.")
+    expect(error.message).toBe("Can't reach ChoreLog. Check your connection.")
   })
 
   it('logs out on a 401 when a token was sent', async () => {

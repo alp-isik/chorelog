@@ -52,13 +52,13 @@ describe('tab bar', () => {
     const user = setUp(alpInFlat)
 
     const chores = await screen.findByRole('heading', { name: 'Chores' })
-    expect(document.title).toBe('Chores - ChoreSync')
+    expect(document.title).toBe('Chores - ChoreLog')
     // The first page keeps the browser's own start.
     expect(chores).not.toHaveFocus()
 
     await user.click((await tabBar()).getByRole('link', { name: 'Profile' }))
     expect(await screen.findByRole('heading', { name: 'Alp', level: 1 })).toHaveFocus()
-    expect(document.title).toBe('Profile - ChoreSync')
+    expect(document.title).toBe('Profile - ChoreLog')
   })
 
   it('is not on the page to start or join a household', async () => {

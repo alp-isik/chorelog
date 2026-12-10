@@ -41,11 +41,11 @@ describe('usePageTitle', () => {
     const user = renderPages()
 
     expect(screen.getByRole('heading', { name: 'One' })).not.toHaveFocus()
-    expect(document.title).toBe('One - ChoreSync')
+    expect(document.title).toBe('One - ChoreLog')
 
     await user.click(screen.getByRole('link', { name: 'Go to Two' }))
     expect(screen.getByRole('heading', { name: 'Two' })).toHaveFocus()
-    expect(document.title).toBe('Two - ChoreSync')
+    expect(document.title).toBe('Two - ChoreLog')
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(await screen.findByRole('heading', { name: 'One' })).toHaveFocus()

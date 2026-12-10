@@ -1,4 +1,4 @@
-# ChoreSync
+# ChoreLog
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
@@ -65,7 +65,7 @@ You need Node.js and a running MySQL server.
    npm test
    ```
 
-   The tests need MySQL, but not the running server. They use their own database, `choresync_test`. It is made if it is missing and emptied at the start of each run.
+   The tests need MySQL, but not the running server. They use their own database, `chorelog_test`. It is made if it is missing and emptied at the start of each run.
 
 5. Start the frontend in a second terminal, from the repo root, while the API runs:
 
