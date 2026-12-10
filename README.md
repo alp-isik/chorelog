@@ -2,11 +2,11 @@
 
 A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
 
-**Status:** the backend works and has 204 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has 209 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
-- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Then create a household, or join one with its invite code. One household at a time.
+- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
 - **Limits on guessing.** 10 wrong passwords or invite codes in 15 minutes, and the address must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
@@ -109,6 +109,7 @@ All routes start with `/api`. All of them except register, login and health need
 | PATCH | `/auth/me` | member | Change my username |
 | PATCH | `/auth/password` | member | Change my password: `currentPassword` and `newPassword` (at least 8 characters). Logs out the other phones and returns a new `token` |
 | PATCH | `/auth/email` | member | Change my email: `email` and `currentPassword` |
+| DELETE | `/auth/me` | member | Delete my account: `currentPassword`. Leaves the household first (an owner with others must hand it over). The logs stay |
 | POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |

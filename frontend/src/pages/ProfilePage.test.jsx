@@ -274,4 +274,60 @@ describe('profile page', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(getToken()).toBeNull()
   })
+
+  it('deletes the account with the password, then logs out', async () => {
+    const { user, fetchMock } = setUp({
+      routes: { 'DELETE /api/auth/me': { status: 204, body: null } },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    expect(screen.getByText(/you leave Flat 4B/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Current password'), 'my-pass-123')
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
+      { currentPassword: 'my-pass-123' },
+    ])
+  })
+
+  it('shows a wrong password on delete, and stays logged in', async () => {
+    const { user } = setUp({
+      routes: {
+        'DELETE /api/auth/me': {
+          status: 400,
+          body: { error: 'Your current password is wrong.' },
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    await user.type(screen.getByLabelText('Current password'), 'not-mine-1')
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+
+    expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
+    expect(getToken()).toBe('tok')
+  })
+
+  it('Cancel closes the delete form and puts the focus back on its button', async () => {
+    const { user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    await user.click(within(section('Delete account')).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete account' })).toHaveFocus()
+  })
+
+  it('an owner with others must hand the household over before a delete', async () => {
+    setUp({
+      routes: { 'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } } },
+    })
+
+    expect(
+      await screen.findByText(/To delete your account, make someone else the owner first/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
+  })
 })

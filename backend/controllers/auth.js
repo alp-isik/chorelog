@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const { sequelize, User, Group } = require("../models");
 const { generateToken } = require("../utils/token");
 const AppError = require("../utils/AppError");
+const groupService = require("../services/group");
 
 const MIN_PASSWORD = 8;
 // bcrypt reads only the first 72 bytes. A longer password would match
@@ -188,6 +189,28 @@ async function changeEmail(req, res) {
   res.json({ email: user.email });
 }
 
+// DELETE /api/auth/me
+// Needs the current password, like an email change. The account is
+// archived, not deleted: its logs keep their points in the household, and
+// the token stops working. It leaves the household first, by the rules of
+// a leave, so an owner with others must hand it over first.
+async function deleteMe(req, res) {
+  const { currentPassword } = req.body;
+
+  // One transaction: a wrong password undoes the leave. The household row
+  // is locked before the user row, like in every change to a household.
+  await sequelize.transaction(async (transaction) => {
+    if (req.user.groupId) {
+      await groupService.leaveInTransaction(req.user, transaction);
+    }
+    const user = await userWithPassword(req.user.id, currentPassword, transaction);
+    user.isActive = false;
+    await user.save({ transaction });
+  });
+
+  res.status(204).end();
+}
+
 module.exports = {
   register,
   login,
@@ -195,4 +218,5 @@ module.exports = {
   updateMe,
   changePassword,
   changeEmail,
+  deleteMe,
 };

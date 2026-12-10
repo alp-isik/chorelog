@@ -49,6 +49,7 @@ const loginAddressLimit = guessLimit(perAddress, 50);
 const joinLimit = guessLimit(perUser);
 const passwordLimit = guessLimit(perUser);
 const emailLimit = guessLimit(perUser);
+const deleteLimit = guessLimit(perUser);
 
 // Stops one address from making accounts in bulk.
 const signupLimit = rateLimit({
@@ -73,6 +74,7 @@ module.exports = {
   joinLimit,
   passwordLimit,
   emailLimit,
+  deleteLimit,
   signupLimit,
   apiLimit,
 };
