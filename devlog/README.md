@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-10
 
+- Fixed a flaky frontend test that turned CI red on a plan-only commit: the tab bar test read the page title and focus the moment the heading showed, but the page sets them in an effect just after. On a slow runner it saw the title of the test before. The test now waits for them. Proved with a 30 ms delay on the effects: the old test failed with the CI error, the new one passed.
 - The CI workflow ran on GitHub for the first time and passed (backend tests on MySQL, frontend lint, tests and build). The README has its badge now.
 - Docker Compose ran for the first time: both containers start and report healthy, `/api/health` answers, and a register (`afk-docker@test.com`, in the container's own database) returns 201. The README no longer says it has not run.
 - A deleted account frees its email (Alp's choice): the email becomes `deleted-<id>@deleted.invalid`, so it is no longer stored, and the same person can register again. Before, the email stayed taken (409). The account row stays archived, so the logs keep their points. 1 new test, failed on the old code.
