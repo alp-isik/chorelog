@@ -12,7 +12,15 @@
         // A browser that blocks site data throws here: then the system decides.
         let saved = null
         try {
-          saved = localStorage.getItem('choresync.theme')
+          // The app was called ChoreSync: move its saved login and theme once.
+          for (const name of ['token', 'theme']) {
+            const old = localStorage.getItem('choresync.' + name)
+            if (old !== null && localStorage.getItem('chorelog.' + name) === null) {
+              localStorage.setItem('chorelog.' + name, old)
+            }
+            localStorage.removeItem('choresync.' + name)
+          }
+          saved = localStorage.getItem('chorelog.theme')
         } catch {
           // No saved choice.
         }
@@ -26,7 +34,7 @@
     </script>
     <!-- The app has its own dark mode, so the Dark Reader extension leaves it alone. -->
     <meta name="darkreader-lock" />
-    <title>ChoreSync</title>
+    <title>ChoreLog</title>
   </head>
   <body>
     <div id="root"></div>

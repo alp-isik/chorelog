@@ -2,7 +2,7 @@
 // With no choice, the system setting decides. index.html sets the theme
 // before the page draws, with the same key and colors as here.
 
-const THEME_KEY = 'choresync.theme'
+const THEME_KEY = 'chorelog.theme'
 
 // The phone's browser bar: the same color as the board.
 const BAR_COLORS = { light: '#eef2ee', dark: '#1d1b36' }

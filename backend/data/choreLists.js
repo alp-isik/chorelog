@@ -74,7 +74,7 @@ const STARTER_CHORES = [
   },
 ];
 
-// Alp's own household: the chores from the first ChoreSync (78 chores),
+// Alp's own household: the chores from Markus's first chore app (78 chores),
 // cleaned up. Chores done every day stay one tap. Rare steps of the same job
 // are one chore with options (a tap opens the picker).
 const HOME_CHORES = [

@@ -15,7 +15,7 @@ export default function AppHeader({ withLogout = false }) {
         to="/"
         className="rounded-lg font-marker text-2xl font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
       >
-        ChoreSync
+        ChoreLog
       </Link>
       <div className="flex items-center gap-3 whitespace-nowrap">
         <ThemeToggle />

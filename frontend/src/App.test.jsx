@@ -109,7 +109,7 @@ describe('login and guards', () => {
     mockApi(routes)
     renderApp('/')
 
-    expect(await screen.findByText("Can't reach ChoreSync right now.")).toBeInTheDocument()
+    expect(await screen.findByText("Can't reach ChoreLog right now.")).toBeInTheDocument()
     expect(getToken()).toBe('tok')
 
     routes['GET /api/auth/me'] = { body: { user: alp } }

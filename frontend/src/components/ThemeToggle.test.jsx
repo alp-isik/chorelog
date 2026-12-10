@@ -22,7 +22,7 @@ describe('theme toggle', () => {
     await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
 
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(localStorage.getItem('choresync.theme')).toBe('dark')
+    expect(localStorage.getItem('chorelog.theme')).toBe('dark')
     expect(themeColor()).toBe('#1d1b36')
     expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
   })
@@ -46,7 +46,7 @@ describe('theme toggle', () => {
     await user.click(screen.getByRole('button', { name: 'Switch to light mode' }))
 
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(localStorage.getItem('choresync.theme')).toBe('light')
+    expect(localStorage.getItem('chorelog.theme')).toBe('light')
     expect(themeColor()).toBe('#eef2ee')
   })
 })

@@ -1,4 +1,4 @@
-# ChoreSync: plan
+# ChoreLog: plan
 
 What comes next. Done work moves to the [devlog](devlog/README.md). The rules and design decisions of the API and the frontend are in [CLAUDE.md](CLAUDE.md).
 
@@ -6,7 +6,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 The review fixes from 2026-12-09 are built (see the devlog).
 
-- **New app name, first** (Alp, 2026-12-10: "its not only a chore app. also markus doesnt like me using his apps name. this we need to do now"). The app becomes a household log: chores, meals, workouts, and rankings over time (like which dish we ate most this month). The name is not picked yet. Checked online 2026-12-10: taken: OurChores, ChoreScore, Dusted, Homelog. Free: ChoreLog, Housework, Pitch In, Homerun, Nestwork, Dugnad (only "Dugnado", a volunteer app, is close). Also free: Clean Sweep (Sweepy is close), Home Team. Taken: Tidyhive (a student chore project with the same stack). Alp said no to Homerun (baseball), Nestwork, Who Did What and Dugnad: English names only. The rename touches the GitHub repo, the folder, the packages, the page titles, the docs and the `choresync.*` storage keys (keep a login across the change).
 - **Branch `afk`** (2026-12-10): an afk run, not merged yet. Review and merge it on this PC.
 - **Fixes from the code review of the afk branch** (2026-12-10):
   - With no categories (every new household), all chores look like part of "Your usual": show a heading like "All chores" over the rest when "Your usual" shows (`tasks/ChoreList.jsx`).
@@ -22,12 +21,12 @@ The review fixes from 2026-12-09 are built (see the devlog).
   - The focus moves and page titles with a real screen reader (NVDA), and long names at 320px wide.
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
   - In Chrome (only in tests): the "Earlier" time picker.
-- **Clean up on the PC MWAI-GAME-COMP:** its `choresync_dev` has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
+- **Clean up on the PC MWAI-GAME-COMP:** its `choresync_dev` must become `chorelog_dev` (a check in `windows/pc-checks.json` does it). It has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
 
 ## Next
 
 - **Look touch-up.** Dark mode first: the light mode looks cuter.
-- **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `choresync_dev` on 2026-12-08.
+- **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
 - **Ideas from Alp:**
   - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
@@ -57,6 +56,7 @@ The review fixes from 2026-12-09 are built (see the devlog).
 
 ## Decisions
 
+- **Name: ChoreLog** (2026-12-10). Was ChoreSync, the name of Markus's first app (Alp: "markus doesnt like me using his apps name", "its not only a chore app"). Only English names (Alp). Checked online: no app is called ChoreLog. The databases are `chorelog_dev` and `chorelog_test`; the saved login and theme move from the `choresync.*` keys once (`frontend/index.html`).
 - **"Your usual" on the chores page** (2026-12-10, afk run): an idea from Markus's app (take the idea, not the look: his has wide tables and ALL CAPS). Your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. They show in their category too. Loaded once per visit, so a log never moves a row under your finger, and the list waits for it. The profile uses the same rule (`usualChores` in `profile/stats.js`), so the two lists match.
 - **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Alp: "the room names look nice but the chore names themselves look off", and on keeping it for the whole app: "Shantell gives handwritten vibes, like something on the fridge with a magnet".
 - **Category buttons that wrap, folded away** (2026-12-08). A row that scrolled sideways came first, then a dropdown. Alp chose the buttons: "the room dropdown is not very cute". They fold like "Last 7 days": a "Category: Kitchen" row with a chevron at the side opens them, so closed they take one line. A pick keeps them open. Alp: "maybe I'm just navigating through". Called "Category", not "Room": Trash and Errands are not rooms (Alp).

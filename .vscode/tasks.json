@@ -20,7 +20,7 @@
       // Tells VS Code when the server is up, so "Demo" does not wait forever.
       // The pattern never matches: the task reports no problems.
       "problemMatcher": {
-        "owner": "choresync-api",
+        "owner": "chorelog-api",
         "pattern": { "regexp": "^(__never__)$", "file": 1, "message": 1 },
         "background": { "activeBegin": "\\[nodemon\\] starting", "activeEnd": "Server running|Unable to listen" }
       }
@@ -33,7 +33,7 @@
       "isBackground": true,
       "presentation": { "group": "demo", "panel": "dedicated" },
       "problemMatcher": {
-        "owner": "choresync-frontend",
+        "owner": "chorelog-frontend",
         "pattern": { "regexp": "^(__never__)$", "file": 1, "message": 1 },
         "background": { "activeBegin": "> vite", "activeEnd": "ready in" }
       }

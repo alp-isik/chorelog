@@ -19,7 +19,7 @@ export function usePageTitle(title) {
   const { key } = useLocation()
 
   useEffect(() => {
-    document.title = `${title} - ChoreSync`
+    document.title = `${title} - ChoreLog`
   }, [title])
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-# ChoreSync
+# ChoreLog
 
 A household chore tracker. Members of a household log the chores they do and earn points. `backend/` is the REST API, `frontend/` the React app, made for phones. The household is called "group" in the API code.
 
@@ -17,10 +17,10 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - `npm run dev`: start with nodemon (auto-restart)
 - `npm start`: start normally. It does not reload: restart it after a backend change.
 - `npm run load-chores -- <email> <starter|home> [--archive-others]`: loads a list from `data/choreLists.js` into that person's household, in the database `.env` points to. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
-- `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `choresync_test` database, which is created if missing and emptied at the start of every run. Never touches `choresync_dev`.
+- `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `chorelog_test` database, which is created if missing and emptied at the start of every run. Never touches `chorelog_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 
-`choresync_dev` holds throwaway test data, all with password `test1234`:
+`chorelog_dev` holds throwaway test data, all with password `test1234`:
 - "Demo Household", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
 - `alp@test.com`: in an old group from before households, with no owner and no invite code. Don't use it.
 To start clean, register a new account and create a household.
@@ -91,7 +91,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 ### Structure
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
 - `src/auth/`: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards.
-- `src/App.jsx`: the routes, and the loading and "can't reach ChoreSync" screens.
+- `src/App.jsx`: the routes, and the loading and "can't reach ChoreLog" screens.
 - `src/pages/`: one file per page. `src/components/`: parts that more than one page uses, like the header, `HouseholdLayout`, which puts the tab bar (`BottomNav`) under every page in a household, `ConfirmStep` ("Are you sure?" before a change), and `ErrorMessage` and `StatusMessage` (a message line that is always on the page, so screen readers read each new text). `src/tasks/`: the parts of the tasks page (chore list with the category buttons, log panel, recent logs, the message after a log), the points preview, the time formats and `groupByCategory`. `src/points/`: the points bar on the tasks page. `src/household/`: the parts of the Household page (`MemberList`: each person with points, role and actions; `InviteSection`; `HouseholdDetails`: name and time zone), and `LeaveSection` (on the profile page). `src/profile/`: the parts of the profile page. `src/admin/`: the parts of the admin pages (chore fields, options editor, categories, archived chores) and `choreInput.js`, the form checks done in the browser.
 - `/household`, tab 2: everyone's points for the week, the month or all time (`GET /group/points`), then the people and their roles, the invite code (admins), and the name and time zone. `/profile`: your points, place, streak, most logged chores and last logs, your name, email and password, log out and leave. The stats come from `/completions` and the points, worked out in the browser (`src/profile/stats.js`).
 - Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
@@ -100,7 +100,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`), `renderApp` and `findMessage` (waits for a text in an alert or status line).
 
 ### Rules
-- `localStorage` holds only the token and the theme choice (`choresync.theme`). The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
+- `localStorage` holds only the token and the theme choice (`chorelog.theme`). The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
 - On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
 - On a 401, log out only if the request sent a token, and that token is still the saved one. A wrong password is a 401 too, and a request that was sent before a password change gets 401 with the old token.
 - Four guards: logged out, logged in without a household, in a household, and admin (`RequireAdmin` sends others to `/`). Show admin and owner UI from `user.role`.

@@ -1,5 +1,5 @@
 {
-  "name": "choresync-backend",
+  "name": "chorelog-backend",
   "version": "1.0.0",
   "description": "Household chore tracker API: groups, tasks and completions, with JWT auth.",
   "private": true,

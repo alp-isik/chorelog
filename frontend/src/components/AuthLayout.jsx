@@ -9,7 +9,7 @@ export default function AuthLayout({ children }) {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-10 pb-12">
       <header>
         <div className="flex items-center justify-between gap-4">
-          <p className="font-marker text-5xl font-bold tracking-tight">ChoreSync</p>
+          <p className="font-marker text-5xl font-bold tracking-tight">ChoreLog</p>
           <ThemeToggle />
         </div>
         <p className="mt-2 text-lg text-muted">
