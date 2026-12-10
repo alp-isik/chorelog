@@ -50,6 +50,17 @@ async function lockActor(currentUser, groupId, transaction) {
   return actor;
 }
 
+// The user who sends the request, read again under a lock, for a change
+// made while they are in no household. A delete of the account at the same
+// moment may have closed it since verifyToken.
+async function lockSelf(currentUser, transaction) {
+  const user = await User.findByPk(currentUser.id, { lock: true, transaction });
+  if (!user.isActive) {
+    throw new AppError(401, "Invalid or expired token.");
+  }
+  return user;
+}
+
 // Locks the household and checks that the user is still an admin of it.
 // If a leave closed it a moment ago, the user is gone and gets 403, so a
 // closed household never gets a working code again.
@@ -110,10 +121,7 @@ async function createGroup(currentUser, { name, timeZone, starterChores }) {
   }
 
   return sequelize.transaction(async (t) => {
-    const user = await User.findByPk(currentUser.id, {
-      lock: true,
-      transaction: t,
-    });
+    const user = await lockSelf(currentUser, t);
     if (user.groupId) {
       throw new AppError(
         400,
@@ -191,10 +199,7 @@ async function joinGroup(currentUser, inviteCode) {
       throw new AppError(404, "No household has this invite code.");
     }
 
-    const user = await User.findByPk(currentUser.id, {
-      lock: true,
-      transaction: t,
-    });
+    const user = await lockSelf(currentUser, t);
     if (user.groupId === group.id) {
       throw new AppError(400, "You are already in this household.");
     }
@@ -324,6 +329,7 @@ module.exports = {
   joinGroup,
   leaveGroup,
   leaveInTransaction,
+  lockSelf,
   removeMember,
   setRole,
   makeOwner,

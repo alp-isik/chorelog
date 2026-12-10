@@ -8,6 +8,7 @@ const {
   createTask,
   complete,
 } = require("./helpers");
+const groupService = require("../services/group");
 
 describe("register", () => {
   test("creates an account that is in no household yet", async () => {
@@ -486,5 +487,19 @@ describe("deleting the account", () => {
     const me = await as(member).get("/api/auth/me");
     expect(me.status).toBe(200);
     expect(me.body.user).toMatchObject({ groupId: owner.groupId, role: "member" });
+  });
+
+  // A create or join that passed the token check just before the delete
+  // reaches the service after it. The service must refuse it.
+  test("a create or join that comes after the delete is refused", async () => {
+    const owner = await newUser();
+    const user = await newAccount();
+    await deleteAccount(user, user.password);
+
+    const create = groupService.createGroup(user, { name: "afk-late-home" });
+    const join = groupService.joinGroup(user, owner.inviteCode);
+
+    await expect(create).rejects.toMatchObject({ status: 401 });
+    await expect(join).rejects.toMatchObject({ status: 401 });
   });
 });

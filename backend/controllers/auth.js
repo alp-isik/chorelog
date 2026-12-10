@@ -191,8 +191,8 @@ async function changeEmail(req, res) {
 
 // DELETE /api/auth/me
 // The account is archived, not deleted: its logs keep their points in the
-// household, and the token stops working. It leaves the household first, by the rules of
-// a leave, so an owner with others must hand it over first.
+// household, and the token stops working. It leaves the household first,
+// by the rules of a leave, so an owner with others must hand it over first.
 async function deleteMe(req, res) {
   const { currentPassword } = req.body;
 
@@ -203,6 +203,13 @@ async function deleteMe(req, res) {
   await sequelize.transaction(async (transaction) => {
     if (req.user.groupId) {
       await groupService.leaveInTransaction(req.user, transaction);
+    } else {
+      // A create or join may have put the user in a household since
+      // verifyToken. Under the lock, that shows.
+      const user = await groupService.lockSelf(req.user, transaction);
+      if (user.groupId) {
+        throw new AppError(409, "Your household just changed. Try again.");
+      }
     }
     await User.update(
       { isActive: false },
