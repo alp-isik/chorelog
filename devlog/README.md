@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-11
 
+  - From its review: the 7 days follow the household's calendar, and a day outside the years 2000 to 2999 is not sent (a year typed digit by digit sent 3 requests).
 - Fixed from the review:
   - Nobody can take the email a deleted account gets (`@deleted.invalid`): before, a member could block another person's account delete with it.
   - An account delete checks the password, and a chore delete checks that the chore is archived, inside their transaction, so a request at the same moment cannot slip in between.

@@ -119,6 +119,10 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/group/points?period=week
 Authorization: Bearer {{token}}
 
+### Points in a range of days, both days included, in the household's time zone
+GET {{baseUrl}}/group/points?period=range&from=2026-12-01&to=2026-12-07
+Authorization: Bearer {{token}}
+
 
 ###############################################
 # ROLES AND MEMBERS

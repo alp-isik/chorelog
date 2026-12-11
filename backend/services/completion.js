@@ -263,10 +263,17 @@ async function deleteCompletion(currentUser, completionId) {
 
 const PERIODS = ["week", "month", "all", "range"];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+// Older days are typing mistakes, like older logs. Later ones would run past the
+// dates the database can store (year 9999).
+const FIRST_RANGE_DAY = "2000-01-01";
+const LAST_RANGE_DAY = "2999-12-31";
 
-// A day like "2026-12-01" that exists in the calendar (not "2026-02-30").
+// A day like "2026-12-01" that exists in the calendar (not "2026-02-30"), from 2000 to 2999.
 function isDateText(text) {
   if (typeof text !== "string" || !DATE_PATTERN.test(text)) {
+    return false;
+  }
+  if (text < FIRST_RANGE_DAY || text > LAST_RANGE_DAY) {
     return false;
   }
   return isRealDay(text);
@@ -285,7 +292,7 @@ function checkPeriod(period, from, to) {
   if (!isDateText(from) || !isDateText(to) || from > to) {
     throw new AppError(
       400,
-      "from and to must be dates like 2026-12-01, and from must not be after to.",
+      "from and to must be dates like 2026-12-01 from the years 2000 to 2999, and from must not be after to.",
     );
   }
 }
