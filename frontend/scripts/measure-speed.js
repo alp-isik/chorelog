@@ -114,8 +114,27 @@ async function makeAccount(page) {
 async function measureLoad(page) {
   await page.goto('/')
   await page.getByRole('button', { name: /^Log / }).first().waitFor()
-  return page.evaluate(() => {
-    const paint = performance.getEntriesByName('first-contentful-paint')[0]
+  return page.evaluate(async () => {
+    // The chores show now: take the time before the waits below.
+    const choresShownMs = Math.round(performance.now())
+    // The paint entry can come a moment after the page shows. null when none comes in 5 seconds.
+    const paint = await new Promise((resolve) => {
+      const observer = new PerformanceObserver((list) => {
+        const entry = list.getEntriesByName('first-contentful-paint')[0]
+        if (entry) {
+          clearTimeout(timer)
+          observer.disconnect()
+          resolve(entry)
+        }
+      })
+      const timer = setTimeout(() => {
+        observer.disconnect()
+        resolve(null)
+      }, 5000)
+      observer.observe({ type: 'paint', buffered: true })
+    })
+    // The page shows in a fallback font while the web fonts load. A file counts only once it is in.
+    await document.fonts.ready
     const files = performance.getEntriesByType('resource')
     const kilobytes = (pattern) =>
       Math.round(
@@ -124,8 +143,8 @@ async function measureLoad(page) {
           .reduce((sum, file) => sum + file.transferSize, 0) / 1024,
       )
     return {
-      firstPaintMs: Math.round(paint.startTime),
-      choresShownMs: Math.round(performance.now()),
+      firstPaintMs: paint === null ? null : Math.round(paint.startTime),
+      choresShownMs,
       scriptKB: kilobytes(/\.js$/),
       fontKB: kilobytes(/\.woff2?$/),
       allKB: kilobytes(/./),
