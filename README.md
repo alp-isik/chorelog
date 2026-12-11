@@ -6,7 +6,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 
 ![The chores page on a phone, in light and dark mode](docs/screenshot.webp)
 
-**Status:** the backend works and has 210 automated tests. The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+**Status:** the backend works and has automated tests (Jest and Supertest). The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
 
 ## Features
 
