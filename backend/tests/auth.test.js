@@ -452,6 +452,27 @@ describe("deleting the account", () => {
     expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id);
   });
 
+  test("no one can take the address a deleted account gets, so every delete works", async () => {
+    const owner = await newUser();
+    const member = await newMemberOf(owner);
+    const reserved = `Deleted-${owner.id}@Deleted.Invalid`;
+
+    const changed = await as(member)
+      .patch("/api/auth/email")
+      .send({ email: reserved, currentPassword: member.password });
+    const registered = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "sneaky", email: reserved, password: "test1234" });
+    await deleteAccount(member, member.password);
+    const ownerDeleted = await deleteAccount(owner, owner.password);
+
+    expect(changed.status).toBe(400);
+    expect(changed.body.error).toBe("That email can't be used.");
+    expect(registered.status).toBe(400);
+    expect(registered.body.error).toBe("That email can't be used.");
+    expect(ownerDeleted.status).toBe(204);
+  });
+
   test("an account in no household can be deleted", async () => {
     const user = await newAccount();
 
