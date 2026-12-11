@@ -12,6 +12,19 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
+- **Decided in the afk review (2026-12-11), to build** (Alp: "all yes as you picked"):
+  - README: the app first (a short "Why" and an "In the app" part), the API details lower.
+  - PLAN.md goes public: drop the line on Markus's view of the name; move the test logins and the PC name to `CLAUDE.local.md`.
+  - A deleted member shows as "Deleted member" on old logs; the points stay.
+  - Remove (in a chore's options, where Save was) asks first.
+  - Login answers as slowly for an unknown email as for a wrong password; "Log out everywhere" on the Profile page.
+  - Ask for `/auth/me` before the script has loaded (about 0.6 s on Slow 4G).
+  - The code-shape refactors C1 to C11 from the afk review, in one session, with the tests as the check.
+  - A deleted account's email gets a random part, `deleted-<id>-<random>@deleted.invalid`, and the domain check goes. Change the "Archive, don't delete" line in `CLAUDE.md` with it.
+  - A message after an archive; "Delete category" and "Delete for good" in red like the other deletes.
+  - Backend lint and format: oxlint and Prettier, like the frontend, in CI.
+  - `CLAUDE.md`: a phone clock more than 2 minutes fast gets a 400 (line 112); the date range in lines 68 and 99; the start case of `RequireNoHousehold` in line 109.
+  - Dependabot (glob, minimatch, uuid in `backend/package-lock.json`): as up to date as possible (Alp: "id do everything as up to date as possible"). A plain update does not fix them: Sequelize 6 pins uuid 8, and the newest nodemon and Jest pull the old minimatch and glob. Try npm `overrides` to the newest versions, and keep them only if all tests pass.
 - **Talk about the limits again** (Alp, 2026-12-10: "we might discuss quantities and points again later"). Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs). Alp (2026-12-10): "60 is base goal, our aim is higher".
@@ -45,6 +58,9 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - A "not done in a while" view: tasks sorted by their last completion. Needs no new field. Markus's app has a list like this, and an "every N days" field that no chore uses. Our old `frequency` field was never read and was removed with the cooldown (4 Oct 2026): this view gives the value without a setting per chore.
 
 ## Decisions
+
+- **Two chores may have the same name** (2026-12-11, afk review): no check for it. Alp said no to the block.
+- **`GET /tasks/:taskId/completions` stays for now** (2026-12-11): the app does not use it. Alp: "if we arent gonna use it for something we can remove it keep it for now".
 
 - **A deleted account frees its email** (2026-12-10, Alp: "then if they want they can reregister"): the email becomes `deleted-<id>@deleted.invalid`, so the real one is no longer stored and can register again. The row stays, archived, so the household's logs keep their points and name.
 
