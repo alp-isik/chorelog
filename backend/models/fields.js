@@ -42,6 +42,7 @@ function pointsField(label) {
     type: DataTypes.INTEGER,
     allowNull: false,
     validate: {
+      notNull: { msg: `${label} is required.` },
       isPoints(value) {
         const points = toWholeNumber(value);
         if (points === null || points < 0 || points > MAX_POINTS) {

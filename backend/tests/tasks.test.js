@@ -281,6 +281,22 @@ describe("updating a task", () => {
     }
   });
 
+  test("null for a required value gets the app's own message", async () => {
+    const task = await createTask(admin, { name: "Strict", basePoints: 1 });
+    const update = (fields) => as(admin).patch(`/api/tasks/${task.id}`).send(fields);
+
+    const priority = await update({ priority: null });
+    const points = await update({ basePoints: null });
+    const comment = await update({ requiresComment: null });
+
+    expect(priority.status).toBe(400);
+    expect(priority.body.error).toBe("Priority is required.");
+    expect(points.status).toBe(400);
+    expect(points.body.error).toBe("Points is required.");
+    expect(comment.status).toBe(400);
+    expect(comment.body.error).toBe("requiresComment must be true or false.");
+  });
+
   test("requiresComment must be true or false", async () => {
     const task = await createTask(admin, { name: "Strict", basePoints: 1 });
 

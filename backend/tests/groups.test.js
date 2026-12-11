@@ -197,6 +197,15 @@ describe("changing the household", () => {
     expect(fake.status).toBe(400);
   });
 
+  test("refuses an empty time zone with the app's own message", async () => {
+    const owner = await newUser();
+
+    const res = await as(owner).patch("/api/group").send({ timeZone: null });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("The time zone is required and must be text.");
+  });
+
   test("a member can't change it or renew the code", async () => {
     const owner = await newUser();
     const member = await newMemberOf(owner);

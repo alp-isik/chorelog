@@ -30,6 +30,7 @@ const Task = sequelize.define(
       // ENUM alone lets a wrong value reach MySQL and come back as a 500.
       // Not isIn: it turns ["low"] into "low" and lets a list through.
       validate: {
+        notNull: { msg: "Priority is required." },
         isPriority(value) {
           if (!PRIORITIES.includes(value)) {
             throw new Error("Priority must be low, medium or high.");
