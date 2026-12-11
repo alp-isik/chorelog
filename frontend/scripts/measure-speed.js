@@ -7,7 +7,13 @@
 // own household the first time, so the logs it adds stay out of the demo household.
 
 import { chromium } from 'playwright-core'
-import { preview } from 'vite'
+import {
+  phoneContext,
+  register,
+  sendLogIn,
+  startHousehold,
+  startPreview,
+} from '../e2e/app-steps.js'
 
 const EMAIL = 'speed-check@test.com'
 const PASSWORD = 'speed-check-1234'
@@ -86,11 +92,9 @@ async function measureFrames(page, action) {
   }
 }
 
-async function logIn(page, baseUrl) {
-  await page.goto(baseUrl + '/login')
-  await page.getByLabel('Email').fill(EMAIL)
-  await page.getByLabel(/^Password/).fill(PASSWORD)
-  await page.getByRole('button', { name: /^Log in/ }).click()
+async function logIn(page) {
+  await page.goto('/login')
+  await sendLogIn(page, { email: EMAIL, password: PASSWORD })
   return page
     .waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 3000 })
     .then(
@@ -99,20 +103,15 @@ async function logIn(page, baseUrl) {
     )
 }
 
-async function makeAccount(page, baseUrl) {
-  await page.goto(baseUrl + '/register')
-  await page.getByLabel('Your name').fill('Speed check')
-  await page.getByLabel('Email').fill(EMAIL)
-  await page.getByLabel(/^Password/).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Make an account' }).click()
-  await page.getByLabel('Household name').fill('Speed check')
-  await page.getByRole('button', { name: 'Start household' }).click()
+async function makeAccount(page) {
+  await register(page, { name: 'Speed check', email: EMAIL, password: PASSWORD })
+  await startHousehold(page, 'Speed check')
   await page.getByRole('button', { name: 'Go to my household' }).click()
 }
 
 // The times of a cold load of the chores page, with no files in the cache.
-async function measureLoad(page, baseUrl) {
-  await page.goto(baseUrl + '/')
+async function measureLoad(page) {
+  await page.goto('/')
   await page.getByRole('button', { name: /^Log / }).first().waitFor()
   return page.evaluate(() => {
     const paint = performance.getEntriesByName('first-contentful-paint')[0]
@@ -138,36 +137,22 @@ async function measureLoad(page, baseUrl) {
 }
 
 async function main() {
-  const server = await preview({ preview: { port: 4173, strictPort: true } })
-  const baseUrl = server.resolvedUrls.local[0].replace(/\/$/, '')
-  const health = await fetch(baseUrl + '/api/health').catch(() => null)
-  if (health === null || !health.ok) {
-    console.error('The API does not answer. Start it first: npm start in backend/.')
-    await server.close()
-    process.exitCode = 1
-    return
-  }
-
+  const { server, baseURL } = await startPreview(4173)
   let browser = null
   try {
     browser = await chromium.launch({ channel: 'chrome' })
-    await measureAll(browser, baseUrl)
+    await measureAll(browser, baseURL)
   } finally {
     await browser?.close()
     await server.close()
   }
 }
 
-async function measureAll(browser, baseUrl) {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  })
+async function measureAll(browser, baseURL) {
+  const context = await browser.newContext({ ...phoneContext(baseURL), deviceScaleFactor: 3 })
   const page = await context.newPage()
-  if (!(await logIn(page, baseUrl))) {
-    await makeAccount(page, baseUrl)
+  if (!(await logIn(page))) {
+    await makeAccount(page)
   }
 
   const devTools = await context.newCDPSession(page)
@@ -177,7 +162,7 @@ async function measureAll(browser, baseUrl) {
   if (isSlowNetwork) {
     await devTools.send('Network.emulateNetworkConditions', SLOW_4G)
   }
-  const load = await measureLoad(page, baseUrl)
+  const load = await measureLoad(page)
   console.log(`Load${isSlowNetwork ? ' on Slow 4G' : ''}, ${CPU_SLOWDOWN}x slower processor:`)
   const { requests, ...times } = load
   console.log(JSON.stringify(times))

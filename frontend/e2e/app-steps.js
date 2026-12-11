@@ -1,0 +1,43 @@
+// The browser steps that the flow test (main-flows.js) and the speed script (scripts/measure-speed.js)
+// share, so the labels of these pages are written in one place.
+
+import { preview } from 'vite'
+
+// A phone screen. A page in this context opens a path from baseURL, like page.goto('/login').
+export function phoneContext(baseURL) {
+  return { baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+}
+
+// Serves the built app on the port, and sends /api on to the API (the proxy in vite.config.js).
+// Throws when the API does not answer.
+export async function startPreview(port) {
+  const server = await preview({ preview: { port, strictPort: true }, logLevel: 'silent' })
+  const baseURL = server.resolvedUrls.local[0].replace(/\/$/, '')
+  const health = await fetch(baseURL + '/api/health').catch(() => null)
+  if (health === null || !health.ok) {
+    await server.close()
+    throw new Error('The API does not answer. Start it first: npm start in backend/.')
+  }
+  return { server, baseURL }
+}
+
+export async function register(page, { name, email, password }) {
+  await page.goto('/register')
+  await page.getByLabel('Your name').fill(name)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel(/^Password/).fill(password)
+  await page.getByRole('button', { name: 'Make an account' }).click()
+  await page.waitForURL((url) => url.pathname === '/start')
+}
+
+export async function startHousehold(page, name) {
+  await page.getByLabel('Household name').fill(name)
+  await page.getByRole('button', { name: 'Start household' }).click()
+}
+
+// Fills in the login form and sends it. The page must be on /login.
+export async function sendLogIn(page, { email, password }) {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel(/^Password/).fill(password)
+  await page.getByRole('button', { name: /^Log in/ }).click()
+}

@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened ag
 
 ## Now
 
-Closing the project again. Next: `/simplify` over `main...afk`, all checks, a fresh `/code-review`, then the report gets tasks 3 and 4, Run closed, Now empty.
+Closing the project again. Done: `/simplify` over the new commits (this commit), all checks (164 unit tests, lint, format, build, 4 flow tests, `npm run speed`). Next: a fresh `/code-review` on `git diff 8eef2cc...afk`, fix its clear findings, then Run closed, Now empty. Servers: the API on :3000 (`npm start` in `backend/`).
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
-4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, says `droppedFrames`, and closes Chrome and the preview server when a step fails. Two runs: the tabs to Household and Profile drop 1 or 2 frames (24 to 30 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
+4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, says `droppedFrames`, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile drop 1 or 2 frames (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
 
 ## Report
 
@@ -56,6 +56,8 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - The invite code stays on the screen after the owner shares it from another app and comes back (34ba51d, da8a53d).
 - A log on a chore that was just archived says "This chore is not on the list any more. Reload the page." (4b36050).
 - After the code review: a failed load on "Go to my household" keeps the code and says "Your household did not load. Try again."; a removed option takes its error with it; an email change at the moment of an account delete changes nothing (2 frontend and 1 backend test, each failed first).
+- `npm run test:flows` in `frontend/` runs the main flows in Chrome on a phone screen: register, start a household, join with the code, log, Undo, and delete both accounts. CI runs it in a new `flows` job (8c7bc5e).
+- The speed script skips frames from before a recording and counts a slow first frame; its numbers in `PLAN.md` are new (fdeff27).
 - CI checks the frontend format too, as your rule asks (6933572). The `afk` branch has no CI run: CI runs on `main` and pull requests.
 
 ### Demo
@@ -64,7 +66,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 2. Make a new account and start a household: the invite code shows. Switch to another tab and back: the code stays.
 3. On the chores page, open a chore's "⋯" panel, then tap the row: the panel closes.
 4. Set the browser text to 200% (Settings > Appearance > Font size): no page scrolls sideways, and all 4 tabs show.
-5. Run `npm run speed` in `frontend/`.
+5. Run `npm run build`, then `npm run speed` and `npm run test:flows` in `frontend/`, with the API on (`npm start` in `backend/`).
 
 ### Decisions I made
 
@@ -73,20 +75,24 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - The tab bar and the login logo use px, so a big text setting does not push them off the screen (da21eb5).
 - The error handler picks a field's own message over Sequelize's ("CORE") one (da8a53d).
 - Not done: an always-present live region for the load errors (R5: Chrome reads an inserted alert already; your screen reader test in PLAN decides), the Undo toast earlier in the page order (U4: just as far from a row low in the list).
+- The flow test uses Node's test runner and playwright-core, like cellverse's UI tests and this repo's speed script: no new package. It lives in `frontend/e2e/`, and its file name has no `.test`, so Vitest does not pick it up (8c7bc5e).
+- The flow test deletes its own 2 accounts at the end, through the app's Delete account, and a failed run deletes them through the API, so no run leaves a live account (8c7bc5e, simplify commit).
+- From `/simplify`: the flow test and the speed script share one file of browser steps (`e2e/app-steps.js`), so a label on the register, start or login page is written once; the flow test moves between pages with the tab bar, like a person; the API check throws, so the speed script has one way to fail; the CI job installs the API without its test tools, and prints the API log when a step fails.
 - Tried and undone: the 12-hour time without the leading zero (it also took the zero from Norwegian times); option rows that wrap at 320 px (the × sat alone on a line).
 
 ### Skipped and not checked
 
+- From `/simplify`, not done: one CI job for the backend tests and the flows (they would run one after the other); a 2-frame wait in place of the 300 ms before each speed measure (the wait makes sure frames run before the action); the in-page frame helper stays as in the pull-the-lever copy; an accessible name on the invite code (`aria-label` on a paragraph is not read out); `RATE_LIMITS=off` for local flow runs (5 runs in 15 minutes is enough).
+- The `flows` CI job has not run: CI runs only on `main` and pull requests. It passed the same steps on this PC (4 tests), not on the Ubuntu runner. Watch the first run after the merge.
 - A real screen reader and a real phone: they need you (in PLAN).
 - Manage at 320 px with 200% text still scrolls 30 px sideways (the Categories row).
 - The backend linter and formatter: Needs you 10.
 - From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
 - No stash.
-- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs).
+- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>".
 
 ### Ideas
 
-- A Playwright test of the main flows in CI (register, start, log, undo), with the scripts of this run as a start.
 - For claude-config: the review-project skill could tell its UI agent to measure at 200% text; it found the worst layout bugs of this run.
 
 ## Review notes (the details behind the report)
