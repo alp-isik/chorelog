@@ -20,6 +20,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Log times: a phone in a 12-hour language shows "Today 5:34 AM" (was "05:34 AM"), and a Norwegian one still "Today 05:34". The first try took the zero away from both; the fix asks `Intl` if the language uses 12 hours (the same check as in Cellverse).
 - "Earlier" at the current minute works when the phone's clock is a little fast: a time up to 2 minutes ahead counts as now.
 - A screen reader reads the delete account warning with the password field.
+- Package updates from Dependabot: dotenv 18 (tested with the real `.env`: 219 tests, the server starts), and actions/checkout and actions/setup-node v7 in CI.
 
 ## 2026-12-10
 
