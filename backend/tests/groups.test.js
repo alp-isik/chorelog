@@ -30,7 +30,10 @@ describe("creating a household", () => {
     const after = await me(user);
 
     expect(res.status).toBe(201);
-    expect(res.body.group).toMatchObject({ name: "Home", timeZone: "Europe/Oslo" });
+    expect(res.body.group).toMatchObject({
+      name: "Home",
+      timeZone: "Europe/Oslo",
+    });
     expect(res.body.group.inviteCode).toMatch(/^[A-Z2-9]{8}$/);
     expect(after).toMatchObject({ groupId: res.body.group.id, role: "owner" });
   });
@@ -179,7 +182,9 @@ describe("changing the household", () => {
   test("saves a time zone in its real spelling, whatever the letter case", async () => {
     const owner = await newUser();
 
-    const res = await as(owner).patch("/api/group").send({ timeZone: "europe/oslo" });
+    const res = await as(owner)
+      .patch("/api/group")
+      .send({ timeZone: "europe/oslo" });
 
     expect(res.status).toBe(200);
     expect(res.body.group.timeZone).toBe("Europe/Oslo");
@@ -538,6 +543,53 @@ describe("points per member", () => {
 
     expect(plain.body.period).toBe("week");
     expect(wrong.status).toBe(400);
+  });
+
+  test("a range of days counts whole days in the household's time zone, both ends included", async () => {
+    const owner = await newUser("owner");
+    const task = await createTask(owner, {
+      name: "Dishes",
+      basePoints: 2,
+      priority: "low",
+    });
+    // The household is in Oslo (UTC+1 in November).
+    await complete(owner, task, { completedAt: "2026-11-02T23:30:00+01:00" }); // 2 Nov: out
+    await complete(owner, task, { completedAt: "2026-11-03T00:30:00+01:00" }); // 3 Nov: in
+    await complete(owner, task, { completedAt: "2026-11-04T23:59:00+01:00" }); // 4 Nov: in
+    await complete(owner, task, { completedAt: "2026-11-05T00:00:00+01:00" }); // 5 Nov: out
+
+    const res = await as(owner).get(
+      "/api/group/points?period=range&from=2026-11-03&to=2026-11-04",
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.members).toEqual([
+      { id: owner.id, username: "owner", role: "owner", points: 4 },
+    ]);
+    expect(res.body.since).toBe("2026-11-02T23:00:00.000Z");
+    expect(res.body.until).toBe("2026-11-04T23:00:00.000Z");
+  });
+
+  test("a range needs 2 real dates, the first not after the last", async () => {
+    const owner = await newUser();
+    const ranges = [
+      "from=2026-11-03",
+      "from=2026-11-05&to=2026-11-03",
+      "from=2026-02-30&to=2026-03-01",
+      "from=3.11.2026&to=4.11.2026",
+      "from=2026-11-03&from=2026-11-04&to=2026-11-05",
+    ];
+
+    for (const range of ranges) {
+      const res = await as(owner).get(
+        `/api/group/points?period=range&${range}`,
+      );
+      expect(res.status).toBe(400);
+    }
+    const oneDay = await as(owner).get(
+      "/api/group/points?period=range&from=2026-11-03&to=2026-11-03",
+    );
+    expect(oneDay.status).toBe(200);
   });
 
   test("someone who left is not on the list", async () => {

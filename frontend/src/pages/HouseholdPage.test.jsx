@@ -2,7 +2,7 @@
 // through the whole app with a fake API. The roles, the actions and the rest
 // of the Household page are in src/household/household.test.jsx.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -109,6 +109,49 @@ describe('points on the Household page', () => {
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('MiaTopOwner300 pts')
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
+  })
+
+  it('loads the last 7 days from the Dates tab, then the days picked in the date fields', async () => {
+    // The days as YYYY-MM-DD on this device: the Swedish date format.
+    const daysAgo = (days) => {
+      const date = new Date()
+      date.setDate(date.getDate() - days)
+      return date.toLocaleDateString('sv-SE')
+    }
+    const lastWeek = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
+    const newYear = '/api/group/points?period=range&from=2000-01-01&to=2000-01-03'
+    const { fetchMock, user } = setUp('/household', {
+      [`GET ${lastWeek}`]: pointsAnswer('range', [
+        { id: 1, username: 'Alp', role: 'member', points: 9 },
+      ]),
+      [`GET ${newYear}`]: {
+        body: {
+          period: 'range',
+          // Saturday 1 Jan 2000 to the end of Monday 3 Jan 2000, in Oslo.
+          since: '1999-12-31T23:00:00.000Z',
+          until: '2000-01-03T23:00:00.000Z',
+          timeZone: 'Europe/Oslo',
+          members: [{ id: 2, username: 'Mia', role: 'owner', points: 5 }],
+        },
+      },
+    })
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.click(screen.getByRole('radio', { name: 'Dates' }))
+    expect(await screen.findByText('9 pts')).toBeInTheDocument()
+
+    // A last day before the first day is not sent, and the field says why.
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2000-01-03' } })
+    expect(
+      await findMessage('alert', 'The first day must not be after the last day.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Last day')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2000-01-01' } })
+    expect(await screen.findByText('5 pts')).toBeInTheDocument()
+    expect(screen.getByText(/^From Saturday.*1.*to Monday.*3/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Last day')).not.toHaveAttribute('aria-invalid')
+    expect(sentBodies(fetchMock, 'GET', lastWeek)).toHaveLength(1)
   })
 
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {

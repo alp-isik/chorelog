@@ -19,7 +19,7 @@ A household chore tracker: a REST API and a React frontend for phones. People in
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
 - **Starter chores.** A new household can start with 16 common chores in 5 categories. A script loads a ready-made list into a household that exists.
-- **Points totals.** Points per member for this week, this month or all time. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
+- **Points totals.** Points per member for this week, this month, all time or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
@@ -118,7 +118,7 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
-| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `month` or `all` |
+| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone) |
 | POST | `/group/leave` | member | Leave the household |
 | POST | `/group/invite-code` | admin | Make a new invite code |
 | DELETE | `/group/members/:id` | admin | Remove a member (only the owner removes an admin) |
