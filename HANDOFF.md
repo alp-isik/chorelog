@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened ag
 
 ## Now
 
-Close the project again: `/simplify` on task 10 (`8d9ef88..HEAD`), all checks, a fresh `/code-review`, then the report and the log line.
+Close the project again: `/simplify` is done (its commit). Next: apply the clear findings of the fresh `/code-review` of 170a551, run all checks, then Run closed and the log line.
 
 ## Tasks
 
@@ -71,6 +71,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - `npm run test:flows` in `frontend/` runs the main flows in Chrome on a phone screen: register, start a household, join with the code, log, Undo, and delete both accounts. CI runs it in a new `flows` job (8c7bc5e).
 - The speed script skips frames from before a recording and counts a slow first frame; its numbers in `PLAN.md` are new (fdeff27).
 - CI checks the frontend format too, as your rule asks (6933572). The `afk` branch has no CI run: CI runs on `main` and pull requests.
+- On the Household page, a 4th choice, Dates, shows the points of the last 7 days, and two date fields pick any first and last day (170a551).
 
 ### Demo
 
@@ -79,9 +80,11 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 3. On the chores page, open a chore's "⋯" panel, then tap the row: the panel closes.
 4. Set the browser text to 200% (Settings > Appearance > Font size): no page scrolls sideways, and all 4 tabs show.
 5. Run `npm run build`, then `npm run speed` and `npm run test:flows` in `frontend/`, with the API on (`npm start` in `backend/`).
+6. On the Household page, tap Dates: the last 7 days show. Set First day after Last day: the field says why. Pick a past week: its points show.
 
 ### Decisions I made
 
+- Task 10 (170a551 and the simplify commit): Dates opens on the last 7 days in the household's calendar, and the server counts those days in the household's time zone (like Week and Month). A wrong range keeps the last good range on screen. A day before 2000 is not sent (a year typed digit by digit passes 0002, 0020 and 0202 on its way). The API takes `period=range` with `from` and `to`, both days included, so `period` stays the one switch.
 - Task 8: a phone clock may run up to 2 minutes ahead (`CLOCK_AHEAD_MS` in `backend/services/completion.js`); such a log is stored at the server's now, so it can show a minute earlier than picked, and at midnight it can fall on the day before.
 
 - The start page guard lets through the owner who just started a household, from the route state, so the "Four guards" rule stays true (da8a53d).

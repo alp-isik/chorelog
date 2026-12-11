@@ -112,12 +112,11 @@ describe('points on the Household page', () => {
   })
 
   it('loads the last 7 days from the Dates tab, then the days picked in the date fields', async () => {
-    // The days as YYYY-MM-DD on this device: the Swedish date format.
-    const daysAgo = (days) => {
-      const date = new Date()
-      date.setDate(date.getDate() - days)
-      return date.toLocaleDateString('sv-SE')
-    }
+    // The days as YYYY-MM-DD in the household's time zone: the Swedish date format.
+    const daysAgo = (days) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE', {
+        timeZone: 'Europe/Oslo',
+      })
     const lastWeek = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
     const newYear = '/api/group/points?period=range&from=2000-01-01&to=2000-01-03'
     const { fetchMock, user } = setUp('/household', {
@@ -146,6 +145,10 @@ describe('points on the Household page', () => {
       await findMessage('alert', 'The first day must not be after the last day.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Last day')).toHaveAttribute('aria-invalid', 'true')
+
+    // A year on its way, digit by digit, is not sent either.
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '0200-01-01' } })
+    expect(await findMessage('alert', 'Pick days from the year 2000 on.')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2000-01-01' } })
     expect(await screen.findByText('5 pts')).toBeInTheDocument()
