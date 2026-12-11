@@ -1,5 +1,5 @@
-# Runs the backend tests against MySQL, and the frontend lint, tests and
-# build, on each push to main and each pull request.
+# Runs the backend tests against MySQL, and the frontend lint, format check,
+# tests and build, on each push to main and each pull request.
 name: CI
 
 on:
@@ -57,5 +57,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npx prettier --check .
       - run: npm test
       - run: npm run build

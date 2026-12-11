@@ -19,7 +19,7 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - `npm run load-chores -- <email> <starter|home> [--archive-others]`: loads a list from `data/choreLists.js` into that person's household, in the database `.env` points to. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
 - `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `chorelog_test` database, which is created if missing and emptied at the start of every run. Never touches `chorelog_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
-- `docker compose up --build`: the API and its own MySQL in containers (`Dockerfile`, `docker-compose.yml`), with `.env` for the values. `.github/workflows/ci.yml` runs the backend tests against MySQL and the frontend lint, tests and build on GitHub.
+- `docker compose up --build`: the API and its own MySQL in containers (`Dockerfile`, `docker-compose.yml`), with `.env` for the values. `.github/workflows/ci.yml` runs the backend tests against MySQL and the frontend lint, format check, tests and build on GitHub.
 
 `chorelog_dev` holds throwaway test data, all with password `test1234`:
 - "Demo Household", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
