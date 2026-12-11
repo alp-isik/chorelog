@@ -19,6 +19,7 @@ export default function DeleteAccountSection({ group }) {
   const [sending, setSending] = useState(false)
   const openButton = useRef(null)
   const warningId = useId()
+  const errorId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -80,11 +81,12 @@ export default function DeleteAccountSection({ group }) {
             // The form opens after a tap on "Delete account", which goes away. The focus skips the
             // warning, so the field points to it, and a screen reader reads it with the field.
             autoFocus
-            aria-describedby={warningId}
+            describedBy={warningId}
+            errorId={error ? errorId : undefined}
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          <ErrorMessage text={error} />
+          <ErrorMessage id={errorId} text={error} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={sending} className="button-danger">
               {sending ? 'Deleting…' : 'Delete my account'}

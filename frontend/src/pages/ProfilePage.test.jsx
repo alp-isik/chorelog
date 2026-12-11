@@ -318,6 +318,10 @@ describe('profile page', () => {
 
     expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
     expect(getToken()).toBe('tok')
+    // The field points to the warning and to the error.
+    const field = screen.getByLabelText('Current password')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(/closes for good.*Your current password is wrong\./)
   })
 
   it('Cancel closes the delete form and puts the focus back on its button', async () => {

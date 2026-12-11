@@ -8,7 +8,7 @@ import FormField from '../components/FormField'
 import { MAX_CHORE_NAME, MAX_POINTS } from './choreInput'
 import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
-// "Low x1": the multiplier comes from the points formula, so they stay the same.
+// "Low ×1": the multiplier comes from the points formula, so they stay the same.
 const PRIORITIES = [
   { value: 'low', label: `Low ×${PRIORITY_MULTIPLIERS.low}` },
   { value: 'medium', label: `Medium ×${PRIORITY_MULTIPLIERS.medium}` },
