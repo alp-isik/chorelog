@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened ag
 
 ## Now
 
-Close chorelog again: a fresh `/code-review` of task 6 (`git diff dc316e9...afk`), then Run closed, Now empty, the log line.
+Close chorelog again: a fresh `/code-review` of task 6 (`git diff dc316e9...c865764`, running) and of tasks 7 and 8 (`c865764...afk`), then Run closed, Now empty, the log line.
 
 ## Tasks
 
@@ -19,6 +19,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 5. [x] The speed script waits for the first paint entry (up to 5 s, else `null`) and for the web fonts before it reads the load, like the pull-the-lever copy. Before, a paint entry that came late would stop the script with an error, and the font size could read 0 while the fonts still loaded. Checked: 2 runs and 1 on Slow 4G (3.6 s, as before); a fresh code review found no bug.
 6. [x] Log times in a 12-hour language have no leading zero: "Today 5:34 AM" (was "05:34 AM"); Norwegian stays "Today 05:34" (`makeTimeFormat` in `frontend/src/tasks/time.js` asks `Intl` for the hour cycle of the language). Checked: a unit test (fails on the old code), frontend tests, lint, format, build, `npm run test:flows` (4/4), and the Profile page in Chrome in `en-US` and `nb-NO` with a new account.
 7. [x] The priority labels and the log amounts use the times sign: "High ×3" and "Gym ×2" (was the letter x; a screen reader now says "times"), from the review's U11. Checked: frontend tests (2 read the labels), lint, format, build; the × is in the app's fonts already (the close buttons).
+8. [x] "Earlier" at the current minute works when the phone's clock runs a little ahead of the server's (the review's R7): a time up to 2 minutes ahead counts as now; more is still refused. Checked: a new backend test (fails on the old code), all 217 backend tests.
 
 ## Report
 
@@ -48,6 +49,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### What you see now
 
+- "Earlier" at the current minute no longer fails on a phone whose clock is a little fast (task 8 commit).
 - The priority labels and log amounts read "High ×3" (task 7 commit).
 - Log times read "Today 5:34 AM" on a phone in a 12-hour language, "Today 05:34" in Norwegian (task 6 commit).
 - Speed: `npm run speed` in `frontend/` measures the load and the frames on a slow phone (62af513).
@@ -74,6 +76,8 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 5. Run `npm run build`, then `npm run speed` and `npm run test:flows` in `frontend/`, with the API on (`npm start` in `backend/`).
 
 ### Decisions I made
+
+- Task 8: a phone clock may run up to 2 minutes ahead (`CLOCK_AHEAD_MS` in `backend/services/completion.js`); such a log is stored at the server's now.
 
 - The start page guard lets through the owner who just started a household, from the route state, so the "Four guards" rule stays true (da8a53d).
 - After a log on an archived chore, the list does not reload by itself: the row would go away with its message (4b36050).
@@ -175,7 +179,7 @@ R5 a11y LoadFailed.jsx:7, StatusScreen.jsx:6: role alert/status added together w
 ### U12 fixed: the "Which one?" group points at "Pick which one you did." (aria-describedby), with a test. U4 skipped: the toast early in the page order is just as far (Shift+Tab) from a row low in the list; a real fix (focus to the toast, or a key) is a design choice.
 
 R6 logout only clears the phone; token works 7 days (same as S4).
-R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead.
+R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead. Fixed in task 8.
 Dropped by the agent: 2 already in PLAN, backend lint (rule says next time), 1 wrong (description object gives 400).
 
 ### User test (done, ran on the code before 799f8da)

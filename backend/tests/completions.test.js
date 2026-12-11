@@ -122,6 +122,25 @@ describe("logging a completion", () => {
     expect(nonsense.status).toBe(400);
   });
 
+  test("counts a time a minute ahead as now, for a phone clock that runs ahead", async () => {
+    const task = await createTask(admin, { name: "Gym", basePoints: 5 });
+    const before = Date.now();
+
+    const aMinuteAhead = await complete(admin, task, {
+      completedAt: new Date(before + 60 * 1000).toISOString(),
+    });
+    const tenMinutesAhead = await complete(admin, task, {
+      completedAt: new Date(before + 10 * 60 * 1000).toISOString(),
+    });
+
+    expect(aMinuteAhead.status).toBe(201);
+    const stored = new Date(aMinuteAhead.body.completion.completedAt).getTime();
+    // MySQL keeps whole seconds.
+    expect(stored).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000);
+    expect(stored).toBeLessThanOrEqual(Date.now());
+    expect(tenMinutesAhead.status).toBe(400);
+  });
+
   test("the time must be ISO text with a time zone, on a real day from the year 2000 on", async () => {
     const task = await createTask(admin, { name: "Dates", basePoints: 1 });
 

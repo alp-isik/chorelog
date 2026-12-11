@@ -83,6 +83,9 @@ const ISO_MOMENT =
   /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
 // Older dates are typing mistakes, not chores logged late.
 const EARLIEST_DATE = new Date("2000-01-01T00:00:00Z");
+// A phone clock can run a little ahead of the server's, so "Earlier" at the current minute can be a
+// few seconds in the future here. A time up to this far ahead counts as now.
+const CLOCK_AHEAD_MS = 2 * 60 * 1000;
 
 // new Date() turns a day that does not exist, like 2026-02-31, into
 // one in the next month. This checks that the day exists.
@@ -116,10 +119,13 @@ function pickCompletedAt(completedAt) {
     throw new AppError(400, notATime);
   }
 
-  if (date < EARLIEST_DATE || date > new Date()) {
+  const now = new Date();
+  if (date < EARLIEST_DATE || date.getTime() > now.getTime() + CLOCK_AHEAD_MS) {
     throw new AppError(400, "The time must be from the year 2000 up to now.");
   }
-
+  if (date > now) {
+    return now;
+  }
   return date;
 }
 
