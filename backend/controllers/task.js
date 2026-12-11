@@ -1,6 +1,7 @@
 const { sequelize, Task, TaskOption, Category } = require("../models");
 const { toWholeNumber } = require("../utils/wholeNumber");
 const { checkLabelIsFree } = require("../utils/optionLabels");
+const AppError = require("../utils/AppError");
 
 // A task can only use a category from the user's own group. The id must be
 // a whole number (12 or "12"): MySQL would read "12abc" as 12.
@@ -252,25 +253,25 @@ async function reactivateTask(req, res) {
 // Owner only, because it deletes the task's history. Only allowed on already-archived tasks. Requires the task's
 // exact name typed as confirmation in the body.
 async function deleteTask(req, res) {
-  const task = await findInGroup(req.params.id, req.user.groupId);
-
-  if (!task) {
-    return res.status(404).json({ error: "Task not found." });
-  }
-
-  if (task.isActive) {
-    return res.status(400).json({
-      error: "Task must be archived before it can be permanently deleted.",
+  // Check and delete under a row lock: a "Bring back" at the same moment
+  // either comes first, so this check refuses, or waits and finds no task.
+  const task = await sequelize.transaction(async (transaction) => {
+    const task = await findInGroup(req.params.id, req.user.groupId, {
+      lock: true,
+      transaction,
     });
-  }
-
-  if (req.body.confirmName !== task.name) {
-    return res
-      .status(400)
-      .json({ error: "Confirmation name does not match task name." });
-  }
-
-  await task.destroy(); // cascades to TaskOptions and TaskCompletions
+    if (!task) {
+      throw new AppError(404, "Task not found.");
+    }
+    if (task.isActive) {
+      throw new AppError(400, "Task must be archived before it can be permanently deleted.");
+    }
+    if (req.body.confirmName !== task.name) {
+      throw new AppError(400, "Confirmation name does not match task name.");
+    }
+    await task.destroy({ transaction }); // cascades to TaskOptions and TaskCompletions
+    return task;
+  });
 
   res.json({ message: `"${task.name}" has been permanently deleted.` });
 }

@@ -29,6 +29,20 @@ function userSummary(user) {
   };
 }
 
+// A deleted account gets the email deleted-<id>@ this domain (see deleteMe).
+// No one else may use it: a taken address would make that delete fail on the
+// unique email. The .invalid domain can never get mail.
+const DELETED_EMAIL_DOMAIN = "deleted.invalid";
+
+// True for an address of the domain that deleted accounts get. MySQL
+// compares emails without case, so this does too.
+function isDeletedAccountEmail(email) {
+  if (email.trim().toLowerCase().endsWith("@" + DELETED_EMAIL_DOMAIN)) {
+    return true;
+  }
+  return false;
+}
+
 // POST /api/auth/register
 // The new account is in no household yet. The next step is to create
 // one (POST /api/group) or to join one with a code (POST /api/group/join).
@@ -41,6 +55,10 @@ async function register(req, res) {
 
   if (typeof email !== "string" || typeof password !== "string") {
     return res.status(400).json({ error: "Email and password must be text." });
+  }
+
+  if (isDeletedAccountEmail(email)) {
+    return res.status(400).json({ error: "That email can't be used." });
   }
 
   const problem = passwordProblem(password);
@@ -179,12 +197,20 @@ async function changeEmail(req, res) {
     return res.status(400).json({ error: "The new email is required." });
   }
 
-  const user = await userWithPassword(req.user.id, currentPassword);
+  if (isDeletedAccountEmail(email)) {
+    return res.status(400).json({ error: "That email can't be used." });
+  }
 
+  // Check and change under a row lock, like changePassword: a password
+  // change at the same moment waits, then this check sees the new password.
   // The model checks that it is an email, and the error handler answers
   // 409 when another account has it.
-  user.email = email.trim();
-  await user.save();
+  const user = await sequelize.transaction(async (transaction) => {
+    const user = await userWithPassword(req.user.id, currentPassword, transaction);
+    user.email = email.trim();
+    await user.save({ transaction });
+    return user;
+  });
 
   res.json({ email: user.email });
 }
@@ -196,10 +222,9 @@ async function changeEmail(req, res) {
 async function deleteMe(req, res) {
   const { currentPassword } = req.body;
 
-  // The password first, so a wrong one locks and changes nothing.
-  await userWithPassword(req.user.id, currentPassword);
-
-  // The leave and the archive together: both happen, or neither.
+  // The leave, the password check and the archive together: all happen, or
+  // none, so a wrong password undoes the leave. The password is checked
+  // after the household lock, in the lock order of every household change.
   await sequelize.transaction(async (transaction) => {
     if (req.user.groupId) {
       await groupService.leaveInTransaction(req.user, transaction);
@@ -211,10 +236,11 @@ async function deleteMe(req, res) {
         throw new AppError(409, "Your household just changed. Try again.");
       }
     }
+    await userWithPassword(req.user.id, currentPassword, transaction);
     // The email is replaced, so it is no longer stored and the person can
-    // register again. The .invalid domain can never get mail.
+    // register again.
     await User.update(
-      { isActive: false, email: `deleted-${req.user.id}@deleted.invalid` },
+      { isActive: false, email: `deleted-${req.user.id}@${DELETED_EMAIL_DOMAIN}` },
       { where: { id: req.user.id }, transaction },
     );
   });
