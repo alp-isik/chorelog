@@ -133,7 +133,8 @@ async function measureLoad(page) {
       }, 5000)
       observer.observe({ type: 'paint', buffered: true })
     })
-    // The page shows in a fallback font while the web fonts load. A file counts only once it is in.
+    // The page shows in a fallback font while the web fonts load. A file counts only once it is in,
+    // so wait for the fonts that load now (a font file asked for later is not counted).
     await document.fonts.ready
     const files = performance.getEntriesByType('resource')
     const kilobytes = (pattern) =>
