@@ -123,7 +123,7 @@ export default function ProfilePage() {
                   <p className="font-marker font-bold break-words">
                     {log.task.name}
                     {log.option && `: ${log.option.label}`}
-                    {log.quantity > 1 && ` x${log.quantity}`}
+                    {log.quantity > 1 && ` ×${log.quantity}`}
                   </p>
                   <p className="text-muted">
                     {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts

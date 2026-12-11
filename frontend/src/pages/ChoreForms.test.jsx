@@ -57,7 +57,7 @@ describe('adding a chore', () => {
     await user.type(await screen.findByLabelText('Name'), ' Vacuum ')
     await user.selectOptions(screen.getByLabelText('Category'), 'Kitchen')
     await user.type(screen.getByLabelText('Points'), '3')
-    await user.click(screen.getByLabelText('High x3'))
+    await user.click(screen.getByLabelText('High ×3'))
     await user.click(screen.getByLabelText('Needs a note when logged'))
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
@@ -235,7 +235,7 @@ describe('editing a chore', () => {
     const name = await screen.findByLabelText('Name')
     expect(name).toHaveValue('Dishes')
     expect(screen.getByLabelText('Category')).toHaveValue('1')
-    expect(screen.getByLabelText('Medium x2')).toBeChecked()
+    expect(screen.getByLabelText('Medium ×2')).toBeChecked()
     await user.clear(screen.getByLabelText('Points'))
     await user.type(screen.getByLabelText('Points'), '5')
     await user.selectOptions(screen.getByLabelText('Category'), 'No category')

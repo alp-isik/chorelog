@@ -21,6 +21,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The speed script works like the pull-the-lever copy: it skips frames from before a recording, and a slow first frame now counts. The tab changes to Household and Profile have 1 or 2 frames over 17 ms, and the first log 1 to 4.
 - Tried and undone: option rows that wrap at 320 px (the × button sat alone on a second row).
 - Log times: a phone in a 12-hour language shows "Today 5:34 AM" (was "05:34 AM"), and a Norwegian one still "Today 05:34". The first try took the zero away from both; the fix asks `Intl` if the language uses 12 hours (the same check as in Cellverse).
+- The priority labels and the log amounts use the times sign: "High ×3", not "High x3".
 
 ## 2026-12-10
 

@@ -18,6 +18,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile have 1 or 2 frames over 17 ms (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
 5. [x] The speed script waits for the first paint entry (up to 5 s, else `null`) and for the web fonts before it reads the load, like the pull-the-lever copy. Before, a paint entry that came late would stop the script with an error, and the font size could read 0 while the fonts still loaded. Checked: 2 runs and 1 on Slow 4G (3.6 s, as before); a fresh code review found no bug.
 6. [x] Log times in a 12-hour language have no leading zero: "Today 5:34 AM" (was "05:34 AM"); Norwegian stays "Today 05:34" (`makeTimeFormat` in `frontend/src/tasks/time.js` asks `Intl` for the hour cycle of the language). Checked: a unit test (fails on the old code), frontend tests, lint, format, build, `npm run test:flows` (4/4), and the Profile page in Chrome in `en-US` and `nb-NO` with a new account.
+7. [x] The priority labels and the log amounts use the times sign: "High ×3" and "Gym ×2" (was the letter x; a screen reader now says "times"), from the review's U11. Checked: frontend tests (2 read the labels), lint, format, build; the × is in the app's fonts already (the close buttons).
 
 ## Report
 
@@ -47,6 +48,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### What you see now
 
+- The priority labels and log amounts read "High ×3" (task 7 commit).
 - Log times read "Today 5:34 AM" on a phone in a 12-hour language, "Today 05:34" in Norwegian (task 6 commit).
 - Speed: `npm run speed` in `frontend/` measures the load and the frames on a slow phone (62af513).
 - A refused value says what is wrong in the app's words, one message per field (98f7975, da8a53d).

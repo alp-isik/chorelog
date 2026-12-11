@@ -10,9 +10,9 @@ import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
 // "Low x1": the multiplier comes from the points formula, so they stay the same.
 const PRIORITIES = [
-  { value: 'low', label: `Low x${PRIORITY_MULTIPLIERS.low}` },
-  { value: 'medium', label: `Medium x${PRIORITY_MULTIPLIERS.medium}` },
-  { value: 'high', label: `High x${PRIORITY_MULTIPLIERS.high}` },
+  { value: 'low', label: `Low ×${PRIORITY_MULTIPLIERS.low}` },
+  { value: 'medium', label: `Medium ×${PRIORITY_MULTIPLIERS.medium}` },
+  { value: 'high', label: `High ×${PRIORITY_MULTIPLIERS.high}` },
 ]
 
 export default function ChoreFields({
