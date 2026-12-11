@@ -68,3 +68,15 @@ U10 at 320px the option rows squeeze (~60px field). Fix: flex-wrap.
 U11 "Today 02:18 AM" (time.js:3, hour 'numeric'); "x3", "Low x1" use letter x, use ×; Profile "Points this week" h2 not in the marker style (ProfilePage.jsx:66).
 U12 LogPanel.jsx:43 "Pick which one you did." marks no field (fieldset line 124 no aria-invalid/describedby). New chore option error: fixed in 5420f06.
 Checks OK: contrast all pairs pass (tightest 4.61:1), focus rings everywhere, reduced motion gated, no console errors.
+U5 fixed in the next commit after 5420f06 (row tap closes the open panel).
+
+### Code review (done)
+
+R1 BUG auth.js:217 with register :34 and changeEmail :172: a member can set their email to deleted-<id>@deleted.invalid (isEmail accepts it); when that person deletes their account, the unique index gives 409 and the delete rolls back: they can never delete. Fix: refuse @deleted.invalid in register and changeEmail.
+R2 BUG StartPage.jsx:35 with AuthProvider.jsx:83: after "Start household", the invite code shows; when the tab comes back into view, refreshUser runs and RequireNoHousehold sends /start to /: the code screen is gone (owner went to a messenger to send it).
+R3 RISK task.js:255 deleteTask: reads isActive, then destroy() with no transaction or lock; a "Bring back" in between deletes an active chore with its logs.
+R4 RISK auth.js:182 changeEmail and :200 deleteMe: userWithPassword (lock: true) outside a transaction, so the lock holds nothing; a password change in between is missed.
+R5 a11y LoadFailed.jsx:7, StatusScreen.jsx:6: role alert/status added together with the text, so screen readers often say nothing.
+R6 logout only clears the phone; token works 7 days (same as S4).
+R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead.
+Dropped by the agent: 2 already in PLAN, backend lint (rule says next time), 1 wrong (description object gives 400).
