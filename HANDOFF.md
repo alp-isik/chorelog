@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42, opened again 06:09 (running).
 
 ## Now
 
-Nothing: the run of this project is closed. The report is below.
+Close the project again: `/simplify` on task 10 (`8d9ef88..HEAD`), all checks, a fresh `/code-review`, then the report and the log line.
 
 ## Tasks
 
@@ -21,6 +21,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 7. [x] The priority labels and the log amounts use the times sign: "High ×3" and "Gym ×2" (was the letter x; a screen reader now says "times"), from the review's U11. Checked: frontend tests (2 read the labels), lint, format, build; the × is in the app's fonts already (the close buttons).
 8. [x] "Earlier" at the current minute works when the phone's clock runs a little ahead of the server's (the review's R7): a time up to 2 minutes ahead counts as now; more is still refused. Checked: a new backend test (fails on the old code), all 217 backend tests.
 9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too. From the review of tasks 7 to 9 (no bug): a phone clock more than 2 minutes fast gets "That time is ahead of the server's clock. Check the clock on your device." (was "from the year 2000 up to now"); the password field also points to the wrong-password error (`describedBy` in `FormField`); 2 comments match the code again.
+10. [x] A date range on the points board (an idea from Alp in `PLAN.md`): the Household page has a 4th choice, Dates. It shows the last 7 days first ("From Saturday 5 Dec to Friday 11 Dec."), and two date fields, First day and Last day, pick any range; a first day after the last day is marked and not sent, and the points of the last good range stay. `GET /group/points?period=range&from=2026-12-01&to=2026-12-07` counts whole days in the household's time zone, both days included. Checked: 2 new backend tests (the day edges in Oslo time, and wrong dates), 219 backend tests, 1 new frontend test, 168 frontend tests, lint, format, build, and Chrome on a phone screen in light and dark with a new test account.
 
 ## Report
 
@@ -109,7 +110,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
 - Not built: QR codes from the invite code (PLAN Next, the roadmap's next step). It needs a QR package, and none of your repos has one, so a run may not add it. The well-known one is `qrcode` on npm (MIT license, check before install).
 - No stash.
-- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>"; `afk-time-<time>@test.com` with household "afk time check <number>" and 1 log (task 6).
+- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>"; `afk-time-<time>@test.com` with household "afk time check <number>" and 1 log (task 6); `afk-range-1796965922101@test.com` with household "afk range check 22101" and 1 log (task 10).
 
 ### Ideas
 

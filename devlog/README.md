@@ -4,6 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-11
 
+- New on the Household page (afk run, an idea from Alp): a 4th choice, Dates, next to Week, Month and All time. It shows the last 7 days first; two date fields pick any first and last day. `GET /group/points?period=range&from=&to=` counts whole days in the household's time zone.
 - Speed pass, part 1 (afk run): `npm run speed` in `frontend/` measures the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more. On Slow 4G the chores show after 3.6 s; each bigger win needs a choice (see `PLAN.md`).
 - Review of the app (afk run, 6 helper agents: security, sceptic, code shape, UI, code review, user test). No serious security hole.
 - Fixed from the review:

@@ -9,7 +9,8 @@ const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // The most times one log can count. More than that: log it again.
 const MAX_QUANTITY = 10;
-const CHORE_GONE = "This chore or option was just deleted. Reload and try again.";
+const CHORE_GONE =
+  "This chore or option was just deleted. Reload and try again.";
 
 // The only place where points are calculated. They are never stored.
 function calculatePoints(task, option, quantity) {
@@ -145,7 +146,10 @@ async function logCompletion(currentUser, taskId, input) {
   });
 
   if (!task) {
-    throw new AppError(404, "This chore is not on the list any more. Reload the page.");
+    throw new AppError(
+      404,
+      "This chore is not on the list any more. Reload the page.",
+    );
   }
 
   const option = pickOption(task, input.selectedOptionId);
@@ -257,14 +261,42 @@ async function deleteCompletion(currentUser, completionId) {
   await completion.destroy();
 }
 
-const PERIODS = ["week", "month", "all"];
+const PERIODS = ["week", "month", "all", "range"];
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+// A day like "2026-12-01" that exists in the calendar (not "2026-02-30").
+function isDateText(text) {
+  if (typeof text !== "string" || !DATE_PATTERN.test(text)) {
+    return false;
+  }
+  return DateTime.fromISO(text).isValid;
+}
+
+// The start of the first day and the start of the day after the last day of a range,
+// as { since, until }. from and to are whole days ("2026-12-01") in the time zone.
+function readDateRange(from, to, timeZone) {
+  // Two texts in the same YYYY-MM-DD form sort like their dates.
+  if (!isDateText(from) || !isDateText(to) || from > to) {
+    throw new AppError(
+      400,
+      "from and to must be dates like 2026-12-01, and from must not be after to.",
+    );
+  }
+
+  const since = DateTime.fromISO(from, { zone: timeZone }).startOf("day");
+  const until = DateTime.fromISO(to, { zone: timeZone })
+    .plus({ days: 1 })
+    .startOf("day");
+  return { since: since.toJSDate(), until: until.toJSDate() };
+}
 
 // Points per current member, with their role, since the start of this week
-// (from Monday), this month, or all time. Week and month start in the household's time
-// zone, so everyone in it sees the same totals, wherever they are.
-async function pointsPerMember(groupId, period = "week") {
+// (from Monday), this month, all time, or in a range of days (from and to, both included).
+// The days start in the household's time zone, so everyone in it sees the same totals,
+// wherever they are.
+async function pointsPerMember(groupId, period = "week", from, to) {
   if (!PERIODS.includes(period)) {
-    throw new AppError(400, "period must be week, month or all.");
+    throw new AppError(400, "period must be week, month, all or range.");
   }
 
   const [group, members] = await Promise.all([
@@ -276,15 +308,21 @@ async function pointsPerMember(groupId, period = "week") {
   ]);
 
   let since = null;
-  if (period !== "all") {
+  let until = null;
+  if (period === "range") {
+    ({ since, until } = readDateRange(from, to, group.timeZone));
+  } else if (period !== "all") {
     since = DateTime.now().setZone(group.timeZone).startOf(period).toJSDate();
   }
 
-  // Only the current members' logs, and only from the start of the period.
+  // Only the current members' logs, and only in the period.
   // Only the task and the option are joined: they are all the points need.
   const where = { userId: members.map((member) => member.id) };
   if (since) {
     where.completedAt = { [Op.gte]: since };
+  }
+  if (until) {
+    where.completedAt[Op.lt] = until;
   }
   const completions = await TaskCompletion.findAll({
     where,
@@ -311,7 +349,7 @@ async function pointsPerMember(groupId, period = "week") {
     (a, b) => b.points - a.points || a.username.localeCompare(b.username),
   );
 
-  return { period, since, timeZone: group.timeZone, members: totals };
+  return { period, since, until, timeZone: group.timeZone, members: totals };
 }
 
 module.exports = {

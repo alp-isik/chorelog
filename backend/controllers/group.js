@@ -85,10 +85,13 @@ async function makeOwner(req, res) {
 }
 
 // GET /api/group/points?period=week|month|all
+// GET /api/group/points?period=range&from=2026-12-01&to=2026-12-07
 async function getPoints(req, res) {
   const points = await completionService.pointsPerMember(
     req.user.groupId,
     req.query.period,
+    req.query.from,
+    req.query.to,
   );
 
   res.json(points);
