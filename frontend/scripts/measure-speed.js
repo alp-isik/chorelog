@@ -12,6 +12,8 @@ import { preview } from 'vite'
 const EMAIL = 'speed-check@test.com'
 const PASSWORD = 'speed-check-1234'
 const CPU_SLOWDOWN = 4
+// The time for one frame at 60 fps. A slower frame is a dropped frame.
+const FRAME_BUDGET_MS = 17
 // Chrome DevTools' "Slow 4G" preset.
 const SLOW_4G = {
   offline: false,
@@ -24,8 +26,9 @@ const isSlowNetwork = process.argv.includes('--slow-network')
 // Records the time between frames, and the frames over 50 ms with their script and render time
 // (the Long Animation Frames API), until stopRecording() is called in the page.
 function startRecording() {
-  window.speedCheck = { frameTimes: [], longFrames: [], isRecording: true }
-  let lastTime = performance.now()
+  const startTime = performance.now()
+  window.speedCheck = { frameTimes: [], longFrames: [], isRecording: true, addLongFrames }
+  let lastTime = startTime
   function onFrame(now) {
     window.speedCheck.frameTimes.push(now - lastTime)
     lastTime = now
@@ -34,8 +37,12 @@ function startRecording() {
     }
   }
   requestAnimationFrame(onFrame)
-  window.speedCheck.observer = new PerformanceObserver((list) => {
-    for (const frame of list.getEntries()) {
+  function addLongFrames(frames) {
+    for (const frame of frames) {
+      // The browser can report a frame from before the recording, such as one of the page load.
+      if (frame.startTime < startTime) {
+        continue
+      }
       const scriptMs = frame.scripts.reduce((sum, script) => sum + script.duration, 0)
       // 0 when the frame had no style and layout step.
       let styleAndLayoutMs = 0
@@ -48,20 +55,25 @@ function startRecording() {
         styleAndLayoutMs: Math.round(styleAndLayoutMs),
       })
     }
-  })
+  }
+  window.speedCheck.observer = new PerformanceObserver((list) => addLongFrames(list.getEntries()))
   window.speedCheck.observer.observe({ type: 'long-animation-frame' })
 }
 
-// The observer stops too, so the next recording does not get its frames.
+// The observer stops too, so the next recording does not get its frames. It takes the frames it
+// has not reported yet first.
 function stopRecording() {
-  const { frameTimes, longFrames, observer } = window.speedCheck
+  const { frameTimes, longFrames, observer, addLongFrames } = window.speedCheck
   window.speedCheck.isRecording = false
+  addLongFrames(observer.takeRecords())
   observer.disconnect()
   return { frameTimes, longFrames }
 }
 
 async function measureFrames(page, action) {
   await page.evaluate(startRecording)
+  // Some frames before the action too, so a slow first frame is not the first one.
+  await page.waitForTimeout(300)
   await action()
   await page.waitForTimeout(1500)
   const recorded = await page.evaluate(stopRecording)
@@ -69,7 +81,7 @@ async function measureFrames(page, action) {
   const frameTimes = recorded.frameTimes.slice(1)
   return {
     slowestFrameMs: Math.round(Math.max(0, ...frameTimes)),
-    framesOver17ms: frameTimes.filter((time) => time > 17).length,
+    droppedFrames: frameTimes.filter((time) => time > FRAME_BUDGET_MS).length,
     longFrames: recorded.longFrames,
   }
 }
@@ -136,7 +148,17 @@ async function main() {
     return
   }
 
-  const browser = await chromium.launch({ channel: 'chrome' })
+  let browser = null
+  try {
+    browser = await chromium.launch({ channel: 'chrome' })
+    await measureAll(browser, baseUrl)
+  } finally {
+    await browser?.close()
+    await server.close()
+  }
+}
+
+async function measureAll(browser, baseUrl) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 3,
@@ -186,9 +208,9 @@ async function main() {
       )
     }
   }
-
-  await browser.close()
-  await server.close()
 }
 
-main()
+main().catch((error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})

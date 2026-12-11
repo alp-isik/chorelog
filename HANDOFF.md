@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened ag
 
 ## Now
 
-Task 4, the speed script in line with the pull-the-lever copy (Idea of pull-the-lever): skip long frames from before a recording, take the last frame records, count dropped frames. Then close the project again (simplify, checks, code review, report).
+Closing the project again. Next: `/simplify` over `main...afk`, all checks, a fresh `/code-review`, then the report gets tasks 3 and 4, Run closed, Now empty.
 
 ## Tasks
 
@@ -15,6 +15,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
+4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, says `droppedFrames`, and closes Chrome and the preview server when a step fails. Two runs: the tabs to Household and Profile drop 1 or 2 frames (24 to 30 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
 
 ## Report
 
