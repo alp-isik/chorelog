@@ -3,7 +3,7 @@
 // this section stays away, and the Leave section says so. The logs stay in
 // the household. After it, the app logs out.
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import { mustHandOver } from '../auth/roles'
@@ -18,6 +18,7 @@ export default function DeleteAccountSection({ group }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const openButton = useRef(null)
+  const warningId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -67,7 +68,7 @@ export default function DeleteAccountSection({ group }) {
           onSubmit={handleSubmit}
           className="mt-3 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
         >
-          <p className="break-words">
+          <p id={warningId} className="break-words">
             Your account closes for good, and you leave {group.name}. Your logs stay there, with
             your name. Your email is removed, so you can sign up with it again.
           </p>
@@ -76,8 +77,10 @@ export default function DeleteAccountSection({ group }) {
             type="password"
             autoComplete="current-password"
             required
-            // The form opens after a tap on "Delete account", which goes away.
+            // The form opens after a tap on "Delete account", which goes away. The focus skips the
+            // warning, so the field points to it, and a screen reader reads it with the field.
             autoFocus
+            aria-describedby={warningId}
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />

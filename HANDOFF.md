@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened ag
 
 ## Now
 
-Close chorelog again: a fresh `/code-review` of task 6 (`git diff dc316e9...c865764`, running) and of tasks 7 and 8 (`c865764...afk`), then Run closed, Now empty, the log line.
+Close chorelog again: a fresh `/code-review` of task 6 (done, no bug) and of tasks 7 to 9 (`c865764...afk`), then Run closed, Now empty, the log line.
 
 ## Tasks
 
@@ -20,6 +20,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 6. [x] Log times in a 12-hour language have no leading zero: "Today 5:34 AM" (was "05:34 AM"); Norwegian stays "Today 05:34" (`makeTimeFormat` in `frontend/src/tasks/time.js` asks `Intl` for the hour cycle of the language). Checked: a unit test (fails on the old code), frontend tests, lint, format, build, `npm run test:flows` (4/4), and the Profile page in Chrome in `en-US` and `nb-NO` with a new account.
 7. [x] The priority labels and the log amounts use the times sign: "High ×3" and "Gym ×2" (was the letter x; a screen reader now says "times"), from the review's U11. Checked: frontend tests (2 read the labels), lint, format, build; the × is in the app's fonts already (the close buttons).
 8. [x] "Earlier" at the current minute works when the phone's clock runs a little ahead of the server's (the review's R7): a time up to 2 minutes ahead counts as now; more is still refused. Checked: a new backend test (fails on the old code), all 217 backend tests.
+9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too.
 
 ## Report
 
@@ -49,6 +50,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### What you see now
 
+- A screen reader reads the delete warning when the password field gets the focus (task 9 commit).
 - "Earlier" at the current minute no longer fails on a phone whose clock is a little fast (task 8 commit).
 - The priority labels and log amounts read "High ×3" (task 7 commit).
 - Log times read "Today 5:34 AM" on a phone in a 12-hour language, "Today 05:34" in Norwegian (task 6 commit).
@@ -90,6 +92,8 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - Tried and undone: option rows that wrap at 320 px (the × sat alone on a line).
 
 ### Skipped and not checked
+
+- From the task 6 review, not fixed: no test covers `formatLogTime` itself (only `makeTimeFormat`), since the device language cannot be set in the test; "Today" and "Yesterday" are English, but other days follow the device language ("man. 7. des." on a Norwegian phone), older than this branch: a choice for you (all English, or all in the device language). U7's second half (the last member is not told the household closes) is not done.
 
 - From the code review (closing commit): the flow test closes Chrome and the preview server also when its cleanup fails, says so when a cleanup login or delete fails, and skips the tests after a failed one (each would wait out a 30 s timeout); the `flows` job stops after 10 minutes; the preview server prints its proxy errors; the docs say a deleted account is archived and name the new CI job; the speed script says `framesOver17ms` again, since on a 144 Hz screen a 14 ms frame also misses a refresh.
 - From the code review, not done: a database of its own for local flow runs (each run leaves 2 archived accounts and a closed household in `chorelog_dev`, listed under test data).
@@ -157,7 +161,7 @@ U3 InviteCode.jsx:40: text-4xl + tracking is 327px on a 320 screen; Household an
 U4 LoggedToast is last in page order (TasksPage.jsx:205): 29 Tabs to reach Undo, 8 s timer. Fix: put it after the h1 row in the code (still fixed on top).
 U5 BUG ChoreList.jsx:136-155, 185-190: with the panel open (amount 3, Earlier, note), the row's Log logs 1 now, ignores the panel, leaves it open. Fix: while panelOpen, a row tap toggles the panel.
 U6 OptionsEditor.jsx:173-189: after Save, the button turns into Remove in the same spot, no confirm; "Saved." is far below. Second tap archives or deletes the option. Fix: Save next to Remove, note by the row, or ConfirmStep.
-U7 DeleteAccountSection.jsx:80 autoFocus skips the warning for screen readers; last member text does not say the household closes.
+U7 DeleteAccountSection.jsx:80 autoFocus skips the warning for screen readers; last member text does not say the household closes. First half fixed in task 9.
 U8 archive chore gives no feedback (EditChorePage.jsx:107-108).
 U9 danger look not one rule: Delete category, Delete archived chore (for good), Remove option are plain; Remove log, Leave, Delete account red. Fix: button-danger.
 U10 at 320px the option rows squeeze (~60px field). Fix: flex-wrap.

@@ -22,7 +22,7 @@ function isSameDay(a, b) {
   return false
 }
 
-// "Today 14:05", "Yesterday 09:10" or "Mon 3 Dec 18:00".
+// "Today 14:05", "Yesterday 09:10" or "Mon 3 Dec 18:00". In a 12-hour language: "Today 2:05 PM".
 export function formatLogTime(isoText, now = new Date()) {
   const date = new Date(isoText)
   const yesterday = new Date(now)

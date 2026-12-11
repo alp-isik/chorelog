@@ -22,6 +22,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Tried and undone: option rows that wrap at 320 px (the × button sat alone on a second row).
 - Log times: a phone in a 12-hour language shows "Today 5:34 AM" (was "05:34 AM"), and a Norwegian one still "Today 05:34". The first try took the zero away from both; the fix asks `Intl` if the language uses 12 hours (the same check as in Cellverse).
 - "Earlier" at the current minute works when the phone's clock is a little fast: a time up to 2 minutes ahead counts as now.
+- A screen reader reads the delete account warning with the password field.
 - The priority labels and the log amounts use the times sign: "High ×3", not "High x3".
 
 ## 2026-12-10
