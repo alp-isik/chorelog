@@ -112,11 +112,12 @@ describe('points on the Household page', () => {
   })
 
   it('loads the last 7 days from the Dates tab, then the days picked in the date fields', async () => {
-    // The days as YYYY-MM-DD in the household's time zone: the Swedish date format.
+    // The days as YYYY-MM-DD in the household's time zone (the Swedish date format), counted back on
+    // the calendar from today: a day with a clock change has 23 or 25 hours.
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
+    const [year, month, day] = today.split('-').map(Number)
     const daysAgo = (days) =>
-      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE', {
-        timeZone: 'Europe/Oslo',
-      })
+      new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10)
     const lastWeek = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
     const newYear = '/api/group/points?period=range&from=2000-01-01&to=2000-01-03'
     const { fetchMock, user } = setUp('/household', {
