@@ -387,6 +387,17 @@ describe('logging a chore', () => {
     )
   })
 
+  it('closes the open panel on a tap on the row, and logs nothing with the wrong amount', async () => {
+    const { fetchMock, user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    await user.click(screen.getByRole('button', { name: 'One more' }))
+    await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+
+    expect(screen.queryByLabelText('How many')).not.toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(0)
+  })
+
   it('has no side button for a chore that always needs the panel', async () => {
     setUp()
 
