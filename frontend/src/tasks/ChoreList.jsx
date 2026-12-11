@@ -133,8 +133,10 @@ function ChoreRow({ task, onLogged }) {
   // The time of the last one-tap log that worked.
   const loggedAt = useRef(0)
 
+  // While the panel is open, its amount, time and note are not sent yet, so a
+  // tap on the row closes it instead of logging 1 now.
   async function handleRowTap() {
-    if (needsPanel) {
+    if (needsPanel || panelOpen) {
       setPanelOpen((open) => !open)
       return
     }
@@ -173,7 +175,7 @@ function ChoreRow({ task, onLogged }) {
           aria-disabled={sending}
           aria-label={`Log ${task.name}`}
           aria-describedby={pointsId}
-          aria-expanded={needsPanel ? panelOpen : undefined}
+          aria-expanded={needsPanel || panelOpen ? panelOpen : undefined}
           className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 aria-disabled:opacity-60"
         >
           <span className="min-w-0 flex-1">
