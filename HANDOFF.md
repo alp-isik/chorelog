@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, running.
 
 ## Now
 
-Nothing: the run of this project is closed. The report is below.
+Task 4, the speed script in line with the pull-the-lever copy (Idea of pull-the-lever): skip long frames from before a recording, take the last frame records, count dropped frames. Then close the project again (simplify, checks, code review, report).
 
 ## Tasks
 
@@ -14,6 +14,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
+3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
 
 ## Report
 
@@ -90,6 +91,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 ## Review notes (the details behind the report)
 
 ### Security (done): no serious hole. Secrets, injection, auth, roles, input, output, setup, packages OK.
+
 S1 auth.js:77 unknown email returns before bcrypt: timing tells which emails exist (1 ms vs 52 ms). Register 409 tells the same. Small. Fix: compare with a dummy hash.
 S2 errorHandler.js:62-64 Sequelize default messages pass through: "Task.priority cannot be null", "Task.basePoints cannot be null", two messages run together for username {}. Small, reads badly. Fix: notNull msg on pointsField and priority; first message per field.
 S3 local JWT_SECRET 26 chars: add "32+ random bytes" to Before a deploy.
@@ -101,6 +103,7 @@ Test data: 4 afk-sec-* accounts, 4 households "afk-sec A/B", chores 358-360, log
 ### S2 fixed in 98f7975: notNull msg for points and priority, one message per field. 3 tests, 214 pass.
 
 ### Sceptic (done)
+
 K1 README sells the API, not the phone app: no "Why" (Alp's household, rebuild of a PHP app), app features squeezed in one sentence. Q1: (a) add Why + "In the app" above Features, API details lower. Pick a.
 K2 backend has no linter/formatter; CI has no format check in either job; frontend oxlint vs global ESLint, no decision why. Q2: (a) oxlint + Prettier in backend like frontend, write down why oxlint; (b) ESLint. Pick a.
 K3 PLAN drift: :28 "think of a new app name" (done by rename); :23 GitHub topics exist (8, missing react/tailwindcss/vite); afk test data listed twice (:8, :23); README picture + README GIF are one job; :38 "tell the household every phone logs out" (never deployed); :43 hosting "shelved until frontend works" (frontend works); :12 MWAI-GAME-COMP chorelog_dev exists now (API healthy on this PC).
@@ -110,6 +113,7 @@ K6 deleted account keeps its username on logs. Q4: (b) "Deleted member", keep po
 Small: README "210 tests" stale; points/ folder one file; choresync key move can go later; devlog entries long; no e2e in CI.
 
 ### Code shape (done)
+
 C1 task + options created in 2 places (controllers/task.js:116-143, services/choreList.js:44-66). One createTaskWithOptions in services/task.js.
 C2 controllers/taskOption.js: add/update lock group row, delete locks option rows and reads task outside the transaction (:102-113). Move to services/taskOption.js, lockGroup in all 3.
 C3 controllers/auth.js:203-220 delete account runs the group transaction; services/group.js exports lockSelf/leaveInTransaction only for it. Move to services/group.js deleteAccount.
@@ -153,11 +157,13 @@ R5 a11y LoadFailed.jsx:7, StatusScreen.jsx:6: role alert/status added together w
 ### U1-U3 fixed: tab bar in px, header rows wrap, invite code 3xl under 360 px and may break, login logo 48px. Measured in Chrome at 320 and 390 px, text 100% and 200%: no sideways scroll, last tab on screen. Left: Manage at 320 px and 200% text, 30 px (the Categories row).
 
 ### U12 fixed: the "Which one?" group points at "Pick which one you did." (aria-describedby), with a test. U4 skipped: the toast early in the page order is just as far (Shift+Tab) from a row low in the list; a real fix (focus to the toast, or a key) is a design choice.
+
 R6 logout only clears the phone; token works 7 days (same as S4).
 R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead.
 Dropped by the agent: 2 already in PLAN, backend lint (rule says next time), 1 wrong (description object gives 400).
 
 ### User test (done, ran on the code before 799f8da)
+
 T1 a member could set the email `deleted-<id>@deleted.invalid` and block that user's account delete: fixed in 799f8da (R3).
 T2 /start "X is ready": a switch back to the tab reloads the user, and the guard jumps to / at once, so the invite code is gone when the owner comes back from a chat app.
 T3 a tap on a chore an admin archived meanwhile: "Task not found or not active." (says Task, no next step, row stays).
@@ -176,9 +182,11 @@ Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@te
 ### Tried and undone: T8/U11 `hour: 'numeric'` also turns Norwegian "02:22" into "2:22", so the US "02:22 AM" stays. U10 flex-wrap put the × alone on a second row at 320 px; without it the option name field is about 114 px, enough.
 
 ### Simplify (4 agents)
+
 Fixed: the speed script stops its frame observer after each recording (later runs listed old long frames again), and two small cleanups there; a named `tapTogglesPanel` in ChoreList; `labelFailed`/`pointsFailed` in NewChorePage like OptionsEditor; the errorHandler picks the field's own message by origin ("CORE" loses), not by order; a comment on the px logo; the start page guard back (above).
 Skipped: one OptionInputs component (C5, a refactor for Alp); bcrypt inside the lock in deleteMe and changeEmail (about 70 ms on rare actions, and the check must see the row as it is locked); NULL email on delete in place of `@deleted.invalid` (a schema change against Alp's choice); two error styles in task.js.
 
 ### Code review of main...afk (fresh agent, high)
+
 Fixed: 1 a failed user load on "Go to my household" sent the owner back to the forms (refreshUser returns the user now); 3 a removed option left its error on the next row; 4 an email change could write a real email onto an account deleted at the same moment (userWithPassword checks isActive, 401); 5 the speed script showed a wrong layout time for a frame with no render step.
 Needs you: 2 the accent hole in the deleted-email check (Needs you 8). Not fixed, small: 7 speed script login on /start, 8 Back shows an old code. Checked, no change: 6 the tab switch test failed on the old code, so it does catch the bug. 9 backend lint: Needs you 10.

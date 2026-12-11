@@ -85,7 +85,7 @@ You need Node.js and a running MySQL server.
 
    In VS Code, press Ctrl+Shift+B instead of steps 3 and 5. It runs the "Demo" task: the API and the frontend side by side, and the app opens in the browser.
 
-   Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`.
+   Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`. `npm run test:flows` (after `npm run build`, with the API on) runs the main flows in Chrome: register, start a household, join it, log, Undo and delete the accounts.
 
 To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
 
@@ -183,3 +183,5 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/admin/` | The parts of the admin pages, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |
+| `e2e/` | The main flows in Chrome (`npm run test:flows`). |
+| `scripts/` | `measure-speed.js`: the speed check on a slow phone (`npm run speed`). |

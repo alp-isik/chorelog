@@ -89,6 +89,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `npm test`: Vitest and React Testing Library with a fake `fetch`. Needs no API or database.
 - `npm run lint` (oxlint, with `no-var` and `prefer-const`: `const` by default, `let` only for a value that changes), `npm run format` (Prettier), `npm run build`.
 - `npm run speed` (after `npm run build`, with the API on): the load, and the slowest frames on a scroll, the tab changes and a log, on a phone screen with a 4x slower processor (`scripts/measure-speed.js`, Playwright with the installed Chrome). `-- --slow-network` gives the load on Slow 4G. It uses its own account, `speed-check@test.com`, and makes it the first time.
+- `npm run test:flows` (after `npm run build`, with the API on): the main flows in Chrome on a phone screen (`e2e/main-flows.js`, Node's test runner and Playwright): register, start a household, join with the code, log, Undo, delete both accounts. Each run makes 2 `flow-*@test.com` accounts and deletes them. CI runs it in the `flows` job. The sign-up limit allows about 5 runs in 15 minutes.
 
 ### Structure
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).
@@ -99,7 +100,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - Admin pages, for admins and the owner: `/admin` (Manage: chores, categories, archived chores), `/admin/chores/new`, `/admin/chores/:id`. There is no API route for one task, so the edit page loads `/tasks` and picks it by id.
 - `src/useFetch.js`: loads a page's data: `{ data, error, loading, reload }`. `src/auth/roles.js`: `isAdmin(user)`, and `mustHandOver(user, group)` (an owner with others hands over before a leave or a delete). `src/theme.js`: reads and switches light or dark. `src/usePageTitle.js`: sets the tab title and gives the ref for the page's `h1`, which takes the focus after a move to another page.
 - `src/index.css`: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.button-danger`, `.choice`, `.field-input`).
-- Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`), `renderApp` and `findMessage` (waits for a text in an alert or status line).
+- Tests sit next to the file they test. `src/test/setup.js` runs before each test file. `src/test/helpers.jsx` has the test users, the fake API (`mockApi`, `sentBodies`), `renderApp` and `findMessage` (waits for a text in an alert or status line). `e2e/main-flows.js` tests the main flows in Chrome against the API (`npm run test:flows`).
 
 ### Rules
 - `localStorage` holds only the token and the theme choice (`chorelog.theme`). The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
