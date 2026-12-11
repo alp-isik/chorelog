@@ -34,7 +34,7 @@ function startRecording() {
     }
   }
   requestAnimationFrame(onFrame)
-  new PerformanceObserver((list) => {
+  window.speedCheck.observer = new PerformanceObserver((list) => {
     for (const frame of list.getEntries()) {
       const scriptMs = frame.scripts.reduce((sum, script) => sum + script.duration, 0)
       window.speedCheck.longFrames.push({
@@ -43,12 +43,16 @@ function startRecording() {
         styleAndLayoutMs: Math.round(frame.startTime + frame.duration - frame.styleAndLayoutStart),
       })
     }
-  }).observe({ type: 'long-animation-frame' })
+  })
+  window.speedCheck.observer.observe({ type: 'long-animation-frame' })
 }
 
+// The observer stops too, so the next recording does not get its frames.
 function stopRecording() {
+  const { frameTimes, longFrames, observer } = window.speedCheck
   window.speedCheck.isRecording = false
-  return window.speedCheck
+  observer.disconnect()
+  return { frameTimes, longFrames }
 }
 
 async function measureFrames(page, action) {
@@ -70,10 +74,12 @@ async function logIn(page, baseUrl) {
   await page.getByLabel('Email').fill(EMAIL)
   await page.getByLabel(/^Password/).fill(PASSWORD)
   await page.getByRole('button', { name: /^Log in/ }).click()
-  await page
+  return page
     .waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 3000 })
-    .catch(() => {})
-  return !page.url().includes('/login')
+    .then(
+      () => true,
+      () => false,
+    )
 }
 
 async function makeAccount(page, baseUrl) {
@@ -146,8 +152,9 @@ async function main() {
   }
   const load = await measureLoad(page, baseUrl)
   console.log(`Load${isSlowNetwork ? ' on Slow 4G' : ''}, ${CPU_SLOWDOWN}x slower processor:`)
-  console.log(JSON.stringify({ ...load, requests: undefined }))
-  console.log('  ' + load.requests.join('\n  '))
+  const { requests, ...times } = load
+  console.log(JSON.stringify(times))
+  console.log('  ' + requests.join('\n  '))
   await devTools.send('Network.setCacheDisabled', { cacheDisabled: false })
 
   if (!isSlowNetwork) {
