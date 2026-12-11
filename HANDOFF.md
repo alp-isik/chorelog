@@ -52,3 +52,19 @@ C11 ProfilePage stats() 90 lines -> 4 components.
 C12 dead: GET /tasks/:taskId/completions unused by app (Alp decides); unused exports MAX_POINTS, dayKey, isValidPoints.
 C13 names: userWithPassword -> checkCurrentPassword; pick* -> read*; state current -> currentPassword; :taskId vs :id.
 C14 "Admin only." comments repeat routes.
+
+### UI (done; pictures only on this PC, in the scratchpad `ui-review/`)
+
+U1 HIGH BottomNav.jsx:65-67: at 175-200% text the Profile tab ends off-screen (406/464px > 390) for admins: no log out, account. Fix: pill and icon in px, or min-w-0 and less padding.
+U2 HIGH at 200% text, header rows do not wrap: "Last 7 days" (TasksPage.jsx:166) and the theme toggle (AuthLayout.jsx:11) push off-screen, page scrolls sideways. Fix: flex-wrap.
+U3 InviteCode.jsx:40: text-4xl + tracking is 327px on a 320 screen; Household and start pages scroll sideways. Fix: smaller on narrow screens, max-w-full.
+U4 LoggedToast is last in page order (TasksPage.jsx:205): 29 Tabs to reach Undo, 8 s timer. Fix: put it after the h1 row in the code (still fixed on top).
+U5 BUG ChoreList.jsx:136-155, 185-190: with the panel open (amount 3, Earlier, note), the row's Log logs 1 now, ignores the panel, leaves it open. Fix: while panelOpen, a row tap toggles the panel.
+U6 OptionsEditor.jsx:173-189: after Save, the button turns into Remove in the same spot, no confirm; "Saved." is far below. Second tap archives or deletes the option. Fix: Save next to Remove, note by the row, or ConfirmStep.
+U7 DeleteAccountSection.jsx:80 autoFocus skips the warning for screen readers; last member text does not say the household closes.
+U8 archive chore gives no feedback (EditChorePage.jsx:107-108).
+U9 danger look not one rule: Delete category, Delete archived chore (for good), Remove option are plain; Remove log, Leave, Delete account red. Fix: button-danger.
+U10 at 320px the option rows squeeze (~60px field). Fix: flex-wrap.
+U11 "Today 02:18 AM" (time.js:3, hour 'numeric'); "x3", "Low x1" use letter x, use ×; Profile "Points this week" h2 not in the marker style (ProfilePage.jsx:66).
+U12 LogPanel.jsx:43 "Pick which one you did." marks no field (fieldset line 124 no aria-invalid/describedby). New chore option error: fixed in 5420f06.
+Checks OK: contrast all pairs pass (tightest 4.61:1), focus rings everywhere, reduced motion gated, no console errors.
