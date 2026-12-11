@@ -131,7 +131,7 @@ async function logCompletion(currentUser, taskId, input) {
   });
 
   if (!task) {
-    throw new AppError(404, "Task not found or not active.");
+    throw new AppError(404, "This chore is not on the list any more. Reload the page.");
   }
 
   const option = pickOption(task, input.selectedOptionId);

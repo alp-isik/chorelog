@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (a8df403); the invite code stays after a tab switch (this commit). Next: close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
+Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (a8df403); the invite code stays after a tab switch (34ba51d); a tap on an archived chore says what to do (this commit). Next: close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
@@ -98,3 +98,5 @@ Worked: register with ş, ı and emoji, join codes, HTML shown as text, one-tap 
 Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido" (code KBWAQQ95), chore 377 "afk-test Gym", logs 1202, 1203 and 3 more.
 
 ### R2/T2 fixed: /start has no route guard now. The page sends someone in a household home itself, but not the owner who just started one, until "Go to my household". Test in App.test.jsx (failed before), and checked in Chrome with the real API: test account afk-start-check-<time>@test.com, household "afk-start-check".
+
+### T3 fixed: a log on an archived chore answers "This chore is not on the list any more. Reload the page." (was "Task not found or not active."). The list does not reload by itself: the row would go away with its message. Test in completions.test.js.

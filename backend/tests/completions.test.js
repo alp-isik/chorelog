@@ -273,6 +273,7 @@ describe("logging a completion", () => {
     const res = await complete(admin, task);
 
     expect(res.status).toBe(404);
+    expect(res.body.error).toBe("This chore is not on the list any more. Reload the page.");
   });
 
   test("another group's task can't be logged", async () => {
