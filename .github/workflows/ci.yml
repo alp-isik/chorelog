@@ -95,21 +95,20 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             frontend/package-lock.json
-      - run: npm ci
+      # The API only runs here, so it needs no test tools.
+      - run: npm ci --omit=dev
         working-directory: backend
-      - run: npm ci
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
       - name: Start the API
         working-directory: backend
         run: |
           node server.js > api.log 2>&1 &
-          for attempt in $(seq 30); do
-            curl -sf http://localhost:3000/api/health > /dev/null && exit 0
-            sleep 1
-          done
-          cat api.log
-          exit 1
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health > /dev/null
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
       - run: npm run test:flows
         working-directory: frontend
+      - name: Show the API log
+        if: failure()
+        run: cat backend/api.log

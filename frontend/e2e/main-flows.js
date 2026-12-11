@@ -8,116 +8,148 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { preview } from 'vite'
+import { phoneContext, register, sendLogIn, startHousehold, startPreview } from './app-steps.js'
 
 const RUN = Date.now()
 const PASSWORD = 'flow-check-1234'
-const OWNER = { name: `Owner ${RUN % 100000}`, email: `flow-owner-${RUN}@test.com` }
-const MEMBER = { name: `Member ${RUN % 100000}`, email: `flow-member-${RUN}@test.com` }
+const OWNER = {
+  name: `Owner ${RUN % 100000}`,
+  email: `flow-owner-${RUN}@test.com`,
+  password: PASSWORD,
+}
+const MEMBER = {
+  name: `Member ${RUN % 100000}`,
+  email: `flow-member-${RUN}@test.com`,
+  password: PASSWORD,
+}
 const HOUSEHOLD_NAME = `Flow check ${RUN % 100000}`
 // A starter chore: 2 points at medium priority (x2), so one log is worth 4 points
 // (backend/data/choreLists.js).
 const CHORE = 'Tidy the kitchen'
 const CHORE_POINTS = 4
+// 8 capital letters and digits (CODE_LENGTH and CODE_LETTERS in backend/services/group.js).
 const INVITE_CODE = /^[A-Z0-9]{8}$/
 
+// The tests run in order and share these: each one goes on from where the one before stopped.
 let server
+let baseURL
 let browser
-let baseUrl
 let ownerPage
 let memberPage
 let inviteCode
 
 async function newPhonePage() {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  })
+  const context = await browser.newContext(phoneContext(baseURL))
   return context.newPage()
 }
 
-async function register(page, person) {
-  await page.goto(baseUrl + '/register')
-  await page.getByLabel('Your name').fill(person.name)
-  await page.getByLabel('Email').fill(person.email)
-  await page.getByLabel(/^Password/).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Make an account' }).click()
-  await page.waitForURL(baseUrl + '/start')
+function isAt(path) {
+  return (url) => url.pathname === path
+}
+
+// Goes to a page with the tab bar, like a person does.
+async function openTab(page, name) {
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name, exact: true })
+    .click()
+}
+
+function pointsRow(page, person) {
+  return page
+    .getByRole('list', { name: 'Points' })
+    .getByRole('listitem')
+    .filter({ hasText: person.name })
 }
 
 // The points of a member this week, as the Household page shows them.
 async function weekPoints(page, person) {
-  await page.goto(baseUrl + '/household')
-  const row = page.getByRole('list', { name: 'Points' }).getByRole('listitem')
-  const text = await row.filter({ hasText: person.name }).textContent()
+  await openTab(page, 'Household')
+  const text = await pointsRow(page, person).textContent()
   return Number(text.match(/(\d+) pts/)[1])
 }
 
+// Both chore lists ("Your usual" and the category) can show the chore: either button logs it.
+function logButton(page) {
+  return page.getByRole('button', { name: `Log ${CHORE}` }).first()
+}
+
 async function deleteAccount(page) {
-  await page.goto(baseUrl + '/profile')
+  await openTab(page, 'Profile')
   await page.getByRole('button', { name: 'Delete account' }).click()
   await page.getByLabel('Current password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Delete my account' }).click()
-  await page.waitForURL(baseUrl + '/login')
+  await page.waitForURL(isAt('/login'))
+}
+
+// A run that fails halfway leaves its accounts. This deletes them through the API.
+async function deleteLeftAccount(person) {
+  const login = await fetch(baseURL + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: person.email, password: PASSWORD }),
+  })
+  if (!login.ok) {
+    return
+  }
+  const { token } = await login.json()
+  await fetch(baseURL + '/api/auth/me', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ currentPassword: PASSWORD }),
+  })
 }
 
 before(async () => {
-  server = await preview({ preview: { port: 4174, strictPort: true }, logLevel: 'silent' })
-  baseUrl = server.resolvedUrls.local[0].replace(/\/$/, '')
-  const health = await fetch(baseUrl + '/api/health').catch(() => null)
-  if (health === null || !health.ok) {
-    throw new Error('The API does not answer. Start it first: npm start in backend/.')
-  }
+  const started = await startPreview(4174)
+  server = started.server
+  baseURL = started.baseURL
   browser = await chromium.launch({ channel: 'chrome' })
   ownerPage = await newPhonePage()
   memberPage = await newPhonePage()
 })
 
 after(async () => {
+  if (server) {
+    // The member goes first: an owner with others in the household cannot delete the account.
+    await deleteLeftAccount(MEMBER)
+    await deleteLeftAccount(OWNER)
+  }
   await browser?.close()
   await server?.close()
 })
 
 test('an owner registers, starts a household and gets an invite code', async () => {
   await register(ownerPage, OWNER)
-  await ownerPage.getByLabel('Household name').fill(HOUSEHOLD_NAME)
-  await ownerPage.getByRole('button', { name: 'Start household' }).click()
+  await startHousehold(ownerPage, HOUSEHOLD_NAME)
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
 
   await ownerPage.getByRole('button', { name: 'Go to my household' }).click()
-  await ownerPage.waitForURL(baseUrl + '/')
-  await ownerPage.getByRole('button', { name: `Log ${CHORE}` }).waitFor()
+  await ownerPage.waitForURL(isAt('/'))
+  await logButton(ownerPage).waitFor()
 })
 
 test('a second person joins the household with the invite code', async () => {
   await register(memberPage, MEMBER)
   await memberPage.getByLabel('Invite code').fill(inviteCode)
   await memberPage.getByRole('button', { name: 'Join household' }).click()
-  await memberPage.waitForURL(baseUrl + '/')
+  await memberPage.waitForURL(isAt('/'))
 
-  await memberPage.goto(baseUrl + '/household')
-  await memberPage.getByText(HOUSEHOLD_NAME).first().waitFor()
-  await memberPage.getByRole('listitem').filter({ hasText: OWNER.name }).waitFor()
+  await openTab(memberPage, 'Household')
+  await pointsRow(memberPage, OWNER).waitFor()
+  await pointsRow(memberPage, MEMBER).waitFor()
 })
 
 test('a log adds its points, and Undo takes them back', async () => {
-  await ownerPage.goto(baseUrl + '/')
-  await ownerPage
-    .getByRole('button', { name: `Log ${CHORE}` })
-    .first()
-    .click()
+  await logButton(ownerPage).click()
   await ownerPage
     .getByRole('status')
     .filter({ hasText: `Logged ${CHORE}, +${CHORE_POINTS}` })
     .waitFor()
   assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
 
-  await ownerPage.goto(baseUrl + '/')
-  await ownerPage
-    .getByRole('button', { name: `Log ${CHORE}` })
-    .first()
-    .click()
+  await openTab(ownerPage, 'Chores')
+  await logButton(ownerPage).click()
   await ownerPage.getByRole('button', { name: 'Undo' }).click()
   await ownerPage
     .getByRole('status')
@@ -131,8 +163,6 @@ test('both delete their accounts, and the owner can no longer log in', async () 
   await deleteAccount(memberPage)
   await deleteAccount(ownerPage)
 
-  await ownerPage.getByLabel('Email').fill(OWNER.email)
-  await ownerPage.getByLabel(/^Password/).fill(PASSWORD)
-  await ownerPage.getByRole('button', { name: /^Log in/ }).click()
+  await sendLogIn(ownerPage, OWNER)
   await ownerPage.getByRole('alert').filter({ hasText: 'Wrong email or password.' }).waitFor()
 })

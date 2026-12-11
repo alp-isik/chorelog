@@ -183,5 +183,5 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/admin/` | The parts of the admin pages, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |
-| `e2e/` | The main flows in Chrome (`npm run test:flows`). |
+| `e2e/` | The main flows in Chrome (`npm run test:flows`), and the browser steps they share with the speed check. |
 | `scripts/` | `measure-speed.js`: the speed check on a slow phone (`npm run speed`). |
