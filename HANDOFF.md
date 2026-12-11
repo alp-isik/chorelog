@@ -2,7 +2,7 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42, opened again 06:09, closed 06:18.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42, opened again 06:09, closed 06:18, opened again 07:09, closed 07:10.
 
 ## Now
 
@@ -23,6 +23,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too. From the review of tasks 7 to 9 (no bug): a phone clock more than 2 minutes fast gets "That time is ahead of the server's clock. Check the clock on your device." (was "from the year 2000 up to now"); the password field also points to the wrong-password error (`describedBy` in `FormField`); 2 comments match the code again.
 10. [x] A date range on the points board (an idea from Alp in `PLAN.md`): the Household page has a 4th choice, Dates. It shows the last 7 days first ("From Saturday 5 Dec to Friday 11 Dec."), and two date fields, First day and Last day, pick any range; a first day after the last day is marked and not sent, and the points of the last good range stay. `GET /group/points?period=range&from=2026-12-01&to=2026-12-07` counts whole days in the household's time zone, both days included. Checked: 2 new backend tests (the day edges in Oslo time, and wrong dates), 219 backend tests, 1 new frontend test, 168 frontend tests, lint, format, build, and Chrome on a phone screen in light and dark with a new test account.
 11. [x] From the simplify pass and the code review of task 10: the Dates choice starts on the last 7 days in the household's calendar, not the phone's (a member abroad near midnight got the wrong days); a day outside the years 2000 to 2999 is not sent (a year typed digit by digit sent 3 requests for almost all history, and a 5-digit year got a 400 in place of the list), and the API refuses it too (a range up to year 9999 runs past what MySQL stores); a bad range is refused before any query; the error line stays on the page, as `CLAUDE.md` asks; `backend/requests/group.http` has a range example. Checked: new test cases on both sides, 219 backend and 168 frontend tests, lint, format, build, and Chrome again with a second test account.
+12. [x] A whole-branch code review (main...afk, a fresh agent), to find clashes between tasks. No real bug. Fixed: the "last 7 days" test counted back in steps of 24 hours, so it failed for a few hours around each clock change (checked: with the clock at 23:30 on the night of the October change, the old test failed and the new one passes); it now counts calendar days. The README gives the years a range may use (2000 to 2999). The `CLAUDE.md` lines went to Needs you 13. Checked: 168 frontend tests, oxlint, the frontend format check.
 
 ## Report
 
@@ -52,7 +53,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 12. **`CLAUDE.md` line 112** says "a phone clock that runs ahead gets a 400". Since task 8, up to 2 minutes ahead is stored as now, and only more gets the 400. A rule file change, so it waits for your yes: "a phone clock more than 2 minutes fast gets a 400". My pick: yes.
 
-13. **`CLAUDE.md` line 99** says the Household page shows the points "for the week, the month or all time". Since task 10 it has a range of days too. Options: (a) add "or a range of days"; (b) leave it. My pick: a. It is a rule file, so it waits for your yes.
+13. **`CLAUDE.md` lines 68, 99 and 109** (from the whole-branch review): line 99 says the Household page shows the points "for the week, the month or all time", and line 68 that the week and the month start in the household's time zone; since task 10 there is a range of days too, also in that time zone. Line 109 lists the guard "logged in without a household", but `RequireNoHousehold` (`frontend/src/auth/guards.jsx`) now also lets in a member who just started a household (the `newHousehold` route state). Options: (a) add the range to lines 68 and 99, and the start case to line 109; (b) leave them. My pick: a. It is a rule file, so it waits for your yes.
 
 ### What you see now
 
@@ -102,6 +103,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### Skipped and not checked
 
+- Task 12, from the whole-branch review, not changed: `deleteMe` checks the password after the leave, on purpose (the lock order of every household change; the transaction undoes the leave on a wrong password), so an owner with others who gives a wrong password hears "hand over first" first. `dayKey` and `dayBefore` stay in `profile/stats.js`, though the Household page uses them too: a new shared file would also need a line in the `CLAUDE.md` code map, for a small gain.
 - Task 10, not done: a Household page left open past midnight keeps its old 7 days in the date fields until a reload; the date range was not checked with a screen reader or on a real phone.
 - Tasks 6 to 9: the simplify pass was done by me on the small changes (about 80 lines), not by 4 agents; 2 fresh agents ran the code review.
 - From the task 6 review, not fixed: no test covers `formatLogTime` itself (only `makeTimeFormat`), since the device language cannot be set in the test; "Today" and "Yesterday" are English, but other days follow the device language ("man. 7. des." on a Norwegian phone), older than this branch: a choice for you (all English, or all in the device language). U7's second half (the last member is not told the household closes) is not done.
