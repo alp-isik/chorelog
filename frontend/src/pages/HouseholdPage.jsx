@@ -37,9 +37,22 @@ function lastWeekRange(timeZone) {
   return { from, to }
 }
 
-// A day before 2000 is a typing mistake, also one on its way to the right
-// year (0002, 0020, 0202), so it is not sent. The server refuses older logs.
+// A day outside these years is a typing mistake, also one on its way to the
+// right year (0002, 0020, 0202, or 20261 in a field that takes 5 digits),
+// so it is not sent. The API takes the same years.
 const EARLIEST_DAY = '2000-01-01'
+const LATEST_DAY = '2999-12-31'
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+function isDayInYears(day) {
+  if (!DAY_PATTERN.test(day)) {
+    return false
+  }
+  if (day < EARLIEST_DAY || day > LATEST_DAY) {
+    return false
+  }
+  return true
+}
 
 // What is wrong with a range of days, or null. Two dates in the YYYY-MM-DD
 // form sort like the days.
@@ -47,8 +60,8 @@ function findRangeError({ from, to }) {
   if (from === '' || to === '') {
     return 'Pick a first and a last day.'
   }
-  if (from < EARLIEST_DAY) {
-    return 'Pick days from the year 2000 on.'
+  if (!isDayInYears(from) || !isDayInYears(to)) {
+    return 'Pick days from the years 2000 to 2999.'
   }
   if (from > to) {
     return 'The first day must not be after the last day.'
@@ -220,6 +233,7 @@ export default function HouseholdPage() {
               label="First day"
               type="date"
               min={EARLIEST_DAY}
+              max={LATEST_DAY}
               errorId={fieldErrorId}
               value={typedRange.from}
               onChange={(event) => updateRange('from', event.target.value)}
@@ -228,14 +242,20 @@ export default function HouseholdPage() {
               label="Last day"
               type="date"
               min={EARLIEST_DAY}
+              max={LATEST_DAY}
               errorId={fieldErrorId}
               value={typedRange.to}
               onChange={(event) => updateRange('to', event.target.value)}
             />
           </div>
-          <ErrorMessage id={rangeErrorId} text={rangeError} className="mt-2" />
         </div>
       )}
+      {/* Always on the page, so a screen reader reads each new message. */}
+      <ErrorMessage
+        id={rangeErrorId}
+        text={period === 'range' ? rangeError : null}
+        className="mt-2"
+      />
 
       {pointsContent()}
       {householdContent()}

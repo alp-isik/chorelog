@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42, opened again 06:09 (running).
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42, opened again 06:09, closed 06:18.
 
 ## Now
 
-Close the project again: `/simplify` is done (its commit). Next: apply the clear findings of the fresh `/code-review` of 170a551, run all checks, then Run closed and the log line.
+Nothing: the run of this project is closed. The report is below.
 
 ## Tasks
 
@@ -22,6 +22,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 8. [x] "Earlier" at the current minute works when the phone's clock runs a little ahead of the server's (the review's R7): a time up to 2 minutes ahead counts as now; more is still refused. Checked: a new backend test (fails on the old code), all 217 backend tests.
 9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too. From the review of tasks 7 to 9 (no bug): a phone clock more than 2 minutes fast gets "That time is ahead of the server's clock. Check the clock on your device." (was "from the year 2000 up to now"); the password field also points to the wrong-password error (`describedBy` in `FormField`); 2 comments match the code again.
 10. [x] A date range on the points board (an idea from Alp in `PLAN.md`): the Household page has a 4th choice, Dates. It shows the last 7 days first ("From Saturday 5 Dec to Friday 11 Dec."), and two date fields, First day and Last day, pick any range; a first day after the last day is marked and not sent, and the points of the last good range stay. `GET /group/points?period=range&from=2026-12-01&to=2026-12-07` counts whole days in the household's time zone, both days included. Checked: 2 new backend tests (the day edges in Oslo time, and wrong dates), 219 backend tests, 1 new frontend test, 168 frontend tests, lint, format, build, and Chrome on a phone screen in light and dark with a new test account.
+11. [x] From the simplify pass and the code review of task 10: the Dates choice starts on the last 7 days in the household's calendar, not the phone's (a member abroad near midnight got the wrong days); a day outside the years 2000 to 2999 is not sent (a year typed digit by digit sent 3 requests for almost all history, and a 5-digit year got a 400 in place of the list), and the API refuses it too (a range up to year 9999 runs past what MySQL stores); a bad range is refused before any query; the error line stays on the page, as `CLAUDE.md` asks; `backend/requests/group.http` has a range example. Checked: new test cases on both sides, 219 backend and 168 frontend tests, lint, format, build, and Chrome again with a second test account.
 
 ## Report
 
@@ -50,6 +51,8 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 11. **The unused API route** `GET /tasks/:taskId/completions`: the app does not use it. Options: keep it for API users, or remove it. Pick keep.
 
 12. **`CLAUDE.md` line 112** says "a phone clock that runs ahead gets a 400". Since task 8, up to 2 minutes ahead is stored as now, and only more gets the 400. A rule file change, so it waits for your yes: "a phone clock more than 2 minutes fast gets a 400". My pick: yes.
+
+13. **`CLAUDE.md` line 99** says the Household page shows the points "for the week, the month or all time". Since task 10 it has a range of days too. Options: (a) add "or a range of days"; (b) leave it. My pick: a. It is a rule file, so it waits for your yes.
 
 ### What you see now
 
@@ -99,6 +102,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### Skipped and not checked
 
+- Task 10, not done: a Household page left open past midnight keeps its old 7 days in the date fields until a reload; the date range was not checked with a screen reader or on a real phone.
 - Tasks 6 to 9: the simplify pass was done by me on the small changes (about 80 lines), not by 4 agents; 2 fresh agents ran the code review.
 - From the task 6 review, not fixed: no test covers `formatLogTime` itself (only `makeTimeFormat`), since the device language cannot be set in the test; "Today" and "Yesterday" are English, but other days follow the device language ("man. 7. des." on a Norwegian phone), older than this branch: a choice for you (all English, or all in the device language). U7's second half (the last member is not told the household closes) is not done.
 
@@ -113,7 +117,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
 - Not built: QR codes from the invite code (PLAN Next, the roadmap's next step). It needs a QR package, and none of your repos has one, so a run may not add it. The well-known one is `qrcode` on npm (MIT license, check before install).
 - No stash.
-- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>"; `afk-time-<time>@test.com` with household "afk time check <number>" and 1 log (task 6); `afk-range-1796965922101@test.com` with household "afk range check 22101" and 1 log (task 10).
+- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>"; `afk-time-<time>@test.com` with household "afk time check <number>" and 1 log (task 6); `afk-range-1796965922101@test.com` and `afk-range-1796966225095@test.com` with households "afk range check 22101" and "afk range check 25095", 1 log each (task 10).
 
 ### Ideas
 

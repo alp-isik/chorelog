@@ -148,7 +148,9 @@ describe('points on the Household page', () => {
 
     // A year on its way, digit by digit, is not sent either.
     fireEvent.change(screen.getByLabelText('First day'), { target: { value: '0200-01-01' } })
-    expect(await findMessage('alert', 'Pick days from the year 2000 on.')).toBeInTheDocument()
+    expect(await findMessage('alert', 'Pick days from the years 2000 to 2999.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '20261-01-01' } })
+    expect(await findMessage('alert', 'Pick days from the years 2000 to 2999.')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2000-01-01' } })
     expect(await screen.findByText('5 pts')).toBeInTheDocument()
