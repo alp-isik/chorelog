@@ -9,7 +9,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
-- **Clean up on the PC MWAI-GAME-COMP:** the app now reads `chorelog_dev`, but that PC still has `choresync_dev`. Its data is throwaway: run `CREATE DATABASE chorelog_dev` in MySQL there (the API makes the tables), and drop `choresync_dev` after Alp's yes. The old one has throwaway "Starter Check" (2) and "Account Check" households and accounts from 2026-12-08. Delete them when convenient.
 
 ## Next
 
@@ -20,7 +19,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
 - **Look touch-up.** Dark mode first: the light mode looks cuter. Alp kept the first step (2026-12-10: "i like the after better"). Next steps with Alp's eye on each one.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`). Done in this PC's `chorelog_dev` on 2026-12-08.
-- **From the afk review (2026-12-10), not decided yet:** the deploy as the one Now item (Alp: "idk"); delete the old afk test data over the limits in `chorelog_dev` (chores 206, 264, 281, log 47); a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a web app manifest and apple-touch-icon for "Add to Home Screen"; a README picture of 3 pages with real names; GitHub topics for the repo; a short glossary (group = household, task = chore, completion = log).
+- **From the afk review (2026-12-10), not decided yet:** the deploy as the one Now item (Alp: "idk"); a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a web app manifest and apple-touch-icon for "Add to Home Screen"; a README picture of 3 pages with real names; the frontend topics (react, tailwindcss, vite) on GitHub, next to the 8 backend topics; a short glossary (group = household, task = chore, completion = log).
 - **Ideas from Alp:**
   - Streak prizes, like Duolingo (Alp, 2026-12-10: "duolingofy the streak"): the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
@@ -35,12 +34,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Smaller:**
   - Password reset ("forgot password"). Needs the app to send emails.
 - **Before a deploy:**
-  - Tell the household: every phone is logged out once when the `tokenVersion` change ships, because older tokens have no `ver`. Log in again once.
   - Replace `sync({ alter: true })` with migrations.
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
-  - Hosting: the API needs a server with MySQL. Shelved until the frontend works (see Hosting in `looked-into.md` in `claude-config`).
+  - Hosting: the API needs a server with MySQL (see Hosting in `looked-into.md` in `claude-config`). The frontend works, so this waits only for the deploy choice above.
+  - A `JWT_SECRET` of at least 32 random bytes: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+  - In `docker-compose.yml`, let the API use its own MySQL user with rights only on `DB_NAME`, not `root`.
 - **Parked ideas:**
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
   - A "not done in a while" view: tasks sorted by their last completion. Needs no new field. Markus's app has a list like this, and an "every N days" field that no chore uses. Our old `frequency` field was never read and was removed with the cooldown (4 Oct 2026): this view gives the value without a setting per chore.

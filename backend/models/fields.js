@@ -53,4 +53,4 @@ function pointsField(label) {
   };
 }
 
-module.exports = { MAX_POINTS, nameField, pointsField };
+module.exports = { nameField, pointsField };

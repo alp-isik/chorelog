@@ -9,7 +9,7 @@ export const MAX_OPTION_LABEL = 255
 export const MAX_CATEGORY_NAME = 50
 
 // Points come from a text field: a whole number from 0, as text.
-export function isValidPoints(text) {
+function isValidPoints(text) {
   if (!/^\d+$/.test(String(text).trim())) {
     return false
   }

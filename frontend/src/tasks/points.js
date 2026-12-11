@@ -2,7 +2,7 @@
 // the API (backend/services/completion.js); after a log, the API's number
 // is the one that counts.
 
-const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
+export const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
 
 export function pointsFor(task, option, quantity = 1) {
   const base = task.hasOptions ? option.points : task.basePoints
