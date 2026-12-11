@@ -249,6 +249,15 @@ describe("me", () => {
     expect(padded.body.user.username).toBe("Sam");
   });
 
+  test("an object as username gets one message", async () => {
+    const user = await newUser();
+
+    const res = await as(user).patch("/api/auth/me").send({ username: {} });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Username must be text.");
+  });
+
   test("username can't be only spaces", async () => {
     const user = await newUser();
 

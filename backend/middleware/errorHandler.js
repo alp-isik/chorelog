@@ -58,10 +58,15 @@ function errorHandler(error, req, res, next) {
   }
 
   // error.message starts with "Validation error:". The app shows the
-  // text as it is, so send only the rules' own messages.
+  // text as it is, so send only the rules' own messages, one per field:
+  // Sequelize's own type check comes first ("username cannot be an array
+  // or an object"), so the field's last message is the rule's own.
   if (error.name === "SequelizeValidationError") {
-    const messages = error.errors.map((item) => item.message);
-    return res.status(400).json({ error: messages.join(" ") });
+    const messageOfField = new Map();
+    for (const item of error.errors) {
+      messageOfField.set(item.path, item.message);
+    }
+    return res.status(400).json({ error: [...messageOfField.values()].join(" ") });
   }
 
   // An id that points to a row that does not exist, for example a categoryId.
