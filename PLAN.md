@@ -37,7 +37,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth.
-  - Hosting: the API needs a server with MySQL (see Hosting in `looked-into.md` in `claude-config`). The frontend works, so this waits only for the deploy choice above.
+  - Hosting: Railway Hobby with its MySQL template, EU West (picked 2026-12-11; see Hosting in `looked-into.md` in `claude-config`). Sign Railway's DPA before real people's data goes in.
   - A `JWT_SECRET` of at least 32 random bytes: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
   - In `docker-compose.yml`, let the API use its own MySQL user with rights only on `DB_NAME`, not `root`.
 - **Parked ideas:**
