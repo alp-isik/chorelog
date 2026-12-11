@@ -99,7 +99,7 @@ docker compose up --build
 
 It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, tests and build on each push to `main` and each pull request.
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, format check, tests and build on each push to `main` and each pull request.
 
 ## API
 
