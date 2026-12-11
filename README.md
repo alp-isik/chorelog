@@ -85,7 +85,7 @@ You need Node.js and a running MySQL server.
 
    In VS Code, press Ctrl+Shift+B instead of steps 3 and 5. It runs the "Demo" task: the API and the frontend side by side, and the app opens in the browser.
 
-   Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`. `npm run test:flows` (after `npm run build`, with the API on) runs the main flows in Chrome: register, start a household, join it, log, Undo and delete the accounts.
+   Other frontend scripts: `npm test` (Vitest, no API needed), `npm run lint` (oxlint), `npm run format` (Prettier), `npm run build`. `npm run test:flows` (after `npm run build`, with the API on) runs the main flows in Chrome: register, start a household, join it, log, Undo and delete the accounts (the app archives them, so `chorelog_dev` keeps 2 archived accounts and a closed household per run).
 
 To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
 
@@ -99,7 +99,7 @@ docker compose up --build
 
 It reads `.env` (step 2) for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL and the frontend lint, format check, tests and build on each push to `main` and each pull request.
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL, the frontend lint, format check, tests and build, and the main flows in Chrome (`npm run test:flows`) on each push to `main` and each pull request.
 
 ## API
 

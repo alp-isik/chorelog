@@ -3,6 +3,7 @@
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
+// The app archives a deleted account, so each run leaves 2 archived accounts and a closed household.
 // The API allows 10 new accounts per address in 15 minutes, so run it at most 5 times in that time.
 
 import assert from 'node:assert/strict'
@@ -82,21 +83,48 @@ async function deleteAccount(page) {
   await page.waitForURL(isAt('/login'))
 }
 
-// A run that fails halfway leaves its accounts. This deletes them through the API.
+// A run that fails halfway leaves its accounts. This deletes them through the API. A 401 at login
+// means the account is gone already.
 async function deleteLeftAccount(person) {
   const login = await fetch(baseURL + '/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: person.email, password: PASSWORD }),
   })
+  if (login.status === 401) {
+    return
+  }
   if (!login.ok) {
+    console.warn(`Could not log in as ${person.email} to delete it: ${login.status}`)
     return
   }
   const { token } = await login.json()
-  await fetch(baseURL + '/api/auth/me', {
+  const deleted = await fetch(baseURL + '/api/auth/me', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ currentPassword: PASSWORD }),
+  })
+  if (!deleted.ok) {
+    console.warn(`Could not delete ${person.email}: ${deleted.status}`)
+  }
+}
+
+// The tests go on from each other. After a failed one, the rest are skipped, so they do not each
+// wait out a timeout and hide the first error.
+let failedTest = null
+
+function step(name, run) {
+  test(name, async (t) => {
+    if (failedTest !== null) {
+      t.skip(`"${failedTest}" failed`)
+      return
+    }
+    try {
+      await run()
+    } catch (error) {
+      failedTest = name
+      throw error
+    }
   })
 }
 
@@ -110,16 +138,19 @@ before(async () => {
 })
 
 after(async () => {
-  if (server) {
-    // The member goes first: an owner with others in the household cannot delete the account.
-    await deleteLeftAccount(MEMBER)
-    await deleteLeftAccount(OWNER)
+  try {
+    if (server) {
+      // The member goes first: an owner with others in the household cannot delete the account.
+      await deleteLeftAccount(MEMBER)
+      await deleteLeftAccount(OWNER)
+    }
+  } finally {
+    await browser?.close()
+    await server?.close()
   }
-  await browser?.close()
-  await server?.close()
 })
 
-test('an owner registers, starts a household and gets an invite code', async () => {
+step('an owner registers, starts a household and gets an invite code', async () => {
   await register(ownerPage, OWNER)
   await startHousehold(ownerPage, HOUSEHOLD_NAME)
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
@@ -129,7 +160,7 @@ test('an owner registers, starts a household and gets an invite code', async () 
   await logButton(ownerPage).waitFor()
 })
 
-test('a second person joins the household with the invite code', async () => {
+step('a second person joins the household with the invite code', async () => {
   await register(memberPage, MEMBER)
   await memberPage.getByLabel('Invite code').fill(inviteCode)
   await memberPage.getByRole('button', { name: 'Join household' }).click()
@@ -140,7 +171,7 @@ test('a second person joins the household with the invite code', async () => {
   await pointsRow(memberPage, MEMBER).waitFor()
 })
 
-test('a log adds its points, and Undo takes them back', async () => {
+step('a log adds its points, and Undo takes them back', async () => {
   await logButton(ownerPage).click()
   await ownerPage
     .getByRole('status')
@@ -158,7 +189,7 @@ test('a log adds its points, and Undo takes them back', async () => {
   assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
 })
 
-test('both delete their accounts, and the owner can no longer log in', async () => {
+step('both delete their accounts, and the owner can no longer log in', async () => {
   // The owner is the last to go, so the household closes with them.
   await deleteAccount(memberPage)
   await deleteAccount(ownerPage)

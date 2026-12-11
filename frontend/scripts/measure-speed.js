@@ -18,7 +18,8 @@ import {
 const EMAIL = 'speed-check@test.com'
 const PASSWORD = 'speed-check-1234'
 const CPU_SLOWDOWN = 4
-// The time for one frame at 60 fps. A slower frame is a dropped frame.
+// The time for one frame at 60 fps. A slower frame is under 60 fps. On a faster screen (120 Hz), a
+// frame of 9 ms or more misses a refresh already, so the count is a floor.
 const FRAME_BUDGET_MS = 17
 // Chrome DevTools' "Slow 4G" preset.
 const SLOW_4G = {
@@ -87,7 +88,7 @@ async function measureFrames(page, action) {
   const frameTimes = recorded.frameTimes.slice(1)
   return {
     slowestFrameMs: Math.round(Math.max(0, ...frameTimes)),
-    droppedFrames: frameTimes.filter((time) => time > FRAME_BUDGET_MS).length,
+    framesOver17ms: frameTimes.filter((time) => time > FRAME_BUDGET_MS).length,
     longFrames: recorded.longFrames,
   }
 }
