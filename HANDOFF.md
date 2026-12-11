@@ -92,6 +92,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - Manage at 320 px with 200% text still scrolls 30 px sideways (the Categories row).
 - The backend linter and formatter: Needs you 10.
 - From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
+- Not built: QR codes from the invite code (PLAN Next, the roadmap's next step). It needs a QR package, and none of your repos has one, so a run may not add it. The well-known one is `qrcode` on npm (MIT license, check before install).
 - No stash.
 - Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>".
 
