@@ -92,7 +92,8 @@ export default function LogPanel({ task, onLogged }) {
     }
 
     // Leave completedAt out for "now": a phone clock that runs ahead would
-    // send a time in the future, and the API refuses that.
+    // send a time in the future. The API takes up to 2 minutes ahead as now,
+    // and refuses more.
     const body = { quantity }
     if (option) {
       body.selectedOptionId = option.id

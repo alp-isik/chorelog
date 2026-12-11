@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, running.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, closed 05:42.
 
 ## Now
 
-Close chorelog again: a fresh `/code-review` of task 6 (done, no bug) and of tasks 7 to 9 (`c865764...afk`), then Run closed, Now empty, the log line.
+Nothing: the run of this project is closed. The report is below.
 
 ## Tasks
 
@@ -20,7 +20,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 6. [x] Log times in a 12-hour language have no leading zero: "Today 5:34 AM" (was "05:34 AM"); Norwegian stays "Today 05:34" (`makeTimeFormat` in `frontend/src/tasks/time.js` asks `Intl` for the hour cycle of the language). Checked: a unit test (fails on the old code), frontend tests, lint, format, build, `npm run test:flows` (4/4), and the Profile page in Chrome in `en-US` and `nb-NO` with a new account.
 7. [x] The priority labels and the log amounts use the times sign: "High ×3" and "Gym ×2" (was the letter x; a screen reader now says "times"), from the review's U11. Checked: frontend tests (2 read the labels), lint, format, build; the × is in the app's fonts already (the close buttons).
 8. [x] "Earlier" at the current minute works when the phone's clock runs a little ahead of the server's (the review's R7): a time up to 2 minutes ahead counts as now; more is still refused. Checked: a new backend test (fails on the old code), all 217 backend tests.
-9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too.
+9. [x] The delete account warning is read out with the password field (the review's U7): the focus goes to the field, and the field now points to the warning (`aria-describedby`). Checked: a new frontend test (fails on the old code), 167 frontend tests, lint, format, build. From the task 6 review (no bug): the `formatLogTime` comment gives a 12-hour example too. From the review of tasks 7 to 9 (no bug): a phone clock more than 2 minutes fast gets "That time is ahead of the server's clock. Check the clock on your device." (was "from the year 2000 up to now"); the password field also points to the wrong-password error (`describedBy` in `FormField`); 2 comments match the code again.
 
 ## Report
 
@@ -47,6 +47,8 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 10. **A linter and formatter in the backend** (your rule: every project gets them, and CI runs them): the backend has neither. Options: (a) oxlint and Prettier, like the frontend; (b) ESLint and Prettier, as the rule names them and cellverse has. Pick a: one tool in one repo. Prettier will reformat many backend files once.
 
 11. **The unused API route** `GET /tasks/:taskId/completions`: the app does not use it. Options: keep it for API users, or remove it. Pick keep.
+
+12. **`CLAUDE.md` line 112** says "a phone clock that runs ahead gets a 400". Since task 8, up to 2 minutes ahead is stored as now, and only more gets the 400. A rule file change, so it waits for your yes: "a phone clock more than 2 minutes fast gets a 400". My pick: yes.
 
 ### What you see now
 
@@ -79,7 +81,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### Decisions I made
 
-- Task 8: a phone clock may run up to 2 minutes ahead (`CLOCK_AHEAD_MS` in `backend/services/completion.js`); such a log is stored at the server's now.
+- Task 8: a phone clock may run up to 2 minutes ahead (`CLOCK_AHEAD_MS` in `backend/services/completion.js`); such a log is stored at the server's now, so it can show a minute earlier than picked, and at midnight it can fall on the day before.
 
 - The start page guard lets through the owner who just started a household, from the route state, so the "Four guards" rule stays true (da8a53d).
 - After a log on an archived chore, the list does not reload by itself: the row would go away with its message (4b36050).
@@ -93,6 +95,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### Skipped and not checked
 
+- Tasks 6 to 9: the simplify pass was done by me on the small changes (about 80 lines), not by 4 agents; 2 fresh agents ran the code review.
 - From the task 6 review, not fixed: no test covers `formatLogTime` itself (only `makeTimeFormat`), since the device language cannot be set in the test; "Today" and "Yesterday" are English, but other days follow the device language ("man. 7. des." on a Norwegian phone), older than this branch: a choice for you (all English, or all in the device language). U7's second half (the last member is not told the household closes) is not done.
 
 - From the code review (closing commit): the flow test closes Chrome and the preview server also when its cleanup fails, says so when a cleanup login or delete fails, and skips the tests after a failed one (each would wait out a 30 s timeout); the `flows` job stops after 10 minutes; the preview server prints its proxy errors; the docs say a deleted account is archived and name the new CI job; the speed script says `framesOver17ms` again, since on a 144 Hz screen a 14 ms frame also misses a refresh.

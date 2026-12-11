@@ -176,7 +176,9 @@ describe("validation messages", () => {
     expect(zeroAmount.body.error).toBe(
       "The amount must be a whole number from 1 to 10. For more, log it again.",
     );
-    expect(future.body.error).toBe("The time must be from the year 2000 up to now.");
+    expect(future.body.error).toBe(
+      "That time is ahead of the server's clock. Check the clock on your device.",
+    );
     expect(notATime.body.error).toBe(
       "The time must be a real date and time with a time zone, like 2026-09-29T18:30:00Z.",
     );

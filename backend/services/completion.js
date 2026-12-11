@@ -120,8 +120,16 @@ function pickCompletedAt(completedAt) {
   }
 
   const now = new Date();
-  if (date < EARLIEST_DATE || date.getTime() > now.getTime() + CLOCK_AHEAD_MS) {
+  if (date < EARLIEST_DATE) {
     throw new AppError(400, "The time must be from the year 2000 up to now.");
+  }
+  // The app never sends a time ahead of the phone's own clock, so this is a phone clock that runs
+  // more than 2 minutes fast.
+  if (date.getTime() > now.getTime() + CLOCK_AHEAD_MS) {
+    throw new AppError(
+      400,
+      "That time is ahead of the server's clock. Check the clock on your device.",
+    );
   }
   if (date > now) {
     return now;
