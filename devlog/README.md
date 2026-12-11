@@ -18,7 +18,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - From the code review of the run: a failed load on "Go to my household" keeps the code and says so; a removed option takes its error with it; an email change at the moment of an account delete changes nothing.
   - The plan's stale lines are gone, the priority labels come from the points formula, and 3 unused exports are gone. The README no longer gives a test count that goes stale.
 - The main flows in Chrome (afk run): `npm run test:flows` in `frontend/` registers an owner, starts a household, joins it as a second person with the code, logs a chore, undoes a second log, and deletes both accounts. CI runs it in a new `flows` job, with the API on its own MySQL. A broken Undo makes it fail.
-- The speed script works like the pull-the-lever copy: it skips frames from before a recording, and a slow first frame now counts. The tab changes to Household and Profile drop 1 or 2 frames, and the first log 1 to 4.
+- The speed script works like the pull-the-lever copy: it skips frames from before a recording, and a slow first frame now counts. The tab changes to Household and Profile have 1 or 2 frames over 17 ms, and the first log 1 to 4.
 - Tried and undone: a 12-hour time without the leading zero (it also took the zero away from Norwegian times), and option rows that wrap at 320 px (the × button sat alone on a second row).
 
 ## 2026-12-10

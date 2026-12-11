@@ -19,7 +19,7 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - `npm run load-chores -- <email> <starter|home> [--archive-others]`: loads a list from `data/choreLists.js` into that person's household, in the database `.env` points to. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
 - `npm test`: run the automated tests (Jest + Supertest). Needs MySQL running, not the server. Uses its own `chorelog_test` database, which is created if missing and emptied at the start of every run. Never touches `chorelog_dev`.
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
-- `docker compose up --build`: the API and its own MySQL in containers (`Dockerfile`, `docker-compose.yml`), with `.env` for the values. `.github/workflows/ci.yml` runs the backend tests against MySQL and the frontend lint, format check, tests and build on GitHub.
+- `docker compose up --build`: the API and its own MySQL in containers (`Dockerfile`, `docker-compose.yml`), with `.env` for the values. `.github/workflows/ci.yml` runs the backend tests against MySQL, the frontend lint, format check, tests and build, and the main flows in Chrome on GitHub.
 
 `chorelog_dev` holds throwaway test data, all with password `test1234`:
 - "Demo Household", the household for demos: `frontend-step1@test.com` (owner), `frontend-join@test.com` (member) and `demo-member@test.com` ("Sam", admin). The 16 starter chores; the old demo chores are archived.
@@ -89,7 +89,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `npm test`: Vitest and React Testing Library with a fake `fetch`. Needs no API or database.
 - `npm run lint` (oxlint, with `no-var` and `prefer-const`: `const` by default, `let` only for a value that changes), `npm run format` (Prettier), `npm run build`.
 - `npm run speed` (after `npm run build`, with the API on): the load, and the slowest frames on a scroll, the tab changes and a log, on a phone screen with a 4x slower processor (`scripts/measure-speed.js`, Playwright with the installed Chrome). `-- --slow-network` gives the load on Slow 4G. It uses its own account, `speed-check@test.com`, and makes it the first time.
-- `npm run test:flows` (after `npm run build`, with the API on): the main flows in Chrome on a phone screen (`e2e/main-flows.js`, Node's test runner and Playwright): register, start a household, join with the code, log, Undo, delete both accounts. Each run makes 2 `flow-*@test.com` accounts and deletes them, also after a failed run. CI runs it in the `flows` job. The sign-up limit allows about 5 runs in 15 minutes.
+- `npm run test:flows` (after `npm run build`, with the API on): the main flows in Chrome on a phone screen (`e2e/main-flows.js`, Node's test runner and Playwright): register, start a household, join with the code, log, Undo, delete both accounts. Each run makes 2 `flow-*@test.com` accounts and deletes them, also after a failed run. A delete archives the account, so `chorelog_dev` keeps 2 archived accounts and a closed household per run. CI runs it in the `flows` job. The sign-up limit allows about 5 runs in 15 minutes.
 
 ### Structure
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).

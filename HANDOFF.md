@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, running.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35.
 
 ## Now
 
-Closing the project again. Done: `/simplify` over the new commits (this commit), all checks (164 unit tests, lint, format, build, 4 flow tests, `npm run speed`). Next: a fresh `/code-review` on `git diff 8eef2cc...afk`, fix its clear findings, then Run closed, Now empty. Servers: the API on :3000 (`npm start` in `backend/`).
+Nothing: the run of this project is closed. The report is below.
 
 ## Tasks
 
@@ -15,7 +15,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
-4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, says `droppedFrames`, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile drop 1 or 2 frames (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
+4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile have 1 or 2 frames over 17 ms (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
 
 ## Report
 
@@ -82,6 +82,9 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### Skipped and not checked
 
+- From the code review (closing commit): the flow test closes Chrome and the preview server also when its cleanup fails, says so when a cleanup login or delete fails, and skips the tests after a failed one (each would wait out a 30 s timeout); the `flows` job stops after 10 minutes; the preview server prints its proxy errors; the docs say a deleted account is archived and name the new CI job; the speed script says `framesOver17ms` again, since on a 144 Hz screen a 14 ms frame also misses a refresh.
+- From the code review, not done: a database of its own for local flow runs (each run leaves 2 archived accounts and a closed household in `chorelog_dev`, listed under test data).
+- The pull-the-lever speed script says `droppedFrames` for frames over 17 ms: on a screen faster than 60 Hz that count is a floor. Rename it there when that project is opened again.
 - From `/simplify`, not done: one CI job for the backend tests and the flows (they would run one after the other); a 2-frame wait in place of the 300 ms before each speed measure (the wait makes sure frames run before the action); the in-page frame helper stays as in the pull-the-lever copy; an accessible name on the invite code (`aria-label` on a paragraph is not read out); `RATE_LIMITS=off` for local flow runs (5 runs in 15 minutes is enough).
 - The `flows` CI job has not run: CI runs only on `main` and pull requests. It passed the same steps on this PC (4 tests), not on the Ubuntu runner. Watch the first run after the merge.
 - A real screen reader and a real phone: they need you (in PLAN).
