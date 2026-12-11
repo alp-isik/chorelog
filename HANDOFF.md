@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51.
 
 ## Now
 
-Closing the project. Done: step 1 `/simplify` (da8a53d), step 2 all checks, the CI format check (6933572), the report draft below. Step 3 now: a fresh agent runs `/code-review` on `git diff main...afk` (started 02:42). Next: fix its clear findings with a test each, add the rest to Needs you, set Run to closed, empty Now, commit and push. Servers: API on :3000, Vite on :5173.
+Nothing: the run of this project is closed. The report is below.
 
 ## Tasks
 
@@ -33,7 +33,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 7. **Code shape** (refactors the review found, no change for a user): one place that makes a chore with its options (C1); the option routes in a service with one lock rule (C2); the account delete in the group service (C3); one save-a-row hook for 3 lists (C4); one option inputs component for 3 forms (C5); one set of type checks in the backend (C6); 4 files in better folders (C7); the profile stats in 4 parts (C11). Pick: all, in one session with the tests as the safety net.
 
-8. **The deleted account's email**: today it becomes `deleted-<id>@deleted.invalid`, and the API now refuses that domain at register and email change. The simplify review suggests an empty email (NULL) instead, which needs no refusal. A schema change. Pick: keep it as it is.
+8. **The deleted account's email**: it becomes `deleted-<id>@deleted.invalid`, and the API refuses that domain at register and email change. The code review found a hole: MySQL compares emails without accents, so `deleted-5@delèted.invalid` gets past the check and still blocks user 5's delete. Options: (a) add a random part, `deleted-<id>-<random>@deleted.invalid`, so nobody can guess it, and drop the check (this changes the format that the CLAUDE.md rule "Archive, don't delete" names); (b) an empty email (NULL), a schema change. Pick a.
 
 9. **Small UI points**: (a) the archive button gives no message (U8); (b) "Delete category" and "Delete for good" are not red like the other deletes (U9); (c) two chores can have the same name (T6); (d) the delete-account field takes the focus before the warning is read (U7). Pick a, b and d; c is your call.
 
@@ -53,6 +53,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - At 200% text or 320 px wide, no page scrolls sideways, and the last tab stays on screen (da21eb5).
 - The invite code stays on the screen after the owner shares it from another app and comes back (34ba51d, da8a53d).
 - A log on a chore that was just archived says "This chore is not on the list any more. Reload the page." (4b36050).
+- After the code review: a failed load on "Go to my household" keeps the code and says "Your household did not load. Try again."; a removed option takes its error with it; an email change at the moment of an account delete changes nothing (2 frontend and 1 backend test, each failed first).
 - CI checks the frontend format too, as your rule asks (6933572). The `afk` branch has no CI run: CI runs on `main` and pull requests.
 
 ### Demo
@@ -77,6 +78,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - A real screen reader and a real phone: they need you (in PLAN).
 - Manage at 320 px with 200% text still scrolls 30 px sideways (the Categories row).
 - The backend linter and formatter: Needs you 10.
+- From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
 - No stash.
 - Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs).
 
@@ -176,3 +178,7 @@ Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@te
 ### Simplify (4 agents)
 Fixed: the speed script stops its frame observer after each recording (later runs listed old long frames again), and two small cleanups there; a named `tapTogglesPanel` in ChoreList; `labelFailed`/`pointsFailed` in NewChorePage like OptionsEditor; the errorHandler picks the field's own message by origin ("CORE" loses), not by order; a comment on the px logo; the start page guard back (above).
 Skipped: one OptionInputs component (C5, a refactor for Alp); bcrypt inside the lock in deleteMe and changeEmail (about 70 ms on rare actions, and the check must see the row as it is locked); NULL email on delete in place of `@deleted.invalid` (a schema change against Alp's choice); two error styles in task.js.
+
+### Code review of main...afk (fresh agent, high)
+Fixed: 1 a failed user load on "Go to my household" sent the owner back to the forms (refreshUser returns the user now); 3 a removed option left its error on the next row; 4 an email change could write a real email onto an account deleted at the same moment (userWithPassword checks isActive, 401); 5 the speed script showed a wrong layout time for a frame with no render step.
+Needs you: 2 the accent hole in the deleted-email check (Needs you 8). Not fixed, small: 7 speed script login on /start, 8 Back shows an old code. Checked, no change: 6 the tab switch test failed on the old code, so it does catch the bug. 9 backend lint: Needs you 10.

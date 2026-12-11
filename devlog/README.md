@@ -15,6 +15,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
   - A log on a chore that an admin just archived says "This chore is not on the list any more. Reload the page."
   - At 200% text or on a 320 px screen, no page scrolls sideways, and the last tab stays on screen.
   - Screen readers hear which option field is wrong, in the new chore form and the log panel.
+  - From the code review of the run: a failed load on "Go to my household" keeps the code and says so; a removed option takes its error with it; an email change at the moment of an account delete changes nothing.
   - The plan's stale lines are gone, the priority labels come from the points formula, and 3 unused exports are gone. The README no longer gives a test count that goes stale.
 - Tried and undone: a 12-hour time without the leading zero (it also took the zero away from Norwegian times), and option rows that wrap at 320 px (the × button sat alone on a second row).
 

@@ -46,7 +46,8 @@ export function AuthProvider({ children }) {
   }
 
   // Reads the user again without the loading screen, after a 403 or when
-  // the tab comes back into view. A failed read keeps what is on screen.
+  // the tab comes back into view. Returns the user, or undefined when the
+  // read failed: then what is on screen stays.
   // An answer that comes after a log out, or a log in as someone else, is
   // thrown away: the token it was asked with is gone.
   const refreshUser = useCallback(async () => {
@@ -60,6 +61,7 @@ export function AuthProvider({ children }) {
         return
       }
       setUser(data.user)
+      return data.user
     } catch (error) {
       if (getToken() !== token) {
         return
