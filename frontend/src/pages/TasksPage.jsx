@@ -163,7 +163,7 @@ export default function TasksPage() {
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
       <AppHeader />
       <p className="mt-8 font-marker text-lg font-bold break-words">{user.group.name}</p>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Chores
         </h1>

@@ -56,19 +56,20 @@ function ProfileIcon() {
 }
 
 // Icons only, like Instagram, so the tabs fit a small phone. The label is
-// for screen readers.
+// for screen readers. The sizes are in px, so a big text setting does not
+// push the last tab off the screen.
 function Tab({ to, end, label, Icon }) {
   return (
     <NavLink
       to={to}
       end={end}
-      className="group flex flex-1 justify-center py-2.5 text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
+      className="group flex flex-1 justify-center py-[10px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
-      <span className="rounded-full px-4 py-1.5 group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
+      <span className="rounded-full px-[16px] py-[6px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+          className="size-[24px] fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
         >
           <Icon />
         </svg>
