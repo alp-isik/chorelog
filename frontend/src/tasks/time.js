@@ -1,6 +1,14 @@
 // Times on the tasks page, in the device's time zone.
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+// The time of a log in the style of the device's language. A 24-hour language gets a 2-digit hour
+// ("02:22"), a 12-hour one a plain hour ("2:22 AM"): '2-digit' there would give "02:22 AM".
+export function makeTimeFormat(locale) {
+  const uses12Hours = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12
+  const hour = uses12Hours ? 'numeric' : '2-digit'
+  return new Intl.DateTimeFormat(locale, { hour, minute: '2-digit' })
+}
+
+const timeFormat = makeTimeFormat(undefined)
 const dayFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   day: 'numeric',

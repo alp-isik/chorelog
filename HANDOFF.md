@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 03:56, closed 03:59, opened again 05:33, running.
 
 ## Now
 
-Nothing: the run of this project is closed. The report is below.
+Close chorelog again: a fresh `/code-review` of task 6 (`git diff dc316e9...afk`), then Run closed, Now empty, the log line.
 
 ## Tasks
 
@@ -17,6 +17,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
 4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile have 1 or 2 frames over 17 ms (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
 5. [x] The speed script waits for the first paint entry (up to 5 s, else `null`) and for the web fonts before it reads the load, like the pull-the-lever copy. Before, a paint entry that came late would stop the script with an error, and the font size could read 0 while the fonts still loaded. Checked: 2 runs and 1 on Slow 4G (3.6 s, as before); a fresh code review found no bug.
+6. [x] Log times in a 12-hour language have no leading zero: "Today 5:34 AM" (was "05:34 AM"); Norwegian stays "Today 05:34" (`makeTimeFormat` in `frontend/src/tasks/time.js` asks `Intl` for the hour cycle of the language). Checked: a unit test (fails on the old code), frontend tests, lint, format, build, `npm run test:flows` (4/4), and the Profile page in Chrome in `en-US` and `nb-NO` with a new account.
 
 ## Report
 
@@ -46,6 +47,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 
 ### What you see now
 
+- Log times read "Today 5:34 AM" on a phone in a 12-hour language, "Today 05:34" in Norwegian (task 6 commit).
 - Speed: `npm run speed` in `frontend/` measures the load and the frames on a slow phone (62af513).
 - A refused value says what is wrong in the app's words, one message per field (98f7975, da8a53d).
 - The plan has no stale lines, and the priority labels come from the points formula (f921b78).
@@ -79,7 +81,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - The flow test uses Node's test runner and playwright-core, like cellverse's UI tests and this repo's speed script: no new package. It lives in `frontend/e2e/`, and its file name has no `.test`, so Vitest does not pick it up (8c7bc5e).
 - The flow test deletes its own 2 accounts at the end, through the app's Delete account, and a failed run deletes them through the API, so no run leaves a live account (8c7bc5e, simplify commit).
 - From `/simplify`: the flow test and the speed script share one file of browser steps (`e2e/app-steps.js`), so a label on the register, start or login page is written once; the flow test moves between pages with the tab bar, like a person; the API check throws, so the speed script has one way to fail; the CI job installs the API without its test tools, and prints the API log when a step fails.
-- Tried and undone: the 12-hour time without the leading zero (it also took the zero from Norwegian times); option rows that wrap at 320 px (the × sat alone on a line).
+- Tried and undone: option rows that wrap at 320 px (the × sat alone on a line).
 
 ### Skipped and not checked
 
@@ -94,7 +96,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 - From the code review, small, not fixed: the speed script counts a login that lands on /start as working (a half-made test account then times out); the browser's Back button can show an old invite code under "<name> is ready" after a renew.
 - Not built: QR codes from the invite code (PLAN Next, the roadmap's next step). It needs a QR package, and none of your repos has one, so a run may not add it. The well-known one is `qrcode` on npm (MIT license, check before install).
 - No stash.
-- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>".
+- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs); from the flow test runs, deleted accounts (`flow-owner-<time>`, `flow-member-<time>`, now `deleted-<id>@deleted.invalid`) and their closed households "Flow check <number>"; `afk-time-<time>@test.com` with household "afk time check <number>" and 1 log (task 6).
 
 ### Ideas
 
@@ -191,7 +193,7 @@ Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@te
 
 ### T3 fixed: a log on an archived chore answers "This chore is not on the list any more. Reload the page." (was "Task not found or not active."). The list does not reload by itself: the row would go away with its message. Test in completions.test.js.
 
-### Tried and undone: T8/U11 `hour: 'numeric'` also turns Norwegian "02:22" into "2:22", so the US "02:22 AM" stays. U10 flex-wrap put the × alone on a second row at 320 px; without it the option name field is about 114 px, enough.
+### Tried and undone: T8/U11 `hour: 'numeric'` also turns Norwegian "02:22" into "2:22", so the US "02:22 AM" stayed (fixed in task 6 with an hour cycle check). U10 flex-wrap put the × alone on a second row at 320 px; without it the option name field is about 114 px, enough.
 
 ### Simplify (4 agents)
 
