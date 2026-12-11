@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Closing the project. Step 1 `/simplify` is done (this commit). Next: step 2 is done too (backend 215, frontend 162, lint, format, build, the start flow and `npm run speed` in Chrome). Step 3: a fresh agent runs `/code-review` on `git diff main...afk`; fix its clear findings. Then the report under Tasks, Run closed, Now empty. Servers: API on :3000, Vite on :5173.
+Closing the project. Done: step 1 `/simplify` (da8a53d), step 2 all checks, the CI format check (6933572), the report draft below. Step 3 now: a fresh agent runs `/code-review` on `git diff main...afk` (started 02:42). Next: fix its clear findings with a test each, add the rest to Needs you, set Run to closed, empty Now, commit and push. Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
@@ -15,7 +15,77 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 
-## Review notes (raw, for the report)
+## Report
+
+### Needs you
+
+1. **README order** (the sceptic's point): the README sells the API first, and the phone app gets one sentence. Options: (a) add a short "Why" (our household, a rebuild of Markus's PHP app) and an "In the app" part above Features, with the API details lower; (b) leave it. Pick a: a recruiter opens the README and should see the app first.
+
+2. **Public quotes in PLAN.md**: the plan quotes you word for word ("idk", "duolingofy the streak") and has Markus's opinion of the name, test logins and the PC name, in a repo that goes public. Options: (a) leave it; (b) drop the Markus line, move the test logins and the PC name to `CLAUDE.local.md`. Pick b.
+
+3. **A deleted member on old logs**: the logs of a deleted account still show the person's username. Options: (a) keep the name; (b) show "Deleted member" and keep the points. Pick b: a deleted account should not keep a name on the board (GDPR).
+
+4. **Save turns into Remove** (Manage > a chore's options): after Save, the same spot shows Remove, so a second tap archives or deletes the option, with no confirm. Options: (a) Remove asks first (the confirm step the app has); (b) Save and Remove side by side. Pick a.
+
+5. **Small API fixes before a deploy**, one yes for all, or pick: (a) the login answers as slowly for an unknown email as for a wrong password (now 1 ms against 52 ms, which tells who has an account); (b) "Log out everywhere" on the Profile page (today a log out clears only this phone, and the token works 7 days); (c) allow a log 2 minutes in the future, for a phone clock that runs ahead ("Earlier" at the current minute is refused). Pick all 3.
+
+6. **Load speed on a slow network** (3.6 s on Slow 4G): (a) ask for `/auth/me` before the script has loaded (about 0.6 s faster, touches the login); (b) fixed font weights in place of the variable font (fewer bytes, a new package); (c) leave it. Pick a.
+
+7. **Code shape** (refactors the review found, no change for a user): one place that makes a chore with its options (C1); the option routes in a service with one lock rule (C2); the account delete in the group service (C3); one save-a-row hook for 3 lists (C4); one option inputs component for 3 forms (C5); one set of type checks in the backend (C6); 4 files in better folders (C7); the profile stats in 4 parts (C11). Pick: all, in one session with the tests as the safety net.
+
+8. **The deleted account's email**: today it becomes `deleted-<id>@deleted.invalid`, and the API now refuses that domain at register and email change. The simplify review suggests an empty email (NULL) instead, which needs no refusal. A schema change. Pick: keep it as it is.
+
+9. **Small UI points**: (a) the archive button gives no message (U8); (b) "Delete category" and "Delete for good" are not red like the other deletes (U9); (c) two chores can have the same name (T6); (d) the delete-account field takes the focus before the warning is read (U7). Pick a, b and d; c is your call.
+
+10. **A linter and formatter in the backend** (your rule: every project gets them, and CI runs them): the backend has neither. Options: (a) oxlint and Prettier, like the frontend; (b) ESLint and Prettier, as the rule names them and cellverse has. Pick a: one tool in one repo. Prettier will reformat many backend files once.
+
+11. **The unused API route** `GET /tasks/:taskId/completions`: the app does not use it. Options: keep it for API users, or remove it. Pick keep.
+
+### What you see now
+
+- Speed: `npm run speed` in `frontend/` measures the load and the frames on a slow phone (62af513).
+- A refused value says what is wrong in the app's words, one message per field (98f7975, da8a53d).
+- The plan has no stale lines, and the priority labels come from the points formula (f921b78).
+- A wrong option name or points in the new chore form, and a missing pick in the log panel, are marked for screen readers (5420f06, a8df403).
+- The README no longer gives a test count that goes stale (fa5b3bf).
+- A tap on a row with an open log panel closes the panel, and does not log 1 now (dd3f340).
+- Nobody can take the email of a deleted account to block that delete; account and chore deletes are safe from a request at the same moment (799f8da).
+- At 200% text or 320 px wide, no page scrolls sideways, and the last tab stays on screen (da21eb5).
+- The invite code stays on the screen after the owner shares it from another app and comes back (34ba51d, da8a53d).
+- A log on a chore that was just archived says "This chore is not on the list any more. Reload the page." (4b36050).
+- CI checks the frontend format too, as your rule asks (6933572). The `afk` branch has no CI run: CI runs on `main` and pull requests.
+
+### Demo
+
+1. Run `npm run dev` in `backend/` and `npm run dev` in `frontend/`, then open http://localhost:5173 on a phone-size window.
+2. Make a new account and start a household: the invite code shows. Switch to another tab and back: the code stays.
+3. On the chores page, open a chore's "⋯" panel, then tap the row: the panel closes.
+4. Set the browser text to 200% (Settings > Appearance > Font size): no page scrolls sideways, and all 4 tabs show.
+5. Run `npm run speed` in `frontend/`.
+
+### Decisions I made
+
+- The start page guard lets through the owner who just started a household, from the route state, so the "Four guards" rule stays true (da8a53d).
+- After a log on an archived chore, the list does not reload by itself: the row would go away with its message (4b36050).
+- The tab bar and the login logo use px, so a big text setting does not push them off the screen (da21eb5).
+- The error handler picks a field's own message over Sequelize's ("CORE") one (da8a53d).
+- Not done: an always-present live region for the load errors (R5: Chrome reads an inserted alert already; your screen reader test in PLAN decides), the Undo toast earlier in the page order (U4: just as far from a row low in the list).
+- Tried and undone: the 12-hour time without the leading zero (it also took the zero from Norwegian times); option rows that wrap at 320 px (the × sat alone on a line).
+
+### Skipped and not checked
+
+- A real screen reader and a real phone: they need you (in PLAN).
+- Manage at 320 px with 200% text still scrolls 30 px sideways (the Categories row).
+- The backend linter and formatter: Needs you 10.
+- No stash.
+- Test data in `chorelog_dev`, not deleted: `speed-check@test.com` (household "Speed check", with logs from `npm run speed`); 4 `afk-sec-*` accounts, households "afk-sec A/B", chores 358-360, log 1199; `AFK-TEST-c1-owner@test.com` (user 74), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido", chore 377 "afk-test Gym", logs 1202, 1203 and 3 more; accounts `afk-start-check-<time>@test.com` with households "afk-start-check" (2 runs).
+
+### Ideas
+
+- A Playwright test of the main flows in CI (register, start, log, undo), with the scripts of this run as a start.
+- For claude-config: the review-project skill could tell its UI agent to measure at 200% text; it found the worst layout bugs of this run.
+
+## Review notes (the details behind the report)
 
 ### Security (done): no serious hole. Secrets, injection, auth, roles, input, output, setup, packages OK.
 S1 auth.js:77 unknown email returns before bcrypt: timing tells which emails exist (1 ms vs 52 ms). Register 409 tells the same. Small. Fix: compare with a dummy hash.
