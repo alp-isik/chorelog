@@ -66,7 +66,7 @@ export default function RecentLogs({ logs, user, onUndone }) {
                   <p className="font-marker break-words">
                     <span className="font-bold">{log.user.username}</span> {log.task.name}
                     {log.option && `: ${log.option.label}`}
-                    {log.quantity > 1 && ` x${log.quantity}`}
+                    {log.quantity > 1 && ` ×${log.quantity}`}
                   </p>
                   <p className="text-muted">
                     {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
