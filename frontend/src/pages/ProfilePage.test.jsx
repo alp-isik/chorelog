@@ -292,6 +292,16 @@ describe('profile page', () => {
     ])
   })
 
+  it('gives the delete warning with the password field, where the focus goes', async () => {
+    const { user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+
+    const field = screen.getByLabelText('Current password')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAccessibleDescription(/Your account closes for good/)
+  })
+
   it('shows a wrong password on delete, and stays logged in', async () => {
     const { user } = setUp({
       routes: {
