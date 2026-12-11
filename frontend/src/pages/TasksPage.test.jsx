@@ -414,7 +414,11 @@ describe('logging a chore', () => {
     await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
     expect(screen.queryByText('Legs')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Log it' }))
-    expect(await findMessage('alert', 'Pick which one you did.')).toBeInTheDocument()
+    const message = await findMessage('alert', 'Pick which one you did.')
+    expect(screen.getByRole('group', { name: 'Which one?' })).toHaveAttribute(
+      'aria-describedby',
+      message.id,
+    )
 
     await user.click(screen.getByRole('radio', { name: /Pull/ }))
     await user.click(screen.getByRole('button', { name: 'One more' }))

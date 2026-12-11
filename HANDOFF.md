@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (this commit). Next: U4 (Undo toast early in the tab order), U12 (LogPanel options marked), then save the user test findings, then close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
+Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (this commit). Next: save the user test findings, then close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
@@ -79,6 +79,8 @@ R4 RISK auth.js:182 changeEmail and :200 deleteMe: userWithPassword (lock: true)
 R5 a11y LoadFailed.jsx:7, StatusScreen.jsx:6: role alert/status added together with the text, so screen readers often say nothing. Skipped: the fix needs a lasting live region in 5 pages, and Chrome reads an inserted role="alert" already; a test with a real screen reader is in Alp's PLAN.
 
 ### U1-U3 fixed: tab bar in px, header rows wrap, invite code 3xl under 360 px and may break, login logo 48px. Measured in Chrome at 320 and 390 px, text 100% and 200%: no sideways scroll, last tab on screen. Left: Manage at 320 px and 200% text, 30 px (the Categories row).
+
+### U12 fixed: the "Which one?" group points at "Pick which one you did." (aria-describedby), with a test. U4 skipped: the toast early in the page order is just as far (Shift+Tab) from a row low in the list; a real fix (focus to the toast, or a key) is a design choice.
 R6 logout only clears the phone; token works 7 days (same as S4).
 R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead.
 Dropped by the agent: 2 already in PLAN, backend lint (rule says next time), 1 wrong (description object gives 400).

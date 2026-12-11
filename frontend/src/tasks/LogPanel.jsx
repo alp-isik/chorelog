@@ -40,7 +40,7 @@ export default function LogPanel({ task, onLogged }) {
   // The first problem as { text, field }, or null.
   function checkInput() {
     if (task.hasOptions && !option) {
-      return { text: 'Pick which one you did.' }
+      return { field: 'option', text: 'Pick which one you did.' }
     }
     if (task.requiresComment && !note.trim()) {
       return { field: 'note', text: 'This chore needs a note.' }
@@ -121,7 +121,7 @@ export default function LogPanel({ task, onLogged }) {
       className="mt-3 space-y-5 rounded-lg border-2 border-ink bg-paper p-4"
     >
       {task.hasOptions && (
-        <fieldset>
+        <fieldset aria-describedby={error?.field === 'option' ? errorId : undefined}>
           <legend className="font-bold">Which one?</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {activeOptions.map((activeOption) => (
