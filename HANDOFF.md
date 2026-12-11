@@ -6,14 +6,14 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (a8df403); the invite code stays after a tab switch (34ba51d); a tap on an archived chore says what to do (this commit). Next: close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
+Closing the project. Task 2 (review and fixes) is done: commits 98f7975 to de4e4f0, the notes are under Review notes. Step 1 now: `/simplify` over `git diff main...afk`. Then: all checks (backend `npm test` in PowerShell, frontend `npx vitest run`, `npx oxlint`, `npx prettier --check src`, `npm run build`, the browser), a fresh `/code-review` agent on main...afk, the report, Run closed. Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
 Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to delete, a screen reader, a real phone), and so do the open points from the last afk review and the look touch-up.
 
 1. [x] Speed pass, part 1: measured. New `npm run speed` in `frontend/` (Playwright, the package cellverse uses): the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more (slowest 21 ms on a tab, 33 ms once on the first log). The load on Slow 4G is 3.6 s: script, then `/auth/me`, then the data. No code fix: each bigger win needs a choice (see Needs you). The numbers are in `PLAN.md`.
-2. [ ] A review of the app (`/review-project`), then the small fixes that help a household member on a phone.
+2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 
 ## Review notes (raw, for the report)
 
@@ -100,3 +100,5 @@ Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@te
 ### R2/T2 fixed: /start has no route guard now. The page sends someone in a household home itself, but not the owner who just started one, until "Go to my household". Test in App.test.jsx (failed before), and checked in Chrome with the real API: test account afk-start-check-<time>@test.com, household "afk-start-check".
 
 ### T3 fixed: a log on an archived chore answers "This chore is not on the list any more. Reload the page." (was "Task not found or not active."). The list does not reload by itself: the row would go away with its message. Test in completions.test.js.
+
+### Tried and undone: T8/U11 `hour: 'numeric'` also turns Norwegian "02:22" into "2:22", so the US "02:22 AM" stays. U10 flex-wrap put the × alone on a second row at 320 px; without it the option name field is about 114 px, enough.
