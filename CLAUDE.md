@@ -88,6 +88,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - `npm run dev`: the dev server on port 5173, open to the local network for phones. It sends every `/api` call to the API on port 3000.
 - `npm test`: Vitest and React Testing Library with a fake `fetch`. Needs no API or database.
 - `npm run lint` (oxlint, with `no-var` and `prefer-const`: `const` by default, `let` only for a value that changes), `npm run format` (Prettier), `npm run build`.
+- `npm run speed` (after `npm run build`, with the API on): the load, and the slowest frames on a scroll, the tab changes and a log, on a phone screen with a 4x slower processor (`scripts/measure-speed.js`, Playwright with the installed Chrome). `-- --slow-network` gives the load on Slow 4G. It uses its own account, `speed-check@test.com`, and makes it the first time.
 
 ### Structure
 - `src/api.js`: every API call. Adds the token, reads the JSON, turns every failure into an `ApiError` with a status (0 when the server can't be reached).

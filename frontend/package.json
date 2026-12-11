@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "speed": "node scripts/measure-speed.js"
   },
   "dependencies": {
     "@fontsource-variable/shantell-sans": "^5.3.1",
@@ -30,6 +31,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.10.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
