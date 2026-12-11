@@ -58,12 +58,15 @@ function errorHandler(error, req, res, next) {
   }
 
   // error.message starts with "Validation error:". The app shows the
-  // text as it is, so send only the rules' own messages, one per field:
-  // Sequelize's own type check comes first ("username cannot be an array
-  // or an object"), so the field's last message is the rule's own.
+  // text as it is, so send one message per field. Sequelize's own checks
+  // ("username cannot be an array or an object") have the origin "CORE":
+  // a message from the field's own rule wins over them.
   if (error.name === "SequelizeValidationError") {
     const messageOfField = new Map();
     for (const item of error.errors) {
+      if (item.origin === "CORE" && messageOfField.has(item.path)) {
+        continue;
+      }
       messageOfField.set(item.path, item.message);
     }
     return res.status(400).json({ error: [...messageOfField.values()].join(" ") });

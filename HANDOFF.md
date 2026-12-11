@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Closing the project. Task 2 (review and fixes) is done: commits 98f7975 to de4e4f0, the notes are under Review notes. Step 1 now: `/simplify` over `git diff main...afk`. Then: all checks (backend `npm test` in PowerShell, frontend `npx vitest run`, `npx oxlint`, `npx prettier --check src`, `npm run build`, the browser), a fresh `/code-review` agent on main...afk, the report, Run closed. Servers: API on :3000, Vite on :5173.
+Closing the project. Step 1 `/simplify` is done (this commit). Next: step 2 is done too (backend 215, frontend 162, lint, format, build, the start flow and `npm run speed` in Chrome). Step 3: a fresh agent runs `/code-review` on `git diff main...afk`; fix its clear findings. Then the report under Tasks, Run closed, Now empty. Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
@@ -97,8 +97,12 @@ T8 log times "02:22 AM": 12-hour with a leading zero (same as U11).
 Worked: register with ş, ı and emoji, join codes, HTML shown as text, one-tap log, points match SQL, time zones, roles, leave and rejoin, email and password change, archived options, network down, 22 bad bodies give clean 4xx, keyboard focus.
 Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido" (code KBWAQQ95), chore 377 "afk-test Gym", logs 1202, 1203 and 3 more.
 
-### R2/T2 fixed: /start has no route guard now. The page sends someone in a household home itself, but not the owner who just started one, until "Go to my household". Test in App.test.jsx (failed before), and checked in Chrome with the real API: test account afk-start-check-<time>@test.com, household "afk-start-check".
+### R2/T2 fixed: after a start, the new household is in the route state, and `RequireNoHousehold` lets that owner stay on /start until "Go to my household". (34ba51d first removed the guard; the simplify commit put it back, since CLAUDE.md says "Four guards".) Test in App.test.jsx (failed before), and checked in Chrome with the real API: test account afk-start-check-<time>@test.com, household "afk-start-check".
 
 ### T3 fixed: a log on an archived chore answers "This chore is not on the list any more. Reload the page." (was "Task not found or not active."). The list does not reload by itself: the row would go away with its message. Test in completions.test.js.
 
 ### Tried and undone: T8/U11 `hour: 'numeric'` also turns Norwegian "02:22" into "2:22", so the US "02:22 AM" stays. U10 flex-wrap put the × alone on a second row at 320 px; without it the option name field is about 114 px, enough.
+
+### Simplify (4 agents)
+Fixed: the speed script stops its frame observer after each recording (later runs listed old long frames again), and two small cleanups there; a named `tapTogglesPanel` in ChoreList; `labelFailed`/`pointsFailed` in NewChorePage like OptionsEditor; the errorHandler picks the field's own message by origin ("CORE" loses), not by order; a comment on the px logo; the start page guard back (above).
+Skipped: one OptionInputs component (C5, a refactor for Alp); bcrypt inside the lock in deleteMe and changeEmail (about 70 ms on rare actions, and the check must see the row as it is locked); NULL email on delete in place of `@deleted.invalid` (a schema change against Alp's choice); two error styles in task.js.

@@ -1,7 +1,7 @@
 // Route guards. They wrap a group of routes in App.jsx and send the user
 // to the right place when they may not see those pages.
 
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 
@@ -27,6 +27,17 @@ export function RequireHousehold() {
   const { user } = useAuth()
   if (!user.groupId) {
     return <Navigate to="/start" replace />
+  }
+  return <Outlet />
+}
+
+// The page to create or join a household. Use inside RequireLogin. The
+// owner who just started a household stays to share its code (StartPage).
+export function RequireNoHousehold() {
+  const { user } = useAuth()
+  const { state } = useLocation()
+  if (user.groupId && !state?.newHousehold) {
+    return <Navigate to="/" replace />
   }
   return <Outlet />
 }

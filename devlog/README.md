@@ -2,6 +2,22 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-11
+
+- Speed pass, part 1 (afk run): `npm run speed` in `frontend/` measures the load and the slowest frames on a phone screen with a 4x slower processor. The scroll, the tabs and the logs stay at 60 fps or more. On Slow 4G the chores show after 3.6 s; each bigger win needs a choice (see `PLAN.md`).
+- Review of the app (afk run, 6 helper agents: security, sceptic, code shape, UI, code review, user test). No serious security hole.
+- Fixed from the review:
+  - A refused value gets the app's own words, not Sequelize's ("Priority is required."), with one message per field.
+  - Nobody can take the email a deleted account gets (`@deleted.invalid`): before, a member could block another person's account delete with it.
+  - An account delete checks the password, and a chore delete checks that the chore is archived, inside their transaction, so a request at the same moment cannot slip in between.
+  - A tap on a row with an open log panel closes the panel. Before, it logged 1 now and left the panel open.
+  - The invite code stays on the screen after the owner switches to a chat app and back. Before, the page jumped to the chores.
+  - A log on a chore that an admin just archived says "This chore is not on the list any more. Reload the page."
+  - At 200% text or on a 320 px screen, no page scrolls sideways, and the last tab stays on screen.
+  - Screen readers hear which option field is wrong, in the new chore form and the log panel.
+  - The plan's stale lines are gone, the priority labels come from the points formula, and 3 unused exports are gone. The README no longer gives a test count that goes stale.
+- Tried and undone: a 12-hour time without the leading zero (it also took the zero away from Norwegian times), and option rows that wrap at 320 px (the × button sat alone on a second row).
+
 ## 2026-12-10
 
 - Fixed a flaky frontend test that turned CI red on a plan-only commit: the tab bar test read the page title and focus the moment the heading showed, but the page sets them in an effect just after. On a slow runner it saw the title of the test before. The test now waits for them. Proved with a 30 ms delay on the effects: the old test failed with the CI error, the new one passed.

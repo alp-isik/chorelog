@@ -137,6 +137,8 @@ export default function NewChorePage() {
             <ul className="mt-2 space-y-3">
               {options.map((option, index) => {
                 const failedField = error?.optionIndex === index ? error.field : null
+                const labelFailed = failedField === 'label'
+                const pointsFailed = failedField === 'points'
                 return (
                   <li key={option.key} className="flex items-end gap-2">
                     <label className="min-w-0 flex-1">
@@ -144,8 +146,8 @@ export default function NewChorePage() {
                       <input
                         required
                         maxLength={MAX_OPTION_LABEL}
-                        aria-invalid={failedField === 'label'}
-                        aria-describedby={failedField === 'label' ? errorId : undefined}
+                        aria-invalid={labelFailed}
+                        aria-describedby={labelFailed ? errorId : undefined}
                         value={option.label}
                         onChange={(event) => changeOption(option.key, 'label', event.target.value)}
                         className="field-input mt-1"
@@ -160,8 +162,8 @@ export default function NewChorePage() {
                         max={MAX_POINTS}
                         step={1}
                         required
-                        aria-invalid={failedField === 'points'}
-                        aria-describedby={failedField === 'points' ? errorId : undefined}
+                        aria-invalid={pointsFailed}
+                        aria-describedby={pointsFailed ? errorId : undefined}
                         value={option.points}
                         onChange={(event) => changeOption(option.key, 'points', event.target.value)}
                         className="field-input mt-1"
