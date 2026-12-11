@@ -16,6 +16,7 @@ import HouseholdDetails from '../household/HouseholdDetails'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
 import { useFetch } from '../useFetch'
+import { dayBefore, dayKey } from '../profile/stats'
 import { usePageTitle } from '../usePageTitle'
 
 const PERIODS = [
@@ -25,25 +26,29 @@ const PERIODS = [
   { value: 'range', label: 'Dates', empty: 'No points on these days.' },
 ]
 
-// A day as the date field and the API write it: "2026-12-07", in this device's time zone.
-function toDateText(date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
+// The days the Dates choice opens on: the last 7 days in the household's
+// time zone, today included, as the date fields and the API write them.
+function lastWeekRange(timeZone) {
+  const to = dayKey(new Date(), timeZone)
+  let from = to
+  for (let i = 0; i < 6; i += 1) {
+    from = dayBefore(from)
+  }
+  return { from, to }
 }
 
-// The last 7 days, today included.
-function lastSevenDays() {
-  const today = new Date()
-  const sixDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)
-  return { from: toDateText(sixDaysAgo), to: toDateText(today) }
-}
+// A day before 2000 is a typing mistake, also one on its way to the right
+// year (0002, 0020, 0202), so it is not sent. The server refuses older logs.
+const EARLIEST_DAY = '2000-01-01'
 
 // What is wrong with a range of days, or null. Two dates in the YYYY-MM-DD
 // form sort like the days.
 function findRangeError({ from, to }) {
   if (from === '' || to === '') {
     return 'Pick a first and a last day.'
+  }
+  if (from < EARLIEST_DAY) {
+    return 'Pick days from the year 2000 on.'
   }
   if (from > to) {
     return 'The first day must not be after the last day.'
@@ -88,24 +93,25 @@ export default function HouseholdPage() {
   const [period, setPeriod] = useState('week')
   // The days in the date fields, and the last range without a mistake: the
   // points of that one stay on screen while a field is wrong.
-  const [rangeFields, setRangeFields] = useState(lastSevenDays)
-  const [shownRange, setShownRange] = useState(rangeFields)
-  const rangeError = findRangeError(rangeFields)
+  const [typedRange, setTypedRange] = useState(() => lastWeekRange(user.group.timeZone))
+  const [lastValidRange, setLastValidRange] = useState(typedRange)
+  const rangeError = findRangeError(typedRange)
   const rangeErrorId = useId()
-  const points = useFetch(pointsPath(period, shownRange))
+  const fieldErrorId = rangeError ? rangeErrorId : undefined
+  const points = useFetch(pointsPath(period, lastValidRange))
   const household = useFetch('/group')
+
+  function updateRange(name, value) {
+    const next = { ...typedRange, [name]: value }
+    setTypedRange(next)
+    if (!findRangeError(next)) {
+      setLastValidRange(next)
+    }
+  }
 
   // changedMe: the change is in the user from /auth/me too (your own role,
   // the household name and time zone). changedList: the list of people can
   // change (a role, a member left, or the week starts in a new time zone).
-  function updateRange(name, value) {
-    const next = { ...rangeFields, [name]: value }
-    setRangeFields(next)
-    if (!findRangeError(next)) {
-      setShownRange(next)
-    }
-  }
-
   async function handleChanged({ changedMe, changedList }) {
     household.reload()
     if (changedList) {
@@ -213,17 +219,17 @@ export default function HouseholdPage() {
             <FormField
               label="First day"
               type="date"
-              min="2000-01-01"
-              errorId={rangeError ? rangeErrorId : undefined}
-              value={rangeFields.from}
+              min={EARLIEST_DAY}
+              errorId={fieldErrorId}
+              value={typedRange.from}
               onChange={(event) => updateRange('from', event.target.value)}
             />
             <FormField
               label="Last day"
               type="date"
-              min="2000-01-01"
-              errorId={rangeError ? rangeErrorId : undefined}
-              value={rangeFields.to}
+              min={EARLIEST_DAY}
+              errorId={fieldErrorId}
+              value={typedRange.to}
               onChange={(event) => updateRange('to', event.target.value)}
             />
           </div>

@@ -269,35 +269,54 @@ function isDateText(text) {
   if (typeof text !== "string" || !DATE_PATTERN.test(text)) {
     return false;
   }
-  return DateTime.fromISO(text).isValid;
+  return isRealDay(text);
 }
 
-// The start of the first day and the start of the day after the last day of a range,
-// as { since, until }. from and to are whole days ("2026-12-01") in the time zone.
-function readDateRange(from, to, timeZone) {
-  // Two texts in the same YYYY-MM-DD form sort like their dates.
+// Refuse a period the points cannot be counted for, before any query runs.
+// A range needs from and to as days ("2026-12-01"), from not after to. Two texts in the
+// same YYYY-MM-DD form sort like their dates.
+function checkPeriod(period, from, to) {
+  if (!PERIODS.includes(period)) {
+    throw new AppError(400, "period must be week, month, all or range.");
+  }
+  if (period !== "range") {
+    return;
+  }
   if (!isDateText(from) || !isDateText(to) || from > to) {
     throw new AppError(
       400,
       "from and to must be dates like 2026-12-01, and from must not be after to.",
     );
   }
+}
 
-  const since = DateTime.fromISO(from, { zone: timeZone }).startOf("day");
-  const until = DateTime.fromISO(to, { zone: timeZone })
-    .plus({ days: 1 })
-    .startOf("day");
-  return { since: since.toJSDate(), until: until.toJSDate() };
+// The logs a period counts, as completedAt >= since and < until. null: no limit on that side.
+// week and month start now in the time zone; a range runs from the start of from to the
+// start of the day after to, so both days count in full.
+function readPeriod(period, from, to, timeZone) {
+  if (period === "all") {
+    return { since: null, until: null };
+  }
+  if (period === "range") {
+    const since = DateTime.fromISO(from, { zone: timeZone });
+    const until = DateTime.fromISO(to, { zone: timeZone }).plus({ days: 1 });
+    return { since: since.toJSDate(), until: until.toJSDate() };
+  }
+  const since = DateTime.now().setZone(timeZone).startOf(period);
+  return { since: since.toJSDate(), until: null };
 }
 
 // Points per current member, with their role, since the start of this week
 // (from Monday), this month, all time, or in a range of days (from and to, both included).
 // The days start in the household's time zone, so everyone in it sees the same totals,
 // wherever they are.
-async function pointsPerMember(groupId, period = "week", from, to) {
-  if (!PERIODS.includes(period)) {
-    throw new AppError(400, "period must be week, month, all or range.");
-  }
+async function pointsPerMember(
+  groupId,
+  period = "week",
+  from = null,
+  to = null,
+) {
+  checkPeriod(period, from, to);
 
   const [group, members] = await Promise.all([
     Group.findByPk(groupId),
@@ -306,23 +325,20 @@ async function pointsPerMember(groupId, period = "week", from, to) {
       attributes: ["id", "username", "role"],
     }),
   ]);
-
-  let since = null;
-  let until = null;
-  if (period === "range") {
-    ({ since, until } = readDateRange(from, to, group.timeZone));
-  } else if (period !== "all") {
-    since = DateTime.now().setZone(group.timeZone).startOf(period).toJSDate();
-  }
+  const { since, until } = readPeriod(period, from, to, group.timeZone);
 
   // Only the current members' logs, and only in the period.
   // Only the task and the option are joined: they are all the points need.
   const where = { userId: members.map((member) => member.id) };
+  const completedAt = {};
   if (since) {
-    where.completedAt = { [Op.gte]: since };
+    completedAt[Op.gte] = since;
   }
   if (until) {
-    where.completedAt[Op.lt] = until;
+    completedAt[Op.lt] = until;
+  }
+  if (since || until) {
+    where.completedAt = completedAt;
   }
   const completions = await TaskCompletion.findAll({
     where,
