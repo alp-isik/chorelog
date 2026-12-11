@@ -26,6 +26,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - "Earlier" at the current minute works when the phone's clock is a little fast: a time up to 2 minutes ahead counts as now.
 - A screen reader reads the delete account warning with the password field.
 - The priority labels and the log amounts use the times sign: "High ×3", not "High x3".
+- The README shows the app first: a short "Why" and an "In the app" part, then "How the API works" (from the afk review).
 
 ## 2026-12-10
 

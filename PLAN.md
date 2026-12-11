@@ -11,8 +11,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Next
 
-- **Decided in the afk review (2026-12-11), to build** (Alp: "all yes as you picked"):
-  - README: the app first (a short "Why" and an "In the app" part), the API details lower.
+- **Decided in the afk review (2026-12-11), to build after the 16 Dec interview** (Alp: "all yes as you picked"):
   - PLAN.md goes public: drop the line on Markus's view of the name; move the test logins and the PC name to `CLAUDE.local.md`.
   - A deleted member shows as "Deleted member" on old logs; the points stay.
   - Remove (in a chore's options, where Save was) asks first.

@@ -2,13 +2,25 @@
 
 [![CI](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml/badge.svg)](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml)
 
-A household chore tracker: a REST API and a React frontend for phones. People in a household log the chores they do and earn points for them. The admins of the household set up the chores and how much each one is worth.
+A phone app for a household's chores. Everyone logs the chores they do and earns points for them, and the household sees who did what. A React app on a REST API (Express and MySQL).
 
 ![The chores page on a phone, in light and dark mode](docs/screenshot.webp)
 
-**Status:** the backend works and has automated tests (Jest and Supertest). The frontend has login, register, start or join a household (with common chores to start from), the tasks page to log chores and undo them (your usual chores on top), the Household page (points, people, roles, invite code), a profile page with your own stats and account settings, and the admin pages to set up chores, options and categories, in light and dark mode.
+## Why
 
-## Features
+We use ChoreLog every day in our own home. It is a rebuild of an older PHP chore app from our household, made for a phone in one hand: one tap logs a chore.
+
+## In the app
+
+- **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
+- **Your usual chores on top**: the ones you log most often.
+- **Household page:** everyone's points for this week, this month, all time or any range of days, then the people and their roles, and the invite code.
+- **Profile:** your points, your place, your streak and your most logged chores, and your account settings.
+- **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
+- **Join with a code.** An admin shares the 8-character invite code; a new code stops the old one at once.
+- **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
+
+## How the API works
 
 - **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, your email is removed (so you can register again with it), and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
