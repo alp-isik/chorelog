@@ -99,7 +99,7 @@ export function checkLabelIsFree(label, otherOptions) {
 }
 
 // options: [{ label, points }] with points as text, all new. The first
-// problem, or null.
+// problem, or null. optionIndex says which option it is about.
 export function checkOptions(options) {
   if (options.length === 0) {
     return { text: 'Add at least one option.' }
@@ -109,7 +109,7 @@ export function checkOptions(options) {
     const problem =
       checkOption(option.label, option.points) ?? checkLabelIsFree(option.label, earlier)
     if (problem) {
-      return problem
+      return { ...problem, optionIndex: index }
     }
   }
   return null

@@ -135,43 +135,50 @@ export default function NewChorePage() {
             <legend className="font-bold">Options</legend>
             <p className="text-muted">People pick one of these when they log the chore.</p>
             <ul className="mt-2 space-y-3">
-              {options.map((option, index) => (
-                <li key={option.key} className="flex items-end gap-2">
-                  <label className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">Option {index + 1}</span>
-                    <input
-                      required
-                      maxLength={MAX_OPTION_LABEL}
-                      value={option.label}
-                      onChange={(event) => changeOption(option.key, 'label', event.target.value)}
-                      className="field-input mt-1"
-                    />
-                  </label>
-                  <label className="w-24">
-                    <span className="block text-sm font-bold">Points</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={MAX_POINTS}
-                      step={1}
-                      required
-                      value={option.points}
-                      onChange={(event) => changeOption(option.key, 'points', event.target.value)}
-                      className="field-input mt-1"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => removeOption(option.key)}
-                    disabled={options.length === 1}
-                    aria-label={`Remove option ${index + 1}`}
-                    className="button-outline size-11 px-0 text-xl leading-none"
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
+              {options.map((option, index) => {
+                const failedField = error?.optionIndex === index ? error.field : null
+                return (
+                  <li key={option.key} className="flex items-end gap-2">
+                    <label className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold">Option {index + 1}</span>
+                      <input
+                        required
+                        maxLength={MAX_OPTION_LABEL}
+                        aria-invalid={failedField === 'label'}
+                        aria-describedby={failedField === 'label' ? errorId : undefined}
+                        value={option.label}
+                        onChange={(event) => changeOption(option.key, 'label', event.target.value)}
+                        className="field-input mt-1"
+                      />
+                    </label>
+                    <label className="w-24">
+                      <span className="block text-sm font-bold">Points</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={MAX_POINTS}
+                        step={1}
+                        required
+                        aria-invalid={failedField === 'points'}
+                        aria-describedby={failedField === 'points' ? errorId : undefined}
+                        value={option.points}
+                        onChange={(event) => changeOption(option.key, 'points', event.target.value)}
+                        className="field-input mt-1"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => removeOption(option.key)}
+                      disabled={options.length === 1}
+                      aria-label={`Remove option ${index + 1}`}
+                      className="button-outline size-11 px-0 text-xl leading-none"
+                    >
+                      ×
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
             <button
               ref={addOptionButton}

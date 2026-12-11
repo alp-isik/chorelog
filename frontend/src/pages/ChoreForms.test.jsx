@@ -173,6 +173,27 @@ describe('adding a chore', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
   })
 
+  it('marks the option field that is wrong, for screen readers', async () => {
+    const { user } = setUp('/admin/chores/new')
+
+    await user.click(await screen.findByLabelText('Pick one'))
+    await user.type(screen.getByLabelText('Name'), 'Gym')
+    await user.type(screen.getByLabelText('Option 1'), 'Push')
+    await user.type(screen.getAllByLabelText('Points')[0], '4')
+    await user.type(screen.getByLabelText('Option 2'), 'Push')
+    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    const message = await findMessage(
+      'alert',
+      'Each option needs its own name. "Push" is used twice.',
+    )
+    const secondName = screen.getByLabelText('Option 2')
+    expect(secondName).toHaveAttribute('aria-invalid', 'true')
+    expect(secondName).toHaveAttribute('aria-describedby', message.id)
+    expect(screen.getByLabelText('Option 1')).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('lets the browser refuse points that are not whole', async () => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
