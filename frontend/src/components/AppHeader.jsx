@@ -10,7 +10,7 @@ export default function AppHeader({ withLogout = false }) {
   const { logout } = useAuth()
 
   return (
-    <header className="flex items-center justify-between gap-2">
+    <header className="flex flex-wrap items-center justify-between gap-2">
       <Link
         to="/"
         className="rounded-lg font-marker text-2xl font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
