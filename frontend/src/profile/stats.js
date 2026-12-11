@@ -3,7 +3,7 @@
 // A "day" is a day in the household's time zone, like the points week.
 
 // "2026-12-08": the calendar day a moment falls on in a time zone.
-export function dayKey(date, timeZone) {
+function dayKey(date, timeZone) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',

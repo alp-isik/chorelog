@@ -6,11 +6,13 @@
 import { useId } from 'react'
 import FormField from '../components/FormField'
 import { MAX_CHORE_NAME, MAX_POINTS } from './choreInput'
+import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
+// "Low x1": the multiplier comes from the points formula, so they stay the same.
 const PRIORITIES = [
-  { value: 'low', label: 'Low x1' },
-  { value: 'medium', label: 'Medium x2' },
-  { value: 'high', label: 'High x3' },
+  { value: 'low', label: `Low x${PRIORITY_MULTIPLIERS.low}` },
+  { value: 'medium', label: `Medium x${PRIORITY_MULTIPLIERS.medium}` },
+  { value: 'high', label: `High x${PRIORITY_MULTIPLIERS.high}` },
 ]
 
 export default function ChoreFields({
