@@ -22,6 +22,7 @@ export default function StartPage() {
   const heading = usePageTitle('Join or start')
   // The household this user just started: { name, inviteCode }.
   const newHousehold = useLocation().state?.newHousehold
+  const [continueError, setContinueError] = useState(null)
 
   // The form and its button go away: the focus moves to the heading, which
   // now says the household is ready.
@@ -31,7 +32,12 @@ export default function StartPage() {
   }
 
   async function goToHousehold() {
-    await refreshUser()
+    setContinueError(null)
+    const freshUser = await refreshUser()
+    if (!freshUser?.groupId) {
+      setContinueError('Your household did not load. Try again.')
+      return
+    }
     navigate('/', { replace: true })
   }
 
@@ -42,7 +48,7 @@ export default function StartPage() {
         {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
       </h1>
       {newHousehold ? (
-        <HouseholdReady household={newHousehold} onContinue={goToHousehold} />
+        <HouseholdReady household={newHousehold} onContinue={goToHousehold} error={continueError} />
       ) : (
         <>
           <p className="mt-3 text-lg text-muted">
@@ -190,7 +196,7 @@ function CreateForm({ onCreated }) {
   )
 }
 
-function HouseholdReady({ household, onContinue }) {
+function HouseholdReady({ household, onContinue, error }) {
   return (
     <section>
       <p className="mt-3 text-lg">Send this code to the people you live with. They join with it.</p>
@@ -200,6 +206,7 @@ function HouseholdReady({ household, onContinue }) {
       <button type="button" onClick={onContinue} className="button-primary mt-10">
         Go to my household
       </button>
+      <ErrorMessage text={error} className="mt-3" />
     </section>
   )
 }

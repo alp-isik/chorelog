@@ -428,6 +428,35 @@ describe("changing the email", () => {
       user.email,
     );
   });
+
+  // A hook on the model deletes the account at the moment the change takes
+  // its lock: the delete got in first, after the token was checked.
+  test("does nothing to an account deleted at the same moment", async () => {
+    const user = await newUser();
+    const deletedEmail = `deleted-${user.id}@deleted.invalid`;
+    User.addHook("beforeFind", "deleteAtTheSameMoment", async (options) => {
+      if (!options.lock) {
+        return;
+      }
+      User.removeHook("beforeFind", "deleteAtTheSameMoment");
+      await User.update(
+        { isActive: false, email: deletedEmail },
+        { where: { id: user.id } },
+      );
+    });
+
+    let res;
+    try {
+      res = await as(user)
+        .patch("/api/auth/email")
+        .send({ email: `late-${Date.now()}@test.com`, currentPassword: user.password });
+    } finally {
+      User.removeHook("beforeFind", "deleteAtTheSameMoment");
+    }
+
+    expect(res.status).toBe(401);
+    expect((await User.findByPk(user.id)).email).toBe(deletedEmail);
+  });
 });
 
 describe("deleting the account", () => {

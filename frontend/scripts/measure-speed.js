@@ -37,10 +37,15 @@ function startRecording() {
   window.speedCheck.observer = new PerformanceObserver((list) => {
     for (const frame of list.getEntries()) {
       const scriptMs = frame.scripts.reduce((sum, script) => sum + script.duration, 0)
+      // 0 when the frame had no style and layout step.
+      let styleAndLayoutMs = 0
+      if (frame.styleAndLayoutStart > 0) {
+        styleAndLayoutMs = frame.startTime + frame.duration - frame.styleAndLayoutStart
+      }
       window.speedCheck.longFrames.push({
         ms: Math.round(frame.duration),
         scriptMs: Math.round(scriptMs),
-        styleAndLayoutMs: Math.round(frame.startTime + frame.duration - frame.styleAndLayoutStart),
+        styleAndLayoutMs: Math.round(styleAndLayoutMs),
       })
     }
   })

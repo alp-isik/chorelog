@@ -361,6 +361,30 @@ describe('household start page', () => {
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
+  it('keeps the invite code when the household does not load on continue', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    routes['POST /api/group'] = () => {
+      routes['GET /api/auth/me'] = () => {
+        throw new TypeError('Failed to fetch')
+      }
+      return { status: 201, body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } } }
+    }
+    mockApi(routes)
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+    await screen.findByRole('heading', { name: 'Flat 4B is ready' })
+    await user.click(screen.getByRole('button', { name: 'Go to my household' }))
+
+    expect(
+      await findMessage('alert', 'Your household did not load. Try again.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
+  })
+
   it('starts a household with no chores when the tick box is cleared', async () => {
     saveToken('tok')
     const fetchMock = mockApi({

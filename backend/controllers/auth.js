@@ -156,6 +156,10 @@ async function userWithPassword(userId, currentPassword, transaction) {
     lock: true,
     transaction,
   });
+  // Deleted after the token check, by a request at the same moment.
+  if (!user.isActive) {
+    throw new AppError(401, "Invalid or expired token.");
+  }
   const matches = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!matches) {
     throw new AppError(400, "Your current password is wrong.");

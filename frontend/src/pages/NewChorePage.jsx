@@ -47,9 +47,11 @@ export default function NewChorePage() {
     )
   }
 
-  // The row and its button go away: the focus moves to "Add an option".
+  // The row and its button go away: the focus moves to "Add an option". An
+  // error points at a row by its place, so it goes too.
   function removeOption(key) {
     setOptions((current) => current.filter((option) => option.key !== key))
+    setError(null)
     addOptionButton.current.focus()
   }
 
