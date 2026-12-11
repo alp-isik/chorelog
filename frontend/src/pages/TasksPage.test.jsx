@@ -496,12 +496,14 @@ describe('logging a chore', () => {
     const { routes, user } = setUp()
     routes['POST /api/tasks/10/complete'] = {
       status: 404,
-      body: { error: 'Task not found or not active.' },
+      body: { error: 'This chore is not on the list any more. Reload the page.' },
     }
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
-    expect(await findMessage('alert', 'Task not found or not active.')).toBeInTheDocument()
+    expect(
+      await findMessage('alert', 'This chore is not on the list any more. Reload the page.'),
+    ).toBeInTheDocument()
   })
 })
 
