@@ -2,11 +2,11 @@
 
 Review this branch before new work. After the merge, remove this file and the "First: review the `afk` branch" line in `PLAN.md`.
 
-Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35.
+Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, closed 02:51, opened again 03:14 for its Ideas, closed 03:35, opened again 04:00, running.
 
 ## Now
 
-Nothing: the run of this project is closed. The report is below.
+Closing the project again. Done: task 5 (this commit), checks (`npm run speed` 2 runs and 1 on Slow 4G: 3.6 s as before). Next: a fresh code review of this commit, then Run closed, Now empty. Servers: the API on :3000.
 
 ## Tasks
 
@@ -16,6 +16,7 @@ Decided work from `PLAN.md`. Everything under Now waits for Alp (test data to de
 2. [x] A review of the app (`/review-project`, 6 helper agents), then the small fixes that help a household member on a phone: 98f7975, f921b78, 5420f06, fa5b3bf, dd3f340, 799f8da, da21eb5, a8df403, 34ba51d, 4b36050, de4e4f0.
 3. [x] The main flows in a real browser, in CI (Idea of this run): `npm run test:flows` in `frontend/` (`e2e/main-flows.js`) runs register, start, join with the code, log, Undo and delete both accounts in Chrome on a phone screen, against the built app and the API. 4 tests pass on this PC; with Undo broken on purpose, the Undo test fails. CI gets a `flows` job (MySQL, the API, the built app); it runs only on main and pull requests, so it has not run yet.
 4. [x] The speed script in line with the pull-the-lever copy (Idea of that run): it skips long frames from before a recording, reads the last ones before it stops, waits 300 ms before each action so a slow first frame counts, and closes Chrome and the preview server when a step fails. Three runs: the tabs to Household and Profile have 1 or 2 frames over 17 ms (18 to 36 ms), the first log 1 to 4 (30 to 36 ms); the new numbers are in `PLAN.md`.
+5. [x] The speed script waits for the first paint entry (up to 5 s, else `null`) and for the web fonts before it reads the load, like the pull-the-lever copy. Before, a paint entry that came late would stop the script with an error, and the font size could read 0 while the fonts still loaded.
 
 ## Report
 
