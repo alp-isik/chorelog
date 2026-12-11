@@ -1,7 +1,12 @@
 // For someone in no household: join one with an invite code, or start a
 // new one. After a start, the page shows the invite code to share.
+// The page has no route guard: it sends someone in a household home
+// itself, but not the owner who just started one. Their user loads again
+// when they come back from the app they shared the code in, and the code
+// must stay until "Go to my household".
 
 import { useId, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -13,16 +18,26 @@ import { usePageTitle } from '../usePageTitle'
 const CODE_LENGTH = 8
 
 export default function StartPage() {
-  const { refreshUser } = useAuth()
+  const { user, refreshUser } = useAuth()
+  const navigate = useNavigate()
   const heading = usePageTitle('Join or start')
   // The household this user just started: { name, inviteCode }.
   const [newHousehold, setNewHousehold] = useState(null)
+
+  if (user.groupId && !newHousehold) {
+    return <Navigate to="/" replace />
+  }
 
   // The form and its button go away: the focus moves to the heading, which
   // now says the household is ready.
   function handleCreated(household) {
     setNewHousehold(household)
     heading.current.focus()
+  }
+
+  async function goToHousehold() {
+    await refreshUser()
+    navigate('/', { replace: true })
   }
 
   return (
@@ -32,7 +47,7 @@ export default function StartPage() {
         {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
       </h1>
       {newHousehold ? (
-        <HouseholdReady household={newHousehold} onContinue={refreshUser} />
+        <HouseholdReady household={newHousehold} onContinue={goToHousehold} />
       ) : (
         <>
           <p className="mt-3 text-lg text-muted">

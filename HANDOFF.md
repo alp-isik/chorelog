@@ -6,7 +6,7 @@ Run: desktop (MWAI-GAME-COMP), started 2026-12-11 02:15, running.
 
 ## Now
 
-Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (this commit). Next: save the user test findings, then close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
+Task 2: a review of the app (`/review-project`), started 02:20 with 6 helper agents. All back but the user test (Chrome), still running. Fixed: refused values get the app's own message (98f7975); stale plan lines, priority labels, unused exports (f921b78); the wrong option field is marked (5420f06); a tap on an open row closes its panel (dd3f340); account and chore deletes safe from other requests (799f8da); pages fit big text and a 320 px screen (da21eb5). The "Which one?" options point at their error (a8df403); the invite code stays after a tab switch (this commit). Next: close the project (simplify, checks, code review, report). Servers: API on :3000, Vite on :5173.
 
 ## Tasks
 
@@ -84,3 +84,17 @@ R5 a11y LoadFailed.jsx:7, StatusScreen.jsx:6: role alert/status added together w
 R6 logout only clears the phone; token works 7 days (same as S4).
 R7 LogPanel.jsx:49 with completion.js:125: "Earlier" at the current minute is refused when the phone clock runs ahead.
 Dropped by the agent: 2 already in PLAN, backend lint (rule says next time), 1 wrong (description object gives 400).
+
+### User test (done, ran on the code before 799f8da)
+T1 a member could set the email `deleted-<id>@deleted.invalid` and block that user's account delete: fixed in 799f8da (R3).
+T2 /start "X is ready": a switch back to the tab reloads the user, and the guard jumps to / at once, so the invite code is gone when the owner comes back from a chat app.
+T3 a tap on a chore an admin archived meanwhile: "Task not found or not active." (says Task, no next step, row stays).
+T4 API only: `POST /categories {name:{}}` joins Sequelize's text to the app's text.
+T5 /admin/chores/new: an old option error stays next to the browser bubble for a new one (side effect of the bubble item in PLAN).
+T6 duplicate chore names allowed (createTask does not check names).
+T7 invite code too wide at 320 px with a desktop scrollbar: fixed in da21eb5.
+T8 log times "02:22 AM": 12-hour with a leading zero (same as U11).
+Worked: register with ş, ı and emoji, join codes, HTML shown as text, one-tap log, points match SQL, time zones, roles, leave and rejoin, email and password change, archived options, network down, 22 bad bodies give clean 4xx, keyboard focus.
+Test data: `AFK-TEST-c1-owner@test.com` (user 74, owner), `afk-test-c1-member@test.com` (user 75), household 45 "afk-test-<b>Işık</b>-Supercalifragilisticexpialido" (code KBWAQQ95), chore 377 "afk-test Gym", logs 1202, 1203 and 3 more.
+
+### R2/T2 fixed: /start has no route guard now. The page sends someone in a household home itself, but not the owner who just started one, until "Go to my household". Test in App.test.jsx (failed before), and checked in Chrome with the real API: test account afk-start-check-<time>@test.com, household "afk-start-check".

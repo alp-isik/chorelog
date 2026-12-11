@@ -31,15 +31,6 @@ export function RequireHousehold() {
   return <Outlet />
 }
 
-// The page to create or join a household. Use inside RequireLogin.
-export function RequireNoHousehold() {
-  const { user } = useAuth()
-  if (user.groupId) {
-    return <Navigate to="/" replace />
-  }
-  return <Outlet />
-}
-
 // The admin pages: owners and admins only. Use inside RequireHousehold.
 // A demoted admin gets a 403 from the API, the user is loaded again, and
 // this guard sends them home.
