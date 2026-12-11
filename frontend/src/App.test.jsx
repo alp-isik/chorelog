@@ -350,6 +350,12 @@ describe('household start page', () => {
       },
     ])
 
+    // The owner comes back from a chat app: the user loads again, and the
+    // code stays on the screen.
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(sentBodies(fetchMock, 'GET', '/api/auth/me')).toHaveLength(2))
+    expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Go to my household' }))
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
