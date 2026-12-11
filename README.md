@@ -20,6 +20,8 @@ We use ChoreLog every day in our own home. It is a rebuild of an older PHP chore
 - **Join with a code.** An admin shares the 8-character invite code; a new code stops the old one at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 
+![The Household page on a phone: the week's points per person, the roles and the invite code, in light and dark mode](docs/household.webp)
+
 ## How the API works
 
 - **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, your email is removed (so you can register again with it), and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
@@ -158,7 +160,7 @@ All routes start with `/api`. All of them except register, login and health need
 
 ## Structure
 
-`backend/` holds the API, `frontend/` the React app, and `docs/` the README picture.
+`backend/` holds the API, `frontend/` the React app, and `docs/` the README pictures.
 
 ### Backend
 
