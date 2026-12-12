@@ -1,11 +1,15 @@
 # Runs the backend tests against MySQL, the frontend lint, format check,
 # tests and build, and the main flows in Chrome, on each push to main and each
-# pull request.
+# pull request. A push that changes only docs does not run it.
 name: CI
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "devlog/**"
   pull_request:
 
 jobs:
