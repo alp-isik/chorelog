@@ -46,7 +46,7 @@ We use ChoreLog every day in our own home. It is a rebuild of an older PHP chore
 
 ## Run it
 
-You need Node.js and a running MySQL server.
+You need Node.js 22.22 or newer (React Router 8 asks for it) and a running MySQL server.
 
 1. Install the packages:
 
@@ -64,6 +64,7 @@ You need Node.js and a running MySQL server.
    | `JWT_SECRET` | A long random string that signs the tokens. |
    | `JWT_EXPIRES_IN` | How long a token stays valid, for example `7d`. |
    | `CORS_ORIGIN` | Optional. The frontend's address, when it runs on another host than the API, for example `https://chorelog.example`. Empty: no other site may call the API from a browser. The dev server needs none. |
+   | `DB_PRIVATE_NETWORK` | Optional. `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
 
    The server stops at the start with a clear message if a value is missing.
 
@@ -177,7 +178,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `data/` | The ready-made chore lists. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 
@@ -185,8 +186,10 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 
 | Folder or file | What it holds |
 | --- | --- |
+| `src/App.jsx` | The routes. |
 | `src/api.js` | Every call to the API: adds the token, reads the answer, turns failures into one error type. |
 | `src/theme.js` | Light or dark: the system setting, or the choice made with the toggle. |
+| `src/useFetch.js`, `src/usePageTitle.js` | Hooks: load data from the API, and set the page title. |
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
