@@ -27,7 +27,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
 - **Look touch-up.** Dark mode first: the light mode looks cuter. The first step is in. Next steps one at a time, each compared before and after.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a web app manifest and apple-touch-icon for "Add to Home Screen"; a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
+- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
   - Streak prizes, like Duolingo: the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
@@ -37,6 +37,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`.
 - **QR codes** made from the invite code. Belongs in the frontend.
+- **Full screen from the home screen:** a web app manifest and an apple-touch-icon, so "Add to Home Screen" on a phone or an iPad opens the app with no browser bars. Check on a real iPad that the login stays.
 - **Smaller:**
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
   - Password reset ("forgot password"). Needs the app to send emails.
