@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml/badge.svg)](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml)
 
-A phone app for a household's chores. Everyone logs the chores they do and earns points for them, and the household sees who did what. A React app on a REST API (Express and MySQL).
+A web app for phones that tracks a household's chores. Everyone logs the chores they do and earns points for them, and the household sees who did what. A React app on a REST API (Express and MySQL).
 
 ![The chores page on a phone, in light and dark mode](docs/screenshot.webp)
 
 ## Why
 
-We use ChoreLog every day in our own home. It is a rebuild of an older PHP chore app from our household, made for a phone in one hand: one tap logs a chore.
+ChoreLog is built for our own home. It is a rebuild of an older PHP chore app from our household, made for a phone in one hand: one tap logs a chore.
 
 ## In the app
 
@@ -16,6 +16,7 @@ We use ChoreLog every day in our own home. It is a rebuild of an older PHP chore
 - **Your usual chores on top**: the ones you log most often.
 - **Household page:** everyone's points for this week, this month, all time or any range of days, then the people and their roles, and the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores, and your account settings.
+- **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
 - **Join with a code.** An admin shares the 8-character invite code; a new code stops the old one at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 
