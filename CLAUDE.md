@@ -4,6 +4,7 @@ A household chore tracker. Members of a household log the chores they do and ear
 
 - What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md).
 - Run both: the VS Code task "Demo" (Ctrl+Shift+B), in `.vscode/tasks.json`.
+- The test names say what each feature is meant to do.
 
 ## Backend
 
@@ -20,6 +21,7 @@ Node + Express 5, MySQL + Sequelize 6, JWT auth (own implementation, bcryptjs), 
 - Manual API testing: `requests/*.http` (REST Client extension). Each file is self-contained; run its SETUP requests first.
 - `docker compose up --build`: the API and its own MySQL in containers (`Dockerfile`, `docker-compose.yml`), with `.env` for the values. `.github/workflows/ci.yml` runs the backend tests against MySQL, the frontend lint, format check, tests and build, and the main flows in Chrome on GitHub.
 
+`chorelog_dev` holds throwaway test data. To start clean, register a new account and create a household.
 
 ### Tests
 - `tests/*.test.js`, one file per feature. Each test makes its own users with the helpers in `tests/helpers.js`, so tests don't depend on each other or on the order they run in: `newAccount()` is in no household, `newUser()` owns a new household (time zone Europe/Oslo), `newMemberOf(owner)` has joined the owner's household with its invite code. `createTask` and `complete` make a task and log it.
@@ -36,6 +38,7 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 - `models/index.js` defines all relationships and adds the foreign keys (e.g. `groupId` on users).
 - `controllers/` read the request and send the response. Simple ones (`auth`, `category`, `task`, `taskOption`) also talk to the models directly.
 - `services/` hold the rules and database calls where there are real rules: `services/group.js` and `services/completion.js`. Their controllers only pass values in and send the result back. `services/choreList.js` adds a ready-made chore list to a household.
+- `data/choreLists.js` holds the ready-made lists: `STARTER_CHORES` (16 common chores) and `HOME_CHORES` (our own household). `scripts/loadChores.js` loads one into a household.
 - `utils/AppError.js` is an error with an HTTP status. Services throw it (`throw new AppError(400, "...")`) because they have no `res`.
 - `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation or a value MySQL refuses (400), broken JSON (400), a body over 100 KB (413), database down (503), anything else (500, logged). An unknown route gets a JSON 404 from `app.js`. Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
 - `middleware/rateLimits.js`: the guess limits (10 failed tries per 15 minutes, each route its own counter): `loginLimit` per address and email, `joinLimit`, `passwordLimit`, `emailLimit` and `deleteLimit` per user, so one person's wrong tries never lock out another. Login also has `loginAddressLimit`: 50 failed tries per 15 minutes per address, so one address can't try a few passwords on many emails. It runs after `loginLimit`, so tries that `loginLimit` blocks don't count. `signupLimit` (register, per address) and `apiLimit` (300 a minute per address on all of `/api`). `helmet` sets security headers in `app.js`. The tests run with `RATE_LIMITS=off` (`tests/setup/testEnv.js`); `tests/rateLimits.test.js` and `tests/loginAddressLimit.test.js` turn them on.
@@ -56,6 +59,7 @@ server.js → app.js → routes/ → middleware/auth.js → controllers/ → (se
 Decided on purpose. Don't "fix" these without asking.
 
 - **Points are never stored.** They are calculated live in `services/completion.js`: (basePoints or option points) × priority multiplier (low 1, medium 2, high 3) × quantity. This means changing a task's points or priority also changes the points of its past completions. That is intended: if a chore turns out to deserve more points, the history follows without anyone re-logging.
+- **Trust-based.** The app does not police logging: no cooldowns, any task accepts a quantity (`isStackable`, `cooldown` and `frequency` were removed 4 Oct 2026). The only limits keep it fair: quantity 1 to 10 in one log (`MAX_QUANTITY` in `services/completion.js`), points 0 to 100 for a chore or an option. The app ignores a second tap on the same chore row for 1 second: that stops a double tap, it is not a cooldown.
 - **Late logging.** A completion can be given a past `completedAt`, never a future one. `createdAt` is when it was typed in, `completedAt` is when the chore happened. `completedAt` must be an exact time with a time zone (`2026-09-29T18:30:00Z`): a date alone is refused, because the server can't know which day it is for the user. The frontend sends it. A completion can be deleted for 24 hours after it was typed in, by the person who logged it or an admin.
 - **Time zones.** Every moment is stored in UTC. Each household has a `timeZone` (IANA name, like `Europe/Oslo`, default `UTC`). "This week" (from Monday) and "this month" for the points start in that zone, so everyone in the household sees the same totals, also when one of them travels.
 - **An option that has been logged is archived, not deleted** (`TaskOption.isActive`), because its completions need it for their points. The delete route does this by itself: never logged means really deleted, logged means archived. Archived options can't be picked for new logs and can be brought back with `isActive: true`. Task responses include all options with their `isActive` flag; the frontend hides archived ones in the picker. A task with options always keeps at least one active option.

@@ -74,7 +74,7 @@ const STARTER_CHORES = [
   },
 ];
 
-// One real household: the chores from the first version of the app (78 chores),
+// Our own household: the chores from the older PHP app (78 chores),
 // cleaned up. Chores done every day stay one tap. Rare steps of the same job
 // are one chore with options (a tap opens the picker).
 const HOME_CHORES = [
