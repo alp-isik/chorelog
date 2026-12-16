@@ -156,6 +156,19 @@ describe('categories', () => {
   })
 })
 
+describe('delete buttons', () => {
+  it('shows "Delete category" and "Delete for good" in red, like the other deletes', async () => {
+    setUp({ user: owner })
+
+    expect(await screen.findByRole('button', { name: 'Delete Kitchen' })).toHaveClass(
+      'button-danger',
+    )
+    expect(screen.getByRole('button', { name: 'Delete Wash the Car for good' })).toHaveClass(
+      'button-danger',
+    )
+  })
+})
+
 describe('archived chores', () => {
   it('brings a chore back', async () => {
     const { routes, fetchMock, user } = setUp()

@@ -115,7 +115,7 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Delete ${task.name} for good`}
-            className="button-outline"
+            className="button-danger"
           >
             Delete
           </button>

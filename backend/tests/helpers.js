@@ -1,18 +1,16 @@
-const request = require("supertest");
-const app = require("../app");
+const request = require('supertest')
+const app = require('../app')
 
-let counter = 0;
+let counter = 0
 
 // Registers a brand-new account that is in no household.
 // Every test file makes its own users, so files don't affect each other.
-async function newAccount(username = "tester") {
-  counter += 1;
-  const email = `${username}-${process.pid}-${Date.now()}-${counter}@test.com`;
-  const password = "test1234";
+async function newAccount(username = 'tester') {
+  counter += 1
+  const email = `${username}-${process.pid}-${Date.now()}-${counter}@test.com`
+  const password = 'test1234'
 
-  const res = await request(app)
-    .post("/api/auth/register")
-    .send({ username, email, password });
+  const res = await request(app).post('/api/auth/register').send({ username, email, password })
 
   return {
     id: res.body.user.id,
@@ -20,53 +18,51 @@ async function newAccount(username = "tester") {
     token: res.body.token,
     email,
     password,
-  };
+  }
 }
 
 // A new account that has created its own household, so it is the owner.
-async function newUser(username = "tester") {
-  const user = await newAccount(username);
+async function newUser(username = 'tester') {
+  const user = await newAccount(username)
   const res = await as(user)
-    .post("/api/group")
-    .send({ name: `${username}'s home`, timeZone: "Europe/Oslo" });
+    .post('/api/group')
+    .send({ name: `${username}'s home`, timeZone: 'Europe/Oslo' })
 
-  user.groupId = res.body.group.id;
-  user.inviteCode = res.body.group.inviteCode;
-  return user;
+  user.groupId = res.body.group.id
+  user.inviteCode = res.body.group.inviteCode
+  return user
 }
 
 // A request sent as that user: as(user).post("/api/tasks").send({ ... })
 function as(user) {
   const withToken = (method) => (path) =>
-    request(app)[method](path).set("Authorization", `Bearer ${user.token}`);
+    request(app)[method](path).set('Authorization', `Bearer ${user.token}`)
 
   return {
-    get: withToken("get"),
-    post: withToken("post"),
-    patch: withToken("patch"),
-    delete: withToken("delete"),
-  };
+    get: withToken('get'),
+    post: withToken('post'),
+    patch: withToken('patch'),
+    delete: withToken('delete'),
+  }
 }
 
 // A second user who has joined the owner's household as a member.
-async function newMemberOf(owner, username = "member") {
-  const member = await newAccount(username);
-  await as(member)
-    .post("/api/group/join")
-    .send({ inviteCode: owner.inviteCode });
-  member.groupId = owner.groupId;
-  return member;
+async function newMemberOf(owner, username = 'member') {
+  const member = await newAccount(username)
+  await as(member).post('/api/group/join').send({ inviteCode: owner.inviteCode })
+  member.groupId = owner.groupId
+  return member
 }
 
 // Creates a task and returns it.
 async function createTask(user, fields) {
-  const res = await as(user).post("/api/tasks").send(fields);
-  return res.body.task;
+  const res = await as(user).post('/api/tasks').send(fields)
+  return res.body.task
 }
 
 // Logs a completion of the task. Returns the response.
 function complete(user, task, body) {
-  return as(user).post(`/api/tasks/${task.id}/complete`).send(body);
+  return as(user).post(`/api/tasks/${task.id}/complete`).send(body)
 }
 
 module.exports = {
@@ -78,4 +74,4 @@ module.exports = {
   as,
   createTask,
   complete,
-};
+}

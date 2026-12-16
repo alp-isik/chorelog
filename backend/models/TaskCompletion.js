@@ -1,11 +1,11 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
+const { DataTypes } = require('sequelize')
+const sequelize = require('../config/database')
 
 // No points field here on purpose - points are always calculated live
 // from the linked Task/TaskOption, never stored. This table only holds
 // the facts of what happened.
 const TaskCompletion = sequelize.define(
-  "TaskCompletion",
+  'TaskCompletion',
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     // How many times it was done, e.g. 3 trash bags. services/completion.js
@@ -21,7 +21,7 @@ const TaskCompletion = sequelize.define(
       validate: {
         // A MySQL TEXT column holds 65535 bytes. len counts characters, so
         // text with many multi-byte characters is caught by the error handler.
-        len: { args: [0, 65535], msg: "The note is too long (max 64 KB)." },
+        len: { args: [0, 65535], msg: 'The note is too long (max 64 KB).' },
       },
     },
     completedAt: {
@@ -31,9 +31,9 @@ const TaskCompletion = sequelize.define(
     },
   },
   {
-    tableName: "task_completions",
+    tableName: 'task_completions',
     timestamps: true,
   },
-);
+)
 
-module.exports = TaskCompletion;
+module.exports = TaskCompletion

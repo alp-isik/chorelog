@@ -1,50 +1,50 @@
-const { sequelize, Task, TaskOption, Category } = require("../models");
-const { toWholeNumber } = require("../utils/wholeNumber");
-const { checkLabelIsFree } = require("../utils/optionLabels");
-const AppError = require("../utils/AppError");
+const { sequelize, Task, TaskOption, Category } = require('../models')
+const { toWholeNumber } = require('../utils/wholeNumber')
+const { checkLabelIsFree } = require('../utils/optionLabels')
+const AppError = require('../utils/AppError')
 
 // A task can only use a category from the user's own group. The id must be
 // a whole number (12 or "12"): MySQL would read "12abc" as 12.
 async function categoryInGroup(categoryId, groupId) {
   if (toWholeNumber(categoryId) === null) {
-    return false;
+    return false
   }
 
   const category = await Category.findOne({
     where: { id: categoryId, groupId },
-  });
-  return !!category;
+  })
+  return !!category
 }
 
 // true, false or not sent. Text like "false" is refused, because the
 // code would count it as true.
 function isBooleanOrMissing(value) {
-  if (value === undefined || typeof value === "boolean") {
-    return true;
+  if (value === undefined || typeof value === 'boolean') {
+    return true
   }
-  return false;
+  return false
 }
 
 // A list with at least one option, and each option an object like
 // { label, points }. The model checks the label and the points.
 function isListOfOptions(options) {
   if (!Array.isArray(options) || options.length === 0) {
-    return false;
+    return false
   }
-  if (options.some((opt) => typeof opt !== "object" || opt === null)) {
-    return false;
+  if (options.some((opt) => typeof opt !== 'object' || opt === null)) {
+    return false
   }
-  return true;
+  return true
 }
 
 function findInGroup(id, groupId, options = {}) {
-  return Task.findOne({ where: { id, groupId }, ...options });
+  return Task.findOne({ where: { id, groupId }, ...options })
 }
 
 // Options are sorted by id: the order they were created in.
-const optionsInclude = { model: TaskOption, as: "options" };
-const optionsOrder = [{ model: TaskOption, as: "options" }, "id", "ASC"];
-const categoryInclude = { model: Category, as: "category" };
+const optionsInclude = { model: TaskOption, as: 'options' }
+const optionsOrder = [{ model: TaskOption, as: 'options' }, 'id', 'ASC']
+const categoryInclude = { model: Category, as: 'category' }
 
 // Every task answer has the same shape: the task with its options and its
 // category, like the list. Read again after the change: a task deleted at
@@ -53,12 +53,12 @@ async function sendTask(res, id, groupId, status = 200) {
   const task = await findInGroup(id, groupId, {
     include: [optionsInclude, categoryInclude],
     order: [optionsOrder],
-  });
+  })
 
   if (!task) {
-    return res.status(404).json({ error: "Task not found." });
+    return res.status(404).json({ error: 'Task not found.' })
   }
-  res.status(status).json({ task });
+  res.status(status).json({ task })
 }
 
 // POST /api/tasks
@@ -73,44 +73,41 @@ async function createTask(req, res) {
     hasOptions,
     requiresComment,
     options,
-  } = req.body;
+  } = req.body
 
   if (!isBooleanOrMissing(hasOptions)) {
-    return res.status(400).json({ error: "hasOptions must be true or false." });
+    return res.status(400).json({ error: 'hasOptions must be true or false.' })
   }
 
   if (!isBooleanOrMissing(requiresComment)) {
-    return res
-      .status(400)
-      .json({ error: "requiresComment must be true or false." });
+    return res.status(400).json({ error: 'requiresComment must be true or false.' })
   }
 
   if (hasOptions && !isListOfOptions(options)) {
     return res.status(400).json({
-      error:
-        "hasOptions is true, so options must be a list of at least one { label, points }.",
-    });
+      error: 'hasOptions is true, so options must be a list of at least one { label, points }.',
+    })
   }
 
   // Each option is compared with the new ones before it in the list.
   if (hasOptions) {
     options.forEach((opt, index) => {
-      const earlier = options.slice(0, index).map(({ label }) => ({ label }));
-      checkLabelIsFree(opt.label, earlier);
-    });
+      const earlier = options.slice(0, index).map(({ label }) => ({ label }))
+      checkLabelIsFree(opt.label, earlier)
+    })
   }
 
   if (!hasOptions && (basePoints === undefined || basePoints === null)) {
     return res.status(400).json({
-      error: "The chore needs points, or options with points.",
-    });
+      error: 'The chore needs points, or options with points.',
+    })
   }
 
   // Not sent or null means "no category". Every other value is checked,
   // also 0, false and "": they are not a category.
-  const categorySent = categoryId !== undefined && categoryId !== null;
+  const categorySent = categoryId !== undefined && categoryId !== null
   if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
-    return res.status(400).json({ error: "Category not found." });
+    return res.status(400).json({ error: 'Category not found.' })
   }
 
   // One transaction, so a task is never saved without its options.
@@ -128,7 +125,7 @@ async function createTask(req, res) {
         createdByUserId: req.user.id,
       },
       { transaction: t },
-    );
+    )
 
     if (hasOptions) {
       // One at a time, in order: their ids decide the order they are shown in.
@@ -136,14 +133,14 @@ async function createTask(req, res) {
         await TaskOption.create(
           { taskId: task.id, label: opt.label, points: opt.points },
           { transaction: t },
-        );
+        )
       }
     }
 
-    return task;
-  });
+    return task
+  })
 
-  await sendTask(res, task.id, req.user.groupId, 201);
+  await sendTask(res, task.id, req.user.groupId, 201)
 }
 
 // GET /api/tasks
@@ -152,14 +149,10 @@ async function listTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: true },
     include: [optionsInclude, categoryInclude],
-    order: [
-      [categoryInclude, "name", "ASC"],
-      ["name", "ASC"],
-      optionsOrder,
-    ],
-  });
+    order: [[categoryInclude, 'name', 'ASC'], ['name', 'ASC'], optionsOrder],
+  })
 
-  res.json({ tasks });
+  res.json({ tasks })
 }
 
 // GET /api/tasks/archived
@@ -168,10 +161,10 @@ async function listArchivedTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: false },
     include: [optionsInclude, categoryInclude],
-    order: [["updatedAt", "DESC"], optionsOrder],
-  });
+    order: [['updatedAt', 'DESC'], optionsOrder],
+  })
 
-  res.json({ tasks });
+  res.json({ tasks })
 }
 
 // PATCH /api/tasks/:id
@@ -179,74 +172,72 @@ async function listArchivedTasks(req, res) {
 // New points or priority also change the points of past completions.
 // Options are edited through their own routes (controllers/taskOption.js).
 async function updateTask(req, res) {
-  const task = await findInGroup(req.params.id, req.user.groupId);
+  const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: "Task not found." });
+    return res.status(404).json({ error: 'Task not found.' })
   }
 
   const allowedFields = [
-    "name",
-    "description",
-    "categoryId",
-    "basePoints",
-    "priority",
-    "requiresComment",
-  ];
+    'name',
+    'description',
+    'categoryId',
+    'basePoints',
+    'priority',
+    'requiresComment',
+  ]
 
-  const { categoryId, requiresComment } = req.body;
+  const { categoryId, requiresComment } = req.body
 
   // null removes the category. Every other value is checked, also 0, false and "".
-  const categorySent = categoryId !== undefined && categoryId !== null;
+  const categorySent = categoryId !== undefined && categoryId !== null
   if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
-    return res.status(400).json({ error: "Category not found." });
+    return res.status(400).json({ error: 'Category not found.' })
   }
 
   if (!isBooleanOrMissing(requiresComment)) {
-    return res
-      .status(400)
-      .json({ error: "requiresComment must be true or false." });
+    return res.status(400).json({ error: 'requiresComment must be true or false.' })
   }
 
   allowedFields.forEach((field) => {
     if (req.body[field] !== undefined) {
-      task[field] = req.body[field];
+      task[field] = req.body[field]
     }
-  });
+  })
 
-  await task.save();
+  await task.save()
 
-  await sendTask(res, task.id, req.user.groupId);
+  await sendTask(res, task.id, req.user.groupId)
 }
 
 // PATCH /api/tasks/:id/archive
 // Admin only. Soft delete. Reactivate undoes it.
 async function archiveTask(req, res) {
-  const task = await findInGroup(req.params.id, req.user.groupId);
+  const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: "Task not found." });
+    return res.status(404).json({ error: 'Task not found.' })
   }
 
-  task.isActive = false;
-  await task.save();
+  task.isActive = false
+  await task.save()
 
-  await sendTask(res, task.id, req.user.groupId);
+  await sendTask(res, task.id, req.user.groupId)
 }
 
 // PATCH /api/tasks/:id/reactivate
 // Admin only.
 async function reactivateTask(req, res) {
-  const task = await findInGroup(req.params.id, req.user.groupId);
+  const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: "Task not found." });
+    return res.status(404).json({ error: 'Task not found.' })
   }
 
-  task.isActive = true;
-  await task.save();
+  task.isActive = true
+  await task.save()
 
-  await sendTask(res, task.id, req.user.groupId);
+  await sendTask(res, task.id, req.user.groupId)
 }
 
 // DELETE /api/tasks/:id
@@ -259,21 +250,21 @@ async function deleteTask(req, res) {
     const task = await findInGroup(req.params.id, req.user.groupId, {
       lock: true,
       transaction,
-    });
+    })
     if (!task) {
-      throw new AppError(404, "Task not found.");
+      throw new AppError(404, 'Task not found.')
     }
     if (task.isActive) {
-      throw new AppError(400, "Task must be archived before it can be permanently deleted.");
+      throw new AppError(400, 'Task must be archived before it can be permanently deleted.')
     }
     if (req.body.confirmName !== task.name) {
-      throw new AppError(400, "Confirmation name does not match task name.");
+      throw new AppError(400, 'Confirmation name does not match task name.')
     }
-    await task.destroy({ transaction }); // cascades to TaskOptions and TaskCompletions
-    return task;
-  });
+    await task.destroy({ transaction }) // cascades to TaskOptions and TaskCompletions
+    return task
+  })
 
-  res.json({ message: `"${task.name}" has been permanently deleted.` });
+  res.json({ message: `"${task.name}" has been permanently deleted.` })
 }
 
 module.exports = {
@@ -284,4 +275,4 @@ module.exports = {
   archiveTask,
   reactivateTask,
   deleteTask,
-};
+}

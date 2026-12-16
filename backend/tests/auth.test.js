@@ -7,573 +7,559 @@ const {
   as,
   createTask,
   complete,
-} = require("./helpers");
-const groupService = require("../services/group");
-const { User } = require("../models");
+} = require('./helpers')
+const groupService = require('../services/group')
+const { User } = require('../models')
 
-describe("register", () => {
-  test("creates an account that is in no household yet", async () => {
+describe('register', () => {
+  test('creates an account that is in no household yet', async () => {
     const res = await request(app)
-      .post("/api/auth/register")
+      .post('/api/auth/register')
       .send({
-        username: "alp",
+        username: 'alp',
         email: `register-${Date.now()}@test.com`,
-        password: "test1234",
-      });
+        password: 'test1234',
+      })
 
-    expect(res.status).toBe(201);
-    expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user.groupId).toBe(null);
-    expect(res.body.user.role).toBe(null);
-  });
+    expect(res.status).toBe(201)
+    expect(res.body.token).toEqual(expect.any(String))
+    expect(res.body.user.groupId).toBe(null)
+    expect(res.body.user.role).toBe(null)
+  })
 
-  test("never returns the password hash", async () => {
+  test('never returns the password hash', async () => {
     const res = await request(app)
-      .post("/api/auth/register")
+      .post('/api/auth/register')
       .send({
-        username: "alp",
+        username: 'alp',
         email: `hash-${Date.now()}@test.com`,
-        password: "test1234",
-      });
+        password: 'test1234',
+      })
 
-    expect(JSON.stringify(res.body)).not.toContain("passwordHash");
-  });
+    expect(JSON.stringify(res.body)).not.toContain('passwordHash')
+  })
 
-  test("rejects an email that is already registered", async () => {
-    const user = await newUser();
+  test('rejects an email that is already registered', async () => {
+    const user = await newUser()
 
     const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "other", email: user.email, password: "test1234" });
+      .post('/api/auth/register')
+      .send({ username: 'other', email: user.email, password: 'test1234' })
 
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe("That email is already registered.");
-  });
+    expect(res.status).toBe(409)
+    expect(res.body.error).toBe('That email is already registered.')
+  })
 
-  test("allows two users with the same username", async () => {
-    const first = await newUser("sameName");
-    const second = await newUser("sameName");
+  test('allows two users with the same username', async () => {
+    const first = await newUser('sameName')
+    const second = await newUser('sameName')
 
-    expect(first.id).not.toBe(second.id);
-  });
+    expect(first.id).not.toBe(second.id)
+  })
 
-  test("rejects an invalid email", async () => {
+  test('rejects an invalid email', async () => {
     const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "alp", email: "not-an-email", password: "test1234" });
+      .post('/api/auth/register')
+      .send({ username: 'alp', email: 'not-an-email', password: 'test1234' })
 
-    expect(res.status).toBe(400);
-  });
+    expect(res.status).toBe(400)
+  })
 
-  test("rejects missing fields", async () => {
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "alp" });
+  test('rejects missing fields', async () => {
+    const res = await request(app).post('/api/auth/register').send({ username: 'alp' })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Missing required fields.");
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Missing required fields.')
+  })
 
-  test("rejects a request with no body", async () => {
-    const res = await request(app).post("/api/auth/register");
+  test('rejects a request with no body', async () => {
+    const res = await request(app).post('/api/auth/register')
 
-    expect(res.status).toBe(400);
-  });
+    expect(res.status).toBe(400)
+  })
 
-  test("rejects a password that is not text", async () => {
+  test('rejects a password that is not text', async () => {
     for (const password of [12345, { a: 1 }]) {
       const res = await request(app)
-        .post("/api/auth/register")
+        .post('/api/auth/register')
         .send({
-          username: "alp",
+          username: 'alp',
           email: `type-${Date.now()}@test.com`,
           password,
-        });
+        })
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe("Email and password must be text.");
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('Email and password must be text.')
     }
-  });
+  })
 
-  test("needs a password of at least 8 characters", async () => {
+  test('needs a password of at least 8 characters', async () => {
     const register = (password) =>
       request(app)
-        .post("/api/auth/register")
+        .post('/api/auth/register')
         .send({
-          username: "alp",
+          username: 'alp',
           email: `short-${Date.now()}-${password.length}@test.com`,
           password,
-        });
+        })
 
-    const [seven, eight] = await Promise.all([
-      register("1234567"),
-      register("12345678"),
-    ]);
+    const [seven, eight] = await Promise.all([register('1234567'), register('12345678')])
 
-    expect(seven.status).toBe(400);
-    expect(seven.body.error).toBe("The password needs at least 8 characters.");
-    expect(eight.status).toBe(201);
-  });
-  test("refuses a password over 72 bytes, which bcrypt would cut", async () => {
+    expect(seven.status).toBe(400)
+    expect(seven.body.error).toBe('The password needs at least 8 characters.')
+    expect(eight.status).toBe(201)
+  })
+  test('refuses a password over 72 bytes, which bcrypt would cut', async () => {
     const register = (password) =>
       request(app)
-        .post("/api/auth/register")
+        .post('/api/auth/register')
         .send({
-          username: "alp",
+          username: 'alp',
           email: `long-${Date.now()}-${password.length}@test.com`,
           password,
-        });
+        })
 
     const [tooLong, longest] = await Promise.all([
-      register("a".repeat(73)),
-      register("a".repeat(72)),
-    ]);
+      register('a'.repeat(73)),
+      register('a'.repeat(72)),
+    ])
 
-    expect(tooLong.status).toBe(400);
+    expect(tooLong.status).toBe(400)
     expect(tooLong.body.error).toBe(
-      "The password is too long. The limit is 72 bytes, about 72 letters.",
-    );
-    expect(longest.status).toBe(201);
-  });
-});
+      'The password is too long. The limit is 72 bytes, about 72 letters.',
+    )
+    expect(longest.status).toBe(201)
+  })
+})
 
-describe("login", () => {
-  test("returns a token for the right password", async () => {
-    const user = await newUser();
-
-    const res = await request(app)
-      .post("/api/auth/login")
-      .send({ email: user.email, password: user.password });
-
-    expect(res.status).toBe(200);
-    expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user.groupId).toBe(user.groupId);
-    expect(JSON.stringify(res.body)).not.toContain("passwordHash");
-  });
-
-  test("rejects the wrong password", async () => {
-    const user = await newUser();
+describe('login', () => {
+  test('returns a token for the right password', async () => {
+    const user = await newUser()
 
     const res = await request(app)
-      .post("/api/auth/login")
-      .send({ email: user.email, password: "wrong" });
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
 
-    expect(res.status).toBe(401);
-    expect(res.body.error).toBe("Invalid credentials.");
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.token).toEqual(expect.any(String))
+    expect(res.body.user.groupId).toBe(user.groupId)
+    expect(JSON.stringify(res.body)).not.toContain('passwordHash')
+  })
 
-  test("rejects an unknown email with the same message", async () => {
+  test('rejects the wrong password', async () => {
+    const user = await newUser()
+
     const res = await request(app)
-      .post("/api/auth/login")
-      .send({ email: "nobody@test.com", password: "test1234" });
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'wrong' })
 
-    expect(res.status).toBe(401);
-    expect(res.body.error).toBe("Invalid credentials.");
-  });
+    expect(res.status).toBe(401)
+    expect(res.body.error).toBe('Invalid credentials.')
+  })
 
-  test("answers 400 for a body that is not valid JSON", async () => {
+  test('rejects an unknown email with the same message', async () => {
     const res = await request(app)
-      .post("/api/auth/login")
-      .set("Content-Type", "application/json")
-      .send('{"email": broken');
+      .post('/api/auth/login')
+      .send({ email: 'nobody@test.com', password: 'test1234' })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Request body is not valid JSON.");
-  });
+    expect(res.status).toBe(401)
+    expect(res.body.error).toBe('Invalid credentials.')
+  })
 
-  test("email and password must be text", async () => {
-    const user = await newUser();
+  test('answers 400 for a body that is not valid JSON', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": broken')
+
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Request body is not valid JSON.')
+  })
+
+  test('email and password must be text', async () => {
+    const user = await newUser()
 
     // An array or an object as email could try one password on several accounts.
     const bodies = [
       { email: [user.email], password: user.password },
-      { email: { $ne: "x" }, password: user.password },
+      { email: { $ne: 'x' }, password: user.password },
       { email: user.email, password: 1234 },
       { email: user.email, password: { a: 1 } },
-    ];
+    ]
     for (const body of bodies) {
-      const res = await request(app).post("/api/auth/login").send(body);
+      const res = await request(app).post('/api/auth/login').send(body)
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe("Email and password must be text.");
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('Email and password must be text.')
     }
-  });
-});
+  })
+})
 
-describe("me", () => {
-  test("returns the logged-in user with their group", async () => {
-    const user = await newUser("alp");
+describe('me', () => {
+  test('returns the logged-in user with their group', async () => {
+    const user = await newUser('alp')
 
-    const res = await as(user).get("/api/auth/me");
+    const res = await as(user).get('/api/auth/me')
 
-    expect(res.status).toBe(200);
-    expect(res.body.user.username).toBe("alp");
-    expect(res.body.user.group.id).toBe(user.groupId);
-    expect(res.body.user).not.toHaveProperty("passwordHash");
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.user.username).toBe('alp')
+    expect(res.body.user.group.id).toBe(user.groupId)
+    expect(res.body.user).not.toHaveProperty('passwordHash')
+  })
 
-  test("needs a token", async () => {
-    const res = await request(app).get("/api/auth/me");
+  test('needs a token', async () => {
+    const res = await request(app).get('/api/auth/me')
 
-    expect(res.status).toBe(401);
-  });
+    expect(res.status).toBe(401)
+  })
 
-  test("rejects a made-up token", async () => {
+  test('rejects a made-up token', async () => {
     const res = await request(app)
-      .get("/api/auth/me")
-      .set("Authorization", "Bearer not-a-real-token");
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer not-a-real-token')
 
-    expect(res.status).toBe(401);
-  });
+    expect(res.status).toBe(401)
+  })
 
-  test("username can be changed", async () => {
-    const user = await newUser();
+  test('username can be changed', async () => {
+    const user = await newUser()
 
-    const res = await as(user)
-      .patch("/api/auth/me")
-      .send({ username: "renamed" });
+    const res = await as(user).patch('/api/auth/me').send({ username: 'renamed' })
 
-    expect(res.status).toBe(200);
-    expect(res.body.user.username).toBe("renamed");
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.user.username).toBe('renamed')
+  })
 
-  test("username must be text, and spaces around it go", async () => {
-    const user = await newUser();
-    const rename = (username) => as(user).patch("/api/auth/me").send({ username });
+  test('username must be text, and spaces around it go', async () => {
+    const user = await newUser()
+    const rename = (username) => as(user).patch('/api/auth/me').send({ username })
 
-    const notText = await rename(true);
-    const padded = await rename("  Sam  ");
+    const notText = await rename(true)
+    const padded = await rename('  Sam  ')
 
-    expect(notText.status).toBe(400);
-    expect(notText.body.error).toBe("Username must be text.");
-    expect(padded.body.user.username).toBe("Sam");
-  });
+    expect(notText.status).toBe(400)
+    expect(notText.body.error).toBe('Username must be text.')
+    expect(padded.body.user.username).toBe('Sam')
+  })
 
-  test("an object as username gets one message", async () => {
-    const user = await newUser();
+  test('an object as username gets one message', async () => {
+    const user = await newUser()
 
-    const res = await as(user).patch("/api/auth/me").send({ username: {} });
+    const res = await as(user).patch('/api/auth/me').send({ username: {} })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Username must be text.");
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Username must be text.')
+  })
 
   test("username can't be only spaces", async () => {
-    const user = await newUser();
+    const user = await newUser()
 
-    const res = await as(user).patch("/api/auth/me").send({ username: "   " });
+    const res = await as(user).patch('/api/auth/me').send({ username: '   ' })
 
-    expect(res.status).toBe(400);
-  });
+    expect(res.status).toBe(400)
+  })
 
   test("username can't be longer than 30 characters", async () => {
-    const user = await newUser();
+    const user = await newUser()
 
     const res = await as(user)
-      .patch("/api/auth/me")
-      .send({ username: "a".repeat(31) });
+      .patch('/api/auth/me')
+      .send({ username: 'a'.repeat(31) })
 
-    expect(res.status).toBe(400);
-  });
-});
+    expect(res.status).toBe(400)
+  })
+})
 
 function login(email, password) {
-  return request(app).post("/api/auth/login").send({ email, password });
+  return request(app).post('/api/auth/login').send({ email, password })
 }
 
-describe("changing the password", () => {
-  test("works with the current password, and only the new one logs in after", async () => {
-    const user = await newUser();
+describe('changing the password', () => {
+  test('works with the current password, and only the new one logs in after', async () => {
+    const user = await newUser()
 
     const res = await as(user)
-      .patch("/api/auth/password")
-      .send({ currentPassword: user.password, newPassword: "new-pass-99" });
+      .patch('/api/auth/password')
+      .send({ currentPassword: user.password, newPassword: 'new-pass-99' })
 
-    expect(res.status).toBe(200);
-    expect((await login(user.email, "new-pass-99")).status).toBe(200);
-    expect((await login(user.email, user.password)).status).toBe(401);
-  });
+    expect(res.status).toBe(200)
+    expect((await login(user.email, 'new-pass-99')).status).toBe(200)
+    expect((await login(user.email, user.password)).status).toBe(401)
+  })
 
-  test("logs out the other phones, and the new token works", async () => {
-    const user = await newUser();
+  test('logs out the other phones, and the new token works', async () => {
+    const user = await newUser()
     const otherPhone = {
       token: (await login(user.email, user.password)).body.token,
-    };
+    }
 
     const res = await as(user)
-      .patch("/api/auth/password")
-      .send({ currentPassword: user.password, newPassword: "new-pass-99" });
+      .patch('/api/auth/password')
+      .send({ currentPassword: user.password, newPassword: 'new-pass-99' })
 
-    expect(res.status).toBe(200);
-    expect((await as(user).get("/api/auth/me")).status).toBe(401);
-    expect((await as(otherPhone).get("/api/auth/me")).status).toBe(401);
-    expect((await as({ token: res.body.token }).get("/api/auth/me")).status).toBe(200);
-  });
+    expect(res.status).toBe(200)
+    expect((await as(user).get('/api/auth/me')).status).toBe(401)
+    expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
+    expect((await as({ token: res.body.token }).get('/api/auth/me')).status).toBe(200)
+  })
 
-  test("two changes at once: one works, the other finds the old password wrong", async () => {
-    const user = await newUser();
+  test('two changes at once: one works, the other finds the old password wrong', async () => {
+    const user = await newUser()
     const otherPhone = {
       token: (await login(user.email, user.password)).body.token,
-    };
+    }
 
     const answers = await Promise.all([
       as(user)
-        .patch("/api/auth/password")
-        .send({ currentPassword: user.password, newPassword: "new-pass-11" }),
+        .patch('/api/auth/password')
+        .send({ currentPassword: user.password, newPassword: 'new-pass-11' }),
       as(otherPhone)
-        .patch("/api/auth/password")
-        .send({ currentPassword: user.password, newPassword: "new-pass-22" }),
-    ]);
+        .patch('/api/auth/password')
+        .send({ currentPassword: user.password, newPassword: 'new-pass-22' }),
+    ])
 
-    const done = answers.find((res) => res.status === 200);
-    const refused = answers.find((res) => res.status === 400);
-    expect(done).toBeDefined();
-    expect(refused.body.error).toBe("Your current password is wrong.");
+    const done = answers.find((res) => res.status === 200)
+    const refused = answers.find((res) => res.status === 400)
+    expect(done).toBeDefined()
+    expect(refused.body.error).toBe('Your current password is wrong.')
     // Only the new token works, and the new password is the one that was confirmed.
-    expect((await as({ token: done.body.token }).get("/api/auth/me")).status).toBe(200);
-    expect((await as(user).get("/api/auth/me")).status).toBe(401);
-    expect((await as(otherPhone).get("/api/auth/me")).status).toBe(401);
-    const newPassword = done === answers[0] ? "new-pass-11" : "new-pass-22";
-    expect((await login(user.email, newPassword)).status).toBe(200);
-  });
+    expect((await as({ token: done.body.token }).get('/api/auth/me')).status).toBe(200)
+    expect((await as(user).get('/api/auth/me')).status).toBe(401)
+    expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
+    const newPassword = done === answers[0] ? 'new-pass-11' : 'new-pass-22'
+    expect((await login(user.email, newPassword)).status).toBe(200)
+  })
 
-  test("a failed change keeps everyone logged in", async () => {
-    const user = await newUser();
+  test('a failed change keeps everyone logged in', async () => {
+    const user = await newUser()
 
     await as(user)
-      .patch("/api/auth/password")
-      .send({ currentPassword: "not-mine-1", newPassword: "new-pass-99" });
+      .patch('/api/auth/password')
+      .send({ currentPassword: 'not-mine-1', newPassword: 'new-pass-99' })
 
-    expect((await as(user).get("/api/auth/me")).status).toBe(200);
-  });
+    expect((await as(user).get('/api/auth/me')).status).toBe(200)
+  })
 
-  test("refuses a wrong current password with 400, and keeps the old one", async () => {
-    const user = await newUser();
+  test('refuses a wrong current password with 400, and keeps the old one', async () => {
+    const user = await newUser()
 
     const res = await as(user)
-      .patch("/api/auth/password")
-      .send({ currentPassword: "not-mine-1", newPassword: "new-pass-99" });
+      .patch('/api/auth/password')
+      .send({ currentPassword: 'not-mine-1', newPassword: 'new-pass-99' })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Your current password is wrong.");
-    expect((await login(user.email, user.password)).status).toBe(200);
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Your current password is wrong.')
+    expect((await login(user.email, user.password)).status).toBe(200)
+  })
 
-  test("needs a new password of 8 characters to 72 bytes, and the current one", async () => {
-    const user = await newUser();
-    const change = (body) => as(user).patch("/api/auth/password").send(body);
+  test('needs a new password of 8 characters to 72 bytes, and the current one', async () => {
+    const user = await newUser()
+    const change = (body) => as(user).patch('/api/auth/password').send(body)
 
     const results = await Promise.all([
-      change({ currentPassword: user.password, newPassword: "1234567" }),
-      change({ currentPassword: user.password, newPassword: "a".repeat(73) }),
+      change({ currentPassword: user.password, newPassword: '1234567' }),
+      change({ currentPassword: user.password, newPassword: 'a'.repeat(73) }),
       change({ currentPassword: user.password, newPassword: 12345678 }),
-      change({ newPassword: "new-pass-99" }),
-      change({ currentPassword: [user.password], newPassword: "new-pass-99" }),
-    ]);
+      change({ newPassword: 'new-pass-99' }),
+      change({ currentPassword: [user.password], newPassword: 'new-pass-99' }),
+    ])
 
-    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
-    expect((await login(user.email, user.password)).status).toBe(200);
-  });
+    expect(results.map((r) => r.status)).toEqual([400, 400, 400, 400, 400])
+    expect((await login(user.email, user.password)).status).toBe(200)
+  })
 
-  test("needs a token", async () => {
-    const res = await request(app).patch("/api/auth/password").send({});
+  test('needs a token', async () => {
+    const res = await request(app).patch('/api/auth/password').send({})
 
-    expect(res.status).toBe(401);
-  });
-});
+    expect(res.status).toBe(401)
+  })
+})
 
-describe("changing the email", () => {
-  test("works with the current password, and the new email logs in", async () => {
-    const user = await newUser();
-    const email = `moved-${Date.now()}@test.com`;
+describe('changing the email', () => {
+  test('works with the current password, and the new email logs in', async () => {
+    const user = await newUser()
+    const email = `moved-${Date.now()}@test.com`
 
     const res = await as(user)
-      .patch("/api/auth/email")
-      .send({ email: `  ${email} `, currentPassword: user.password });
+      .patch('/api/auth/email')
+      .send({ email: `  ${email} `, currentPassword: user.password })
 
-    expect(res.status).toBe(200);
-    expect(res.body.email).toBe(email);
-    expect((await login(email, user.password)).status).toBe(200);
-    expect((await login(user.email, user.password)).status).toBe(401);
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.email).toBe(email)
+    expect((await login(email, user.password)).status).toBe(200)
+    expect((await login(user.email, user.password)).status).toBe(401)
+  })
 
-  test("refuses a wrong password, a bad email and an email someone has", async () => {
-    const user = await newUser();
-    const other = await newUser();
-    const change = (body) => as(user).patch("/api/auth/email").send(body);
+  test('refuses a wrong password, a bad email and an email someone has', async () => {
+    const user = await newUser()
+    const other = await newUser()
+    const change = (body) => as(user).patch('/api/auth/email').send(body)
 
     const wrongPassword = await change({
-      email: "x-new@test.com",
-      currentPassword: "nope-nope",
-    });
+      email: 'x-new@test.com',
+      currentPassword: 'nope-nope',
+    })
     const notAnEmail = await change({
-      email: "not an email",
+      email: 'not an email',
       currentPassword: user.password,
-    });
+    })
     const blank = await change({
-      email: "   ",
+      email: '   ',
       currentPassword: user.password,
-    });
+    })
     const taken = await change({
       email: other.email,
       currentPassword: user.password,
-    });
+    })
 
-    expect(wrongPassword.status).toBe(400);
-    expect(notAnEmail.status).toBe(400);
-    expect(blank.status).toBe(400);
-    expect(taken.status).toBe(409);
-    expect(taken.body.error).toBe("That email is already registered.");
-    expect((await as(user).get("/api/auth/me")).body.user.email).toBe(
-      user.email,
-    );
-  });
+    expect(wrongPassword.status).toBe(400)
+    expect(notAnEmail.status).toBe(400)
+    expect(blank.status).toBe(400)
+    expect(taken.status).toBe(409)
+    expect(taken.body.error).toBe('That email is already registered.')
+    expect((await as(user).get('/api/auth/me')).body.user.email).toBe(user.email)
+  })
 
   // A hook on the model deletes the account at the moment the change takes
   // its lock: the delete got in first, after the token was checked.
-  test("does nothing to an account deleted at the same moment", async () => {
-    const user = await newUser();
-    const deletedEmail = `deleted-${user.id}@deleted.invalid`;
-    User.addHook("beforeFind", "deleteAtTheSameMoment", async (options) => {
+  test('does nothing to an account deleted at the same moment', async () => {
+    const user = await newUser()
+    const deletedEmail = `deleted-${user.id}@deleted.invalid`
+    User.addHook('beforeFind', 'deleteAtTheSameMoment', async (options) => {
       if (!options.lock) {
-        return;
+        return
       }
-      User.removeHook("beforeFind", "deleteAtTheSameMoment");
-      await User.update(
-        { isActive: false, email: deletedEmail },
-        { where: { id: user.id } },
-      );
-    });
+      User.removeHook('beforeFind', 'deleteAtTheSameMoment')
+      await User.update({ isActive: false, email: deletedEmail }, { where: { id: user.id } })
+    })
 
-    let res;
+    let res
     try {
       res = await as(user)
-        .patch("/api/auth/email")
-        .send({ email: `late-${Date.now()}@test.com`, currentPassword: user.password });
+        .patch('/api/auth/email')
+        .send({ email: `late-${Date.now()}@test.com`, currentPassword: user.password })
     } finally {
-      User.removeHook("beforeFind", "deleteAtTheSameMoment");
+      User.removeHook('beforeFind', 'deleteAtTheSameMoment')
     }
 
-    expect(res.status).toBe(401);
-    expect((await User.findByPk(user.id)).email).toBe(deletedEmail);
-  });
-});
+    expect(res.status).toBe(401)
+    expect((await User.findByPk(user.id)).email).toBe(deletedEmail)
+  })
+})
 
-describe("deleting the account", () => {
+describe('deleting the account', () => {
   function deleteAccount(user, currentPassword) {
-    return as(user).delete("/api/auth/me").send({ currentPassword });
+    return as(user).delete('/api/auth/me').send({ currentPassword })
   }
 
   test("a member's account is gone: no login, off the points list, the logs stay", async () => {
-    const owner = await newUser();
-    const member = await newMemberOf(owner);
-    const task = await createTask(owner, { name: "Dishes", basePoints: 2 });
-    await complete(member, task);
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(member, task)
 
-    const res = await deleteAccount(member, member.password);
+    const res = await deleteAccount(member, member.password)
 
-    expect(res.status).toBe(204);
-    expect((await as(member).get("/api/auth/me")).status).toBe(401);
-    expect((await login(member.email, member.password)).status).toBe(401);
-    const points = await as(owner).get("/api/group/points?period=week");
-    expect(points.body.members.map((m) => m.id)).not.toContain(member.id);
-    const logs = await as(owner).get("/api/completions");
-    expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id);
-  });
+    expect(res.status).toBe(204)
+    expect((await as(member).get('/api/auth/me')).status).toBe(401)
+    expect((await login(member.email, member.password)).status).toBe(401)
+    const points = await as(owner).get('/api/group/points?period=week')
+    expect(points.body.members.map((m) => m.id)).not.toContain(member.id)
+    const logs = await as(owner).get('/api/completions')
+    expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id)
+  })
 
-  test("no one can take the address a deleted account gets, so every delete works", async () => {
-    const owner = await newUser();
-    const member = await newMemberOf(owner);
-    const reserved = `Deleted-${owner.id}@Deleted.Invalid`;
+  test('no one can take the address a deleted account gets, so every delete works', async () => {
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
+    const reserved = `Deleted-${owner.id}@Deleted.Invalid`
 
     const changed = await as(member)
-      .patch("/api/auth/email")
-      .send({ email: reserved, currentPassword: member.password });
+      .patch('/api/auth/email')
+      .send({ email: reserved, currentPassword: member.password })
     const registered = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "sneaky", email: reserved, password: "test1234" });
-    await deleteAccount(member, member.password);
-    const ownerDeleted = await deleteAccount(owner, owner.password);
+      .post('/api/auth/register')
+      .send({ username: 'sneaky', email: reserved, password: 'test1234' })
+    await deleteAccount(member, member.password)
+    const ownerDeleted = await deleteAccount(owner, owner.password)
 
-    expect(changed.status).toBe(400);
-    expect(changed.body.error).toBe("That email can't be used.");
-    expect(registered.status).toBe(400);
-    expect(registered.body.error).toBe("That email can't be used.");
-    expect(ownerDeleted.status).toBe(204);
-  });
+    expect(changed.status).toBe(400)
+    expect(changed.body.error).toBe("That email can't be used.")
+    expect(registered.status).toBe(400)
+    expect(registered.body.error).toBe("That email can't be used.")
+    expect(ownerDeleted.status).toBe(204)
+  })
 
-  test("an account in no household can be deleted", async () => {
-    const user = await newAccount();
+  test('an account in no household can be deleted', async () => {
+    const user = await newAccount()
 
-    const res = await deleteAccount(user, user.password);
+    const res = await deleteAccount(user, user.password)
 
-    expect(res.status).toBe(204);
-    expect((await login(user.email, user.password)).status).toBe(401);
-  });
+    expect(res.status).toBe(204)
+    expect((await login(user.email, user.password)).status).toBe(401)
+  })
 
-  test("the email is no longer stored, so the same person can register again", async () => {
-    const user = await newAccount();
+  test('the email is no longer stored, so the same person can register again', async () => {
+    const user = await newAccount()
 
-    await deleteAccount(user, user.password);
-    const stored = await User.findOne({ where: { email: user.email } });
+    await deleteAccount(user, user.password)
+    const stored = await User.findOne({ where: { email: user.email } })
     const again = await request(app)
-      .post("/api/auth/register")
-      .send({ username: "back", email: user.email, password: "test1234" });
+      .post('/api/auth/register')
+      .send({ username: 'back', email: user.email, password: 'test1234' })
 
-    expect(stored).toBeNull();
-    expect(again.status).toBe(201);
-    expect(again.body.user.id).not.toBe(user.id);
-  });
+    expect(stored).toBeNull()
+    expect(again.status).toBe(201)
+    expect(again.body.user.id).not.toBe(user.id)
+  })
 
-  test("the last one in a household closes it, like a leave", async () => {
-    const owner = await newUser();
-    const stranger = await newAccount();
+  test('the last one in a household closes it, like a leave', async () => {
+    const owner = await newUser()
+    const stranger = await newAccount()
 
-    const res = await deleteAccount(owner, owner.password);
-    const join = await as(stranger)
-      .post("/api/group/join")
-      .send({ inviteCode: owner.inviteCode });
+    const res = await deleteAccount(owner, owner.password)
+    const join = await as(stranger).post('/api/group/join').send({ inviteCode: owner.inviteCode })
 
-    expect(res.status).toBe(204);
-    expect(join.status).toBe(404);
-  });
+    expect(res.status).toBe(204)
+    expect(join.status).toBe(404)
+  })
 
-  test("an owner with others must hand the household over first", async () => {
-    const owner = await newUser();
-    await newMemberOf(owner);
+  test('an owner with others must hand the household over first', async () => {
+    const owner = await newUser()
+    await newMemberOf(owner)
 
-    const res = await deleteAccount(owner, owner.password);
+    const res = await deleteAccount(owner, owner.password)
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/Make another member the owner/);
-    expect((await as(owner).get("/api/auth/me")).body.user.role).toBe("owner");
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toMatch(/Make another member the owner/)
+    expect((await as(owner).get('/api/auth/me')).body.user.role).toBe('owner')
+  })
 
-  test("a wrong or missing password changes nothing, also not the household", async () => {
-    const owner = await newUser();
-    const member = await newMemberOf(owner);
+  test('a wrong or missing password changes nothing, also not the household', async () => {
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
 
-    const wrong = await deleteAccount(member, "nope-nope");
-    const missing = await deleteAccount(member, undefined);
+    const wrong = await deleteAccount(member, 'nope-nope')
+    const missing = await deleteAccount(member, undefined)
 
-    expect(wrong.status).toBe(400);
-    expect(missing.status).toBe(400);
-    const me = await as(member).get("/api/auth/me");
-    expect(me.status).toBe(200);
-    expect(me.body.user).toMatchObject({ groupId: owner.groupId, role: "member" });
-  });
+    expect(wrong.status).toBe(400)
+    expect(missing.status).toBe(400)
+    const me = await as(member).get('/api/auth/me')
+    expect(me.status).toBe(200)
+    expect(me.body.user).toMatchObject({ groupId: owner.groupId, role: 'member' })
+  })
 
   // A create or join that passed the token check just before the delete
   // reaches the service after it. The service must refuse it.
-  test("a create or join that comes after the delete is refused", async () => {
-    const owner = await newUser();
-    const user = await newAccount();
-    await deleteAccount(user, user.password);
+  test('a create or join that comes after the delete is refused', async () => {
+    const owner = await newUser()
+    const user = await newAccount()
+    await deleteAccount(user, user.password)
 
-    const create = groupService.createGroup(user, { name: "late-home" });
-    const join = groupService.joinGroup(user, owner.inviteCode);
+    const create = groupService.createGroup(user, { name: 'late-home' })
+    const join = groupService.joinGroup(user, owner.inviteCode)
 
-    await expect(create).rejects.toMatchObject({ status: 401 });
-    await expect(join).rejects.toMatchObject({ status: 401 });
-  });
-});
+    await expect(create).rejects.toMatchObject({ status: 401 })
+    await expect(join).rejects.toMatchObject({ status: 401 })
+  })
+})

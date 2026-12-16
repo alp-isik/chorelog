@@ -1,9 +1,12 @@
 // Admin: the options of a "pick one" chore. Each change saves at once,
-// then the page loads the chore again. Remove archives an option that was
-// logged (its logs keep their points) and deletes one that never was.
+// then the page loads the chore again. Remove asks first, then archives an
+// option that was logged (its logs keep their points) and deletes one that
+// never was.
 
 import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import StatusMessage from '../components/StatusMessage'
 import { MAX_OPTION_LABEL, MAX_POINTS, checkLabelIsFree, checkOption } from './choreInput'
@@ -111,7 +114,8 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
   const [label, setLabel] = useState(option.label)
   const [points, setPoints] = useState(String(option.points))
   const [error, setError] = useState(null)
-  const [removing, setRemoving] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const removeButton = useRef(null)
   const errorId = useId()
   const labelFailed = error?.field === 'label'
   const pointsFailed = error?.field === 'points'
@@ -128,13 +132,20 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
     onSave({ label: label.trim(), points: Number(points) })
   }
 
-  async function handleRemove() {
-    if (removing) {
-      return
-    }
-    setRemoving(true)
-    await onRemove()
-    setRemoving(false)
+  // The confirm step goes away: the focus goes back to the button that opened it.
+  function cancelRemove() {
+    flushSync(() => setConfirming(false))
+    removeButton.current.focus()
+  }
+
+  if (confirming) {
+    return (
+      <li>
+        <ConfirmStep confirmLabel="Remove" danger onConfirm={onRemove} onCancel={cancelRemove}>
+          Remove <span className="font-bold">{option.label}</span>? Its past logs keep their points.
+        </ConfirmStep>
+      </li>
+    )
   }
 
   return (
@@ -176,13 +187,13 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
           </button>
         ) : (
           <button
+            ref={removeButton}
             type="button"
-            onClick={handleRemove}
+            onClick={() => setConfirming(true)}
             disabled={isLast}
-            aria-disabled={removing}
             aria-label={`Remove ${option.label}`}
             title={isLast ? 'A chore with options needs at least one.' : undefined}
-            className="button-outline h-11"
+            className="button-danger h-11"
           >
             Remove
           </button>

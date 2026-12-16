@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["node", "jest", "oxc"],
+  "rules": {
+    "no-var": "error",
+    "prefer-const": "error"
+  }
+}

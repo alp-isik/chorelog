@@ -1,5 +1,5 @@
-const express = require("express");
-const router = express.Router();
+const express = require('express')
+const router = express.Router()
 const {
   register,
   login,
@@ -8,8 +8,8 @@ const {
   changePassword,
   changeEmail,
   deleteMe,
-} = require("../controllers/auth");
-const { verifyToken } = require("../middleware/auth");
+} = require('../controllers/auth')
+const { verifyToken } = require('../middleware/auth')
 const {
   loginLimit,
   loginAddressLimit,
@@ -17,16 +17,16 @@ const {
   emailLimit,
   deleteLimit,
   signupLimit,
-} = require("../middleware/rateLimits");
+} = require('../middleware/rateLimits')
 
-router.post("/register", signupLimit, register);
+router.post('/register', signupLimit, register)
 // The limit per email comes first: a try it blocks never reaches the
 // address limit, so one locked account does not use up the household's tries.
-router.post("/login", loginLimit, loginAddressLimit, login);
-router.get("/me", verifyToken, getMe);
-router.patch("/me", verifyToken, updateMe);
-router.patch("/password", verifyToken, passwordLimit, changePassword);
-router.patch("/email", verifyToken, emailLimit, changeEmail);
-router.delete("/me", verifyToken, deleteLimit, deleteMe);
+router.post('/login', loginLimit, loginAddressLimit, login)
+router.get('/me', verifyToken, getMe)
+router.patch('/me', verifyToken, updateMe)
+router.patch('/password', verifyToken, passwordLimit, changePassword)
+router.patch('/email', verifyToken, emailLimit, changeEmail)
+router.delete('/me', verifyToken, deleteLimit, deleteMe)
 
-module.exports = router;
+module.exports = router

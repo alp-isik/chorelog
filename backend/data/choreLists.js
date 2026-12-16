@@ -10,287 +10,287 @@
 // A new household can start with this small, basic list. Demo Household uses it too.
 const STARTER_CHORES = [
   {
-    category: "Kitchen",
+    category: 'Kitchen',
     chores: [
-      { name: "Tidy the kitchen", basePoints: 2, priority: "medium" },
+      { name: 'Tidy the kitchen', basePoints: 2, priority: 'medium' },
       {
-        name: "Load and start the dishwasher",
+        name: 'Load and start the dishwasher',
         basePoints: 2,
-        priority: "medium",
+        priority: 'medium',
       },
-      { name: "Empty the dishwasher", basePoints: 1, priority: "medium" },
+      { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
       {
-        name: "Cook a meal",
-        priority: "medium",
+        name: 'Cook a meal',
+        priority: 'medium',
         options: [
-          { label: "Breakfast", points: 1 },
-          { label: "Lunch", points: 1 },
-          { label: "Dinner", points: 2 },
+          { label: 'Breakfast', points: 1 },
+          { label: 'Lunch', points: 1 },
+          { label: 'Dinner', points: 2 },
         ],
       },
-      { name: "Grocery shopping", basePoints: 2, priority: "medium" },
+      { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
     ],
   },
   {
-    category: "Cleaning",
+    category: 'Cleaning',
     chores: [
-      { name: "Tidy up", basePoints: 3, priority: "low" },
-      { name: "Vacuum", basePoints: 4, priority: "low" },
-      { name: "Mop the floors", basePoints: 6, priority: "low" },
+      { name: 'Tidy up', basePoints: 3, priority: 'low' },
+      { name: 'Vacuum', basePoints: 4, priority: 'low' },
+      { name: 'Mop the floors', basePoints: 6, priority: 'low' },
     ],
   },
   {
-    category: "Bathroom",
+    category: 'Bathroom',
     chores: [
-      { name: "Clean the toilet", basePoints: 2, priority: "medium" },
-      { name: "Clean the shower", basePoints: 1, priority: "medium" },
+      { name: 'Clean the toilet', basePoints: 2, priority: 'medium' },
+      { name: 'Clean the shower', basePoints: 1, priority: 'medium' },
     ],
   },
   {
-    category: "Laundry",
+    category: 'Laundry',
     chores: [
-      { name: "Start a wash", basePoints: 1, priority: "medium" },
-      { name: "Fold the laundry", basePoints: 3, priority: "medium" },
-      { name: "Change the bed sheets", basePoints: 3, priority: "medium" },
+      { name: 'Start a wash', basePoints: 1, priority: 'medium' },
+      { name: 'Fold the laundry', basePoints: 3, priority: 'medium' },
+      { name: 'Change the bed sheets', basePoints: 3, priority: 'medium' },
     ],
   },
   {
-    category: "Trash",
+    category: 'Trash',
     chores: [
-      { name: "Take out the trash", basePoints: 3, priority: "low" },
-      { name: "Put the bins out for pickup", basePoints: 1, priority: "high" },
+      { name: 'Take out the trash', basePoints: 3, priority: 'low' },
+      { name: 'Put the bins out for pickup', basePoints: 1, priority: 'high' },
     ],
   },
   {
     category: null,
     chores: [
       {
-        name: "Fix something",
+        name: 'Fix something',
         basePoints: 3,
-        priority: "low",
+        priority: 'low',
         requiresComment: true,
       },
     ],
   },
-];
+]
 
 // Our own household: the chores from the older PHP app (78 chores),
 // cleaned up. Chores done every day stay one tap. Rare steps of the same job
 // are one chore with options (a tap opens the picker).
 const HOME_CHORES = [
   {
-    category: "Kitchen",
+    category: 'Kitchen',
     chores: [
-      { name: "Tidy the kitchen", basePoints: 2, priority: "medium" },
+      { name: 'Tidy the kitchen', basePoints: 2, priority: 'medium' },
       {
-        name: "Load and start the dishwasher",
+        name: 'Load and start the dishwasher',
         basePoints: 2,
-        priority: "medium",
+        priority: 'medium',
       },
-      { name: "Empty the dishwasher", basePoints: 1, priority: "medium" },
+      { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
       {
-        name: "Cook a meal",
-        priority: "medium",
+        name: 'Cook a meal',
+        priority: 'medium',
         options: [
-          { label: "Breakfast", points: 1 },
-          { label: "Lunch", points: 1 },
-          { label: "Dinner", points: 2 },
+          { label: 'Breakfast', points: 1 },
+          { label: 'Lunch', points: 1 },
+          { label: 'Dinner', points: 2 },
         ],
       },
-      { name: "Bake bread or a cake", basePoints: 3, priority: "low" },
+      { name: 'Bake bread or a cake', basePoints: 3, priority: 'low' },
       {
-        name: "Kitchen deep clean",
-        priority: "low",
+        name: 'Kitchen deep clean',
+        priority: 'low',
         options: [
-          { label: "Clean and sort the fridge", points: 6 },
-          { label: "Clean the oven", points: 6 },
-          { label: "Polish the stove top", points: 3 },
-          { label: "Clean the air fryer", points: 3 },
-          { label: "Wash the trash bin", points: 3 },
-        ],
-      },
-    ],
-  },
-  {
-    category: "Cleaning",
-    chores: [
-      {
-        name: "Tidy up",
-        priority: "low",
-        options: [
-          { label: "Upstairs", points: 3 },
-          { label: "Downstairs", points: 3 },
-        ],
-      },
-      {
-        name: "Vacuum",
-        priority: "low",
-        options: [
-          { label: "Upstairs", points: 4 },
-          { label: "Downstairs", points: 4 },
-          { label: "Stairs", points: 3 },
-        ],
-      },
-      {
-        name: "Mop the floors",
-        priority: "low",
-        options: [
-          { label: "Upstairs", points: 10 },
-          { label: "Downstairs", points: 10 },
-        ],
-      },
-      { name: "Vacuum and mop the entrance", basePoints: 3, priority: "low" },
-      { name: "Wipe the stair rails", basePoints: 2, priority: "low" },
-      { name: "Clean the dining chairs", basePoints: 5, priority: "low" },
-      {
-        name: "Hilda (robot vacuum)",
-        priority: "low",
-        options: [
-          { label: "Run her", points: 3 },
-          { label: "Fill and empty the water", points: 3 },
-          { label: "Replace the dust bin", points: 3 },
-        ],
-      },
-      {
-        name: "Vacuum cleaner care",
-        priority: "low",
-        options: [
-          { label: "Empty it", points: 1 },
-          { label: "Clean it", points: 3 },
+          { label: 'Clean and sort the fridge', points: 6 },
+          { label: 'Clean the oven', points: 6 },
+          { label: 'Polish the stove top', points: 3 },
+          { label: 'Clean the air fryer', points: 3 },
+          { label: 'Wash the trash bin', points: 3 },
         ],
       },
     ],
   },
   {
-    category: "Bathroom",
+    category: 'Cleaning',
     chores: [
-      { name: "Clean the toilet", basePoints: 2, priority: "medium" },
-      { name: "Clean the shower", basePoints: 1, priority: "medium" },
-      { name: "Mop the bathroom floor", basePoints: 2, priority: "medium" },
-      { name: "Tidy the bathroom", basePoints: 1, priority: "low" },
-      { name: "Empty the bathroom bin", basePoints: 1, priority: "low" },
-    ],
-  },
-  {
-    category: "Laundry",
-    chores: [
-      { name: "Start a wash", basePoints: 1, priority: "medium" },
-      { name: "Start the dryer", basePoints: 1, priority: "low" },
-      { name: "Fold the laundry", basePoints: 3, priority: "medium" },
-      { name: "Bring the laundry upstairs", basePoints: 1, priority: "low" },
-      { name: "Change the bed sheets", basePoints: 3, priority: "medium" },
-      { name: "Make the bed", basePoints: 1, priority: "low" },
-    ],
-  },
-  {
-    category: "Cats",
-    chores: [
-      { name: "Refill the cat food", basePoints: 1, priority: "high" },
-      { name: "Refill the water", basePoints: 1, priority: "high" },
       {
-        name: "Litter box",
-        priority: "medium",
+        name: 'Tidy up',
+        priority: 'low',
         options: [
-          { label: "Top up the sand", points: 1 },
-          { label: "Scoop it", points: 2 },
-          { label: "Empty it", points: 2 },
-          { label: "Deep clean, floor too", points: 6 },
+          { label: 'Upstairs', points: 3 },
+          { label: 'Downstairs', points: 3 },
         ],
       },
-      { name: "Replace the water filter", basePoints: 2, priority: "low" },
-      { name: "Brush a cat", basePoints: 3, priority: "low" },
-      { name: "Trim the claws", basePoints: 3, priority: "low" },
-      { name: "Bathe the cats", basePoints: 10, priority: "low" },
-      { name: "Play with the cats", basePoints: 1, priority: "low" },
-    ],
-  },
-  {
-    category: "Trash",
-    chores: [
-      { name: "Take out the trash", basePoints: 3, priority: "low" },
-      { name: "Put the bins out for pickup", basePoints: 1, priority: "high" },
-      { name: "Bring the bins back in", basePoints: 1, priority: "low" },
       {
-        name: "Recycling",
-        priority: "low",
+        name: 'Vacuum',
+        priority: 'low',
         options: [
-          { label: "Sort the bottles for pant", points: 2 },
-          { label: "Return the pant bottles", points: 4 },
-          { label: "Glass and metal to recycling", points: 4 },
-          { label: "Drive to the recycling center", points: 4 },
+          { label: 'Upstairs', points: 4 },
+          { label: 'Downstairs', points: 4 },
+          { label: 'Stairs', points: 3 },
+        ],
+      },
+      {
+        name: 'Mop the floors',
+        priority: 'low',
+        options: [
+          { label: 'Upstairs', points: 10 },
+          { label: 'Downstairs', points: 10 },
+        ],
+      },
+      { name: 'Vacuum and mop the entrance', basePoints: 3, priority: 'low' },
+      { name: 'Wipe the stair rails', basePoints: 2, priority: 'low' },
+      { name: 'Clean the dining chairs', basePoints: 5, priority: 'low' },
+      {
+        name: 'Hilda (robot vacuum)',
+        priority: 'low',
+        options: [
+          { label: 'Run her', points: 3 },
+          { label: 'Fill and empty the water', points: 3 },
+          { label: 'Replace the dust bin', points: 3 },
+        ],
+      },
+      {
+        name: 'Vacuum cleaner care',
+        priority: 'low',
+        options: [
+          { label: 'Empty it', points: 1 },
+          { label: 'Clean it', points: 3 },
         ],
       },
     ],
   },
   {
-    category: "Errands",
+    category: 'Bathroom',
     chores: [
-      { name: "Grocery shopping", basePoints: 2, priority: "medium" },
-      { name: "Get the mail", basePoints: 1, priority: "low" },
+      { name: 'Clean the toilet', basePoints: 2, priority: 'medium' },
+      { name: 'Clean the shower', basePoints: 1, priority: 'medium' },
+      { name: 'Mop the bathroom floor', basePoints: 2, priority: 'medium' },
+      { name: 'Tidy the bathroom', basePoints: 1, priority: 'low' },
+      { name: 'Empty the bathroom bin', basePoints: 1, priority: 'low' },
+    ],
+  },
+  {
+    category: 'Laundry',
+    chores: [
+      { name: 'Start a wash', basePoints: 1, priority: 'medium' },
+      { name: 'Start the dryer', basePoints: 1, priority: 'low' },
+      { name: 'Fold the laundry', basePoints: 3, priority: 'medium' },
+      { name: 'Bring the laundry upstairs', basePoints: 1, priority: 'low' },
+      { name: 'Change the bed sheets', basePoints: 3, priority: 'medium' },
+      { name: 'Make the bed', basePoints: 1, priority: 'low' },
+    ],
+  },
+  {
+    category: 'Cats',
+    chores: [
+      { name: 'Refill the cat food', basePoints: 1, priority: 'high' },
+      { name: 'Refill the water', basePoints: 1, priority: 'high' },
       {
-        name: "Parcels",
-        priority: "low",
+        name: 'Litter box',
+        priority: 'medium',
         options: [
-          { label: "Take in a delivery at home", points: 3 },
-          { label: "Pick up a parcel", points: 4 },
-          { label: "Send off a parcel", points: 4 },
+          { label: 'Top up the sand', points: 1 },
+          { label: 'Scoop it', points: 2 },
+          { label: 'Empty it', points: 2 },
+          { label: 'Deep clean, floor too', points: 6 },
+        ],
+      },
+      { name: 'Replace the water filter', basePoints: 2, priority: 'low' },
+      { name: 'Brush a cat', basePoints: 3, priority: 'low' },
+      { name: 'Trim the claws', basePoints: 3, priority: 'low' },
+      { name: 'Bathe the cats', basePoints: 10, priority: 'low' },
+      { name: 'Play with the cats', basePoints: 1, priority: 'low' },
+    ],
+  },
+  {
+    category: 'Trash',
+    chores: [
+      { name: 'Take out the trash', basePoints: 3, priority: 'low' },
+      { name: 'Put the bins out for pickup', basePoints: 1, priority: 'high' },
+      { name: 'Bring the bins back in', basePoints: 1, priority: 'low' },
+      {
+        name: 'Recycling',
+        priority: 'low',
+        options: [
+          { label: 'Sort the bottles for pant', points: 2 },
+          { label: 'Return the pant bottles', points: 4 },
+          { label: 'Glass and metal to recycling', points: 4 },
+          { label: 'Drive to the recycling center', points: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    category: 'Errands',
+    chores: [
+      { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
+      { name: 'Get the mail', basePoints: 1, priority: 'low' },
+      {
+        name: 'Parcels',
+        priority: 'low',
+        options: [
+          { label: 'Take in a delivery at home', points: 3 },
+          { label: 'Pick up a parcel', points: 4 },
+          { label: 'Send off a parcel', points: 4 },
         ],
       },
       {
-        name: "Dry cleaning: drop off or pick up",
+        name: 'Dry cleaning: drop off or pick up',
         basePoints: 4,
-        priority: "low",
+        priority: 'low',
       },
       {
-        name: "Selling things",
-        priority: "low",
+        name: 'Selling things',
+        priority: 'low',
         options: [
-          { label: "Make a sales ad", points: 5 },
-          { label: "Hand over a sold item", points: 3 },
+          { label: 'Make a sales ad', points: 5 },
+          { label: 'Hand over a sold item', points: 3 },
         ],
       },
     ],
   },
   {
-    category: "Outdoors",
+    category: 'Outdoors',
     chores: [
       {
-        name: "Garden",
-        priority: "low",
+        name: 'Garden',
+        priority: 'low',
         options: [
-          { label: "Mow the lawn", points: 6 },
-          { label: "Water the garden", points: 2 },
+          { label: 'Mow the lawn', points: 6 },
+          { label: 'Water the garden', points: 2 },
         ],
       },
       {
-        name: "Other garden work",
+        name: 'Other garden work',
         basePoints: 1,
-        priority: "low",
+        priority: 'low',
         requiresComment: true,
       },
-      { name: "Sweep the garage", basePoints: 3, priority: "low" },
-      { name: "Clear the snow", basePoints: 2, priority: "medium" },
-      { name: "Wash the car", basePoints: 7, priority: "low" },
+      { name: 'Sweep the garage', basePoints: 3, priority: 'low' },
+      { name: 'Clear the snow', basePoints: 2, priority: 'medium' },
+      { name: 'Wash the car', basePoints: 7, priority: 'low' },
     ],
   },
   {
-    category: "Home",
+    category: 'Home',
     chores: [
-      { name: "Water the indoor plants", basePoints: 1, priority: "low" },
+      { name: 'Water the indoor plants', basePoints: 1, priority: 'low' },
       {
-        name: "Fix or install something",
+        name: 'Fix or install something',
         basePoints: 3,
-        priority: "low",
+        priority: 'low',
         requiresComment: true,
       },
-      { name: "Charge the doorbell", basePoints: 3, priority: "low" },
-      { name: "Fill the soda fridge", basePoints: 1, priority: "low" },
+      { name: 'Charge the doorbell', basePoints: 3, priority: 'low' },
+      { name: 'Fill the soda fridge', basePoints: 1, priority: 'low' },
     ],
   },
   {
     category: null,
-    chores: [{ name: "Gym time", basePoints: 5, priority: "low" }],
+    chores: [{ name: 'Gym time', basePoints: 5, priority: 'low' }],
   },
-];
+]
 
-module.exports = { STARTER_CHORES, HOME_CHORES };
+module.exports = { STARTER_CHORES, HOME_CHORES }

@@ -1,23 +1,23 @@
-const bcrypt = require("bcryptjs");
-const { sequelize, User, Group } = require("../models");
-const { generateToken } = require("../utils/token");
-const AppError = require("../utils/AppError");
-const groupService = require("../services/group");
+const bcrypt = require('bcryptjs')
+const { sequelize, User, Group } = require('../models')
+const { generateToken } = require('../utils/token')
+const AppError = require('../utils/AppError')
+const groupService = require('../services/group')
 
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 8
 // bcrypt reads only the first 72 bytes. A longer password would match
 // every password that starts with the same 72 bytes.
-const MAX_PASSWORD_BYTES = 72;
+const MAX_PASSWORD_BYTES = 72
 
 // The problem with a new password, or null if it is fine.
 function passwordProblem(password) {
-  if (typeof password !== "string" || password.length < MIN_PASSWORD) {
-    return `The password needs at least ${MIN_PASSWORD} characters.`;
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD) {
+    return `The password needs at least ${MIN_PASSWORD} characters.`
   }
   if (Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
-    return "The password is too long. The limit is 72 bytes, about 72 letters.";
+    return 'The password is too long. The limit is 72 bytes, about 72 letters.'
   }
-  return null;
+  return null
 }
 
 function userSummary(user) {
@@ -26,183 +26,186 @@ function userSummary(user) {
     username: user.username,
     role: user.role,
     groupId: user.groupId ?? null,
-  };
+  }
 }
 
 // A deleted account gets the email deleted-<id>@ this domain (see deleteMe).
 // No one else may use it: a taken address would make that delete fail on the
 // unique email. The .invalid domain can never get mail.
-const DELETED_EMAIL_DOMAIN = "deleted.invalid";
+const DELETED_EMAIL_DOMAIN = 'deleted.invalid'
 
 // True for an address of the domain that deleted accounts get. MySQL
 // compares emails without case, so this does too.
 function isDeletedAccountEmail(email) {
-  if (email.trim().toLowerCase().endsWith("@" + DELETED_EMAIL_DOMAIN)) {
-    return true;
+  if (
+    email
+      .trim()
+      .toLowerCase()
+      .endsWith('@' + DELETED_EMAIL_DOMAIN)
+  ) {
+    return true
   }
-  return false;
+  return false
 }
 
 // POST /api/auth/register
 // The new account is in no household yet. The next step is to create
 // one (POST /api/group) or to join one with a code (POST /api/group/join).
 async function register(req, res) {
-  const { username, email, password } = req.body;
+  const { username, email, password } = req.body
 
   if (!username || !email || !password) {
-    return res.status(400).json({ error: "Missing required fields." });
+    return res.status(400).json({ error: 'Missing required fields.' })
   }
 
-  if (typeof email !== "string" || typeof password !== "string") {
-    return res.status(400).json({ error: "Email and password must be text." });
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'Email and password must be text.' })
   }
 
   if (isDeletedAccountEmail(email)) {
-    return res.status(400).json({ error: "That email can't be used." });
+    return res.status(400).json({ error: "That email can't be used." })
   }
 
-  const problem = passwordProblem(password);
+  const problem = passwordProblem(password)
   if (problem) {
-    return res.status(400).json({ error: problem });
+    return res.status(400).json({ error: problem })
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 10)
 
-  const user = await User.create({ username, email, passwordHash });
+  const user = await User.create({ username, email, passwordHash })
 
   res.status(201).json({
     token: generateToken(user),
     user: userSummary(user),
-  });
+  })
 }
 
 // POST /api/auth/login
 async function login(req, res) {
-  const { email, password } = req.body;
+  const { email, password } = req.body
 
   if (!email || !password) {
-    return res.status(400).json({ error: "Email and password required." });
+    return res.status(400).json({ error: 'Email and password required.' })
   }
 
   // Text only. An array or an object as email would let one request
   // try the password on several accounts.
-  if (typeof email !== "string" || typeof password !== "string") {
-    return res.status(400).json({ error: "Email and password must be text." });
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'Email and password must be text.' })
   }
 
-  const user = await User.scope("withPassword").findOne({ where: { email } });
+  const user = await User.scope('withPassword').findOne({ where: { email } })
 
   if (!user || !user.isActive) {
-    return res.status(401).json({ error: "Invalid credentials." });
+    return res.status(401).json({ error: 'Invalid credentials.' })
   }
 
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+  const passwordMatches = await bcrypt.compare(password, user.passwordHash)
 
   if (!passwordMatches) {
-    return res.status(401).json({ error: "Invalid credentials." });
+    return res.status(401).json({ error: 'Invalid credentials.' })
   }
 
   res.json({
     token: generateToken(user),
     user: userSummary(user),
-  });
+  })
 }
 
 // GET /api/auth/me
 async function getMe(req, res) {
   const user = await User.findByPk(req.user.id, {
-    attributes: ["id", "username", "email", "role", "groupId"],
-    include: [
-      { model: Group, as: "group", attributes: ["id", "name", "timeZone"] },
-    ],
-  });
+    attributes: ['id', 'username', 'email', 'role', 'groupId'],
+    include: [{ model: Group, as: 'group', attributes: ['id', 'name', 'timeZone'] }],
+  })
 
   if (!user) {
-    return res.status(404).json({ error: "User not found." });
+    return res.status(404).json({ error: 'User not found.' })
   }
 
-  res.json({ user });
+  res.json({ user })
 }
 
 // PATCH /api/auth/me
 async function updateMe(req, res) {
-  const { username } = req.body;
+  const { username } = req.body
 
   if (!username) {
-    return res.status(400).json({ error: "Username is required." });
+    return res.status(400).json({ error: 'Username is required.' })
   }
 
-  const user = await User.findByPk(req.user.id);
+  const user = await User.findByPk(req.user.id)
 
   if (!user) {
-    return res.status(404).json({ error: "User not found." });
+    return res.status(404).json({ error: 'User not found.' })
   }
 
-  user.username = username;
-  await user.save();
+  user.username = username
+  await user.save()
 
-  res.json({ user: userSummary(user) });
+  res.json({ user: userSummary(user) })
 }
 
 // The user with the password hash, if currentPassword is theirs. A wrong
 // password is a 400, not a 401: the app logs out on a 401. In a
 // transaction, the row stays locked until the change is saved.
 async function userWithPassword(userId, currentPassword, transaction) {
-  if (typeof currentPassword !== "string" || currentPassword === "") {
-    throw new AppError(400, "Your current password is required.");
+  if (typeof currentPassword !== 'string' || currentPassword === '') {
+    throw new AppError(400, 'Your current password is required.')
   }
 
-  const user = await User.scope("withPassword").findByPk(userId, {
+  const user = await User.scope('withPassword').findByPk(userId, {
     lock: true,
     transaction,
-  });
+  })
   // Deleted after the token check, by a request at the same moment.
   if (!user.isActive) {
-    throw new AppError(401, "Invalid or expired token.");
+    throw new AppError(401, 'Invalid or expired token.')
   }
-  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash)
   if (!matches) {
-    throw new AppError(400, "Your current password is wrong.");
+    throw new AppError(400, 'Your current password is wrong.')
   }
-  return user;
+  return user
 }
 
 // PATCH /api/auth/password
 // Logs out every other phone: tokens made before the change stop working.
 // This phone gets a new token, so it stays logged in.
 async function changePassword(req, res) {
-  const { currentPassword, newPassword } = req.body;
+  const { currentPassword, newPassword } = req.body
 
-  const problem = passwordProblem(newPassword);
+  const problem = passwordProblem(newPassword)
   if (problem) {
-    return res.status(400).json({ error: problem });
+    return res.status(400).json({ error: problem })
   }
 
   // Check and change under a row lock: a second change at the same moment
   // waits, then finds that its current password is no longer the right one.
   const user = await sequelize.transaction(async (transaction) => {
-    const user = await userWithPassword(req.user.id, currentPassword, transaction);
-    user.passwordHash = await bcrypt.hash(newPassword, 10);
-    user.tokenVersion += 1;
-    await user.save({ transaction });
-    return user;
-  });
+    const user = await userWithPassword(req.user.id, currentPassword, transaction)
+    user.passwordHash = await bcrypt.hash(newPassword, 10)
+    user.tokenVersion += 1
+    await user.save({ transaction })
+    return user
+  })
 
-  res.json({ message: "Password changed.", token: generateToken(user) });
+  res.json({ message: 'Password changed.', token: generateToken(user) })
 }
 
 // PATCH /api/auth/email
 // Needs the current password, so a phone left logged in can't be used to
 // take over the account.
 async function changeEmail(req, res) {
-  const { email, currentPassword } = req.body;
+  const { email, currentPassword } = req.body
 
-  if (typeof email !== "string" || email.trim() === "") {
-    return res.status(400).json({ error: "The new email is required." });
+  if (typeof email !== 'string' || email.trim() === '') {
+    return res.status(400).json({ error: 'The new email is required.' })
   }
 
   if (isDeletedAccountEmail(email)) {
-    return res.status(400).json({ error: "That email can't be used." });
+    return res.status(400).json({ error: "That email can't be used." })
   }
 
   // Check and change under a row lock, like changePassword: a password
@@ -210,13 +213,13 @@ async function changeEmail(req, res) {
   // The model checks that it is an email, and the error handler answers
   // 409 when another account has it.
   const user = await sequelize.transaction(async (transaction) => {
-    const user = await userWithPassword(req.user.id, currentPassword, transaction);
-    user.email = email.trim();
-    await user.save({ transaction });
-    return user;
-  });
+    const user = await userWithPassword(req.user.id, currentPassword, transaction)
+    user.email = email.trim()
+    await user.save({ transaction })
+    return user
+  })
 
-  res.json({ email: user.email });
+  res.json({ email: user.email })
 }
 
 // DELETE /api/auth/me
@@ -224,32 +227,32 @@ async function changeEmail(req, res) {
 // household, and the token stops working. It leaves the household first,
 // by the rules of a leave, so an owner with others must hand it over first.
 async function deleteMe(req, res) {
-  const { currentPassword } = req.body;
+  const { currentPassword } = req.body
 
   // The leave, the password check and the archive together: all happen, or
   // none, so a wrong password undoes the leave. The password is checked
   // after the household lock, in the lock order of every household change.
   await sequelize.transaction(async (transaction) => {
     if (req.user.groupId) {
-      await groupService.leaveInTransaction(req.user, transaction);
+      await groupService.leaveInTransaction(req.user, transaction)
     } else {
       // A create or join may have put the user in a household since
       // verifyToken. Under the lock, that shows.
-      const user = await groupService.lockSelf(req.user, transaction);
+      const user = await groupService.lockSelf(req.user, transaction)
       if (user.groupId) {
-        throw new AppError(409, "Your household just changed. Try again.");
+        throw new AppError(409, 'Your household just changed. Try again.')
       }
     }
-    await userWithPassword(req.user.id, currentPassword, transaction);
+    await userWithPassword(req.user.id, currentPassword, transaction)
     // The email is replaced, so it is no longer stored and the person can
     // register again.
     await User.update(
       { isActive: false, email: `deleted-${req.user.id}@${DELETED_EMAIL_DOMAIN}` },
       { where: { id: req.user.id }, transaction },
-    );
-  });
+    )
+  })
 
-  res.status(204).end();
+  res.status(204).end()
 }
 
 module.exports = {
@@ -260,4 +263,4 @@ module.exports = {
   changePassword,
   changeEmail,
   deleteMe,
-};
+}

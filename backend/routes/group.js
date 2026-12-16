@@ -1,5 +1,5 @@
-const express = require("express");
-const router = express.Router();
+const express = require('express')
+const router = express.Router()
 const {
   getGroup,
   createGroup,
@@ -11,34 +11,29 @@ const {
   setRole,
   makeOwner,
   getPoints,
-} = require("../controllers/group");
-const {
-  verifyToken,
-  requireGroup,
-  requireAdmin,
-  requireOwner,
-} = require("../middleware/auth");
-const checkId = require("../middleware/checkId");
-const { joinLimit } = require("../middleware/rateLimits");
+} = require('../controllers/group')
+const { verifyToken, requireGroup, requireAdmin, requireOwner } = require('../middleware/auth')
+const checkId = require('../middleware/checkId')
+const { joinLimit } = require('../middleware/rateLimits')
 
-router.use(verifyToken);
-router.param("id", checkId);
+router.use(verifyToken)
+router.param('id', checkId)
 
 // For someone who is not in a household yet.
-router.post("/", createGroup);
-router.post("/join", joinLimit, joinGroup);
+router.post('/', createGroup)
+router.post('/join', joinLimit, joinGroup)
 
 // Every route below needs a household.
-router.use(requireGroup);
+router.use(requireGroup)
 
-router.get("/", getGroup);
-router.patch("/", requireAdmin, updateGroup);
-router.get("/points", getPoints);
-router.post("/leave", leaveGroup);
-router.post("/invite-code", requireAdmin, renewInviteCode);
+router.get('/', getGroup)
+router.patch('/', requireAdmin, updateGroup)
+router.get('/points', getPoints)
+router.post('/leave', leaveGroup)
+router.post('/invite-code', requireAdmin, renewInviteCode)
 
-router.delete("/members/:id", requireAdmin, removeMember);
-router.patch("/members/:id/role", requireOwner, setRole);
-router.post("/members/:id/make-owner", requireOwner, makeOwner);
+router.delete('/members/:id', requireAdmin, removeMember)
+router.patch('/members/:id/role', requireOwner, setRole)
+router.post('/members/:id/make-owner', requireOwner, makeOwner)
 
-module.exports = router;
+module.exports = router
