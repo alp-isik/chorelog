@@ -1,5 +1,5 @@
-// The main flows of the app in a real Chrome, on a phone screen: register, start a household, join it
-// with the invite code, log a chore, Undo, and delete both accounts. Node's test runner runs it.
+// In Chrome on a phone screen, register, start a household, replace its invite link,
+// join with the new code, log a chore, Undo and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -160,8 +160,48 @@ step('an owner registers, starts a household and gets an invite code', async () 
   await logButton(ownerPage).waitFor()
 })
 
-step('a second person joins the household with the invite code', async () => {
+step('a new invite link replaces the old one and still waits for Join', async () => {
+  await openTab(ownerPage, 'Household')
+  const qr = ownerPage.getByRole('img', { name: 'QR code for the invite link' })
+  await qr.waitFor()
+  const oldCode = inviteCode
+  const oldLink = `${baseURL}/start?code=${oldCode}`
+  await ownerPage.getByText(oldLink, { exact: true }).waitFor()
+
+  const renew = ownerPage.getByRole('button', { name: 'Make a new code' })
+  await renew.click()
+  await renew.click()
+  await ownerPage.getByText(oldLink, { exact: true }).waitFor({ state: 'detached' })
+  inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
+  assert.notEqual(inviteCode, oldCode)
+  const newLink = `${baseURL}/start?code=${inviteCode}`
+  await ownerPage.getByText(newLink, { exact: true }).waitFor()
+  await openTab(ownerPage, 'Chores')
+
   await register(memberPage, MEMBER)
+  const field = memberPage.getByLabel('Invite code')
+  await memberPage.goto(oldLink)
+  assert.equal(await field.inputValue(), oldCode)
+  await memberPage.getByRole('button', { name: 'Join household' }).click()
+  await memberPage
+    .getByRole('alert')
+    .filter({ hasText: 'No household has this invite code.' })
+    .waitFor()
+
+  let joins = 0
+  memberPage.on('request', (request) => {
+    if (request.url().endsWith('/api/group/join')) {
+      joins += 1
+    }
+  })
+  await memberPage.goto(newLink)
+  assert.equal(await field.inputValue(), inviteCode)
+  assert.equal(joins, 0)
+})
+
+step('a second person joins the household with the invite code', async () => {
+  // A person can also enter the code by hand.
+  await memberPage.getByLabel('Invite code').clear()
   await memberPage.getByLabel('Invite code').fill(inviteCode)
   await memberPage.getByRole('button', { name: 'Join household' }).click()
   await memberPage.waitForURL(isAt('/'))
@@ -169,6 +209,12 @@ step('a second person joins the household with the invite code', async () => {
   await openTab(memberPage, 'Household')
   await pointsRow(memberPage, OWNER).waitFor()
   await pointsRow(memberPage, MEMBER).waitFor()
+  await memberPage.getByRole('heading', { name: 'Name and time zone' }).waitFor()
+  assert.equal(
+    await memberPage.getByRole('img', { name: 'QR code for the invite link' }).count(),
+    0,
+  )
+  assert.equal(await memberPage.getByText(/\/start\?code=/).count(), 0)
 })
 
 step('a log adds its points, and Undo takes them back', async () => {

@@ -2,6 +2,12 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-16, Home Screen and invites
+
+- Added a manifest and icons so ChoreLog can open from the Home Screen without browser bars.
+- Admins can share a link or a QR code. The code follows the visitor through login and registration. Joining still takes a tap.
+- Added Chrome checks for a replaced invite and the member view. Read the QR images back in both themes.
+
 ## 2026-12-16
 
 - Remove on a chore's option asks first, with the same confirm step as the other deletes, and its button is red like them.
