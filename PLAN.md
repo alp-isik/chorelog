@@ -11,11 +11,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 ## Next
 
 - **Decided in the review of 2026-12-11:**
-  - A deleted member shows as "Deleted member" on old logs; the points stay.
-  - Login answers as slowly for an unknown email as for a wrong password; "Log out everywhere" on the Profile page.
   - Ask for `/auth/me` before the script has loaded (about 0.6 s on Slow 4G).
   - The code-shape refactors C1 to C11 from the review, in one go, with the tests as the check.
-  - A deleted account's email gets a random part, `deleted-<id>-<random>@deleted.invalid`, and the domain check goes. Change the "Archive, don't delete" line in `CLAUDE.md` with it.
+- **Register still tells if an email has an account** (409 "That email is already registered."), at 10 new accounts per address in 15 minutes. Login no longer does. Decide if that is fine for a household app.
+- **Accounts deleted before 2026-12-16** keep the real name and the old email form in the database. A one-time update would clean them.
 - **Look at the limits again** after some real use. Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
   - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
@@ -55,7 +54,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Two chores may have the same name** (2026-12-11): no check for it. A block was considered and dropped.
 - **`GET /tasks/:taskId/completions` stays for now** (2026-12-11): the app does not use it. Remove it if no page needs it.
 
-- **A deleted account frees its email** (2026-12-10): the email becomes `deleted-<id>@deleted.invalid`, so the real one is no longer stored and the person can register again. The row stays, archived, so the household's logs keep their points and name.
+- **A deleted account frees its email** (2026-12-10): the email becomes `deleted-<id>-<random>@deleted.invalid` and the name "Deleted member", so neither is stored any more and the person can register again. The random part is made at the delete, so nobody can take the address first (changed 2026-12-16). The row stays, archived, so the household's logs keep their points, under "Deleted member".
 
 - **Fair limits** (2026-12-10): at most 100 points for a chore or an option, and at most 10 in one log (more: log it again). Why: the points must stay fair. A second option with the same name on one chore is refused, "Push" and " push " too. A second tap on the same chore within 1 second is ignored, so quick taps send one log.
 - **Name: ChoreLog** (2026-12-10). Was ChoreSync, the name of the older PHP app. A new app needs its own name. Checked online: no app is called ChoreLog. The databases are `chorelog_dev` and `chorelog_test`; the saved login and theme move from the `choresync.*` keys once (`frontend/index.html`).

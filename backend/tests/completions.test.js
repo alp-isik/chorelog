@@ -414,6 +414,37 @@ describe('listing completions', () => {
 
     expect(res.body.completions).toHaveLength(0)
   })
+
+  test("a log of someone who deleted their account shows 'Deleted member' and keeps its points", async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner, 'Mia')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2, priority: 'high' })
+    await complete(member, task, { quantity: 2 })
+    await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
+
+    const all = await as(owner).get('/api/completions')
+    const forTask = await as(owner).get(`/api/tasks/${task.id}/completions`)
+
+    // 2 points x 3 (high priority) x 2 times.
+    for (const res of [all, forTask]) {
+      expect(res.body.completions).toHaveLength(1)
+      expect(res.body.completions[0].user).toEqual({ id: member.id, username: 'Deleted member' })
+      expect(res.body.completions[0].pointsEarned).toBe(12)
+    }
+  })
+
+  test('a log of someone who left the household keeps their name', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner, 'Mia')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(member, task)
+    await as(member).post('/api/group/leave')
+
+    const res = await as(owner).get('/api/completions')
+
+    expect(res.body.completions).toHaveLength(1)
+    expect(res.body.completions[0].user).toEqual({ id: member.id, username: 'Mia' })
+  })
 })
 
 describe('listing only recent logs with ?days', () => {

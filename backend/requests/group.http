@@ -1,9 +1,11 @@
 @baseUrl = http://localhost:3000/api
+# A made-up password for the made-up accounts below
+@password = example-password-1
 
 # Filled in automatically from the named requests below
-@token = {{login.response.body.$.token}}
-@memberToken = {{loginMember.response.body.$.token}}
-@memberId = {{loginMember.response.body.$.user.id}}
+@token = {{register.response.body.$.token}}
+@memberToken = {{registerMember.response.body.$.token}}
+@memberId = {{registerMember.response.body.$.user.id}}
 @inviteCode = {{household.response.body.$.group.inviteCode}}
 
 
@@ -11,27 +13,18 @@
 # SETUP
 ###############################################
 
-### Register the owner (run once)
+### Register a made-up owner (each run makes a new one; 429 after 10 new accounts in 15 minutes)
+# @name register
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
   "username": "owner",
-  "email": "owner@test.com",
-  "password": "test1234"
+  "email": "owner-{{$guid}}@example.com",
+  "password": "{{password}}"
 }
 
-### Login owner
-# @name login
-POST {{baseUrl}}/auth/login
-Content-Type: application/json
-
-{
-  "email": "owner@test.com",
-  "password": "test1234"
-}
-
-### Owner creates a household (run once; 400 if already in one)
+### Owner creates a household
 POST {{baseUrl}}/group
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -46,24 +39,15 @@ Content-Type: application/json
 GET {{baseUrl}}/group
 Authorization: Bearer {{token}}
 
-### Register member (run once)
+### Register a made-up member
+# @name registerMember
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
   "username": "member",
-  "email": "member@test.com",
-  "password": "test1234"
-}
-
-### Login member
-# @name loginMember
-POST {{baseUrl}}/auth/login
-Content-Type: application/json
-
-{
-  "email": "member@test.com",
-  "password": "test1234"
+  "email": "member-{{$guid}}@example.com",
+  "password": "{{password}}"
 }
 
 

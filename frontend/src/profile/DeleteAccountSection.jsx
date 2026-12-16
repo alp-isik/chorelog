@@ -70,8 +70,9 @@ export default function DeleteAccountSection({ group }) {
           className="mt-3 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
         >
           <p id={warningId} className="break-words">
-            Your account closes for good, and you leave {group.name}. Your logs stay there, with
-            your name. Your email is removed, so you can sign up with it again.
+            Your account closes for good, and you leave {group.name}. Your logs and their points
+            stay there, under the name "Deleted member". Your email is removed, so you can sign up
+            with it again.
           </p>
           <FormField
             label="Current password"

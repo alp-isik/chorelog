@@ -14,6 +14,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The token of a run can only read the repo: no job writes to it.
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest

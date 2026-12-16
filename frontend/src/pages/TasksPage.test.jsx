@@ -512,6 +512,19 @@ async function openLogs(user) {
   await user.click(await screen.findByRole('button', { name: 'Last 7 days' }))
 }
 
+describe('last 7 days', () => {
+  // The API sends this name for an account that was deleted.
+  it('shows the log of a deleted account as "Deleted member", with its points', async () => {
+    const deletedMember = { id: 7, username: 'Deleted member' }
+    const { user } = setUp({ logs: [makeLog(1, deletedMember, 30)] })
+    await openLogs(user)
+
+    const row = (await screen.findByText('Deleted member')).closest('li')
+    expect(row).toHaveTextContent('Deleted member Dishes')
+    expect(row).toHaveTextContent('+4 pts')
+  })
+})
+
 describe('undo', () => {
   it('a member can undo only their own logs from the last 24 hours', async () => {
     const { user } = setUp({

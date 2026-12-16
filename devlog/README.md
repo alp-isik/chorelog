@@ -10,6 +10,10 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - The backend has lint (oxlint) and format (Prettier) with the frontend's settings, and CI runs both before the backend tests. Prettier restyled the backend once.
 - Dependabot: npm `overrides` lift glob, minimatch and uuid to patched versions under Jest, nodemon and Sequelize. `npm audit` finds 0 vulnerabilities.
 - `CLAUDE.md` matches the code again: the date range for the points, the 2-minute phone clock rule, and the five route guards.
+- A deleted account shows as "Deleted member" on old logs, and its points stay. The delete also replaces the stored name, and the email gets a random part, so nobody can take the address first. A member who only left keeps their name.
+- Login takes the same time for an unknown email as for a wrong password (about 46 ms each), so it no longer tells which emails have an account.
+- "Log out everywhere" on the Profile page ends the login on every phone.
+- The REST Client files make a made-up account in their SETUP, so they hold no real login. CI runs with a read-only token.
 
 ## 2026-12-11
 

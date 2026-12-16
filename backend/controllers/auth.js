@@ -1,8 +1,19 @@
+const crypto = require('node:crypto')
 const bcrypt = require('bcryptjs')
 const { sequelize, User, Group } = require('../models')
 const { generateToken } = require('../utils/token')
 const AppError = require('../utils/AppError')
+const { DELETED_MEMBER } = require('../utils/deletedMember')
 const groupService = require('../services/group')
+
+// The work that one password hash takes. One step up doubles the time.
+const HASH_COST = 10
+
+// The hash of no one's password, made with the same cost as a real one.
+// Login checks against it when the email has no account, so that answer
+// takes as long as a wrong password. A faster answer would tell which
+// emails have an account.
+const NO_ACCOUNT_HASH = bcrypt.hashSync('no account', HASH_COST)
 
 const MIN_PASSWORD = 8
 // bcrypt reads only the first 72 bytes. A longer password would match
@@ -29,23 +40,13 @@ function userSummary(user) {
   }
 }
 
-// A deleted account gets the email deleted-<id>@ this domain (see deleteMe).
-// No one else may use it: a taken address would make that delete fail on the
-// unique email. The .invalid domain can never get mail.
-const DELETED_EMAIL_DOMAIN = 'deleted.invalid'
-
-// True for an address of the domain that deleted accounts get. MySQL
-// compares emails without case, so this does too.
-function isDeletedAccountEmail(email) {
-  if (
-    email
-      .trim()
-      .toLowerCase()
-      .endsWith('@' + DELETED_EMAIL_DOMAIN)
-  ) {
-    return true
-  }
-  return false
+// The email a deleted account gets: deleted-<id>-<random>@deleted.invalid.
+// The .invalid domain can never get mail. The random part is made at the
+// delete, so no one can take the address first: a taken address would make
+// the delete fail on the unique email.
+function deletedAccountEmail(userId) {
+  const random = crypto.randomBytes(16).toString('hex')
+  return `deleted-${userId}-${random}@deleted.invalid`
 }
 
 // POST /api/auth/register
@@ -62,16 +63,12 @@ async function register(req, res) {
     return res.status(400).json({ error: 'Email and password must be text.' })
   }
 
-  if (isDeletedAccountEmail(email)) {
-    return res.status(400).json({ error: "That email can't be used." })
-  }
-
   const problem = passwordProblem(password)
   if (problem) {
     return res.status(400).json({ error: problem })
   }
 
-  const passwordHash = await bcrypt.hash(password, 10)
+  const passwordHash = await bcrypt.hash(password, HASH_COST)
 
   const user = await User.create({ username, email, passwordHash })
 
@@ -96,14 +93,17 @@ async function login(req, res) {
   }
 
   const user = await User.scope('withPassword').findOne({ where: { email } })
+  const hasAccount = Boolean(user && user.isActive)
 
-  if (!user || !user.isActive) {
-    return res.status(401).json({ error: 'Invalid credentials.' })
+  // The password is checked also when the email has no account (see
+  // NO_ACCOUNT_HASH). That check never lets anyone in.
+  let passwordHash = NO_ACCOUNT_HASH
+  if (hasAccount) {
+    passwordHash = user.passwordHash
   }
+  const passwordMatches = await bcrypt.compare(password, passwordHash)
 
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash)
-
-  if (!passwordMatches) {
+  if (!hasAccount || !passwordMatches) {
     return res.status(401).json({ error: 'Invalid credentials.' })
   }
 
@@ -185,13 +185,22 @@ async function changePassword(req, res) {
   // waits, then finds that its current password is no longer the right one.
   const user = await sequelize.transaction(async (transaction) => {
     const user = await userWithPassword(req.user.id, currentPassword, transaction)
-    user.passwordHash = await bcrypt.hash(newPassword, 10)
+    user.passwordHash = await bcrypt.hash(newPassword, HASH_COST)
     user.tokenVersion += 1
     await user.save({ transaction })
     return user
   })
 
   res.json({ message: 'Password changed.', token: generateToken(user) })
+}
+
+// POST /api/auth/logout-everywhere
+// Logs out every phone, this one too: tokens made before it stop working
+// (see User.tokenVersion). No new token is sent back.
+async function logoutEverywhere(req, res) {
+  await User.increment('tokenVersion', { where: { id: req.user.id } })
+
+  res.status(204).end()
 }
 
 // PATCH /api/auth/email
@@ -202,10 +211,6 @@ async function changeEmail(req, res) {
 
   if (typeof email !== 'string' || email.trim() === '') {
     return res.status(400).json({ error: 'The new email is required.' })
-  }
-
-  if (isDeletedAccountEmail(email)) {
-    return res.status(400).json({ error: "That email can't be used." })
   }
 
   // Check and change under a row lock, like changePassword: a password
@@ -224,8 +229,9 @@ async function changeEmail(req, res) {
 
 // DELETE /api/auth/me
 // The account is archived, not deleted: its logs keep their points in the
-// household, and the token stops working. It leaves the household first,
-// by the rules of a leave, so an owner with others must hand it over first.
+// household, under the name "Deleted member", and the token stops working.
+// It leaves the household first, by the rules of a leave, so an owner with
+// others must hand it over first.
 async function deleteMe(req, res) {
   const { currentPassword } = req.body
 
@@ -244,10 +250,14 @@ async function deleteMe(req, res) {
       }
     }
     await userWithPassword(req.user.id, currentPassword, transaction)
-    // The email is replaced, so it is no longer stored and the person can
-    // register again.
+    // The email and the name are replaced, so they are no longer stored,
+    // and the person can register again with the email.
     await User.update(
-      { isActive: false, email: `deleted-${req.user.id}@${DELETED_EMAIL_DOMAIN}` },
+      {
+        isActive: false,
+        email: deletedAccountEmail(req.user.id),
+        username: DELETED_MEMBER,
+      },
       { where: { id: req.user.id }, transaction },
     )
   })
@@ -261,6 +271,7 @@ module.exports = {
   getMe,
   updateMe,
   changePassword,
+  logoutEverywhere,
   changeEmail,
   deleteMe,
 }

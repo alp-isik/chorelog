@@ -275,6 +275,53 @@ describe('profile page', () => {
     expect(getToken()).toBeNull()
   })
 
+  it('logs out everywhere after a confirm step, this phone too', async () => {
+    const { user, fetchMock } = setUp({
+      routes: { 'POST /api/auth/logout-everywhere': { status: 204, body: null } },
+    })
+    const sent = () => sentBodies(fetchMock, 'POST', '/api/auth/logout-everywhere')
+
+    await user.click(await screen.findByRole('button', { name: 'Log out everywhere' }))
+    // The button that opened the step is gone: the focus is on the question.
+    expect(screen.getByText(/^Log out on every phone and browser, this one too\?/)).toHaveFocus()
+    expect(sent()).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Log out everywhere' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
+    expect(sent()).toHaveLength(1)
+  })
+
+  it('Cancel on "Log out everywhere" sends nothing and puts the focus back on its button', async () => {
+    const { user, fetchMock } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'Log out everywhere' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText(/^Log out on every phone/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log out everywhere' })).toHaveFocus()
+    expect(sentBodies(fetchMock, 'POST', '/api/auth/logout-everywhere')).toHaveLength(0)
+    expect(getToken()).toBe('tok')
+  })
+
+  it('shows the error when "Log out everywhere" fails, and stays logged in', async () => {
+    const { user } = setUp({
+      routes: {
+        'POST /api/auth/logout-everywhere': {
+          status: 503,
+          body: { error: 'The database is not available.' },
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Log out everywhere' }))
+    await user.click(screen.getByRole('button', { name: 'Log out everywhere' }))
+
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
+    expect(getToken()).toBe('tok')
+    expect(screen.getByRole('heading', { name: 'Alp' })).toBeInTheDocument()
+  })
+
   it('deletes the account with the password, then logs out', async () => {
     const { user, fetchMock } = setUp({
       routes: { 'DELETE /api/auth/me': { status: 204, body: null } },

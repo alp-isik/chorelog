@@ -9,6 +9,7 @@ import LoadFailed from '../components/LoadFailed'
 import LeaveSection from '../household/LeaveSection'
 import DeleteAccountSection from '../profile/DeleteAccountSection'
 import EmailForm from '../profile/EmailForm'
+import LogOutButtons from '../profile/LogOutButtons'
 import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
 import WeekStrip from '../profile/WeekStrip'
@@ -28,7 +29,7 @@ function plural(count, word) {
 }
 
 export default function ProfilePage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const heading = usePageTitle('Profile')
   const week = useFetch('/group/points?period=week')
   const month = useFetch('/group/points?period=month')
@@ -166,9 +167,7 @@ export default function ProfilePage() {
         <UsernameForm key={user.username} onSaved={() => heading.current.focus()} />
         <EmailForm />
         <PasswordForm />
-        <button type="button" onClick={logout} className="button-outline mt-8">
-          Log out
-        </button>
+        <LogOutButtons />
       </section>
 
       {household.data && (

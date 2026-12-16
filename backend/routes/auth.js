@@ -6,6 +6,7 @@ const {
   getMe,
   updateMe,
   changePassword,
+  logoutEverywhere,
   changeEmail,
   deleteMe,
 } = require('../controllers/auth')
@@ -26,6 +27,7 @@ router.post('/login', loginLimit, loginAddressLimit, login)
 router.get('/me', verifyToken, getMe)
 router.patch('/me', verifyToken, updateMe)
 router.patch('/password', verifyToken, passwordLimit, changePassword)
+router.post('/logout-everywhere', verifyToken, logoutEverywhere)
 router.patch('/email', verifyToken, emailLimit, changeEmail)
 router.delete('/me', verifyToken, deleteLimit, deleteMe)
 
