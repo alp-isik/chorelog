@@ -4,14 +4,19 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { blockSiteData } from '../test/helpers'
 import ThemeToggle from './ThemeToggle'
 
-// index.html has this meta tag and sets data-theme before the app starts.
+// index.html has these meta tags. Before the app starts, it sets data-theme and
+// gives both tags the color of that mode.
 beforeEach(() => {
-  document.head.innerHTML = '<meta name="theme-color" content="#eef2ee" />'
+  document.head.innerHTML = `
+    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: dark)" />`
   document.documentElement.dataset.theme = 'light'
 })
 
-function themeColor() {
-  return document.querySelector('meta[name="theme-color"]').content
+// The color of the browser bar, on a phone set to light and on one set to dark.
+function themeColors() {
+  const tags = document.querySelectorAll('meta[name="theme-color"]')
+  return [...tags].map((tag) => tag.content)
 }
 
 describe('theme toggle', () => {
@@ -23,7 +28,7 @@ describe('theme toggle', () => {
 
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('chorelog.theme')).toBe('dark')
-    expect(themeColor()).toBe('#1d1b36')
+    expect(themeColors()).toEqual(['#1d1b36', '#1d1b36'])
     expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
   })
 
@@ -35,7 +40,7 @@ describe('theme toggle', () => {
     await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
 
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(themeColor()).toBe('#1d1b36')
+    expect(themeColors()).toEqual(['#1d1b36', '#1d1b36'])
   })
 
   it('switches back to light', async () => {
@@ -47,6 +52,6 @@ describe('theme toggle', () => {
 
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem('chorelog.theme')).toBe('light')
-    expect(themeColor()).toBe('#eef2ee')
+    expect(themeColors()).toEqual(['#eef2ee', '#eef2ee'])
   })
 })

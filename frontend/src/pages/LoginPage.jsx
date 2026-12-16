@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { keepCode } from '../joinLink'
 import { usePageTitle } from '../usePageTitle'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const heading = usePageTitle('Log in')
+  const { search } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -58,7 +60,10 @@ export default function LoginPage() {
       </form>
       <div className="mt-8">
         <p className="text-center text-muted">New here?</p>
-        <Link to="/register" className="button-outline mt-2 block py-3 text-center">
+        <Link
+          to={keepCode('/register', search)}
+          className="button-outline mt-2 block py-3 text-center"
+        >
           Make an account
         </Link>
       </div>

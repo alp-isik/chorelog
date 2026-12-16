@@ -13,6 +13,8 @@ const mia = { id: 2, username: 'Mia', role: 'owner' }
 const sam = { id: 3, username: 'Sam', role: 'member' }
 const kim = { id: 4, username: 'Kim', role: 'admin' }
 
+const QR_NAME = 'QR code for the invite link'
+
 // Everyone with 0 points: the list on the Household page is in points order.
 function noPoints(period, members) {
   const zeros = members.map((member) => ({ ...member, points: 0 }))
@@ -75,6 +77,8 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(row('Mia')).toHaveTextContent('Owner')
     expect(row('Alp')).toHaveTextContent('Alp (you)Member')
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
+    expect(screen.queryByText(/\/start\?code=/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Edit name/ })).not.toBeInTheDocument()
   })
@@ -212,6 +216,41 @@ describe('household page: people, invite code, name and time zone', () => {
 
     expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
+  })
+
+  it('shows the join link as a QR code and as text to copy, and changes both after a new code', async () => {
+    const { routes, user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+    routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
+    const oldLink = `${window.location.origin}/start?code=ABCD2345`
+    const newLink = `${window.location.origin}/start?code=WXYZ6789`
+
+    expect(await screen.findByText(oldLink)).toBeInTheDocument()
+    const oldQr = await screen.findByRole('img', { name: QR_NAME })
+    // The test link has 41 characters: that is a QR code of 29 squares
+    // (version 3 at level M holds 42). With the 4 empty squares the QR
+    // standard asks for on each side, it is 37 wide.
+    expect(oldLink).toHaveLength(41)
+    expect(oldQr).toHaveAttribute('viewBox', '0 0 37 37')
+    const oldSquares = oldQr.querySelector('path').getAttribute('d')
+    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
+    expect(await navigator.clipboard.readText()).toBe(oldLink)
+
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+    routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+
+    expect(await screen.findByText(newLink)).toBeInTheDocument()
+    expect(screen.queryByText(oldLink)).not.toBeInTheDocument()
+    const newSquares = screen
+      .getByRole('img', { name: QR_NAME })
+      .querySelector('path')
+      .getAttribute('d')
+    expect(newSquares).not.toBe(oldSquares)
+    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
+    expect(await navigator.clipboard.readText()).toBe(newLink)
   })
 
   it('saves a new name and time zone, and loads the user and the points again', async () => {
