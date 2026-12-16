@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- "Add to Home Screen" on a phone: the manifest opens the app full screen, with its
+         name and icons. An iPhone takes its icon from apple-touch-icon first. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#eef2ee" />
+    <!-- The phone's browser bar and status bar: the color of the board. -->
+    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1d1b36" media="(prefers-color-scheme: dark)" />
     <script>
       // Sets light or dark before the page draws, so it never flashes the
       // wrong one. Same key and colors as src/theme.js.
@@ -27,8 +33,10 @@
         const systemDark = matchMedia('(prefers-color-scheme: dark)').matches
         const theme = saved || (systemDark ? 'dark' : 'light')
         document.documentElement.dataset.theme = theme
-        if (theme === 'dark') {
-          document.querySelector('meta[name="theme-color"]').content = '#1d1b36'
+        // Both tags, so the bar follows a saved choice, not the system setting.
+        const barColor = theme === 'dark' ? '#1d1b36' : '#eef2ee'
+        for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
+          tag.content = barColor
         }
       })()
     </script>

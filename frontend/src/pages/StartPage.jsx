@@ -12,6 +12,7 @@ import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import InviteCode from '../components/InviteCode'
+import { codeInSearch, tidyCode } from '../joinLink'
 import { usePageTitle } from '../usePageTitle'
 
 const CODE_LENGTH = 8
@@ -71,7 +72,9 @@ export default function StartPage() {
 }
 
 function JoinForm({ onJoined }) {
-  const [code, setCode] = useState('')
+  // A join link has the code in its address: the field starts with it.
+  const { search } = useLocation()
+  const [code, setCode] = useState(() => codeInSearch(search))
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const errorId = useId()
@@ -112,7 +115,7 @@ function JoinForm({ onJoined }) {
           spellCheck={false}
           errorId={error?.field === 'code' ? errorId : undefined}
           value={code}
-          onChange={(event) => setCode(event.target.value.toUpperCase().trim())}
+          onChange={(event) => setCode(tidyCode(event.target.value))}
         />
         <p className="text-muted">
           Ask someone in the household for the {CODE_LENGTH}-character code.

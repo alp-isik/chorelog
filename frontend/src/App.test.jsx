@@ -294,6 +294,87 @@ describe('household start page', () => {
     )
   })
 
+  it('fills the code from a join link, and joins only after a tap', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+    routes['POST /api/group/join'] = () => {
+      routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
+      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+    }
+    const fetchMock = mockApi(routes)
+    renderApp('/start?code=abcd2345')
+    const user = userEvent.setup()
+
+    expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCD2345')
+    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([{ inviteCode: 'ABCD2345' }])
+  })
+
+  it('puts markup from a join link in the field as text, and refuses it', async () => {
+    saveToken('tok')
+    const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp(`/start?code=${encodeURIComponent('<img src=x>')}`)
+    const user = userEvent.setup()
+
+    const field = await screen.findByLabelText('Invite code')
+    expect(field).toHaveValue('<IMG SRC=X>')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Join household' }))
+
+    expect(field).toHaveAccessibleDescription('The code has 8 letters and digits.')
+    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+  })
+
+  it('keeps the code from a join link through a login', async () => {
+    mockApi({
+      'POST /api/auth/login': { body: { token: 'tok', user: { id: 1, username: 'Alp' } } },
+      'GET /api/auth/me': { body: { user: alp } },
+    })
+    renderApp('/start?code=ABCD2345')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText(/You have an invite to a household/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password'), 'test1234')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCD2345')
+  })
+
+  it('keeps the code from a join link through a new account', async () => {
+    mockApi({
+      'POST /api/auth/register': {
+        status: 201,
+        body: { token: 'tok', user: { id: 1, username: 'Alp' } },
+      },
+      'GET /api/auth/me': { body: { user: alp } },
+    })
+    renderApp('/start?code=ABCD2345')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('link', { name: 'Make an account' }))
+    expect(screen.getByText(/You have an invite to a household/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Your name'), 'Alp')
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')
+    await user.click(screen.getByRole('button', { name: 'Make an account' }))
+
+    expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCD2345')
+  })
+
+  it('sends someone in a household who opens a join link to the home page', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
+    renderApp('/start?code=ABCD2345')
+
+    expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
+  })
+
   it('refuses a code that is not 8 characters, and marks the field', async () => {
     saveToken('tok')
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })

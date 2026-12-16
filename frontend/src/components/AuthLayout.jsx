@@ -1,10 +1,15 @@
 // The frame of the login and register pages: the name, one line on what
-// the app does, the chore chart, then the form.
+// the app does, the chore chart, then the form. Someone who came by a join
+// link reads first that the invite waits behind the login.
 
+import { useLocation } from 'react-router'
+import { codeInSearch } from '../joinLink'
 import ChoreChart from './ChoreChart'
 import ThemeToggle from './ThemeToggle'
 
 export default function AuthLayout({ children }) {
+  const hasInvite = Boolean(codeInSearch(useLocation().search))
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-10 pb-12">
       <header>
@@ -21,7 +26,14 @@ export default function AuthLayout({ children }) {
           <ChoreChart />
         </div>
       </header>
-      <section className="mt-10">{children}</section>
+      <section className="mt-10">
+        {hasInvite && (
+          <p className="mb-6 text-lg font-bold">
+            You have an invite to a household. Log in or make an account, then join with one tap.
+          </p>
+        )}
+        {children}
+      </section>
     </main>
   )
 }

@@ -1,4 +1,5 @@
-// Admins only: the invite code, and a new code that stops the old one.
+// Admins only: the invite code, its join link as a QR code, and a new code
+// that stops the old one.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -6,6 +7,7 @@ import { apiRequest } from '../api'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
+import InviteLink from './InviteLink'
 
 export default function InviteSection({ code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
@@ -36,6 +38,12 @@ export default function InviteSection({ code, onChanged }) {
       <div className="mt-4">
         {/* A new code starts with a fresh "Copy" button. */}
         <InviteCode key={code} code={code} />
+      </div>
+      <p className="mt-6 text-muted">
+        Or they scan this with a phone camera. It opens ChoreLog with the code filled in.
+      </p>
+      <div className="mt-3">
+        <InviteLink code={code} />
       </div>
       {confirming ? (
         <ConfirmStep

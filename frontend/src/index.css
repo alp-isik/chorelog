@@ -15,6 +15,11 @@
   --color-sticky: #ffe066;
   --color-on-sticky: #1b2430;
   --color-danger: #b42318;
+  /* The QR code: ink on paper. The dark squares stay the darker color in
+     both modes, so the two swap in dark mode: not every phone camera reads
+     a light code on a dark card. */
+  --color-qr-dark: var(--color-ink);
+  --color-qr-light: var(--color-paper);
 
   --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -38,6 +43,8 @@
   --color-tick: #74e3ad;
   --color-sticky: #ffd966;
   --color-danger: #ffa3b5;
+  --color-qr-dark: var(--color-paper);
+  --color-qr-light: var(--color-ink);
 }
 
 /* Wrinkled paper, made in code: SVG noise lit from the top left, in gray,
@@ -66,8 +73,11 @@
     outline: none;
   }
 
+  /* padding-top: an app opened from the Home Screen can start under the
+     phone's status bar. It is 0 in a browser tab. */
   body {
     @apply bg-board font-sans text-ink antialiased;
+    padding-top: env(safe-area-inset-top);
     background-image: var(--paper-texture);
     background-size: 480px;
     background-blend-mode: var(--paper-blend);

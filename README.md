@@ -17,8 +17,9 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Household page:** everyone's points for this week, this month, all time or any range of days, then the people and their roles, and the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores, and your account settings.
 - **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
-- **Join with a code.** An admin shares the 8-character invite code; a new code stops the old one at once.
+- **Join with a code.** An admin shares the 8-character invite code, or shows its QR code: a phone camera opens the join page with the code filled in. A new code stops the old one at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
+- **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
 
 ![The Household page on a phone: the week's points per person, the roles and the invite code, in light and dark mode](docs/household.webp)
 
@@ -202,4 +203,5 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |
 | `e2e/` | The main flows in Chrome (`npm run test:flows`), and the browser steps they share with the speed check. |
-| `scripts/` | `measure-speed.js`: the speed check on a slow phone (`npm run speed`). |
+| `scripts/` | `measure-speed.js`: the speed check on a slow phone (`npm run speed`). `make-icons.js`: makes the app icons from the favicon (`node scripts/make-icons.js`). |
+| `public/` | The favicon, the app icons made from it, and `manifest.webmanifest`: the name, colors and icons for "Add to Home Screen". |
