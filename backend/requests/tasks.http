@@ -1,7 +1,9 @@
 @baseUrl = http://localhost:3000/api
+# A made-up password for the made-up account below
+@password = example-password-1
 
 # Filled in automatically from the named requests below
-@token = {{login.response.body.$.token}}
+@token = {{register.response.body.$.token}}
 @categoryId = {{createCategory.response.body.$.category.id}}
 @taskId = {{createTask.response.body.$.task.id}}
 @optionTaskId = {{createOptionTask.response.body.$.task.id}}
@@ -9,17 +11,28 @@
 
 
 ###############################################
-# SETUP (admin must be registered and in a household, see auth.http)
+# SETUP
 ###############################################
 
-### Login admin
-# @name login
-POST {{baseUrl}}/auth/login
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
-  "email": "alp@test.com",
-  "password": "test1234"
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+### Create a household for the account
+POST {{baseUrl}}/group
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
 }
 
 ### Create category for the tasks below

@@ -193,6 +193,28 @@ describe('login', () => {
       expect(res.body.error).toBe('Email and password must be text.')
     }
   })
+
+  // A fast "no" for an unknown email would tell which emails have an account.
+  test('takes as long for an unknown email as for a wrong password', async () => {
+    const user = await newAccount()
+    async function timeOf(email) {
+      const start = performance.now()
+      await login(email, 'wrong-pass-1')
+      return performance.now() - start
+    }
+
+    // In turns, so a busy moment slows both.
+    const wrongPassword = []
+    const unknownEmail = []
+    for (let run = 0; run < 9; run += 1) {
+      wrongPassword.push(await timeOf(user.email))
+      unknownEmail.push(await timeOf(`nobody-${Date.now()}-${run}@test.com`))
+    }
+
+    // Without a password check, an unknown email answers about 20 times faster.
+    expect(median(unknownEmail)).toBeGreaterThan(median(wrongPassword) / 2)
+    expect(median(unknownEmail)).toBeLessThan(median(wrongPassword) * 2)
+  })
 })
 
 describe('me', () => {
@@ -272,6 +294,12 @@ describe('me', () => {
 
 function login(email, password) {
   return request(app).post('/api/auth/login').send({ email, password })
+}
+
+// The middle value of an odd number of times: one slow run does not move it.
+function median(times) {
+  const sorted = [...times].sort((a, b) => a - b)
+  return sorted[(sorted.length - 1) / 2]
 }
 
 describe('changing the password', () => {
@@ -375,6 +403,48 @@ describe('changing the password', () => {
   })
 })
 
+describe('logging out everywhere', () => {
+  function logOutEverywhere(user) {
+    return as(user).post('/api/auth/logout-everywhere')
+  }
+
+  test('ends every login of the account, this phone too, and a new login works', async () => {
+    const user = await newUser()
+    const otherPhone = {
+      token: (await login(user.email, user.password)).body.token,
+    }
+
+    const res = await logOutEverywhere(user)
+
+    expect(res.status).toBe(204)
+    expect((await as(user).get('/api/auth/me')).status).toBe(401)
+    expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
+    const again = await login(user.email, user.password)
+    expect(again.status).toBe(200)
+    expect((await as({ token: again.body.token }).get('/api/auth/me')).status).toBe(200)
+  })
+
+  test("leaves other people's logins alone", async () => {
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
+
+    await logOutEverywhere(member)
+
+    expect((await as(owner).get('/api/auth/me')).status).toBe(200)
+  })
+
+  test('needs a token that still works', async () => {
+    const user = await newUser()
+
+    const noToken = await request(app).post('/api/auth/logout-everywhere')
+    await logOutEverywhere(user)
+    const oldToken = await logOutEverywhere(user)
+
+    expect(noToken.status).toBe(401)
+    expect(oldToken.status).toBe(401)
+  })
+})
+
 describe('changing the email', () => {
   test('works with the current password, and the new email logs in', async () => {
     const user = await newUser()
@@ -424,7 +494,7 @@ describe('changing the email', () => {
   // its lock: the delete got in first, after the token was checked.
   test('does nothing to an account deleted at the same moment', async () => {
     const user = await newUser()
-    const deletedEmail = `deleted-${user.id}@deleted.invalid`
+    const deletedEmail = `deleted-${user.id}-0123456789abcdef0123456789abcdef@deleted.invalid`
     User.addHook('beforeFind', 'deleteAtTheSameMoment', async (options) => {
       if (!options.lock) {
         return
@@ -469,24 +539,54 @@ describe('deleting the account', () => {
     expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id)
   })
 
-  test('no one can take the address a deleted account gets, so every delete works', async () => {
+  test('the email becomes deleted-<id>-<random>@deleted.invalid, with a new random part each time', async () => {
+    const first = await newAccount()
+    const second = await newAccount()
+
+    await deleteAccount(first, first.password)
+    await deleteAccount(second, second.password)
+
+    const emailOf = async (user) => (await User.findByPk(user.id)).email
+    const form = (user) => new RegExp(`^deleted-${user.id}-([0-9a-f]{32})@deleted\\.invalid$`)
+    const firstRandom = (await emailOf(first)).match(form(first))
+    const secondRandom = (await emailOf(second)).match(form(second))
+    expect(firstRandom).not.toBeNull()
+    expect(secondRandom).not.toBeNull()
+    expect(firstRandom[1]).not.toBe(secondRandom[1])
+  })
+
+  test('the name is no longer stored: the row says "Deleted member"', async () => {
+    const user = await newAccount('real-name')
+
+    const wrong = await deleteAccount(user, 'nope-nope')
+    const nameAfterWrong = (await User.findByPk(user.id)).username
+    const res = await deleteAccount(user, user.password)
+
+    expect(wrong.status).toBe(400)
+    expect(nameAfterWrong).toBe('real-name')
+    expect(res.status).toBe(204)
+    expect((await User.findByPk(user.id)).username).toBe('Deleted member')
+  })
+
+  // The random part is made at the delete, so nobody can take the address
+  // first. An address of that domain is an address like any other.
+  test('an address of the deleted domain can be registered, and blocks no delete', async () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
-    const reserved = `Deleted-${owner.id}@Deleted.Invalid`
+    const withoutRandom = `deleted-${owner.id}@deleted.invalid`
 
-    const changed = await as(member)
-      .patch('/api/auth/email')
-      .send({ email: reserved, currentPassword: member.password })
     const registered = await request(app)
       .post('/api/auth/register')
-      .send({ username: 'sneaky', email: reserved, password: 'test1234' })
-    await deleteAccount(member, member.password)
+      .send({ username: 'sneaky', email: withoutRandom, password: 'test1234' })
+    const changed = await as(member)
+      .patch('/api/auth/email')
+      .send({ email: `deleted-${member.id}@deleted.invalid`, currentPassword: member.password })
+    const memberDeleted = await deleteAccount(member, member.password)
     const ownerDeleted = await deleteAccount(owner, owner.password)
 
-    expect(changed.status).toBe(400)
-    expect(changed.body.error).toBe("That email can't be used.")
-    expect(registered.status).toBe(400)
-    expect(registered.body.error).toBe("That email can't be used.")
+    expect(registered.status).toBe(201)
+    expect(changed.status).toBe(200)
+    expect(memberDeleted.status).toBe(204)
     expect(ownerDeleted.status).toBe(204)
   })
 

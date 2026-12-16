@@ -24,9 +24,9 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 ## How the API works
 
-- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones. Delete your account with your password: you can no longer log in, your email is removed (so you can register again with it), and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
+- **Accounts and households.** Register, log in and get a JWT. Change your name, email or password (at least 8 characters). A password change logs out your other phones, and "Log out everywhere" logs out all of them. Delete your account with your password: you can no longer log in, your email and your name are removed (so you can register again with the email), and your logs stay in the household. Then create a household, or join one with its invite code. One household at a time.
 - **Roles.** A household has one owner, admins and members. Admins manage tasks, categories and members. Only the owner makes admins, and nobody can remove the owner, so a kid who is a member can't take over. The role and the household are read from the database on each request, never trusted from the token.
-- **Limits on guessing.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, and 10 wrong invite codes or current passwords for one user. Then the next try must wait (429). Right tries don't count. Also limits on new accounts and on all requests, and security headers from `helmet`.
+- **Limits on guessing.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, and 10 wrong invite codes or current passwords for one user. Then the next try must wait (429). Right tries don't count. A login with an unknown email takes as long as one with a wrong password, so the time does not tell which emails have an account. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once.
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
@@ -127,8 +127,9 @@ All routes start with `/api`. All of them except register, login and health need
 | GET | `/auth/me` | member | Show my account |
 | PATCH | `/auth/me` | member | Change my username |
 | PATCH | `/auth/password` | member | Change my password: `currentPassword` and `newPassword` (at least 8 characters). Logs out the other phones and returns a new `token` |
+| POST | `/auth/logout-everywhere` | member | Log out every phone, this one too: every token of the account stops working (204) |
 | PATCH | `/auth/email` | member | Change my email: `email` and `currentPassword` |
-| DELETE | `/auth/me` | member | Delete my account: `currentPassword`. Leaves the household first (an owner with others must hand it over). The logs stay |
+| DELETE | `/auth/me` | member | Delete my account: `currentPassword`. Leaves the household first (an owner with others must hand it over). The logs stay, with their points, under the name "Deleted member" |
 | POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |

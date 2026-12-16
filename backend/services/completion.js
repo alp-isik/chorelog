@@ -2,6 +2,7 @@ const { Op, ForeignKeyConstraintError } = require('sequelize')
 const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
+const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 
@@ -23,13 +24,26 @@ function withPoints(completion) {
   return json
 }
 
+// A completion as the API sends it: with its points and who logged it.
+// A deleted account is archived: its logs keep their points, not its name.
+// The delete replaces the name in the row too, but a row archived before
+// that still holds the real one, so the check stays.
+// Someone who only left the household keeps their name.
+function toResponse(completion) {
+  const json = withPoints(completion)
+  const { id, username, isActive } = json.user
+  json.user = { id, username: isActive ? username : DELETED_MEMBER }
+  return json
+}
+
 // Every completion is returned with its task, chosen option and who
 // logged it. The groupId filter keeps other groups' completions out.
+// isActive is read only for toResponse, which does not send it.
 function completionIncludes(groupId) {
   return [
     { model: Task, as: 'task', where: { groupId } },
     { model: TaskOption, as: 'option' },
-    { model: User, as: 'user', attributes: ['id', 'username'] },
+    { model: User, as: 'user', attributes: ['id', 'username', 'isActive'] },
   ]
 }
 
@@ -182,7 +196,7 @@ async function logCompletion(currentUser, taskId, input) {
     throw new AppError(404, CHORE_GONE)
   }
 
-  return withPoints(fullCompletion)
+  return toResponse(fullCompletion)
 }
 
 // days (optional): only the logs typed in during the last that many days,
@@ -204,7 +218,7 @@ async function listForGroup(groupId, days) {
     order: [['completedAt', 'DESC']],
   })
 
-  return completions.map(withPoints)
+  return completions.map(toResponse)
 }
 
 async function listForTask(groupId, taskId) {
@@ -214,7 +228,7 @@ async function listForTask(groupId, taskId) {
     order: [['completedAt', 'DESC']],
   })
 
-  return completions.map(withPoints)
+  return completions.map(toResponse)
 }
 
 const UNDO_WINDOW_MS = DAY_MS

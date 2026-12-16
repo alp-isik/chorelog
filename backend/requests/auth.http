@@ -1,41 +1,39 @@
 @baseUrl = http://localhost:3000/api
+# A made-up password for the made-up account below
+@password = example-password-1
 
-# Filled in automatically from the named requests below
-@token = {{login.response.body.$.token}}
+# Filled in automatically from the named request below
+@token = {{register.response.body.$.token}}
+@email = {{register.request.body.$.email}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
 
 
 ###############################################
 # AUTH
 ###############################################
 
-### Register admin (run once, 409 after that is normal)
-POST {{baseUrl}}/auth/register
-Content-Type: application/json
-
-{
-  "username": "alp",
-  "email": "alp@test.com",
-  "password": "test1234"
-}
-
-### Login admin
-# @name login
+### Login with the account from SETUP
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "alp@test.com",
-  "password": "test1234"
-}
-
-### Create a household, so the other request files work (run once, 400 after that is normal)
-POST {{baseUrl}}/group
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "name": "Test home",
-  "timeZone": "Europe/Oslo"
+  "email": "{{email}}",
+  "password": "{{password}}"
 }
 
 ### Get me
@@ -48,7 +46,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "username": "alp-renamed"
+  "username": "Sam renamed"
 }
 
 ### Change username - only spaces (expect 400)
@@ -69,7 +67,7 @@ Content-Type: application/json
   "username": "abcdefghijklmnopqrstuvwxyz12345"
 }
 
-# The next three send a wrong current password, so they change nothing and the login above keeps working.
+# The next three send a wrong current password, so they change nothing and the account from SETUP keeps working.
 # With the right one, they change the password (and log out the other phones), the email, or delete the account.
 
 ### Change password - wrong current password (expect 400)
@@ -88,7 +86,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "email": "alp-new@test.com",
+  "email": "sam-new@example.com",
   "currentPassword": "wrong-password"
 }
 
@@ -100,3 +98,10 @@ Content-Type: application/json
 {
   "currentPassword": "wrong-password"
 }
+
+# The last one works: it logs out every phone of the account, so {{token}} gets 401 after it.
+# Run SETUP again to go on with a new account.
+
+### Log out everywhere (expect 204, then "Get me" gives 401)
+POST {{baseUrl}}/auth/logout-everywhere
+Authorization: Bearer {{token}}
