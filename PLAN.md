@@ -31,8 +31,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`.
-- **QR codes** made from the invite code. Belongs in the frontend.
-- **Full screen from the home screen:** a web app manifest and an apple-touch-icon, so "Add to Home Screen" on a phone or an iPad opens the app with no browser bars. Check on a real iPad that the login stays.
 - **Smaller:**
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
   - Password reset ("forgot password"). Needs the app to send emails.

@@ -17,7 +17,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Household page:** everyone's points for this week, this month, all time or any range of days, then the people and their roles, and the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores, and your account settings.
 - **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
-- **Join with a code.** An admin shares the 8-character invite code, or shows its QR code: a phone camera opens the join page with the code filled in. A new code stops the old one at once.
+- **Join with a code.** An admin can share the 8-character code, copy a link or show a QR code. The link fills the code after login or registration. The person still taps **Join household**. A new code stops the old code, link and QR at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 - **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
 
@@ -98,6 +98,8 @@ You need Node.js 22.22 or newer (React Router 8 asks for it) and a running MySQL
    ```
 
    Open http://localhost:5173. The dev server sends every `/api` call on to the API on port 3000. If you change `PORT`, change the proxy in `frontend/vite.config.js` too. To open the app on a phone on the same Wi-Fi, use the "Network" address that `npm run dev` prints.
+
+   For a test with two devices, open the Network address on the device showing the QR code too. The link uses the address in that tab. A link with `localhost` points back to the phone that scans it. Use a test household. Share its link only with people you want to invite.
 
    In VS Code, press Ctrl+Shift+B instead of steps 3 and 5. It runs the "Demo" task: the API and the frontend side by side, and the app opens in the browser.
 
