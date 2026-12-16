@@ -288,14 +288,30 @@ describe('editing a chore', () => {
     expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('archives the chore and goes back to Manage', async () => {
+  it('archives the chore, goes back to Manage and says what it archived', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/10')
     routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
 
     await user.click(await screen.findByRole('button', { name: 'Archive chore' }))
 
     expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
+    expect(
+      await findMessage('status', 'Archived Dishes. You can bring it back below.'),
+    ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+  })
+
+  it('drops the archive message after the next change on Manage', async () => {
+    const { routes, user } = setUp('/admin/chores/10')
+    routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
+    routes['GET /api/tasks/archived'] = { body: { tasks: [dishes] } }
+    routes['PATCH /api/tasks/10/reactivate'] = { body: { task: dishes } }
+
+    await user.click(await screen.findByRole('button', { name: 'Archive chore' }))
+    const message = await findMessage('status', 'Archived Dishes.')
+    await user.click(await screen.findByRole('button', { name: 'Bring back Dishes' }))
+
+    await waitFor(() => expect(message).toBeEmptyDOMElement())
   })
 })
 
@@ -398,17 +414,32 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
   })
 
-  it('removes an option and shows what the API did', async () => {
+  it('removes an option only after a second tap, and shows what the API did', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/11')
     routes['DELETE /api/tasks/11/options/6'] = {
       body: { message: 'Option archived. Its past logs keep their points.' },
     }
 
-    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
+    const removeButton = await screen.findByRole('button', { name: 'Remove Pull' })
+    expect(removeButton).toHaveClass('button-danger')
+    await user.click(removeButton)
+    expect(screen.getByText(/Its past logs keep their points\.$/)).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await findMessage('status', 'Option archived.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Options' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(1)
+  })
+
+  it('goes back to the Remove button when the remove is cancelled', async () => {
+    const { fetchMock, user } = setUp('/admin/chores/11')
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('button', { name: 'Remove Pull' })).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
   })
 
   it('does not let the last active option be removed', async () => {

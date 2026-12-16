@@ -1,7 +1,7 @@
-const { Category } = require("../models");
+const { Category } = require('../models')
 
 function findInGroup(id, groupId) {
-  return Category.findOne({ where: { id, groupId } });
+  return Category.findOne({ where: { id, groupId } })
 }
 
 // POST /api/categories
@@ -10,9 +10,9 @@ async function createCategory(req, res) {
   const category = await Category.create({
     name: req.body.name,
     groupId: req.user.groupId,
-  });
+  })
 
-  res.status(201).json({ category });
+  res.status(201).json({ category })
 }
 
 // GET /api/categories
@@ -20,39 +20,39 @@ async function createCategory(req, res) {
 async function listCategories(req, res) {
   const categories = await Category.findAll({
     where: { groupId: req.user.groupId },
-    order: [["name", "ASC"]],
-  });
+    order: [['name', 'ASC']],
+  })
 
-  res.json({ categories });
+  res.json({ categories })
 }
 
 // PATCH /api/categories/:id
 // Admin only. Renames in place, so its tasks keep pointing at it.
 async function renameCategory(req, res) {
-  const category = await findInGroup(req.params.id, req.user.groupId);
+  const category = await findInGroup(req.params.id, req.user.groupId)
 
   if (!category) {
-    return res.status(404).json({ error: "Category not found." });
+    return res.status(404).json({ error: 'Category not found.' })
   }
 
-  category.name = req.body.name;
-  await category.save();
+  category.name = req.body.name
+  await category.save()
 
-  res.json({ category });
+  res.json({ category })
 }
 
 // DELETE /api/categories/:id
 // Admin only. Tasks in the category become uncategorized.
 async function deleteCategory(req, res) {
-  const category = await findInGroup(req.params.id, req.user.groupId);
+  const category = await findInGroup(req.params.id, req.user.groupId)
 
   if (!category) {
-    return res.status(404).json({ error: "Category not found." });
+    return res.status(404).json({ error: 'Category not found.' })
   }
 
-  await category.destroy();
+  await category.destroy()
 
-  res.json({ message: `"${category.name}" has been deleted.` });
+  res.json({ message: `"${category.name}" has been deleted.` })
 }
 
 module.exports = {
@@ -60,4 +60,4 @@ module.exports = {
   listCategories,
   renameCategory,
   deleteCategory,
-};
+}

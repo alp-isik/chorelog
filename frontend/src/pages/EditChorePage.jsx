@@ -105,7 +105,7 @@ function EditChoreForm({ task, categories, onSaved }) {
     setError(null)
     try {
       await apiRequest(`/tasks/${task.id}/archive`, { method: 'PATCH' })
-      navigate('/admin')
+      navigate('/admin', { state: { archived: task.name } })
     } catch (archiveError) {
       setError({ text: archiveError.message })
     }

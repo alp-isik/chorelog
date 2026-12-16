@@ -12,15 +12,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Decided in the review of 2026-12-11:**
   - A deleted member shows as "Deleted member" on old logs; the points stay.
-  - Remove (in a chore's options, where Save was) asks first.
   - Login answers as slowly for an unknown email as for a wrong password; "Log out everywhere" on the Profile page.
   - Ask for `/auth/me` before the script has loaded (about 0.6 s on Slow 4G).
   - The code-shape refactors C1 to C11 from the review, in one go, with the tests as the check.
   - A deleted account's email gets a random part, `deleted-<id>-<random>@deleted.invalid`, and the domain check goes. Change the "Archive, don't delete" line in `CLAUDE.md` with it.
-  - A message after an archive; "Delete category" and "Delete for good" in red like the other deletes.
-  - Backend lint and format: oxlint and Prettier, like the frontend, in CI.
-  - `CLAUDE.md`: a phone clock more than 2 minutes fast gets a 400 (line 112); the date range in lines 68 and 99; the start case of `RequireNoHousehold` in line 109.
-  - Dependabot (glob, minimatch, uuid in `backend/package-lock.json`): as up to date as possible. A plain update does not fix them: Sequelize 6 pins uuid 8, and the newest nodemon and Jest pull the old minimatch and glob. Try npm `overrides` to the newest versions, and keep them only if all tests pass.
 - **Look at the limits again** after some real use. Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
   - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
@@ -56,6 +51,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
+- **uuid stays at 11** (2026-12-16): the npm override lifts it to 11.1.1, the first patched version. uuid 12 and newer ship only as ES modules, and Jest 30 cannot load them through Sequelize's `require("uuid")`: every test suite failed. Try again when Jest or Sequelize can load it.
 - **Two chores may have the same name** (2026-12-11): no check for it. A block was considered and dropped.
 - **`GET /tasks/:taskId/completions` stays for now** (2026-12-11): the app does not use it. Remove it if no page needs it.
 

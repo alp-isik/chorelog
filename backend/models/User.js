@@ -1,22 +1,22 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
-const { nameField } = require("./fields");
+const { DataTypes } = require('sequelize')
+const sequelize = require('../config/database')
+const { nameField } = require('./fields')
 
 const User = sequelize.define(
-  "User",
+  'User',
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-    username: nameField("username", "Username", 30), // display name, freely changeable, not unique
+    username: nameField('username', 'Username', 30), // display name, freely changeable, not unique
     email: {
       type: DataTypes.STRING,
       allowNull: false,
-      validate: { isEmail: { msg: "That is not a valid email." } },
+      validate: { isEmail: { msg: 'That is not a valid email.' } },
     },
     passwordHash: { type: DataTypes.STRING, allowNull: false },
     // The role in the household. null when the user is not in one.
     // A household has exactly one owner, who can't be removed or demoted.
     role: {
-      type: DataTypes.ENUM("owner", "admin", "member"),
+      type: DataTypes.ENUM('owner', 'admin', 'member'),
       allowNull: true,
       defaultValue: null,
     },
@@ -30,16 +30,16 @@ const User = sequelize.define(
     },
   },
   {
-    tableName: "users",
+    tableName: 'users',
     timestamps: true,
     // The password hash is left out of every query unless it is asked
     // for with User.scope("withPassword").
-    defaultScope: { attributes: { exclude: ["passwordHash"] } },
+    defaultScope: { attributes: { exclude: ['passwordHash'] } },
     scopes: { withPassword: {} },
     // Unique email as a named index. `unique: true` on the column made
     // sync({ alter: true }) add another copy of the index on every start.
-    indexes: [{ name: "users_email", unique: true, fields: ["email"] }],
+    indexes: [{ name: 'users_email', unique: true, fields: ['email'] }],
   },
-);
+)
 
-module.exports = User;
+module.exports = User

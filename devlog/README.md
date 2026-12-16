@@ -2,6 +2,15 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-16
+
+- Remove on a chore's option asks first, with the same confirm step as the other deletes, and its button is red like them.
+- "Delete category" and "Delete for good" are red, like the other deletes.
+- After an archive, Manage says "Archived Dishes. You can bring it back below."
+- The backend has lint (oxlint) and format (Prettier) with the frontend's settings, and CI runs both before the backend tests. Prettier restyled the backend once.
+- Dependabot: npm `overrides` lift glob, minimatch and uuid to patched versions under Jest, nodemon and Sequelize. `npm audit` finds 0 vulnerabilities.
+- `CLAUDE.md` matches the code again: the date range for the points, the 2-minute phone clock rule, and the five route guards.
+
 ## 2026-12-11
 
 - New on the Household page: a 4th choice, Dates, next to Week, Month and All time. It shows the last 7 days first; two date fields pick any first and last day. `GET /group/points?period=range&from=&to=` counts whole days in the household's time zone.

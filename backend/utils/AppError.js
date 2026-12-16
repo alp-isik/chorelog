@@ -2,9 +2,9 @@
 // these; middleware/errorHandler.js turns them into the response.
 class AppError extends Error {
   constructor(status, message) {
-    super(message);
-    this.status = status;
+    super(message)
+    this.status = status
   }
 }
 
-module.exports = AppError;
+module.exports = AppError

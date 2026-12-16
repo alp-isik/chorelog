@@ -1,87 +1,83 @@
-const groupService = require("../services/group");
-const completionService = require("../services/completion");
+const groupService = require('../services/group')
+const completionService = require('../services/completion')
 
 function groupSummary(group) {
-  return { id: group.id, name: group.name, timeZone: group.timeZone };
+  return { id: group.id, name: group.name, timeZone: group.timeZone }
 }
 
 function memberSummary(user) {
-  return { id: user.id, username: user.username, role: user.role };
+  return { id: user.id, username: user.username, role: user.role }
 }
 
 // GET /api/group
 async function getGroup(req, res) {
-  const { group, members, inviteCode } = await groupService.getGroup(req.user);
+  const { group, members, inviteCode } = await groupService.getGroup(req.user)
 
-  res.json({ group: { ...groupSummary(group), inviteCode, members } });
+  res.json({ group: { ...groupSummary(group), inviteCode, members } })
 }
 
 // POST /api/group
 async function createGroup(req, res) {
-  const group = await groupService.createGroup(req.user, req.body);
+  const group = await groupService.createGroup(req.user, req.body)
 
   res.status(201).json({
     group: { ...groupSummary(group), inviteCode: group.inviteCode },
-  });
+  })
 }
 
 // PATCH /api/group
 async function updateGroup(req, res) {
-  const group = await groupService.updateGroup(req.user, req.body);
+  const group = await groupService.updateGroup(req.user, req.body)
 
-  res.json({ group: groupSummary(group) });
+  res.json({ group: groupSummary(group) })
 }
 
 // POST /api/group/invite-code
 async function renewInviteCode(req, res) {
-  const group = await groupService.renewInviteCode(req.user);
+  const group = await groupService.renewInviteCode(req.user)
 
-  res.json({ inviteCode: group.inviteCode });
+  res.json({ inviteCode: group.inviteCode })
 }
 
 // POST /api/group/join
 async function joinGroup(req, res) {
-  const group = await groupService.joinGroup(req.user, req.body.inviteCode);
+  const group = await groupService.joinGroup(req.user, req.body.inviteCode)
 
   res.json({
     message: `You have joined ${group.name}.`,
     group: groupSummary(group),
-  });
+  })
 }
 
 // POST /api/group/leave
 async function leaveGroup(req, res) {
-  await groupService.leaveGroup(req.user);
+  await groupService.leaveGroup(req.user)
 
-  res.json({ message: "You have left the household." });
+  res.json({ message: 'You have left the household.' })
 }
 
 // DELETE /api/group/members/:id
 async function removeMember(req, res) {
-  const member = await groupService.removeMember(req.user, req.params.id);
+  const member = await groupService.removeMember(req.user, req.params.id)
 
-  res.json({ message: `${member.username} has been removed.` });
+  res.json({ message: `${member.username} has been removed.` })
 }
 
 // PATCH /api/group/members/:id/role
 async function setRole(req, res) {
-  const member = await groupService.setRole(
-    req.user,
-    req.params.id,
-    req.body.role,
-  );
+  const member = await groupService.setRole(req.user, req.params.id, req.body.role)
 
-  res.json({ member: memberSummary(member) });
+  res.json({ member: memberSummary(member) })
 }
 
 // POST /api/group/members/:id/make-owner
 async function makeOwner(req, res) {
-  const member = await groupService.makeOwner(req.user, req.params.id);
+  const member = await groupService.makeOwner(req.user, req.params.id)
 
   res.json({
     message: `${member.username} is now the owner. You are an admin.`,
     member: memberSummary(member),
-  });
+  })
 }
 
 // GET /api/group/points?period=week|month|all
@@ -92,9 +88,9 @@ async function getPoints(req, res) {
     req.query.period,
     req.query.from,
     req.query.to,
-  );
+  )
 
-  res.json(points);
+  res.json(points)
 }
 
 module.exports = {
@@ -108,4 +104,4 @@ module.exports = {
   setRole,
   makeOwner,
   getPoints,
-};
+}

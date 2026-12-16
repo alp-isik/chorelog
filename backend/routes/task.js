@@ -1,5 +1,5 @@
-const express = require("express");
-const router = express.Router();
+const express = require('express')
+const router = express.Router()
 const {
   createTask,
   listTasks,
@@ -8,43 +8,31 @@ const {
   archiveTask,
   reactivateTask,
   deleteTask,
-} = require("../controllers/task");
-const {
-  addOption,
-  updateOption,
-  deleteOption,
-} = require("../controllers/taskOption");
-const {
-  completeTask,
-  listCompletionsForTask,
-} = require("../controllers/completion");
-const {
-  verifyToken,
-  requireGroup,
-  requireAdmin,
-  requireOwner,
-} = require("../middleware/auth");
-const checkId = require("../middleware/checkId");
+} = require('../controllers/task')
+const { addOption, updateOption, deleteOption } = require('../controllers/taskOption')
+const { completeTask, listCompletionsForTask } = require('../controllers/completion')
+const { verifyToken, requireGroup, requireAdmin, requireOwner } = require('../middleware/auth')
+const checkId = require('../middleware/checkId')
 
-router.use(verifyToken, requireGroup);
-router.param("id", checkId);
-router.param("optionId", checkId);
-router.param("taskId", checkId);
+router.use(verifyToken, requireGroup)
+router.param('id', checkId)
+router.param('optionId', checkId)
+router.param('taskId', checkId)
 
-router.get("/", listTasks);
-router.get("/archived", requireAdmin, listArchivedTasks);
-router.post("/", requireAdmin, createTask);
-router.patch("/:id", requireAdmin, updateTask);
-router.patch("/:id/archive", requireAdmin, archiveTask);
-router.patch("/:id/reactivate", requireAdmin, reactivateTask);
+router.get('/', listTasks)
+router.get('/archived', requireAdmin, listArchivedTasks)
+router.post('/', requireAdmin, createTask)
+router.patch('/:id', requireAdmin, updateTask)
+router.patch('/:id/archive', requireAdmin, archiveTask)
+router.patch('/:id/reactivate', requireAdmin, reactivateTask)
 // Owner only: it deletes the task's history too, and can't be undone.
-router.delete("/:id", requireOwner, deleteTask);
+router.delete('/:id', requireOwner, deleteTask)
 
-router.post("/:id/options", requireAdmin, addOption);
-router.patch("/:id/options/:optionId", requireAdmin, updateOption);
-router.delete("/:id/options/:optionId", requireAdmin, deleteOption);
+router.post('/:id/options', requireAdmin, addOption)
+router.patch('/:id/options/:optionId', requireAdmin, updateOption)
+router.delete('/:id/options/:optionId', requireAdmin, deleteOption)
 
-router.post("/:taskId/complete", completeTask);
-router.get("/:taskId/completions", listCompletionsForTask);
+router.post('/:taskId/complete', completeTask)
+router.get('/:taskId/completions', listCompletionsForTask)
 
-module.exports = router;
+module.exports = router

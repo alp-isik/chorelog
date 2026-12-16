@@ -115,7 +115,7 @@ function CategoryRow({ category, onRename, onDelete }) {
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Delete ${category.name}`}
-            className="button-outline h-11"
+            className="button-danger h-11"
           >
             Delete
           </button>

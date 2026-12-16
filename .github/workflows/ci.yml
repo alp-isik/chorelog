@@ -1,7 +1,7 @@
-# Runs the backend tests against MySQL, the frontend lint, format check,
-# tests and build, and the main flows in Chrome, on each push to main and each
-# pull request. A push that changes only docs does not run it. The Actions tab
-# has a button to run it by hand.
+# Runs the backend lint, format check and tests against MySQL, the frontend
+# lint, format check, tests and build, and the main flows in Chrome, on each
+# push to main and each pull request. A push that changes only docs does not
+# run it. The Actions tab has a button to run it by hand.
 name: CI
 
 on:
@@ -50,6 +50,8 @@ jobs:
       - run: npm ci
       # Fails when a package the app ships has a known high or critical security hole.
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npx prettier --check .
       - run: npm test
 
   frontend:

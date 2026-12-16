@@ -1,406 +1,373 @@
-const { newUser, newMemberOf, as } = require("./helpers");
+const { newUser, newMemberOf, as } = require('./helpers')
 
-let admin;
+let admin
 
 beforeAll(async () => {
-  admin = await newUser("admin");
-});
+  admin = await newUser('admin')
+})
 
 // A "Muscle workout" task with Push, Pull and Legs.
 async function createGymTask(user) {
   const res = await as(user)
-    .post("/api/tasks")
+    .post('/api/tasks')
     .send({
-      name: "Muscle workout",
+      name: 'Muscle workout',
       hasOptions: true,
       options: [
-        { label: "Push", points: 5 },
-        { label: "Pull", points: 5 },
-        { label: "Legs", points: 5 },
+        { label: 'Push', points: 5 },
+        { label: 'Pull', points: 5 },
+        { label: 'Legs', points: 5 },
       ],
-    });
-  const [push, pull, legs] = res.body.task.options;
-  return { task: res.body.task, push, pull, legs };
+    })
+  const [push, pull, legs] = res.body.task.options
+  return { task: res.body.task, push, pull, legs }
 }
 
 async function optionsOf(user, taskId) {
-  const res = await as(user).get("/api/tasks");
-  return res.body.tasks.find((t) => t.id === taskId).options;
+  const res = await as(user).get('/api/tasks')
+  return res.body.tasks.find((t) => t.id === taskId).options
 }
 
-describe("adding an option", () => {
-  test("adds it after the existing ones", async () => {
-    const { task } = await createGymTask(admin);
+describe('adding an option', () => {
+  test('adds it after the existing ones', async () => {
+    const { task } = await createGymTask(admin)
 
     const res = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Core", points: 4 });
-    const options = await optionsOf(admin, task.id);
+      .send({ label: 'Core', points: 4 })
+    const options = await optionsOf(admin, task.id)
 
-    expect(res.status).toBe(201);
-    expect(options.map((o) => o.label)).toEqual(["Push", "Pull", "Legs", "Core"]);
-  });
+    expect(res.status).toBe(201)
+    expect(options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs', 'Core'])
+  })
 
-  test("needs a label, and points of 0 or more", async () => {
-    const { task } = await createGymTask(admin);
+  test('needs a label, and points of 0 or more', async () => {
+    const { task } = await createGymTask(admin)
 
-    const noLabel = await as(admin)
-      .post(`/api/tasks/${task.id}/options`)
-      .send({ points: 3 });
+    const noLabel = await as(admin).post(`/api/tasks/${task.id}/options`).send({ points: 3 })
     const negative = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Bad", points: -3 });
+      .send({ label: 'Bad', points: -3 })
 
-    expect(noLabel.status).toBe(400);
-    expect(negative.status).toBe(400);
-  });
+    expect(noLabel.status).toBe(400)
+    expect(negative.status).toBe(400)
+  })
 
-  test("a label over 255 characters or points too big for the database are refused", async () => {
-    const { task } = await createGymTask(admin);
+  test('a label over 255 characters or points too big for the database are refused', async () => {
+    const { task } = await createGymTask(admin)
 
     const longLabel = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "x".repeat(256), points: 1 });
+      .send({ label: 'x'.repeat(256), points: 1 })
     const bigPoints = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Big", points: 1e12 });
+      .send({ label: 'Big', points: 1e12 })
 
-    expect(longLabel.status).toBe(400);
-    expect(longLabel.body.error).toBe("Option name can be at most 255 characters.");
-    expect(bigPoints.status).toBe(400);
-    expect(bigPoints.body.error).toBe(
-      "Option points must be a whole number from 0 to 100.",
-    );
-  });
+    expect(longLabel.status).toBe(400)
+    expect(longLabel.body.error).toBe('Option name can be at most 255 characters.')
+    expect(bigPoints.status).toBe(400)
+    expect(bigPoints.body.error).toBe('Option points must be a whole number from 0 to 100.')
+  })
 
-  test("points can be at most 100, to keep the points fair", async () => {
-    const { task, legs } = await createGymTask(admin);
+  test('points can be at most 100, to keep the points fair', async () => {
+    const { task, legs } = await createGymTask(admin)
 
     const top = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Marathon", points: 100 });
+      .send({ label: 'Marathon', points: 100 })
     const tooMany = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Ultra", points: 101 });
+      .send({ label: 'Ultra', points: 101 })
     const raised = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-      .send({ points: 101 });
+      .send({ points: 101 })
     const created = await as(admin)
-      .post("/api/tasks")
+      .post('/api/tasks')
       .send({
-        name: "Too much",
+        name: 'Too much',
         hasOptions: true,
-        options: [{ label: "Big", points: 101 }],
-      });
+        options: [{ label: 'Big', points: 101 }],
+      })
 
-    const message = "Option points must be a whole number from 0 to 100.";
-    expect(top.status).toBe(201);
-    expect(tooMany.status).toBe(400);
-    expect(tooMany.body.error).toBe(message);
-    expect(raised.status).toBe(400);
-    expect(raised.body.error).toBe(message);
-    expect(created.status).toBe(400);
-    expect(created.body.error).toBe(message);
-  });
+    const message = 'Option points must be a whole number from 0 to 100.'
+    expect(top.status).toBe(201)
+    expect(tooMany.status).toBe(400)
+    expect(tooMany.body.error).toBe(message)
+    expect(raised.status).toBe(400)
+    expect(raised.body.error).toBe(message)
+    expect(created.status).toBe(400)
+    expect(created.body.error).toBe(message)
+  })
 
-  test("a list as points, or a label of only spaces, is refused", async () => {
-    const { task } = await createGymTask(admin);
-    const add = (body) => as(admin).post(`/api/tasks/${task.id}/options`).send(body);
+  test('a list as points, or a label of only spaces, is refused', async () => {
+    const { task } = await createGymTask(admin)
+    const add = (body) => as(admin).post(`/api/tasks/${task.id}/options`).send(body)
 
-    const listPoints = await add({ label: "Core", points: [7] });
-    const blankLabel = await add({ label: "   ", points: 7 });
+    const listPoints = await add({ label: 'Core', points: [7] })
+    const blankLabel = await add({ label: '   ', points: 7 })
 
-    expect(listPoints.status).toBe(400);
-    expect(blankLabel.status).toBe(400);
-    expect(blankLabel.body.error).toBe("Option name can't be blank.");
-  });
+    expect(listPoints.status).toBe(400)
+    expect(blankLabel.status).toBe(400)
+    expect(blankLabel.body.error).toBe("Option name can't be blank.")
+  })
 
-  test("is not possible on a task that was created without options", async () => {
-    const plain = (
-      await as(admin).post("/api/tasks").send({ name: "Cardio", basePoints: 3 })
-    ).body.task;
+  test('is not possible on a task that was created without options', async () => {
+    const plain = (await as(admin).post('/api/tasks').send({ name: 'Cardio', basePoints: 3 })).body
+      .task
 
     const res = await as(admin)
       .post(`/api/tasks/${plain.id}/options`)
-      .send({ label: "Nope", points: 1 });
+      .send({ label: 'Nope', points: 1 })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("This task does not use options.");
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('This task does not use options.')
+  })
 
   test("is not possible on another group's task", async () => {
-    const outsider = await newUser("outsider");
-    const { task } = await createGymTask(admin);
+    const outsider = await newUser('outsider')
+    const { task } = await createGymTask(admin)
 
     const res = await as(outsider)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "Hacked", points: 1 });
+      .send({ label: 'Hacked', points: 1 })
 
-    expect(res.status).toBe(404);
-  });
-});
+    expect(res.status).toBe(404)
+  })
+})
 
-describe("changing an option", () => {
-  test("label and points can be changed", async () => {
-    const { task, legs } = await createGymTask(admin);
+describe('changing an option', () => {
+  test('label and points can be changed', async () => {
+    const { task, legs } = await createGymTask(admin)
 
     const res = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-      .send({ label: "Leg day", points: 7 });
+      .send({ label: 'Leg day', points: 7 })
 
-    expect(res.status).toBe(200);
-    expect(res.body.option).toMatchObject({ label: "Leg day", points: 7 });
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.option).toMatchObject({ label: 'Leg day', points: 7 })
+  })
 
-  test("the option must belong to the task in the address", async () => {
-    const first = await createGymTask(admin);
-    const second = await createGymTask(admin);
+  test('the option must belong to the task in the address', async () => {
+    const first = await createGymTask(admin)
+    const second = await createGymTask(admin)
 
     const res = await as(admin)
       .patch(`/api/tasks/${first.task.id}/options/${second.legs.id}`)
-      .send({ label: "Wrong task" });
+      .send({ label: 'Wrong task' })
 
-    expect(res.status).toBe(404);
-  });
-});
+    expect(res.status).toBe(404)
+  })
+})
 
-describe("option names", () => {
+describe('option names', () => {
   // Compared trimmed and without case: "Push" and " push " are the same.
-  test("a second option with the same name is refused", async () => {
-    const { task } = await createGymTask(admin);
+  test('a second option with the same name is refused', async () => {
+    const { task } = await createGymTask(admin)
 
     const res = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: " push ", points: 4 });
-    const options = await optionsOf(admin, task.id);
+      .send({ label: ' push ', points: 4 })
+    const options = await optionsOf(admin, task.id)
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe(
-      'Each option needs its own name. "push" is used twice.',
-    );
-    expect(options.map((o) => o.label)).toEqual(["Push", "Pull", "Legs"]);
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Each option needs its own name. "push" is used twice.')
+    expect(options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
+  })
 
   test("a new chore can't have two options with the same name", async () => {
     const res = await as(admin)
-      .post("/api/tasks")
+      .post('/api/tasks')
       .send({
-        name: "Twice",
+        name: 'Twice',
         hasOptions: true,
         options: [
-          { label: "Push", points: 5 },
-          { label: "PUSH ", points: 6 },
+          { label: 'Push', points: 5 },
+          { label: 'PUSH ', points: 6 },
         ],
-      });
-    const tasks = await as(admin).get("/api/tasks");
+      })
+    const tasks = await as(admin).get('/api/tasks')
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe(
-      'Each option needs its own name. "PUSH" is used twice.',
-    );
-    expect(tasks.body.tasks.some((t) => t.name === "Twice")).toBe(false);
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Each option needs its own name. "PUSH" is used twice.')
+    expect(tasks.body.tasks.some((t) => t.name === 'Twice')).toBe(false)
+  })
 
   test("an option can't be renamed to another option's name, only to its own in other case", async () => {
-    const { task, pull, legs } = await createGymTask(admin);
+    const { task, pull, legs } = await createGymTask(admin)
     const rename = (option, label) =>
-      as(admin)
-        .patch(`/api/tasks/${task.id}/options/${option.id}`)
-        .send({ label });
+      as(admin).patch(`/api/tasks/${task.id}/options/${option.id}`).send({ label })
 
-    const toOther = await rename(legs, "pull");
-    const ownCase = await rename(pull, "PULL");
+    const toOther = await rename(legs, 'pull')
+    const ownCase = await rename(pull, 'PULL')
 
-    expect(toOther.status).toBe(400);
-    expect(toOther.body.error).toBe(
-      'Each option needs its own name. "pull" is used twice.',
-    );
-    expect(ownCase.status).toBe(200);
-    expect(ownCase.body.option.label).toBe("PULL");
-  });
+    expect(toOther.status).toBe(400)
+    expect(toOther.body.error).toBe('Each option needs its own name. "pull" is used twice.')
+    expect(ownCase.status).toBe(200)
+    expect(ownCase.body.option.label).toBe('PULL')
+  })
 
-  test("the name of an archived option is taken too: bring it back instead", async () => {
-    const { task, legs } = await createGymTask(admin);
-    await as(admin)
-      .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
-    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+  test('the name of an archived option is taken too: bring it back instead', async () => {
+    const { task, legs } = await createGymTask(admin)
+    await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
 
     const res = await as(admin)
       .post(`/api/tasks/${task.id}/options`)
-      .send({ label: "legs", points: 5 });
+      .send({ label: 'legs', points: 5 })
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(400)
     expect(res.body.error).toBe(
       '"Legs" is an archived option of this chore. Bring it back instead.',
-    );
-  });
+    )
+  })
 
-  test("two adds of the same name at the same moment save one", async () => {
-    const { task } = await createGymTask(admin);
+  test('two adds of the same name at the same moment save one', async () => {
+    const { task } = await createGymTask(admin)
 
     const results = await Promise.all(
       [1, 2, 3].map(() =>
-        as(admin)
-          .post(`/api/tasks/${task.id}/options`)
-          .send({ label: "Core", points: 4 }),
+        as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Core', points: 4 }),
       ),
-    );
-    const options = await optionsOf(admin, task.id);
+    )
+    const options = await optionsOf(admin, task.id)
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400, 400]);
-    expect(options.filter((o) => o.label === "Core")).toHaveLength(1);
-  });
+    expect(results.map((r) => r.status).sort()).toEqual([201, 400, 400])
+    expect(options.filter((o) => o.label === 'Core')).toHaveLength(1)
+  })
 
-  test("the same name on two different chores is fine", async () => {
-    await createGymTask(admin);
-    const second = await createGymTask(admin);
+  test('the same name on two different chores is fine', async () => {
+    await createGymTask(admin)
+    const second = await createGymTask(admin)
 
-    expect(second.task.options.map((o) => o.label)).toEqual([
-      "Push",
-      "Pull",
-      "Legs",
-    ]);
-  });
-});
+    expect(second.task.options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
+  })
+})
 
-describe("removing an option", () => {
-  test("an option that was never logged is really deleted", async () => {
-    const { task, legs } = await createGymTask(admin);
+describe('removing an option', () => {
+  test('an option that was never logged is really deleted', async () => {
+    const { task, legs } = await createGymTask(admin)
 
-    const res = await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
-    const options = await optionsOf(admin, task.id);
+    const res = await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
+    const options = await optionsOf(admin, task.id)
 
-    expect(res.status).toBe(200);
-    expect(options.map((o) => o.label)).toEqual(["Push", "Pull"]);
-  });
+    expect(res.status).toBe(200)
+    expect(options.map((o) => o.label)).toEqual(['Push', 'Pull'])
+  })
 
-  test("an option that has been logged is archived, and its history is kept", async () => {
-    const owner = await newUser("owner");
-    const { task, legs } = await createGymTask(owner);
-    await as(owner)
-      .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
+  test('an option that has been logged is archived, and its history is kept', async () => {
+    const owner = await newUser('owner')
+    const { task, legs } = await createGymTask(owner)
+    await as(owner).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
 
-    const res = await as(owner).delete(`/api/tasks/${task.id}/options/${legs.id}`);
-    const options = await optionsOf(owner, task.id);
-    const completions = await as(owner).get("/api/completions");
+    const res = await as(owner).delete(`/api/tasks/${task.id}/options/${legs.id}`)
+    const options = await optionsOf(owner, task.id)
+    const completions = await as(owner).get('/api/completions')
 
-    expect(res.status).toBe(200);
-    expect(res.body.option.isActive).toBe(false);
-    expect(options.find((o) => o.id === legs.id).isActive).toBe(false);
-    expect(completions.body.completions[0].option.label).toBe("Legs");
-    expect(completions.body.completions[0].pointsEarned).toBe(5);
-  });
+    expect(res.status).toBe(200)
+    expect(res.body.option.isActive).toBe(false)
+    expect(options.find((o) => o.id === legs.id).isActive).toBe(false)
+    expect(completions.body.completions[0].option.label).toBe('Legs')
+    expect(completions.body.completions[0].pointsEarned).toBe(5)
+  })
 
   test("an archived option can't be picked for a new log", async () => {
-    const { task, legs } = await createGymTask(admin);
-    await as(admin)
-      .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
-    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+    const { task, legs } = await createGymTask(admin)
+    await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
 
     const res = await as(admin)
       .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
+      .send({ selectedOptionId: legs.id })
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("This option has been archived.");
-  });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('This option has been archived.')
+  })
 
-  test("an archived option can be brought back", async () => {
-    const { task, legs } = await createGymTask(admin);
-    await as(admin)
-      .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
-    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`);
+  test('an archived option can be brought back', async () => {
+    const { task, legs } = await createGymTask(admin)
+    await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
 
     const restore = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-      .send({ isActive: true });
+      .send({ isActive: true })
     const log = await as(admin)
       .post(`/api/tasks/${task.id}/complete`)
-      .send({ selectedOptionId: legs.id });
+      .send({ selectedOptionId: legs.id })
 
-    expect(restore.body.option.isActive).toBe(true);
-    expect(log.status).toBe(201);
-  });
+    expect(restore.body.option.isActive).toBe(true)
+    expect(log.status).toBe(201)
+  })
 
   test("the last active option can't be removed", async () => {
     const task = (
       await as(admin)
-        .post("/api/tasks")
+        .post('/api/tasks')
         .send({
-          name: "One option",
+          name: 'One option',
           hasOptions: true,
-          options: [{ label: "Only", points: 1 }],
+          options: [{ label: 'Only', points: 1 }],
         })
-    ).body.task;
+    ).body.task
 
-    const res = await as(admin).delete(
-      `/api/tasks/${task.id}/options/${task.options[0].id}`,
-    );
+    const res = await as(admin).delete(`/api/tasks/${task.id}/options/${task.options[0].id}`)
 
-    expect(res.status).toBe(400);
-  });
+    expect(res.status).toBe(400)
+  })
 
-  test("two deletes at the same time still leave one active option", async () => {
+  test('two deletes at the same time still leave one active option', async () => {
     const task = (
       await as(admin)
-        .post("/api/tasks")
+        .post('/api/tasks')
         .send({
-          name: "Two options",
+          name: 'Two options',
           hasOptions: true,
           options: [
-            { label: "A", points: 1 },
-            { label: "B", points: 2 },
+            { label: 'A', points: 1 },
+            { label: 'B', points: 2 },
           ],
         })
-    ).body.task;
+    ).body.task
 
     const results = await Promise.all(
-      task.options.map((option) =>
-        as(admin).delete(`/api/tasks/${task.id}/options/${option.id}`),
-      ),
-    );
-    const options = await optionsOf(admin, task.id);
+      task.options.map((option) => as(admin).delete(`/api/tasks/${task.id}/options/${option.id}`)),
+    )
+    const options = await optionsOf(admin, task.id)
 
-    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
-    expect(options.filter((o) => o.isActive)).toHaveLength(1);
-  });
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400])
+    expect(options.filter((o) => o.isActive)).toHaveLength(1)
+  })
 
   test("an option can't be archived through the update route", async () => {
-    const { task, legs } = await createGymTask(admin);
+    const { task, legs } = await createGymTask(admin)
 
     const asFalse = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-      .send({ isActive: false });
+      .send({ isActive: false })
     const asText = await as(admin)
       .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-      .send({ isActive: "true" });
-    const options = await optionsOf(admin, task.id);
+      .send({ isActive: 'true' })
+    const options = await optionsOf(admin, task.id)
 
-    expect(asFalse.status).toBe(400);
-    expect(asText.status).toBe(400);
-    expect(options.find((o) => o.id === legs.id).isActive).toBe(true);
-  });
-});
+    expect(asFalse.status).toBe(400)
+    expect(asText.status).toBe(400)
+    expect(options.find((o) => o.id === legs.id).isActive).toBe(true)
+  })
+})
 
 test("a member can't add, change or remove options", async () => {
-  const member = await newMemberOf(admin);
-  const { task, legs } = await createGymTask(admin);
+  const member = await newMemberOf(admin)
+  const { task, legs } = await createGymTask(admin)
 
   const add = await as(member)
     .post(`/api/tasks/${task.id}/options`)
-    .send({ label: "Nope", points: 1 });
+    .send({ label: 'Nope', points: 1 })
   const change = await as(member)
     .patch(`/api/tasks/${task.id}/options/${legs.id}`)
-    .send({ label: "Nope" });
-  const remove = await as(member).delete(
-    `/api/tasks/${task.id}/options/${legs.id}`,
-  );
+    .send({ label: 'Nope' })
+  const remove = await as(member).delete(`/api/tasks/${task.id}/options/${legs.id}`)
 
-  expect(add.status).toBe(403);
-  expect(change.status).toBe(403);
-  expect(remove.status).toBe(403);
-});
+  expect(add.status).toBe(403)
+  expect(change.status).toBe(403)
+  expect(remove.status).toBe(403)
+})

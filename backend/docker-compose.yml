@@ -16,7 +16,7 @@ services:
     healthcheck:
       # $$ reads the password in the container, so it is not written into
       # the container's settings.
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -32,16 +32,16 @@ services:
       DB_HOST: db
       DB_PORT: 3306
       DB_USER: root
-      DB_PRIVATE_NETWORK: "true"
+      DB_PRIVATE_NETWORK: 'true'
       PORT: 3000
     ports:
-      - "3000:3000"
+      - '3000:3000'
     depends_on:
       db:
         # Waits until MySQL takes connections, not only until it started.
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:3000/api/health']
       interval: 10s
       timeout: 5s
       retries: 3
