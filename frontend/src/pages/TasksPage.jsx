@@ -8,17 +8,16 @@ import { Link } from 'react-router'
 import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
+import { ChoreCat } from '../art/Cat'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
-import { ChoreCat } from '../tasks/ChoreArt'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-import '../tasks/chores-board.css'
 
 // "Your usual" (see usualChores): your top chores that are still in use. A
 // chore archived since is left out, so it takes no place. Without the logs
@@ -162,7 +161,7 @@ export default function TasksPage() {
   }
 
   return (
-    <main className="chores-board mx-auto w-full max-w-md px-5 pt-3 pb-32">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
           <ChoreCat />

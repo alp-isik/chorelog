@@ -7,7 +7,7 @@ const THEME_KEY = 'chorelog.theme'
 // The phone's browser bar: the same color as the board. index.html has one
 // theme-color tag for a light system and one for a dark one. Both get the
 // color, so the bar follows the app's mode, not the system setting.
-const BAR_COLORS = { light: '#eef2ee', dark: '#1d1b36' }
+const BAR_COLORS = { light: '#fff8ed', dark: '#1d1b36' }
 
 export function currentTheme() {
   if (document.documentElement.dataset.theme === 'dark') {

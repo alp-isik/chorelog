@@ -10,6 +10,7 @@ import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import StatusMessage from '../components/StatusMessage'
+import { CategoryArt } from '../tasks/ChoreArt'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { pointsLabel } from '../tasks/points'
 import { useFetch } from '../useFetch'
@@ -100,9 +101,14 @@ function AdminFrame({ message = null, children }) {
   const heading = usePageTitle('Manage')
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        {/* The bucket and brush of the Cleaning chores: the tools to keep the list. */}
+        <div className="min-w-0 flex-1">
+          <CategoryArt name="cleaning" />
+        </div>
+      </AppHeader>
+      <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold">
         Manage
       </h1>
       <StatusMessage text={message} className="mt-4" />

@@ -8,8 +8,8 @@ import ThemeToggle from './ThemeToggle'
 // gives both tags the color of that mode.
 beforeEach(() => {
   document.head.innerHTML = `
-    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: dark)" />`
+    <meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: dark)" />`
   document.documentElement.dataset.theme = 'light'
 })
 
@@ -52,6 +52,6 @@ describe('theme toggle', () => {
 
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem('chorelog.theme')).toBe('light')
-    expect(themeColors()).toEqual(['#eef2ee', '#eef2ee'])
+    expect(themeColors()).toEqual(['#fff8ed', '#fff8ed'])
   })
 })

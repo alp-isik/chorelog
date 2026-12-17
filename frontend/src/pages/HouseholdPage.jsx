@@ -1,4 +1,5 @@
-// The Household page, tab 2: one list of the people, with their points for
+// The Household page, tab 2: a podium with the top 3, then one list of the
+// people on a pinned note, with their points for
 // this week, this month, all time or a range of days (highest first), their
 // roles and the actions on them. Then the invite code (admins), and the name
 // and time zone. The days start in the household's time zone, so everyone
@@ -6,6 +7,7 @@
 
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
+import Podium from '../art/Podium'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -15,6 +17,7 @@ import LoadFailed from '../components/LoadFailed'
 import HouseholdDetails from '../household/HouseholdDetails'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
+import '../points/points-note.css'
 import { useFetch } from '../useFetch'
 import { dayBefore, dayKey } from '../profile/stats'
 import { usePageTitle } from '../usePageTitle'
@@ -163,12 +166,15 @@ export default function HouseholdPage() {
         ) : (
           <p className="mt-4 text-muted">{periodText(points.data)}</p>
         )}
-        <MemberList
-          members={members}
-          me={user}
-          focusAfterChange={heading}
-          onChanged={handleChanged}
-        />
+        <div className="points-note note-tall note-colors mt-5 px-4 pt-2 pb-3">
+          <span aria-hidden="true" className="note-pins" />
+          <MemberList
+            members={members}
+            me={user}
+            focusAfterChange={heading}
+            onChanged={handleChanged}
+          />
+        </div>
       </>
     )
   }
@@ -200,9 +206,14 @@ export default function HouseholdPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <p className="mt-8 font-marker text-lg font-bold break-words">{user.group.name}</p>
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        <div className="min-w-0 flex-1">
+          {/* While a new period loads, the podium shows the last one, like the list. */}
+          <Podium members={points.data?.members ?? []} />
+        </div>
+      </AppHeader>
+      <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Points
       </h1>

@@ -4,6 +4,7 @@
 
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
+import { ChoreCat } from '../art/Cat'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import LeaveSection from '../household/LeaveSection'
@@ -139,9 +140,13 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <div className="mt-8 flex items-center gap-4">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        <div className="min-w-0 flex-1">
+          <ChoreCat />
+        </div>
+      </AppHeader>
+      <div className="mt-4 flex items-center gap-4">
         <span
           aria-hidden="true"
           className="flex size-20 shrink-0 -rotate-3 items-center justify-center rounded-sm bg-sticky font-marker text-4xl font-bold text-on-sticky"

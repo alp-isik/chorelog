@@ -1,29 +1,15 @@
-/* Fine grain on the chores page. Keep the other boards as they are. */
-body:has(.chores-board) {
-  --board-tint: #fff8ed;
+/* A torn paper note with two pins, for the points: the weekly bar on Chores
+   and the points list on Household. */
+:root {
   --note-paper: #ffefd0;
   --note-ink: #192440;
   --pin-red: #f46c55;
   --pin-gold: #ffbd22;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23grain)' opacity='.12' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
-  background: var(--board-tint) var(--grain);
 }
 
-:root[data-theme='dark'] body:has(.chores-board) {
-  --board-tint: var(--color-board);
+:root[data-theme='dark'] {
   --note-paper: #d9d5fc;
   --note-ink: #17142e;
-}
-
-.chore-cat {
-  display: block;
-  width: min(100%, 12rem);
-  margin: auto;
-}
-
-.category-art {
-  width: min(44%, 9rem);
-  flex: none;
 }
 
 /* Only the paper has torn edges. The focus outline and pins stay whole. */
@@ -42,6 +28,27 @@ body:has(.chores-board) {
   background: var(--note-paper) var(--grain);
   mask: url('./note.svg') center / 100% 100%;
   box-shadow: inset 0 4px 0 #ffffff60;
+}
+
+/* A long note: the torn edges keep about the same size as on a short one,
+   as the shape stretches with the note. */
+.note-tall::before {
+  mask-image: url('./note-tall.svg');
+}
+
+/* A note with buttons and tags on it: the note is light in both modes, so
+   the colors on it are the light ones. Each pair passes WCAG AA on both
+   note colors. */
+.note-colors {
+  --color-ink: var(--note-ink);
+  --color-muted: #4a4764;
+  --color-paper: #ffffff;
+  --color-marker: #1d4ccc;
+  --color-on-marker: #ffffff;
+  --color-sticky: #ffe066;
+  --color-on-sticky: #1b2430;
+  --color-danger: #b42318;
+  color: var(--color-ink);
 }
 
 .note-pins::before,
