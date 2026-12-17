@@ -71,7 +71,7 @@ describe('household page: name and time zone, people, invite code', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
     await screen.findByText('Sam')
-    expect(screen.getByText(/resets Monday, Europe\/Oslo$/)).toBeInTheDocument()
+    expect(screen.getByText(/resets Monday, Oslo time$/)).toBeInTheDocument()
     expect(row('Mia')).toHaveTextContent('Owner')
     expect(row('Alp')).toHaveTextContent('Alp (you)Member')
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
@@ -292,7 +292,7 @@ describe('household page: name and time zone, people, invite code', () => {
     routes['PATCH /api/group'] = {
       body: { group: { id: 3, name: 'Home', timeZone: 'Asia/Tokyo' } },
     }
-    await screen.findByText(/resets Monday, UTC$/)
+    await screen.findByText(/resets Monday, UTC time$/)
 
     await user.click(screen.getByRole('button', { name: 'Edit household' }))
     const zone = screen.getByRole('combobox', { name: /Time zone/ })
