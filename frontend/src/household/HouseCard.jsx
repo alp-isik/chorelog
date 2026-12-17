@@ -52,7 +52,7 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
             {group.name}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            The points week starts on Monday, {zoneLabel(group.timeZone)} time.
+            Week resets Monday, {zoneLabel(group.timeZone)} time.
           </p>
         </div>
         {canEdit && !editing && (
@@ -119,7 +119,7 @@ function EditForm({ group, onCancel, onSaved }) {
       />
       <label className="block">
         <span className="block font-bold">Time zone</span>
-        <span className="block text-muted">The points week starts on Monday in this zone.</span>
+        <span className="block text-muted">The week resets Monday at midnight in this zone.</span>
         <select
           value={timeZone}
           onChange={(event) => setTimeZone(event.target.value)}

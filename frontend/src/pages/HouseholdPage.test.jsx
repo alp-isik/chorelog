@@ -73,9 +73,7 @@ describe('points on the Household page', () => {
     setUp('/household')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
-    expect(
-      screen.getByText('The points week starts on Monday, Europe/Oslo time.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Week resets Monday, Europe/Oslo time.')).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Flat 4B - Household - ChoreLog'))
   })
 
