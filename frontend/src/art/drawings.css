@@ -17,6 +17,8 @@
   --block: #fff5df;
   --block-top: #fffdf4;
   --block-side: #f2d3a8;
+  --brown: #dcb487;
+  --brown-dark: #b98a5c;
   fill: none;
   stroke: var(--pencil);
   stroke-width: 3.6;
@@ -41,6 +43,8 @@
   --block: #cbc5f4;
   --block-top: #e6e2ff;
   --block-side: #9f98da;
+  --brown: #d9b38f;
+  --brown-dark: #b48a6a;
 }
 
 :root[data-theme='dark'] .drawing .day-only,
@@ -60,13 +64,14 @@
   margin: auto;
 }
 
-.cottage {
+.cottage,
+.moving-boxes {
   width: 7.5rem;
   flex: none;
 }
 
-/* In the header of a page (Manage), the drawing gets the room of the cat. */
-header .category-art {
+/* The drawing of one page, in its header or by the chore chart. */
+.page-art {
   display: block;
   width: min(100%, 11rem);
   margin: auto;

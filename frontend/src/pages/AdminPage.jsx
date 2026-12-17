@@ -5,12 +5,12 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import ArchivedChores from '../admin/ArchivedChores'
+import Toolbox from '../art/Toolbox'
 import CategoryManager from '../admin/CategoryManager'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import StatusMessage from '../components/StatusMessage'
-import { CategoryArt } from '../tasks/ChoreArt'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { pointsLabel } from '../tasks/points'
 import { useFetch } from '../useFetch'
@@ -103,9 +103,8 @@ function AdminFrame({ message = null, children }) {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
-        {/* The bucket and brush of the Cleaning chores: the tools to keep the list. */}
         <div className="min-w-0 flex-1">
-          <CategoryArt name="cleaning" />
+          <Toolbox />
         </div>
       </AppHeader>
       <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold">

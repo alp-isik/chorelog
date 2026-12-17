@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import Doorstep from '../art/Doorstep'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
 import ErrorMessage from '../components/ErrorMessage'
@@ -32,7 +33,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout art={<Doorstep />}>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold">
         Log in
       </h1>

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import NewKey from '../art/NewKey'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
 import ErrorMessage from '../components/ErrorMessage'
@@ -39,7 +40,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout art={<NewKey />}>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold">
         Make an account
       </h1>
