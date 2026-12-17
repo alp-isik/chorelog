@@ -15,9 +15,10 @@ export default function PointsBar({ members, userId }) {
   return (
     <Link
       to="/household"
-      className="mt-4 block rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
+      className="points-note mt-5 block rounded-lg px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
     >
-      <span className="flex items-center justify-between gap-3">
+      <span aria-hidden="true" className="note-pins" />
+      <span className="flex items-center justify-between gap-3 px-2">
         <span className="font-bold">Points this week</span>
         <svg
           viewBox="0 0 24 24"
@@ -31,7 +32,7 @@ export default function PointsBar({ members, userId }) {
 
       <span
         aria-hidden="true"
-        className="mt-2 flex h-4 divide-x-2 divide-ink overflow-hidden rounded-full border-2 border-ink"
+        className="mt-2 flex h-4 divide-x-2 divide-current overflow-hidden rounded-full border-2 border-current"
       >
         {scorers.map((member, index) => (
           <span
@@ -42,16 +43,14 @@ export default function PointsBar({ members, userId }) {
         ))}
       </span>
 
-      {scorers.length === 0 && (
-        <span className="mt-2 block text-muted">No points yet this week.</span>
-      )}
+      {scorers.length === 0 && <span className="mt-2 block">No points yet this week.</span>}
       {scorers.length > 0 && (
         <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member, index) => (
             <span key={member.id} className="flex max-w-full min-w-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className={`size-3 shrink-0 rounded-full border-2 border-ink ${SHARE_COLORS[index % SHARE_COLORS.length]}`}
+                className={`size-3 shrink-0 rounded-full border-2 border-current ${SHARE_COLORS[index % SHARE_COLORS.length]}`}
               />
               <span className="min-w-0 break-words">
                 {member.id === userId ? 'You' : member.username} {member.points}

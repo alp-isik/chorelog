@@ -11,6 +11,7 @@
 import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
+import { CategoryArt } from './ChoreArt'
 import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
 import { pointsLabel } from './points'
@@ -39,14 +40,14 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
   const hasCategories = groups.length > 1 || groups[0].id !== 'none'
 
   return (
-    <div className="mt-4 space-y-8">
+    <div className="mt-3 space-y-3">
       {groups.length > 1 && (
         <CategoryPicker groups={groups} picked={picked?.id ?? 'all'} onPick={setCategory} />
       )}
       {showUsual && (
         <section>
-          <h2 className="font-marker text-xl font-bold">Your usual</h2>
-          <ul className="mt-2 divide-y-2 divide-ink/15">
+          <CategoryHeading name="Your usual" />
+          <ul className="divide-y-2 divide-ink/15">
             {usualTasks.map((task) => (
               <ChoreRow key={task.id} task={task} onLogged={onLogged} />
             ))}
@@ -55,13 +56,9 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
       )}
       {shownGroups.map((group) => (
         <section key={group.id}>
-          {hasCategories && (
-            <h2 className="font-marker text-xl font-bold break-words">{group.name}</h2>
-          )}
-          {!hasCategories && showUsual && (
-            <h2 className="font-marker text-xl font-bold">All chores</h2>
-          )}
-          <ul className="mt-2 divide-y-2 divide-ink/15">
+          {hasCategories && <CategoryHeading name={group.name} />}
+          {!hasCategories && showUsual && <CategoryHeading name="All chores" />}
+          <ul className="divide-y-2 divide-ink/15">
             {group.tasks.map((task) => (
               <ChoreRow key={task.id} task={task} onLogged={onLogged} />
             ))}
@@ -69,6 +66,15 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
         </section>
       ))}
     </div>
+  )
+}
+
+function CategoryHeading({ name }) {
+  return (
+    <h2 className="flex items-center justify-between gap-2 font-marker text-xl font-bold">
+      <span className="min-w-0 break-words">{name}</span>
+      <CategoryArt name={name} />
+    </h2>
   )
 }
 
@@ -88,7 +94,7 @@ function CategoryPicker({ groups, picked, onPick }) {
         onClick={() => setOpen((isOpen) => !isOpen)}
         aria-expanded={open}
         aria-controls={buttonsId}
-        className="flex w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
       >
         <span className="min-w-0 break-words">Category: {pickedName}</span>
         <svg
@@ -165,7 +171,7 @@ function ChoreRow({ task, onLogged }) {
   }
 
   return (
-    <li className="py-3">
+    <li className="py-1">
       {/* Two buttons side by side, not one inside the other: screen
           readers and keyboards can't use a button inside a button. */}
       <div className="flex items-center gap-2">

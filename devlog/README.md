@@ -2,6 +2,11 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, Chores
+
+- The ginger cat stretches by day and sleeps at night. Each chore category has a small SVG drawing.
+- The weekly points link looks like a pinned note. The tab bar takes less space and keeps 48 px tap targets.
+
 ## 2026-12-16, Home Screen and invites
 
 - Added a manifest and icons so ChoreLog can open from the Home Screen without browser bars.

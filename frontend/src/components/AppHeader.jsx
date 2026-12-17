@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import ThemeToggle from './ThemeToggle'
 
-export default function AppHeader({ withLogout = false }) {
+export default function AppHeader({ withLogout = false, children }) {
   const { logout } = useAuth()
 
   return (
@@ -17,6 +17,7 @@ export default function AppHeader({ withLogout = false }) {
       >
         ChoreLog
       </Link>
+      {children}
       <div className="flex items-center gap-3 whitespace-nowrap">
         <ThemeToggle />
         {withLogout && (

@@ -63,7 +63,7 @@ function Tab({ to, end, label, Icon }) {
     <NavLink
       to={to}
       end={end}
-      className="group flex flex-1 justify-center py-[10px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
+      className="group flex flex-1 justify-center py-[6px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
       <span className="rounded-full px-[16px] py-[6px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <svg
