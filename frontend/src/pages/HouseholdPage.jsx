@@ -194,12 +194,8 @@ export default function HouseholdPage() {
       />
 
       {/* The podium stands on the heading's baseline, so it adds little height. */}
-      <div className="mt-8 flex items-baseline-last justify-between gap-3">
-        <h2
-          ref={pointsHeading}
-          tabIndex={-1}
-          className="min-w-0 flex-1 font-marker text-4xl font-bold"
-        >
+      <div className="mt-4 flex items-baseline-last gap-20">
+        <h2 ref={pointsHeading} tabIndex={-1} className="min-w-0 font-marker text-4xl font-bold">
           Points
         </h2>
         {/* While a new period loads, the podium shows the last one, like the list. */}
