@@ -149,7 +149,7 @@ export default function ProfilePage() {
           {Array.from(user.username)[0].toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold break-words">
+          <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold break-words">
             {user.username}
           </h1>
           <p className="text-muted break-words">

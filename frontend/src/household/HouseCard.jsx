@@ -48,7 +48,7 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
       <div className="flex items-center gap-3">
         <Cottage />
         <div className="min-w-0 flex-1">
-          <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold break-words">
+          <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold break-words">
             {group.name}
           </h1>
           <p className="mt-1 text-sm text-muted">

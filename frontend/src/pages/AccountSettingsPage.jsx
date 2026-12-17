@@ -33,7 +33,7 @@ export default function AccountSettingsPage() {
         >
           <BackIcon />
         </Link>
-        <h1 ref={heading} tabIndex={-1} className="min-w-0 font-marker text-3xl font-bold">
+        <h1 ref={heading} tabIndex={-1} className="min-w-0 font-marker text-4xl font-bold">
           Account settings
         </h1>
       </div>

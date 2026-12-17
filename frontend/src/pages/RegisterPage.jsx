@@ -41,7 +41,7 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout art={<PageArt name="register-key" className="mx-auto" />}>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold">
+      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Make an account
       </h1>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
