@@ -1,6 +1,6 @@
 // The tab bar at the bottom of every page in a household: Chores,
-// Household (the points and the people), Manage for admins, and Profile.
-// The open tab is filled in.
+// Household (the points and the people), Manage for admins, and Profile
+// (its account settings too). The open tab is filled in.
 
 import { NavLink } from 'react-router'
 import { isAdmin } from '../auth/roles'
@@ -19,15 +19,14 @@ function ChoresIcon() {
   )
 }
 
-// A podium: the Household page starts with everyone's points.
+// A house: the Household page starts with the household's name and its
+// cottage. The podium means the points, by the Points heading.
 function HouseholdIcon() {
   return (
     <>
-      <path d="M3 20.5 L21 20.5" />
-      <path d="M4 20.5 L4 13.5 L9 13.5" />
-      <path d="M9 20.5 L9 8.5 L15 8.5 L15 20.5" />
-      <path d="M15 15.5 L20 15.5 L20 20.5" />
-      <path d="M12 11.5 L12 16" />
+      <path d="M3.5 11 L12 3.5 L20.5 11" />
+      <path d="M5.5 9.5 L5.5 20.5 L18.5 20.5 L18.5 9.5" />
+      <path d="M10 20.5 L10 15 L14 15 L14 20.5" />
     </>
   )
 }

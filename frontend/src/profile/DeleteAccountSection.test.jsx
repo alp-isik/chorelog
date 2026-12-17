@@ -1,5 +1,6 @@
-// The delete warning on the profile page: what stays in the household when
-// the account is gone. The delete itself is in src/pages/ProfilePage.test.jsx.
+// The delete warning in the account settings: what stays in the household
+// when the account is gone. The delete itself is in
+// src/pages/AccountSettingsPage.test.jsx.
 
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -7,19 +8,10 @@ import { expect, it } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
-function noPoints(period) {
-  return { body: { period, since: null, timeZone: 'Europe/Oslo', members: [] } }
-}
-
 it('says that the logs keep their points and show "Deleted member"', async () => {
   saveToken('tok')
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    // The rest of the profile page, empty.
-    'GET /api/group/points?period=week': noPoints('week'),
-    'GET /api/group/points?period=month': noPoints('month'),
-    'GET /api/group/points?period=all': noPoints('all'),
-    'GET /api/completions': { body: { completions: [] } },
     'GET /api/group': {
       body: {
         group: {
@@ -32,7 +24,7 @@ it('says that the logs keep their points and show "Deleted member"', async () =>
       },
     },
   })
-  renderApp('/profile')
+  renderApp('/profile/settings')
   const user = userEvent.setup()
 
   await user.click(await screen.findByRole('button', { name: 'Delete account' }))

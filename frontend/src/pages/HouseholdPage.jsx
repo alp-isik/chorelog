@@ -1,12 +1,12 @@
-// The Household page, tab 2: the puppy at the top, the "Points" heading with a
-// podium of the top 3 beside it, then one list of the people on a pinned
-// note, with their points for
+// The Household page, tab 2: the puppy at the top, then the house card (the
+// cottage, the household's name as the h1, the time zone, and for admins the
+// edit button). Then the "Points" heading with a podium of the top 3 beside
+// it, and one list of the people on a pinned note, with their points for
 // this week, this month, all time or a range of days (highest first), their
-// roles and the actions on them. Then the invite code (admins), and the name
-// and time zone. The days start in the household's time zone, so everyone
-// sees the same totals.
+// roles and the actions on them. Last, the invite code (admins). The days
+// start in the household's time zone, so everyone sees the same totals.
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
 import Podium from '../art/Podium'
@@ -16,7 +16,7 @@ import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import LoadFailed from '../components/LoadFailed'
-import HouseholdDetails from '../household/HouseholdDetails'
+import HouseCard from '../household/HouseCard'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
 import '../points/points-note.css'
@@ -107,7 +107,9 @@ function pointsPath(period, range) {
 
 export default function HouseholdPage() {
   const { user, refreshUser } = useAuth()
-  const heading = usePageTitle('Household')
+  const heading = usePageTitle(`${user.group.name} - Household`)
+  // After a change to a person, the focus goes here, by the list.
+  const pointsHeading = useRef(null)
   const [period, setPeriod] = useState('week')
   // The days in the date fields, and the last range without a mistake: the
   // points of that one stay on screen while a field is wrong.
@@ -117,7 +119,6 @@ export default function HouseholdPage() {
   const rangeErrorId = useId()
   const fieldErrorId = rangeError ? rangeErrorId : undefined
   const points = useFetch(pointsPath(period, lastValidRange))
-  const household = useFetch('/group')
 
   function updateRange(name, value) {
     const next = { ...typedRange, [name]: value }
@@ -131,7 +132,6 @@ export default function HouseholdPage() {
   // the household name and time zone). changedList: the list of people can
   // change (a role, a member left, or the week starts in a new time zone).
   async function handleChanged({ changedMe, changedList }) {
-    household.reload()
     if (changedList) {
       points.reload()
     }
@@ -140,9 +140,6 @@ export default function HouseholdPage() {
     }
   }
 
-  // The points and the household load on their own, so one that fails
-  // does not hide the other: the invite code still shows when the points
-  // fail.
   function pointsContent() {
     if (points.error) {
       return <LoadFailed error={points.error} onRetry={points.reload} />
@@ -173,36 +170,10 @@ export default function HouseholdPage() {
           <MemberList
             members={members}
             me={user}
-            focusAfterChange={heading}
+            focusAfterChange={pointsHeading}
             onChanged={handleChanged}
           />
         </div>
-      </>
-    )
-  }
-
-  function householdContent() {
-    if (household.error) {
-      return (
-        <LoadFailed
-          title="The household details did not load."
-          error={household.error}
-          onRetry={household.reload}
-        />
-      )
-    }
-    // Waits for the points list above it too, so it does not jump down.
-    if (household.loading || points.loading) {
-      return null
-    }
-    const { group } = household.data
-
-    return (
-      <>
-        {isAdmin(user) && group.inviteCode && (
-          <InviteSection code={group.inviteCode} onChanged={household.reload} />
-        )}
-        <HouseholdDetails group={group} canEdit={isAdmin(user)} onSaved={handleChanged} />
       </>
     )
   }
@@ -216,16 +187,23 @@ export default function HouseholdPage() {
           <PageArt name="puppy-sleep-night" className="night-only mx-auto" lazy />
         </div>
       </AppHeader>
-      {/* The podium stands on the heading's baseline, beside the name and the
-          heading, so it adds no height. A long name wraps, and never makes the
-          podium narrower: wrap-anywhere lets it break inside a long word. */}
-      <div className="flex items-baseline-last justify-between gap-3">
-        <div className="flex-1">
-          <p className="mt-1 font-marker text-lg font-bold wrap-anywhere">{user.group.name}</p>
-          <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
-            Points
-          </h1>
-        </div>
+      {/* From the user, which /auth/me loads, so it needs no load of its own. */}
+      <HouseCard
+        group={user.group}
+        heading={heading}
+        canEdit={isAdmin(user)}
+        onSaved={handleChanged}
+      />
+
+      {/* The podium stands on the heading's baseline, so it adds little height. */}
+      <div className="mt-8 flex items-baseline-last justify-between gap-3">
+        <h2
+          ref={pointsHeading}
+          tabIndex={-1}
+          className="min-w-0 flex-1 font-marker text-2xl font-bold"
+        >
+          Points
+        </h2>
         {/* While a new period loads, the podium shows the last one, like the list. */}
         <Podium members={points.data?.members ?? []} />
       </div>
@@ -281,7 +259,9 @@ export default function HouseholdPage() {
       />
 
       {pointsContent()}
-      {householdContent()}
+      {/* Waits for the points list above it, so it does not jump down. It
+          still shows when the points fail. */}
+      {isAdmin(user) && !points.loading && <InviteSection />}
     </main>
   )
 }

@@ -1,6 +1,6 @@
 // The Household page beyond the points: who sees what, the role changes
 // with their confirm step, the invite code and editing. And leaving, which
-// is on the profile page. Through the whole app with a fake API. The points
+// is in the account settings. Through the whole app with a fake API. The points
 // are in src/pages/HouseholdPage.test.jsx.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -29,14 +29,12 @@ function setUp({
   timeZone = 'Europe/Oslo',
   path = '/household',
 }) {
-  const me = { ...alpInFlat, role }
+  const me = { ...alpInFlat, role, group: { ...alpInFlat.group, timeZone } }
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user: me } },
-    // The rest of the profile page, empty.
     'GET /api/group/points?period=week': noPoints('week', members),
-    'GET /api/completions': { body: { completions: [] } },
-    // The member actions. The page reloads what it shows after them.
+    // The member actions. The page loads the points again after them.
     'DELETE /api/group/members/3': { body: {} },
     'PATCH /api/group/members/3/role': { body: {} },
     'POST /api/group/members/3/make-owner': { body: {} },
@@ -61,18 +59,18 @@ function loads(fetchMock, url) {
   return sentBodies(fetchMock, 'GET', url).length
 }
 
-// The person's row in the list. The profile page shows your name at the top too.
+// The person's row in the points list.
 function row(name) {
   const people = screen.getByRole('list', { name: 'Points' })
   return within(people).getByText(name).closest('li')
 }
 
-describe('household page: people, invite code, name and time zone', () => {
+describe('household page: name and time zone, people, invite code', () => {
   it('shows a member the people and their roles, with no code and no actions', async () => {
     setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }, sam] })
 
-    expect(await screen.findByRole('heading', { name: 'Name and time zone' })).toBeInTheDocument()
-    expect(screen.getAllByText('Flat 4B')).toHaveLength(2)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
+    await screen.findByText('Sam')
     expect(screen.getByText(/starts on Monday, Europe\/Oslo time/)).toBeInTheDocument()
     expect(row('Mia')).toHaveTextContent('Owner')
     expect(row('Alp')).toHaveTextContent('Alp (you)Member')
@@ -80,7 +78,7 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
     expect(screen.queryByText(/\/start\?code=/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Edit name/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit household' })).not.toBeInTheDocument()
   })
 
   it('lets an admin remove a member, not the owner or another admin', async () => {
@@ -100,14 +98,16 @@ describe('household page: people, invite code, name and time zone', () => {
     ).toEqual(['⋯', 'Remove'])
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
     expect(row('Sam')).toHaveTextContent('Remove Sam from the household?')
-    const groupLoads = loads(fetchMock, '/api/group')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
 
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
+    await waitFor(() =>
+      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+    )
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
 
-  it('loads the points again after a member is removed, and moves the focus to the heading without a jump to the top', async () => {
+  it('loads the points again after a member is removed, and moves the focus to the Points heading without a jump', async () => {
     const { fetchMock, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
@@ -123,7 +123,7 @@ describe('household page: people, invite code, name and time zone', () => {
     await waitFor(() =>
       expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
     )
-    const heading = screen.getByRole('heading', { level: 1, name: 'Points' })
+    const heading = screen.getByRole('heading', { level: 2, name: 'Points' })
     expect(heading).toHaveFocus()
     // jsdom does not scroll, so the test checks that the focus asks for no scroll.
     const headingCalls = focus.mock.calls.filter(
@@ -151,7 +151,7 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(row('Sam')).toHaveTextContent('Make Sam an admin?')
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
     const meLoads = loads(fetchMock, '/api/auth/me')
-    const groupLoads = loads(fetchMock, '/api/group')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
     // The list comes from the points: after the change it has Sam as an admin.
     routes['GET /api/group/points?period=week'] = noPoints('week', [
       { id: 1, username: 'Alp', role: 'owner' },
@@ -160,7 +160,9 @@ describe('household page: people, invite code, name and time zone', () => {
     ])
     await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
 
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
+    await waitFor(() =>
+      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+    )
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
     await waitFor(() => expect(row('Sam')).toHaveTextContent('SamAdmin'))
     // Sam's role is not in Alp's user.
@@ -218,6 +220,33 @@ describe('household page: people, invite code, name and time zone', () => {
     expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
   })
 
+  it('copies the code and the join link, and shows the QR code only after a tap', async () => {
+    const { user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+    const link = `${window.location.origin}/start?code=ABCD2345`
+
+    await user.click(await screen.findByRole('button', { name: 'Copy the code' }))
+    expect(await navigator.clipboard.readText()).toBe('ABCD2345')
+    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
+    expect(await navigator.clipboard.readText()).toBe(link)
+
+    const toggle = screen.getByRole('button', { name: 'Show QR code' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
+    expect(screen.queryByText(link)).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(await screen.findByRole('img', { name: QR_NAME })).toBeInTheDocument()
+    expect(screen.getByText(link)).toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAccessibleName('Hide QR code')
+
+    await user.click(toggle)
+    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
+  })
+
   it('shows the join link as a QR code and as text to copy, and changes both after a new code', async () => {
     const { routes, user } = setUp({
       role: 'admin',
@@ -227,6 +256,7 @@ describe('household page: people, invite code, name and time zone', () => {
     const oldLink = `${window.location.origin}/start?code=ABCD2345`
     const newLink = `${window.location.origin}/start?code=WXYZ6789`
 
+    await user.click(await screen.findByRole('button', { name: 'Show QR code' }))
     expect(await screen.findByText(oldLink)).toBeInTheDocument()
     const oldQr = await screen.findByRole('img', { name: QR_NAME })
     // The test link has 41 characters: that is a QR code of 29 squares
@@ -264,7 +294,7 @@ describe('household page: people, invite code, name and time zone', () => {
     }
     await screen.findByText(/starts on Monday, UTC time/)
 
-    await user.click(screen.getByRole('button', { name: 'Edit name and time zone' }))
+    await user.click(screen.getByRole('button', { name: 'Edit household' }))
     const zone = screen.getByRole('combobox', { name: /Time zone/ })
     expect(zone).toHaveValue('UTC')
     await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
@@ -280,6 +310,8 @@ describe('household page: people, invite code, name and time zone', () => {
     ])
     // A new time zone moves the start of the points week.
     expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1)
+    // The form is gone: the focus is back on the pencil that opened it.
+    expect(screen.getByRole('button', { name: 'Edit household' })).toHaveFocus()
   })
 
   it('does not load the points again after a new name only', async () => {
@@ -290,7 +322,7 @@ describe('household page: people, invite code, name and time zone', () => {
     routes['PATCH /api/group'] = {
       body: { group: { id: 3, name: 'Home', timeZone: 'Europe/Oslo' } },
     }
-    await user.click(await screen.findByRole('button', { name: 'Edit name and time zone' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit household' }))
     await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
     await user.type(screen.getByRole('textbox', { name: 'Household name' }), 'Home')
     const meLoads = loads(fetchMock, '/api/auth/me')
@@ -305,12 +337,12 @@ describe('household page: people, invite code, name and time zone', () => {
   })
 })
 
-describe('leaving the household, on the profile page', () => {
+describe('leaving the household, in the account settings', () => {
   it("doesn't let an owner leave while others are in the household", async () => {
     setUp({
       role: 'owner',
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
-      path: '/profile',
+      path: '/profile/settings',
     })
 
     expect(await screen.findByText(/make someone else the owner first/)).toBeInTheDocument()
@@ -321,7 +353,7 @@ describe('leaving the household, on the profile page', () => {
     const { user } = setUp({
       role: 'owner',
       members: [{ id: 1, username: 'Alp', role: 'owner' }],
-      path: '/profile',
+      path: '/profile/settings',
     })
 
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
@@ -332,7 +364,7 @@ describe('leaving the household, on the profile page', () => {
   it('leaves after the confirm step and goes to the start page', async () => {
     const { routes, user } = setUp({
       members: [mia, { id: 1, username: 'Alp', role: 'member' }],
-      path: '/profile',
+      path: '/profile/settings',
     })
     routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
 

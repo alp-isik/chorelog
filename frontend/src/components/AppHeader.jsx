@@ -1,6 +1,6 @@
 // The top bar of the pages after login: the logo and the name (a link home)
-// and the light/dark toggle. In a household, "Log out" is on the profile page;
-// the start page asks for it here with withLogout.
+// and the light/dark toggle. In a household, "Log out" is in the account
+// settings; the start page asks for it here with withLogout.
 
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'

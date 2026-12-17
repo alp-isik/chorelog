@@ -1,4 +1,6 @@
-// The household's name and time zone. Admins can change both.
+// The top of the Household page: the cottage, the household's name as the
+// page's h1, and the time zone the points week starts in. Admins get a
+// pencil button that opens one form for the name and the time zone.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -6,6 +8,7 @@ import { apiRequest } from '../api'
 import Cottage from '../art/Cottage'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { PencilIcon } from '../components/icons'
 
 const MAX_NAME = 50
 
@@ -24,7 +27,8 @@ function zoneOptions(current) {
   return [current, ...zones]
 }
 
-export default function HouseholdDetails({ group, canEdit, onSaved }) {
+// group: { name, timeZone }. heading: the page's h1 ref from usePageTitle.
+export default function HouseCard({ group, heading, canEdit, onSaved }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef(null)
 
@@ -40,32 +44,32 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
   }
 
   return (
-    <section className="mt-10">
-      <h2 className="font-marker text-2xl font-bold">Name and time zone</h2>
-      {editing ? (
-        <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />
-      ) : (
-        <>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="min-w-0 font-marker text-lg font-bold break-words">{group.name}</p>
-            <Cottage />
-          </div>
-          <p className="text-muted">
+    <div className="mt-2">
+      <div className="flex items-center gap-3">
+        <Cottage />
+        <div className="min-w-0 flex-1">
+          <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold break-words">
+            {group.name}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
             The points week starts on Monday, {zoneLabel(group.timeZone)} time.
           </p>
-          {canEdit && (
-            <button
-              ref={editButton}
-              type="button"
-              onClick={() => setEditing(true)}
-              className="button-outline mt-3"
-            >
-              Edit name and time zone
-            </button>
-          )}
-        </>
-      )}
-    </section>
+        </div>
+        {canEdit && !editing && (
+          <button
+            ref={editButton}
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label="Edit household"
+            title="Edit household"
+            className="button-icon"
+          >
+            <PencilIcon />
+          </button>
+        )}
+      </div>
+      {editing && <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />}
+    </div>
   )
 }
 
@@ -99,12 +103,15 @@ function EditForm({ group, onCancel, onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-4 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
+    >
       <FormField
         label="Household name"
         required
         maxLength={MAX_NAME}
-        // The form opens after a tap on "Edit", which goes away.
+        // The form opens after a tap on the pencil, which goes away.
         autoFocus
         errorId={error?.field === 'name' ? errorId : undefined}
         value={name}
