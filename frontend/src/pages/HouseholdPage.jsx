@@ -1,5 +1,6 @@
-// The Household page, tab 2: a podium with the top 3, then one list of the
-// people on a pinned note, with their points for
+// The Household page, tab 2: the puppy at the top, the "Points" heading with a
+// podium of the top 3 beside it, then one list of the people on a pinned
+// note, with their points for
 // this week, this month, all time or a range of days (highest first), their
 // roles and the actions on them. Then the invite code (admins), and the name
 // and time zone. The days start in the household's time zone, so everyone
@@ -7,6 +8,7 @@
 
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
+import PageArt from '../art/PageArt'
 import Podium from '../art/Podium'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -209,14 +211,24 @@ export default function HouseholdPage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          {/* While a new period loads, the podium shows the last one, like the list. */}
-          <Podium members={points.data?.members ?? []} />
+          {/* The puppy sits by day and sleeps at night. */}
+          <PageArt name="puppy-sit-day" className="day-only mx-auto" lazy />
+          <PageArt name="puppy-sleep-night" className="night-only mx-auto" lazy />
         </div>
       </AppHeader>
-      <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
-        Points
-      </h1>
+      {/* The podium stands on the heading's baseline, beside the name and the
+          heading, so it adds no height. A long name wraps, and never makes the
+          podium narrower: wrap-anywhere lets it break inside a long word. */}
+      <div className="flex items-baseline-last justify-between gap-3">
+        <div className="flex-1">
+          <p className="mt-1 font-marker text-lg font-bold wrap-anywhere">{user.group.name}</p>
+          <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
+            Points
+          </h1>
+        </div>
+        {/* While a new period loads, the podium shows the last one, like the list. */}
+        <Podium members={points.data?.members ?? []} />
+      </div>
 
       <fieldset className="mt-4">
         <legend className="sr-only">Show points for</legend>

@@ -1,5 +1,4 @@
-// The cat's tracks: two paw prints, drawn by the podium and the chore
-// category drawings.
+// The cat's tracks: two paw prints, drawn by a pet chore category.
 
 export default function PawPrints() {
   return (
