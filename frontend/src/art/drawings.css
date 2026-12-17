@@ -48,26 +48,21 @@
   display: none;
 }
 
-/* The podium, with the puppy placed over the drawing in parts of it, so the
-   two scale as one. */
+/* The podium next to the "Points" heading. It may get narrower on a small
+   screen, never the heading. The page stands its bottom on the heading's
+   baseline; the shift moves the ground line under the steps (10 of the
+   drawing's 144 units) below it, so the steps stand on the baseline. */
 .podium {
-  position: relative;
-  width: min(100%, 14rem);
-  margin: auto;
+  width: 8rem;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .podium svg {
   display: block;
-}
-
-.podium-puppy {
-  position: absolute;
-}
-
-.podium-puppy .page-art,
-.podium-puppy img {
-  height: 100%;
-  width: auto;
+  width: 100%;
+  height: auto;
+  transform: translateY(calc(10 / 144 * 100%));
 }
 
 .cottage {

@@ -69,6 +69,19 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Sam')).toHaveLength(1)
   })
 
+  it('shows the puppy at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
+    setUp('/household')
+    await screen.findByText(/^Since Monday/)
+
+    const pictures = [...screen.getByRole('banner').querySelectorAll('img')]
+    expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/puppy-sit-day/)
+    const row = screen.getByRole('heading', { name: 'Points' }).closest('.flex')
+    const podium = row.querySelector('.podium')
+    // Mia and Alp have points, Sam has none.
+    expect(podium.querySelectorAll('.place-step')).toHaveLength(2)
+    expect(podium.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('goes back to the chores from the tab bar', async () => {
     const { user } = setUp('/household')
 

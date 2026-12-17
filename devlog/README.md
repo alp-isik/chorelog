@@ -6,6 +6,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 - The podium steps have place colors: 1st gold, 2nd silver, 3rd bronze. A tie shares the place and the color.
 - In the points list, each person on the podium has a round badge before the name, with the letters and color of their step. A screen reader reads "1st place" there, and skips the "Top" tag next to it. The other names keep the same start.
+- The puppy sits alone at the top, as big as the Chores cat. The podium moved beside the "Points" heading, its steps on the heading's baseline.
 
 ## 2026-12-17, logo
 
