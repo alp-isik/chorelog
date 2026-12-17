@@ -14,10 +14,10 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 - **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
 - **Your usual chores on top**: the ones you log most often.
-- **Household page:** everyone's points for this week, this month, all time or any range of days, then the people and their roles, and the invite code.
-- **Profile:** your points, your place, your streak and your most logged chores, and your account settings.
+- **Household page:** the household's name and time zone (admins edit both), then everyone's points for this week, this month, all time or any range of days, with the people and their roles, and last the invite code.
+- **Profile:** your points, your place, your streak and your most logged chores. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
-- **Join with a code.** An admin can share the 8-character code, copy a link or show a QR code. The link fills the code after login or registration. The person still taps **Join household**. A new code stops the old code, link and QR at once.
+- **Join with a code.** An admin can copy the 8-character code or a link, or show a QR code. The link fills the code after login or registration. The person still taps **Join household**. A new code stops the old code, link and QR at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 - **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
 
@@ -199,8 +199,8 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
 | `src/points/` | The points bar on the tasks page. |
-| `src/household/` | The parts of the Household page, and leaving (on the profile page). |
-| `src/profile/` | The parts of the profile page, and the stats worked out from your logs. |
+| `src/household/` | The parts of the Household page, and leaving (in the account settings). |
+| `src/profile/` | The parts of the profile page and the account settings, and the stats worked out from your logs. |
 | `src/admin/` | The parts of the admin pages, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |

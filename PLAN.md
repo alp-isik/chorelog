@@ -25,7 +25,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
   - Check the painted pictures and the points notes on a real iPhone in both modes.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household" (idea: h1 "Household", with Points as a section); labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
+- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
   - The household's own pet on the Chores page: a cat, a dog, a fish or none, each with a few painted poses that change (by day and night, and maybe by day of the week). Open choice: the household picks its pet in its settings, or the app reads it from a pet category name (like the paw prints).
   - Skeleton loaders: while a page loads, show its shape in grey blocks, so nothing jumps when the data comes. Where it makes sense: the chores, the points board and the profile. Not for a load so short that it only flashes.
@@ -37,7 +37,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **The weekly points bar repeats colors** in a big household: with 6 people, the 1st and 5th share blue, the 2nd and 6th green. Idea: one bar with a label per person, like on the Points board.
-- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo.
+- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo. `docs/household.webp` still shows the Household page before the house card: take it again then.
 - **Smaller:**
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
   - Password reset ("forgot password"). Needs the app to send emails.
@@ -55,6 +55,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
+- **Household page: house card, points, invite code** (2026-12-18). On top a compact house card: the cottage, the household name as the h1 (the tab says "<name> - Household"), the time zone in one line, and a pencil for admins that opens one form for the name and the time zone. Then the "Points" heading with the podium, and the list. Last the invite code (admins): the code large, "Copy the code" and "Copy the link", and the QR code behind "Show QR code", because it looked heavy. This settles "the h1 says Points, the tab says Household" from the review of 2026-12-10. The Household tab icon is a house now: the podium means the points.
+- **Profile: stats first, account settings on their own page** (2026-12-18). A gear by your name opens `/profile/settings`: name, email, password, log out, leave and delete. An arrow by its heading goes back to the profile, an icon link like the gear: a page under a tab needs a way back, and the Profile tab also goes there.
 - **uuid stays at 11** (2026-12-16): the npm override lifts it to 11.1.1, the first patched version. uuid 12 and newer ship only as ES modules, and Jest 30 cannot load them through Sequelize's `require("uuid")`: every test suite failed. Try again when Jest or Sequelize can load it.
 - **Two chores may have the same name** (2026-12-11): no check for it. A block was considered and dropped.
 - **`GET /tasks/:taskId/completions` stays for now** (2026-12-11): the app does not use it. Remove it if no page needs it.
@@ -71,7 +73,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Paper backgrounds** (changed 2026-12-17). SVG noise keeps both themes small. Every page has the fine grain of Chores on the same board color. The wrinkled paper is gone: its lighting filter does not repeat without seams, so it showed a lighter column on a laptop and a line at 480 px on a phone. Torn paper notes with two pins hold the points on Chores and Household. The note is light in both modes, so it uses the light colors (`.note-colors`).
 - **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
 
-- **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). Household starts with the points board, then the people and roles, the invite code, and the name and time zone. Profile is about you: stats, logs, name, log out, leave and delete. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only.
+- **Tabs: Chores, Household, Manage (admins), Profile, icons only** (2026-12-08). What each page holds: see the Household and Profile decisions of 2026-12-18. Labels did not fit 5 tabs on a 320px phone, so they are for screen readers only.
 - **Starter chores** (2026-12-08): a new household can start with 16 common chores, by a tick box that is on by default. Demo Household has the same set. Households that exist keep their chores.
 - **Our own chore list** (2026-12-08): `HOME_CHORES` is the list of the older PHP app (78 chores) cleaned up to 52, in 9 categories with short names and Other. A chore done every day stays one tap; rare steps of the same job are one chore with options. The priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Choices in it: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix or install something" is 3 points and Dinner 2. "Clean the toilet" was missing and is added.
 - **Profile stats are worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs) and the points per period. Add a backend route for them if a big household makes the page slow.

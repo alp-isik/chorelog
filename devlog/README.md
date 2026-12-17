@@ -2,6 +2,13 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, Household and Profile layout
+
+- Household starts with a house card: the cottage, the household name as the h1, the time zone in one line, and a pencil for admins that opens the name and time zone form. Then the points with the podium, and last the invite code. The tab title is "<name> - Household".
+- The invite code has "Copy the code" and "Copy the link" side by side. The QR code and the link text open with "Show QR code".
+- Profile shows the stats first. A gear by the name opens the account settings on `/profile/settings`, with an arrow back. The account tests moved with them.
+- Round icon buttons share one style (`.button-icon`): the theme toggle, the pencil, the gear and the arrow back. The Household tab icon is a house.
+
 ## 2026-12-17, podium places
 
 - The podium steps have place colors: 1st gold, 2nd silver, 3rd bronze. A tie shares the place and the color.
