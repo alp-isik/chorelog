@@ -24,10 +24,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Look touch-up, what is left** (next, after the current Pull the Lever round):
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
   - Check the painted pictures and the points notes on a real iPhone in both modes.
+  - The Household page picture: the white two-door fridge (big top door, a strip of the bottom door). A gold star magnet top left, the star chart on the left with a red magnet, the child's house drawing top right with a blue magnet, something cute bottom right. Then it replaces the puppy.
+  - Make the UI icons one style (from the picture overview): ×, ⋯, − and + as drawn icons, one line width, one chevron size.
+  - Open: on the "Cats" heading, keep only the cat painting and drop the paw prints?
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
 - **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
-  - The household's own pets on the Chores page: the household picks them in its settings (cat, dog, fish, several, or none), because a category name cannot tell which pets a home has. Each pet gets a few painted poses (by day and night). Open: with several pets, one per day in turn or all in one picture. With no pet, a picture of its own that no category uses (options painted: robot vacuum, broom, gloves, armchair).
+  - The household's own pets on the Chores page: the household picks them in its settings (cat, dog, fish, several, or none), because a category name cannot tell which pets a home has. Each pet gets a few painted poses (by day and night). Open: with several pets, one per day in turn or all in one picture. With no pet: the broom and dustpan (art-source `no-pet-options.png`, 2nd). Keep the robot vacuum (1st) as a pick of its own in the same setting, for a home that has one: it needs cleaning too.
   - Skeleton loaders: while a page loads, show its shape in grey blocks, so nothing jumps when the data comes. Where it makes sense: the chores, the points board and the profile. Not for a load so short that it only flashes.
   - Streak prizes, like Duolingo: the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
