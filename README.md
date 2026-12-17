@@ -207,3 +207,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `e2e/` | The main flows in Chrome (`npm run test:flows`), and the browser steps they share with the speed check. |
 | `scripts/` | `measure-speed.js`: the speed check on a slow phone (`npm run speed`). `make-icons.js`: makes the app icons from the favicon (`node scripts/make-icons.js`). |
 | `public/` | The favicon, the app icons made from it, and `manifest.webmanifest`: the name, colors and icons for "Add to Home Screen". |
+
+## License
+
+© 2026 Alp Işık. All rights reserved. No license, on purpose: you can read the code and learn from it, but not reuse it.
