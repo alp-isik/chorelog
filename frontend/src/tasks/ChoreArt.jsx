@@ -1,4 +1,4 @@
-// A small drawing for each chore category, in the style of src/art.
+// A small drawing in code for each chore category, in the colors of src/art/drawings.css.
 
 import '../art/drawings.css'
 import PawPrints from '../art/PawPrints'
