@@ -4,6 +4,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
+- **Undo can take the next tap.** At 390 x 844 (also 375 x 667), scroll "Dust the shelves" to the top and log "Vacuum" below it. The message after the log puts Undo over the other Log button (280, 34), so a quick tap there undid "Vacuum". Keep Undo in the row just logged, or in a place kept free for it. Check that two quick taps on different chores log both. Check again after the Home Screen and QR work.
+- **A form opens under the tab bar.** At 390 x 844, the "⋯" button of "Cook dinner" near the bottom opens a form whose first label (y 798) is under the tabs (from y 786). Scroll just enough to show the row and its controls. Seen before the tab bar got slimmer: check again, also with the phone keyboard open.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -19,9 +21,9 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
   - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
-- **Look touch-up.** Extend the Chores drawings to the other pages one at a time. Use small SVGs with day and night colors. Compare each page in both modes. Household: keep the cottage by the name and time zone. The podium at the top shows the real top 3 of the period (name or initial on each step), not only a cat.
+- **Look touch-up.** Extend the Chores drawings to the other pages one at a time. Use small SVGs with day and night colors. Compare each page in both modes. Keep the day and night cat, the fine grain and the pinned points note. Dark drawings use solid colors and clear shapes, like the blue bucket with light foam. Household: keep the cottage by the name and time zone. The podium at the top shows the real top 3 of the period (name or initial on each step), not only a cat.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household"; labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
+- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household" (idea: h1 "Household", with Points as a section); labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
   - Skeleton loaders: while a page loads, show its shape in grey blocks, so nothing jumps when the data comes. Where it makes sense: the chores, the points board and the profile. Not for a load so short that it only flashes.
   - Streak prizes, like Duolingo: the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
@@ -31,7 +33,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
-- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`.
+- **The weekly points bar repeats colors** in a big household: with 6 people, the 1st and 5th share blue, the 2nd and 6th green. Idea: one bar with a label per person, like on the Points board.
+- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo.
 - **Smaller:**
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
   - Password reset ("forgot password"). Needs the app to send emails.
