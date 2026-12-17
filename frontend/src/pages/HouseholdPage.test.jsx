@@ -79,12 +79,12 @@ describe('points on the Household page', () => {
     await waitFor(() => expect(document.title).toBe('Flat 4B - Household - ChoreLog'))
   })
 
-  it('shows the puppy at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
+  it('shows the fridge at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
     setUp('/household')
     await screen.findByText(/^Since Monday/)
 
     const pictures = [...screen.getByRole('banner').querySelectorAll('img')]
-    expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/puppy-sit-day/)
+    expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/household-fridge/)
     const row = screen.getByRole('heading', { level: 2, name: 'Points' }).closest('.flex')
     const podium = row.querySelector('.podium')
     // Mia and Alp have points, Sam has none.
