@@ -15,38 +15,98 @@ const SOURCE_FOLDER = new URL('../art-source/', import.meta.url)
 const OUTPUT_FOLDER = new URL('../src/assets/art/', import.meta.url)
 
 // height: the height in pixels of the saved picture, twice the height it is shown at.
+// source: the original's name, when it is not the picture's. A sheet holds several pictures in a
+// row: parts is how many, part which one (0 is the first from the left).
 const PICTURES = [
   { name: 'cat-stretch-day', height: 220 },
   { name: 'cat-sleep-night', height: 220 },
   { name: 'login-door', height: 208 },
-  { name: 'register-key', height: 208 },
+  { name: 'register-key', source: 'register-key-2', height: 208 },
   { name: 'start-boxes', height: 176 },
   { name: 'profile-trophies', height: 200 },
   { name: 'manage-toolbox', height: 208 },
   { name: 'chore-clipboard', height: 192 },
-  { name: 'podium-cat', height: 88 },
+  { name: 'puppy-sit-day', source: 'puppy', parts: 2, part: 0, height: 128 },
+  { name: 'puppy-sleep-night', source: 'puppy', parts: 2, part: 1, height: 128 },
+  { name: 'category-cleaning', source: 'categories-a', parts: 4, part: 0, height: 112 },
+  { name: 'category-kitchen', source: 'categories-a', parts: 4, part: 1, height: 112 },
+  { name: 'category-bathroom', source: 'categories-a', parts: 4, part: 2, height: 112 },
+  { name: 'category-laundry', source: 'categories-a', parts: 4, part: 3, height: 112 },
+  { name: 'category-trash', source: 'categories-b', parts: 4, part: 0, height: 112 },
+  { name: 'category-cats', source: 'categories-b', parts: 4, part: 1, height: 112 },
+  { name: 'category-errands', source: 'categories-b', parts: 4, part: 2, height: 112 },
+  { name: 'category-outdoors', source: 'categories-b', parts: 4, part: 3, height: 112 },
 ]
 
 // The biggest file we accept, in bytes. The quality goes down until the picture fits.
 const MAX_BYTES = 60 * 1024
 
 // Runs in the page. Takes a data URL of the original, returns the WebP as base64 and its size.
-async function cutPicture({ url, height, maxBytes }) {
+async function cutPicture({ url, height, maxBytes, part, parts }) {
   const image = new Image()
   image.src = url
   await image.decode()
-  const { width: w, height: h } = image
-  const canvas = new OffscreenCanvas(w, h)
-  const context = canvas.getContext('2d')
-  context.drawImage(image, 0, 0)
-  const pixels = context.getImageData(0, 0, w, h)
-  const p = pixels.data
 
   // How much green beats the other two colors. The screen is near 255; the drawing is below 0,
   // except the yellow-green grass, which stays under about 60.
-  const greenness = (i) => p[i * 4 + 1] - Math.max(p[i * 4], p[i * 4 + 2])
+  const greennessIn = (data, i) => data[i * 4 + 1] - Math.max(data[i * 4], data[i * 4 + 2])
   const SOLID = 40
   const SCREEN = 220
+
+  // A sheet holds several pictures in a row, with plain screen between them. Its columns that
+  // show some drawing make runs; the two runs with the smallest gap join until there is one run
+  // per picture. The picture is its run, with half the gap on each side. All pictures of a sheet
+  // keep the top and bottom of the whole row, so they keep their sizes next to each other.
+  let cropLeft = 0
+  let cropWidth = image.width
+  let sheetTop = null
+  let sheetBottom = null
+  if (parts) {
+    const sheet = new OffscreenCanvas(image.width, image.height)
+    const sheetContext = sheet.getContext('2d')
+    sheetContext.drawImage(image, 0, 0)
+    const data = sheetContext.getImageData(0, 0, image.width, image.height).data
+    const runs = []
+    for (let x = 0; x < image.width; x++) {
+      let drawn = false
+      for (let y = 0; y < image.height; y++) {
+        if (greennessIn(data, y * image.width + x) > SOLID) continue
+        drawn = true
+        sheetTop = Math.min(sheetTop ?? y, y)
+        sheetBottom = Math.max(sheetBottom ?? y, y)
+      }
+      if (!drawn) continue
+      const last = runs[runs.length - 1]
+      if (last && last.right === x - 1) last.right = x
+      else runs.push({ left: x, right: x })
+    }
+    while (runs.length > parts) {
+      let smallest = 0
+      for (let i = 1; i < runs.length - 1; i++) {
+        if (runs[i + 1].left - runs[i].right < runs[smallest + 1].left - runs[smallest].right) {
+          smallest = i
+        }
+      }
+      runs.splice(smallest, 2, { left: runs[smallest].left, right: runs[smallest + 1].right })
+    }
+    if (runs.length < parts) throw new Error(`found ${runs.length} pictures, not ${parts}`)
+    const before = part > 0 ? runs[part].left - runs[part - 1].right : runs[part].left * 2
+    const after =
+      part < parts - 1
+        ? runs[part + 1].left - runs[part].right
+        : (image.width - runs[part].right) * 2
+    cropLeft = runs[part].left - Math.floor(before / 2)
+    cropWidth = runs[part].right + Math.floor(after / 2) - cropLeft
+  }
+
+  const w = cropWidth
+  const h = image.height
+  const canvas = new OffscreenCanvas(w, h)
+  const context = canvas.getContext('2d')
+  context.drawImage(image, -cropLeft, 0)
+  const pixels = context.getImageData(0, 0, w, h)
+  const p = pixels.data
+  const greenness = (i) => greennessIn(p, i)
 
   // The screen: every green pixel that a flood from the border reaches. Pure screen green inside
   // a closed shape (the hole of a key ring) starts a flood too.
@@ -101,6 +161,10 @@ async function cutPicture({ url, height, maxBytes }) {
       bottom = Math.max(bottom, y)
     }
   }
+  if (parts) {
+    top = sheetTop
+    bottom = sheetBottom
+  }
   const MARGIN = 6
   left = Math.max(0, left - MARGIN)
   top = Math.max(0, top - MARGIN)
@@ -148,10 +212,11 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const sizes = {}
-  for (const { name, height } of PICTURES) {
-    const png = await readFile(new URL(`${name}.png`, SOURCE_FOLDER))
+  for (const { name, height, source = name, part = 0, parts = 0 } of PICTURES) {
+    const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
-    const result = await page.evaluate(cutPicture, { url, height, maxBytes: MAX_BYTES })
+    const options = { url, height, maxBytes: MAX_BYTES, part, parts }
+    const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
     await writeFile(new URL(`${name}.webp`, OUTPUT_FOLDER), webp)

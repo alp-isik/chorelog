@@ -12,7 +12,7 @@
     "height": 208
   },
   "register-key": {
-    "width": 258,
+    "width": 260,
     "height": 208
   },
   "start-boxes": {
@@ -31,8 +31,44 @@
     "width": 169,
     "height": 192
   },
-  "podium-cat": {
-    "width": 124,
-    "height": 88
+  "puppy-sit-day": {
+    "width": 103,
+    "height": 128
+  },
+  "puppy-sleep-night": {
+    "width": 130,
+    "height": 128
+  },
+  "category-cleaning": {
+    "width": 116,
+    "height": 112
+  },
+  "category-kitchen": {
+    "width": 101,
+    "height": 112
+  },
+  "category-bathroom": {
+    "width": 110,
+    "height": 112
+  },
+  "category-laundry": {
+    "width": 128,
+    "height": 112
+  },
+  "category-trash": {
+    "width": 82,
+    "height": 112
+  },
+  "category-cats": {
+    "width": 125,
+    "height": 112
+  },
+  "category-errands": {
+    "width": 105,
+    "height": 112
+  },
+  "category-outdoors": {
+    "width": 119,
+    "height": 112
   }
 }
