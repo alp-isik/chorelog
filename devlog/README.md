@@ -2,6 +2,14 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, painted extras
+
+- Each chore category of the ready-made lists (Cleaning, Kitchen, Bathroom, Laundry, Trash, Cats, Errands, Outdoors) has a painted picture next to the paw prints. Other categories keep the paw prints only. The heading keeps one height while the pictures load.
+- Register shows a more detailed key ring: the tag is a little cottage with a door, a window and roof tiles, with a heart and a paw charm.
+- Household: the podium has one step for each person with points (1, 2 or 3), each with an initial, and no empty steps. The cat on the podium is gone. A golden retriever puppy sits next to it by day and sleeps at night. The drawing keeps one size for 0 to 3 steps.
+- `scripts/cut-art.js` cuts several pictures from one painted sheet, and they keep their sizes next to each other.
+- Three painted logo options are ready to pick from. None is in the app yet.
+
 ## 2026-12-17, painted pictures
 
 - Painted watercolor pictures replace the drawings in code on Login (the cat at the door), Register (the keys), Start (the cat in the moving boxes), Profile (the trophy shelf), Manage (the toolbox) and the chore forms (the clipboard). On Chores the cat stretches by day and sleeps at night, and the painted cat sleeps on the Household podium.
