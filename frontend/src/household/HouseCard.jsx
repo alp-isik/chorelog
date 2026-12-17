@@ -51,22 +51,23 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
           <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold break-words">
             {group.name}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Week resets Monday, {zoneLabel(group.timeZone)} time.
-          </p>
+          {/* The pencil sits on the time zone line, so the name gets the full width. */}
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="text-sm text-muted">Week resets Monday, {zoneLabel(group.timeZone)}</p>
+            {canEdit && !editing && (
+              <button
+                ref={editButton}
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label="Edit household"
+                title="Edit household"
+                className="button-icon"
+              >
+                <PencilIcon />
+              </button>
+            )}
+          </div>
         </div>
-        {canEdit && !editing && (
-          <button
-            ref={editButton}
-            type="button"
-            onClick={() => setEditing(true)}
-            aria-label="Edit household"
-            title="Edit household"
-            className="button-icon"
-          >
-            <PencilIcon />
-          </button>
-        )}
       </div>
       {editing && <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />}
     </div>
