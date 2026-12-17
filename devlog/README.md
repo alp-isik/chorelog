@@ -7,6 +7,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 - Household: a podium at the top shows the top 3 of the picked period, with an initial on each step and the cat asleep on the top step. A tie shares a place, and only people with points stand on it. The points list sits on a pinned paper note. A cottage stands by the household name.
 - Each page has its own drawing, one that fits what the page is for: on Login the cat waits at the door, on Register a new key with a name tag, on Start the cat peeks out of the moving boxes, on Profile a shelf with your mug and a trophy, on Manage a toolbox, on the chore forms a clipboard. The stretching cat stays on Chores.
 - Every page has the fine paper grain of Chores, on a warmer light board. The wrinkled paper and its seams are gone.
+- The page drawings are redrawn in the Chores style, and every cat shares one new round head: small ears, closed happy eyes, pink cheeks, thin whiskers. Lines on the board have their own night color, so the whiskers and the porch lamp show at night.
 
 ## 2026-12-17, Chores
 

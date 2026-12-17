@@ -1,6 +1,7 @@
 // The ginger cat of the Chores page: it stretches by day and sleeps at
-// night. The napping cat alone also lies on the podium (Podium.jsx).
-// PawPrints, the cat's tracks, go with most drawings.
+// night. The napping cat alone also lies on the podium (Podium.jsx), and the
+// head is on the Login and Start drawings. PawPrints, the cat's tracks, go
+// with most drawings.
 
 import './drawings.css'
 
@@ -20,6 +21,69 @@ export function PawPrints() {
   )
 }
 
+// A filled shape with its markings. The pencil line comes last, so a
+// marking never covers it.
+function Shape({ d, fill, children }) {
+  return (
+    <>
+      <path fill={fill} stroke="none" d={d} />
+      {children}
+      <path d={d} />
+    </>
+  )
+}
+
+const HEAD =
+  'M82 91C79 80 83 67 88 63Q91 60.5 94.5 64L105 74.5Q115 71.5 125 74.5L135.5 64Q139 60.5 142 63C147 67 151 80 148 91C155 103 152 116 141 121.5C129 128 101 128 89 121.5C78 116 75 103 82 91Z'
+
+// The cat's head, seen from the front. Its middle is at 115 99, and the two
+// halves mirror each other. The eyes smile, or sleep with asleep.
+export function CatHead({ asleep = false }) {
+  return (
+    <g strokeWidth="3.2">
+      <Shape d={HEAD} fill="var(--ginger)">
+        <path
+          fill="var(--cream)"
+          stroke="none"
+          d="M115 95C111 100 97 104 96 113C96 121 104 126.3 115 126.3S134 121 134 113C133 104 119 100 115 95Z"
+        />
+        <path
+          fill="var(--paw)"
+          stroke="none"
+          d="M91 68.5L99.5 77Q92 79 87 85Q86 76 91 68.5ZM139 68.5L130.5 77Q138 79 143 85Q144 76 139 68.5Z"
+        />
+        <path
+          stroke="var(--stripe)"
+          strokeWidth="4.2"
+          d="M115 76.5v8M106.5 77.5l1.5 7M123.5 77.5l-1.5 7"
+        />
+        <g fill="var(--blush)" stroke="none">
+          <ellipse cx="94" cy="111" rx="5.5" ry="3.4" />
+          <ellipse cx="136" cy="111" rx="5.5" ry="3.4" />
+        </g>
+      </Shape>
+      <path
+        strokeWidth="2.4"
+        d={asleep ? 'M95 101q5 5.5 10 0M125 101q5 5.5 10 0' : 'M95 103q5-7 10 0M125 103q5-7 10 0'}
+      />
+      <path fill="var(--pencil)" strokeWidth="1.4" d="M113.4 105h3.2l-1.6 2Z" />
+      <path strokeWidth="2" d="M115 107v2M109.5 109q2.75 3.6 5.5 0 2.75 3.6 5.5 0" />
+      {/* The side that sleeps on the body shows no whiskers. */}
+      <path
+        stroke="var(--board-line)"
+        strokeWidth="1.7"
+        d={`M85 106l-16-3.5M85 111l-16 1.5${asleep ? '' : 'M145 106l16-3.5M145 111l16 1.5'}`}
+      />
+    </g>
+  )
+}
+
+// The tail is its middle line, drawn fat in pencil and again in ginger.
+const STRETCH_TAIL = 'M226 90C248 84 262 66 256 46C252 28 238 15 222 16C213 17 207 22 206 29'
+// Back, rump, hind leg and belly. The open end is behind the head.
+const STRETCH_BODY =
+  'M120 121L134 86C146 74 164 54 196 53C222 51 240 76 233 100C232 107 229 114 226 120C224 125 222 130 221 134C219 140 219 148 211 148L194 148C185 148 184 138 193 137L199 136C201 130 203 124 200 118C186 126 170 133 152 137'
+
 function StretchingCat() {
   return (
     <g className="day-only">
@@ -38,65 +102,53 @@ function StretchingCat() {
         opacity=".35"
         d="M21 145l21-6-11 8 31-10-17 11 48-8-22 9 45-8-21 9 55-9-21 10 46-11-20 10 46-12-19 10 42-11-12 8 44-9-19 8"
       />
-      {/* Curled tail and rear paws. */}
-      <path
-        fill="var(--ginger)"
-        d="M219 78C254 67 248 20 217 34C202 41 198 24 211 15C249-10 292 56 236 86"
-      />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M211 16Q226 8 225 29C203 43 204 21 211 16M234 12Q233 20 228 29L237 32Q246 26 247 18M258 32Q252 39 242 39L244 48Q255 46 261 42M256 65Q252 58 243 56L240 63L250 72"
-      />
-      <path
-        fill="var(--cream)"
-        d="M83 117Q76 122 49 129C33 134 37 147 55 143L112 135 181 92Q181 122 165 130C153 141 179 140 184 128L201 105"
-      />
-      <path strokeWidth="2.4" d="M44 142q-1-5 4-7M50 143q-1-4 3-6M168 138l4-6" />
-      {/* Back, belly and outstretched front leg. */}
-      <path
-        fill="var(--cream)"
-        d="M115 104C150 92 167 48 206 56C235 63 246 99 223 132C217 143 195 146 194 137Q193 132 207 125Q197 121 197 111C174 136 128 145 87 151C66 155 61 141 77 138L123 124"
-      />
-      <path
-        fill="var(--ginger)"
-        stroke="none"
-        d="M130 121C157 90 178 50 206 58C226 63 240 88 229 112Q219 129 203 106L199 97 196 102 194 98C177 121 122 139 94 140L89 136Z"
-      />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M155 91Q165 91 169 107Q166 119 163 111L150 97M165 79Q176 82 179 100Q176 106 173 101Q168 90 158 86M173 70Q187 73 191 92Q187 96 184 92Q181 81 167 76M189 60Q205 68 205 86Q202 92 199 85Q193 69 181 64M202 58Q219 68 220 85Q217 93 214 83Q210 66 196 59M230 79Q230 99 223 102L221 100Q227 91 226 72M109 131l8 10 9-3-7-11M77 121l8 9-8 2-8-8"
-      />
-      <path
-        strokeWidth="2.4"
-        d="M73 149q0-4 4-6M80 151q-1-4 3-7M200 141q-1-4 3-7M206 141q0-4 3-6"
-      />
-      {/* Ears, cheeks and whiskers. */}
-      <path
-        fill="var(--cream)"
-        d="M81 121Q69 93 92 79Q99 60 106 59Q109 58 117 75Q127 75 134 80Q152 71 155 74L151 97Q159 116 123 124Q96 136 81 121Z"
-      />
-      <path
-        fill="var(--ginger)"
-        stroke="none"
-        d="M88 85L105 63 115 77 134 82 153 76 149 97Q157 109 139 118Q129 110 121 96Q110 78 88 85"
-      />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M110 78l-5 9 4 1 8-10M121 79l-8 10 4 2 11-10M133 83l-11 8 4 3 12-8M146 100l-10 3 5 3 9-1"
-      />
-      <path
-        fill="var(--paw)"
-        stroke="none"
-        d="M99 78l7-12 5 10M140 87l11-8-3 14M84 99q7-4 10 3-7 6-10-3M120 107q9-5 11 2-7 6-11-2"
-      />
-      <path d="M91 88q5-3 8 4M115 99q6-5 12 0M101 96l4 1-3 2Z" />
-      <path
-        strokeWidth="2.6"
-        d="M96 103q4 4 6-4 0 10 7 8M84 90L63 78M82 95l-20-5M83 100l-24 2M130 106l19 5M129 110l15 8M125 114l12 11"
-      />
+      <g strokeWidth="3.2">
+        <path strokeWidth="23.4" d={STRETCH_TAIL} />
+        <path stroke="var(--ginger)" strokeWidth="17" d={STRETCH_TAIL} />
+        <path
+          stroke="var(--stripe)"
+          strokeWidth="6"
+          strokeLinecap="butt"
+          d="M243.4 70.2L256.1 80.8M249.1 54.9L265.7 54.7M241.8 34.3L255.1 24.4M229 25L233.6 9M215.6 27.3L203.4 16.1"
+        />
+        {/* The far legs. */}
+        <path
+          fill="var(--cream)"
+          d="M96 118C80 122 64 127 52 129C43 127 32 131 32 137.5C32 144 41 144 48 143C66 141 84 137 100 134M190 121C186 128 183 133 182 137C173 136 171 148 180 148L194 148"
+        />
+        <Shape d={STRETCH_BODY} fill="var(--ginger)">
+          <path
+            fill="var(--cream)"
+            stroke="none"
+            d="M200 118C186 126 170 133 152 137L120 121C140 126 180 112 200 118ZM226 120C224 125 222 130 221 134C219 140 219 148 211 148L194 148C185 148 184 138 193 137L199 136C201 130 203 124 200 118Q212 113 226 120Z"
+          />
+          <path
+            fill="var(--stripe)"
+            stroke="none"
+            d="M146.6 73.7Q153.9 85.7 160.1 88.3Q160.1 80.6 152.8 68.6ZM158.6 64.5Q166.1 81.9 173.2 87.1Q173.9 77.5 166.4 60.1ZM174.1 56.9Q177.5 73.3 183.3 79.2Q186.2 70.9 182.7 54.4ZM193.1 53.1Q193.8 73.4 198.6 81.9Q202.8 73 202 52.7ZM211 54.7Q204.3 70.1 205.5 78.8Q212.3 74.2 219 58.8ZM224.1 63.2Q210.9 75.7 208 84.6Q216.4 82.8 229.6 70.3ZM232.9 77.7Q219.7 82.5 214.9 88.4Q221.4 90.3 234.5 85.5ZM234.3 94.4Q223.9 93.5 218.6 96.6Q222.3 100.3 232.8 101.2Z"
+          />
+        </Shape>
+        <path strokeWidth="2.2" d="M200 118q-1-9 6-15" />
+        {/* The near front leg. */}
+        <Shape
+          d="M120 121C104 127 88 133 76 136C66 134 55 138 55 144.5C55 151 64 151 71 150C97 147 126 142 152 137"
+          fill="var(--cream)"
+        >
+          <path
+            stroke="var(--stripe)"
+            strokeWidth="5.5"
+            strokeLinecap="butt"
+            d="M96 129.5q3 8 2.5 17M114 123q4 9 4 20"
+          />
+        </Shape>
+        <path
+          strokeWidth="2"
+          d="M60.5 149.5q-1-4 2.5-6M67 150q-1-4 2.5-6M37.5 142.5q-1-4 2.5-6M44 143q-1-4 2.5-6M190.5 147q-1-4 2.5-6M197 147.5q-1-4 2.5-6"
+        />
+      </g>
+      <g transform="translate(-9 0) rotate(-8 115 99)">
+        <CatHead />
+      </g>
       <g transform="translate(305 97)">
         <PawPrints />
       </g>
@@ -104,51 +156,37 @@ function StretchingCat() {
   )
 }
 
+const NAP_BODY = 'M88 97A72 51 0 1 1 232 97A72 51 0 1 1 88 97Z'
+// The tail lies around the front. Its open end is on the body's line.
+const NAP_TAIL =
+  'M229 111C218 124 196 128 172 127S152 125 146 125C136 125 133 143 145 145C170 149 198 150 214 144C226 139 233 124 231 106'
+
 // The cat curled up asleep, without the night sky around it.
 export function NappingCat() {
   return (
     <>
-      <path fill="var(--ginger)" d="M85 111C93 34 194 22 222 76C240 120 209 147 157 141L109 135Z" />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M145 48l-9 21q-11 2-3-20M171 48q-14 6-17 17-9 3-2-10l6-9M198 56q-17 1-25 11-13 8-9-3l17-13M215 68q-17-1-25 6-7 2-8-3l23-10M225 87q-11-6-22-5-9 5 0 7l23 6M225 106l-18-8q-12-2-5 6l20 11"
-      />
-      <path
-        fill="var(--cream)"
-        d="M80 136Q57 128 77 109L71 82Q73 77 94 85Q100 79 117 77Q125 60 131 59Q136 61 140 81C160 94 160 133 115 137Q91 140 80 136Z"
-      />
-      <path
-        fill="var(--ginger)"
-        stroke="none"
-        d="M77 104L73 83Q77 82 93 88Q109 78 118 79L131 62 138 81Q151 91 150 105Q135 122 107 101Q97 98 81 121L73 119Z"
-      />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M94 87l7 11 3-2-4-11M105 84l4 10 4-1-2-11M115 81l3 10 4-1-1-14"
-      />
-      <path
-        fill="var(--paw)"
-        stroke="none"
-        d="M79 100l-2-13 11 5M123 78l8-10 4 12M84 123q6-5 10 0-4 6-10 0M129 113q7-5 11 0-4 6-11 0"
-      />
-      <path d="M93 115q9 10 12-2M124 107q8 7 11-6M115 116l5-1-2 3Z" />
-      <path
-        strokeWidth="2.6"
-        d="M113 124q7 3 5-6 3 7 8 1M85 121l-22 5M82 127l-16 8M145 100l17-7M145 106l18-1M150 113l12 3M153 96q9-15 24-15M151 98q11-4 17 3"
-      />
-      <path fill="var(--ginger)" d="M197 116C179 126 126 105 122 130C117 157 217 145 222 114" />
-      <path
-        fill="var(--cream)"
-        stroke="none"
-        d="M143 121Q150 131 143 142Q121 139 124 130Q127 122 143 121"
-      />
-      <path
-        fill="var(--stripe)"
-        stroke="none"
-        d="M143 120q7 8 1 21l9 1q8-13-2-22M163 120q8 11 2 22l10-1q5-12-4-19M184 121q9 10 5 17l9-3q2-9-6-15M200 115q10 4 9 14l7-8q-3-9-12-10"
-      />
+      <g strokeWidth="3.2">
+        <Shape d={NAP_BODY} fill="var(--ginger)">
+          <path
+            fill="var(--stripe)"
+            stroke="none"
+            d="M137.7 48.4Q138.9 66.5 144.4 73.5Q148.8 64.8 147.5 46.6ZM167 46.1Q163.5 68.2 167.4 78.4Q174.4 69.6 178 47.5ZM194.2 51.9Q186.7 70 188.4 80.1Q196.6 74.6 204.2 56.5ZM215.1 63.8Q200.3 80.7 197.8 91.8Q208.1 88.5 222.8 71.7ZM228.2 79.9Q211.5 87.2 206 95Q214.8 96.6 231.5 89.4ZM232.3 97.9Q217 96.2 209.7 99.9Q215.6 105.1 230.9 106.8Z"
+          />
+        </Shape>
+        <Shape d={NAP_TAIL} fill="var(--ginger)">
+          <path
+            stroke="var(--stripe)"
+            strokeWidth="5"
+            d="M222 120q4 3 5.5 7.5M207.5 127.5q-3 8-2.5 17M189 129.5q-3 8-2.5 16.5M171 129q-3 8-2.5 16.5M155 128q-3 7-2.5 15.5"
+          />
+        </Shape>
+        {/* A front paw under the chin, and the shoulder behind the head. */}
+        <ellipse cx="125" cy="140.5" rx="10" ry="6" fill="var(--cream)" />
+        <path strokeWidth="2.2" d="M136 96q16 8 13 26" />
+      </g>
+      <g transform="translate(-15 15) rotate(-14 115 99)">
+        <CatHead asleep />
+      </g>
     </>
   )
 }
