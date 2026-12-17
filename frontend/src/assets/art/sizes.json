@@ -1,0 +1,38 @@
+{
+  "cat-stretch-day": {
+    "width": 350,
+    "height": 220
+  },
+  "cat-sleep-night": {
+    "width": 303,
+    "height": 220
+  },
+  "login-door": {
+    "width": 300,
+    "height": 208
+  },
+  "register-key": {
+    "width": 258,
+    "height": 208
+  },
+  "start-boxes": {
+    "width": 241,
+    "height": 176
+  },
+  "profile-trophies": {
+    "width": 352,
+    "height": 200
+  },
+  "manage-toolbox": {
+    "width": 245,
+    "height": 208
+  },
+  "chore-clipboard": {
+    "width": 190,
+    "height": 216
+  },
+  "podium-cat": {
+    "width": 124,
+    "height": 88
+  }
+}
