@@ -1,6 +1,7 @@
 // A small drawing for each chore category, in the style of src/art.
 
-import { PawPrints } from '../art/Cat'
+import '../art/drawings.css'
+import PawPrints from '../art/PawPrints'
 
 function Bucket() {
   return (

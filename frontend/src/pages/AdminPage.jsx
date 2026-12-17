@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import ArchivedChores from '../admin/ArchivedChores'
-import Toolbox from '../art/Toolbox'
+import PageArt from '../art/PageArt'
 import CategoryManager from '../admin/CategoryManager'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -104,7 +104,7 @@ function AdminFrame({ message = null, children }) {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <Toolbox />
+          <PageArt name="manage-toolbox" className="mx-auto" />
         </div>
       </AppHeader>
       <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold">

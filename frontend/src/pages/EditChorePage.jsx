@@ -8,7 +8,7 @@ import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import OptionsEditor from '../admin/OptionsEditor'
 import { checkChore, choreBody, choreValues } from '../admin/choreInput'
-import Clipboard from '../art/Clipboard'
+import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import LoadFailed from '../components/LoadFailed'
@@ -56,7 +56,7 @@ export default function EditChorePage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <Clipboard />
+          <PageArt name="chore-clipboard" className="mx-auto" />
         </div>
       </AppHeader>
       <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold break-words">
