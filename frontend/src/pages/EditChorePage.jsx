@@ -8,6 +8,7 @@ import { apiRequest } from '../api'
 import ChoreFields from '../admin/ChoreFields'
 import OptionsEditor from '../admin/OptionsEditor'
 import { checkChore, choreBody, choreValues } from '../admin/choreInput'
+import Clipboard from '../art/Clipboard'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import LoadFailed from '../components/LoadFailed'
@@ -52,9 +53,13 @@ export default function EditChorePage() {
 
   // The heading is always on the page, so it can take the focus.
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold break-words">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        <div className="min-w-0 flex-1">
+          <Clipboard />
+        </div>
+      </AppHeader>
+      <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold break-words">
         {task?.name ?? 'Edit chore'}
       </h1>
       {content()}

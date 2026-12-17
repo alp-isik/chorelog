@@ -4,7 +4,7 @@
 
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
-import { ChoreCat } from '../art/Cat'
+import TrophyShelf from '../art/TrophyShelf'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import LeaveSection from '../household/LeaveSection'
@@ -143,7 +143,7 @@ export default function ProfilePage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <ChoreCat />
+          <TrophyShelf />
         </div>
       </AppHeader>
       <div className="mt-4 flex items-center gap-4">

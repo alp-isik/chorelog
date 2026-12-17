@@ -13,6 +13,7 @@ import {
   choreBody,
   emptyChoreValues,
 } from '../admin/choreInput'
+import Clipboard from '../art/Clipboard'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import { useFetch } from '../useFetch'
@@ -89,9 +90,13 @@ export default function NewChorePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <h1 ref={heading} tabIndex={-1} className="mt-8 font-marker text-4xl font-bold">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        <div className="min-w-0 flex-1">
+          <Clipboard />
+        </div>
+      </AppHeader>
+      <h1 ref={heading} tabIndex={-1} className="mt-1 font-marker text-4xl font-bold">
         Add a chore
       </h1>
 

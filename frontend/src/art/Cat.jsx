@@ -1,5 +1,6 @@
-// The ginger cat: it stretches by day and sleeps at night. The napping cat
-// alone also lies on the podium (Podium.jsx). PawPrints go with every drawing.
+// The ginger cat of the Chores page: it stretches by day and sleeps at
+// night. The napping cat alone also lies on the podium (Podium.jsx).
+// PawPrints, the cat's tracks, go with most drawings.
 
 import './drawings.css'
 

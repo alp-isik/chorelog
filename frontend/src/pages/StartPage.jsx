@@ -7,7 +7,7 @@
 import { useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apiRequest } from '../api'
-import Cottage from '../art/Cottage'
+import MovingBoxes from '../art/MovingBoxes'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
@@ -54,7 +54,7 @@ export default function StartPage() {
         >
           {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
         </h1>
-        <Cottage />
+        <MovingBoxes />
       </div>
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={goToHousehold} error={continueError} />
