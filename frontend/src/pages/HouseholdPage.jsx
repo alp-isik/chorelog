@@ -1,4 +1,4 @@
-// The Household page, tab 2: the puppy at the top, then the house card (the
+// The Household page, tab 2: the fridge at the top, then the house card (the
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
@@ -182,9 +182,7 @@ export default function HouseholdPage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          {/* The puppy sits by day and sleeps at night. */}
-          <PageArt name="puppy-sit-day" className="day-only mx-auto" lazy />
-          <PageArt name="puppy-sleep-night" className="night-only mx-auto" lazy />
+          <PageArt name="household-fridge" className="mx-auto" />
         </div>
       </AppHeader>
       {/* From the user, which /auth/me loads, so it needs no load of its own. */}
