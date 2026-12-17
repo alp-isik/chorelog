@@ -34,7 +34,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout art={<PageArt name="login-door" className="mx-auto" />}>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold">
+      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Log in
       </h1>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
