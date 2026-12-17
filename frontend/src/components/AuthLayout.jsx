@@ -1,5 +1,5 @@
 // The frame of the login and register pages: the name, one line on what
-// the app does, the chore chart with the page's drawing by it, then the
+// the app does, the chore chart with the page's picture by it, then the
 // form. Someone who came by a join link reads first that the invite waits
 // behind the login.
 

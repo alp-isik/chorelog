@@ -2,6 +2,13 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, painted pictures
+
+- Painted watercolor pictures replace the drawings in code on Login (the cat at the door), Register (the keys), Start (the cat in the moving boxes), Profile (the trophy shelf), Manage (the toolbox) and the chore forms (the clipboard). On Chores the cat stretches by day and sleeps at night, and the painted cat sleeps on the Household podium.
+- Each picture keeps its room while it loads, with a soft block in its place, so the page does not jump. The block also stays if the picture fails. At night the pictures get a little less light and a soft shadow.
+- `scripts/cut-art.js` cuts the green screen out of a painted original and saves a small WebP (6 to 22 KB each).
+- The page drawings and the cats in code are gone. The podium, the cottage, the paw prints and the category drawings stay.
+
 ## 2026-12-17, drawings on every page
 
 - Household: a podium at the top shows the top 3 of the picked period, with an initial on each step and the cat asleep on the top step. A tie shares a place, and only people with points stand on it. The points list sits on a pinned paper note. A cottage stands by the household name.
