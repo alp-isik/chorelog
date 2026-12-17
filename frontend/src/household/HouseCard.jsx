@@ -17,6 +17,11 @@ function zoneLabel(zone) {
   return zone.replaceAll('_', ' ')
 }
 
+// "America/New_York" reads as "New York": short, so the line fits a phone.
+function cityLabel(zone) {
+  return zoneLabel(zone.split('/').at(-1))
+}
+
 // Every time zone the browser knows. "UTC", the API's default, is not in
 // that list, so the current zone is added when it is missing.
 function zoneOptions(current) {
@@ -53,7 +58,9 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
           </h1>
           {/* The pencil sits on the time zone line, so the name gets the full width. */}
           <div className="mt-1 flex items-center justify-between gap-2">
-            <p className="text-sm text-muted">Week resets Monday, {zoneLabel(group.timeZone)}</p>
+            <p className="text-sm text-muted">
+              Week resets Monday, {cityLabel(group.timeZone)} time
+            </p>
             {canEdit && !editing && (
               <button
                 ref={editButton}
