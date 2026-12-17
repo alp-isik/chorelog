@@ -9,41 +9,49 @@ export default function Toolbox() {
     <svg className="drawing page-art" viewBox="0 0 290 124" aria-hidden="true">
       <path
         stroke="var(--grass)"
+        opacity=".35"
         strokeWidth="6"
-        opacity=".4"
-        d="M30 116l26-8-11 10 43-9-17 10 45-8-16 9 37-9-12 8 41-8-14 9 38-8-15 8 34-7"
+        d="M24 113l35-7-14 10 38-8-15 10 47-10-21 10 47-9-18 10 44-9-16 9 47-10-17 8 48-8-17 8 33-6"
       />
-      <path stroke="var(--grass)" d="M24 108l6 6M34 96l4 15 7-12M262 112l5-9M271 113l6-5" />
-      <g transform="translate(234 74) scale(.8)">
+      <path stroke="var(--grass)" d="M240 101l4-14m4 16 10-13m-1 18 8-5" />
+      <g transform="translate(243 44) scale(.85)">
         <PawPrints />
       </g>
+
+      {/* The back of the box and its handle. */}
+      <path fill="var(--paw)" d="M82 64l8-20q65-4 122 0l10 20Z" />
+      <path fill="var(--brown-dark)" d="M82 64l8-14q60-4 122 0l10 14Z" />
+      <path fill="var(--blue)" d="M119 52l1-25c0-10 64-10 64-1l1 25h-9l-1-21q-24-3-46 1l-1 21Z" />
+
       {/* The tools, behind the front of the box. */}
-      <g transform="translate(116 74) rotate(-22)">
-        <path fill="var(--brown)" d="M-4 0V-50Q0 -52 4 -50V0Z" />
-        <path fill="var(--smoke)" d="M-15 -64Q0 -65 14 -64V-50Q0 -49 -15 -50Z" />
+      <g transform="translate(112 69) rotate(-25)">
+        <path fill="var(--brown)" d="M-7 0q3-24 1-46H6Q4-18 7 0Z" />
+        <path fill="var(--smoke)" d="M-22-60h12l3 3c16-4 29 2 33 14q-13-8-20 0H-7l-4-3h-11Z" />
+        <path stroke="var(--foam)" strokeWidth="2.6" d="M-16-55v5" />
       </g>
-      <g transform="translate(146 72) rotate(6)">
-        <path fill="var(--smoke)" d="M-2.5 -24V-50H2.5V-24Z" />
-        <path fill="var(--glint)" d="M-6 0V-24Q0 -28 6 -24V0Z" />
-        <path strokeWidth="2.4" d="M-2 -6v-12M2 -6v-12" />
+      <g transform="translate(151 69) rotate(7)">
+        <path fill="var(--smoke)" d="M-3-20v-26l-2-7 2-9h6l2 9-2 7v26Z" />
+        <path fill="var(--glint)" d="M-9 0l2-23q-6-9 6-8h7q7 0 2 8L10 0Z" />
+        <path stroke="var(--stripe)" strokeWidth="3" d="M-3-19v12m6-12v12" />
       </g>
-      <g transform="translate(176 74) rotate(20)">
-        <path
-          fill="var(--smoke)"
-          d="M-3.5 4V-38Q-11 -42 -10 -52Q-8 -59 -2 -62V-51H2V-62Q8 -59 10 -52Q11 -42 3.5 -38V4Z"
-        />
+      <g transform="translate(190 67) rotate(23)">
+        <path fill="var(--smoke)" d="M-6 1l1-33q-17-13-1-28l1 14 10 1 1-15q16 15-1 28L6 1Z" />
+        <path stroke="var(--foam)" strokeWidth="2.5" d="M0-29v17" />
       </g>
-      {/* The box. */}
-      <path fill="var(--smoke)" d="M124 62V44Q150 38 176 44V62H170V49Q150 45 130 49V62Z" />
-      <path fill="var(--paw)" d="M96 62Q150 60 204 62L200 108Q150 110 100 108Z" />
-      <path fill="var(--stripe)" d="M96 62Q150 60 204 62L203 72Q150 70 97 72Z" />
-      <path fill="var(--glint)" d="M143 78h14v10h-14Z" />
-      <path strokeWidth="2.6" d="M147 83h6" />
+
+      {/* The front of the box and its clasp. */}
+      <path fill="var(--paw)" d="M82 64q64-4 140 0l-5 40q0 7-9 7-60 2-114-1-7 0-8-7Z" />
+      <path fill="var(--stripe)" d="M80 61q74-3 144 0l-1 12q-70-3-142 0Z" />
+      <path fill="var(--glint)" d="M141 67q12-2 22 0l-1 17q-10 2-20 0Z" />
+      <path strokeWidth="3" d="M148 77h8" />
+      <path stroke="var(--cream)" d="M94 81l1 14q0 6 6 6" />
+
       {/* The tape measure. */}
-      <path fill="var(--cream)" d="M74 104L38 105Q36 110 38 112L74 112Z" />
-      <path strokeWidth="2" d="M44 106v3M50 106v3M56 106v3M62 106v3M68 106v3" />
-      <circle cx="74" cy="100" r="13" fill="var(--glint)" />
-      <circle cx="74" cy="100" r="4" fill="var(--cream)" strokeWidth="2.6" />
+      <path fill="var(--cream)" d="M22 101q25 3 42-1v12q-22 2-42 0Z" />
+      <path strokeWidth="2.4" d="M21 98v14m9-10v4m8-4v6m8-6v4" />
+      <path fill="var(--glint)" d="M55 111c-14-46 41-46 33-4q0 6-8 6H61Z" />
+      <circle cx="70" cy="95" r="8" fill="var(--cream)" strokeWidth="3" />
+      <path stroke="var(--glint)" d="M35 78l-10-5m18-4-8-10m18 6-3-12" />
     </svg>
   )
 }

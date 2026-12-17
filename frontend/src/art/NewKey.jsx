@@ -1,5 +1,5 @@
-// The register page: a new key on a ring, and a paper tag with a name
-// written on it, hung on a nail. A new account is a key to the household.
+// The register page: a new key on a ring, and a paper name tag with a
+// little house on it. A new account is a key to the household.
 
 import { PawPrints } from './Cat'
 import './drawings.css'
@@ -7,47 +7,56 @@ import './drawings.css'
 export default function NewKey() {
   return (
     <svg className="drawing page-art" viewBox="0 -10 270 160" aria-hidden="true">
-      <path
-        stroke="var(--glint)"
-        strokeWidth="3"
-        d="M34 52Q35 64 44 64Q35 64 34 76Q34 64 24 64Q33 64 34 52Z"
-      />
-      <path stroke="var(--glint)" strokeWidth="3" d="M56 30v8M52 34h8" />
-      {/* The key hangs down to the left, its blade pointing away from the ring. */}
-      <g transform="translate(85 62) rotate(128)">
-        <path fill="var(--glint)" d="M13 -5Q46 -6 80 -5V5H75V12H69V8H63V14H56V5Q34 6 13 5Z" />
+      {/* Down a little, so the ring clears the chore chart above it. */}
+      <g transform="translate(0 12)">
         <path
-          fill="var(--glint)"
-          fillRule="evenodd"
-          d="M-15 0C-15 -9 -8 -15 0 -15C9 -15 15 -8 15 0C15 9 8 15 0 15C-9 15 -15 8 -15 0ZM-12 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"
+          stroke="var(--glint)"
+          strokeWidth="3"
+          d="M50 17q1 16 13 16-12 0-13 16-1-16-13-16 12 0 13-16Z"
         />
-        <path strokeWidth="2.6" d="M20 -6v12M5 -9q6 3 7 9" />
-      </g>
-      {/* The tag on its string. */}
-      <path stroke="var(--smoke)" strokeWidth="2.6" d="M110 57Q122 60 121 71" />
-      <g transform="translate(120 84) rotate(10)">
+        <path className="day-only" stroke="var(--glint)" d="M180 22l7-12M191 32l13-8M197 44l14-2" />
         <path
-          fill="var(--cream)"
-          fillRule="evenodd"
-          d="M-18 -10L-1 -25L18 -10V40Q0 42 -18 40ZM-3.5 -12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z"
+          className="night-only"
+          stroke="var(--glint)"
+          strokeWidth="3"
+          d="M185 9v15m-7-8h14M210 33v9m-5-5h10M29 71v9m-5-5h10"
         />
-        <path strokeWidth="2.6" d="M-11 10q2-8 5-1t4 0 4-1 4 1 4 0" />
-        <path stroke="var(--smoke)" strokeWidth="2.4" d="M-11 24q11 1 22 0" />
-      </g>
-      <path
-        fill="var(--smoke)"
-        fillRule="evenodd"
-        d="M78 40a22 22 0 1 0 44 0a22 22 0 1 0 -44 0ZM84 40a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z"
-      />
-      <circle cx="100" cy="19" r="4" fill="var(--smoke)" />
-      <path
-        stroke="var(--paw)"
-        strokeWidth="5"
-        opacity=".35"
-        d="M150 140l26-5-11 6 36-5-15 6 44-5-21 6 30-5"
-      />
-      <g transform="translate(196 116) scale(.8)">
-        <PawPrints />
+
+        {/* The key ring. */}
+        <circle cx="118" cy="30" r="27" strokeWidth="10" />
+        <circle cx="118" cy="30" r="27" strokeWidth="4" stroke="var(--smoke)" />
+        <path stroke="var(--foam)" strokeWidth="2.5" d="M96 17q6-10 16-12" />
+
+        {/* A brass key with a shine along the blade. */}
+        <g transform="translate(94 63) rotate(39)">
+          <path
+            fill="var(--glint)"
+            fillRule="evenodd"
+            d="M-7 20C-36 11-25-26 1-24C29-23 33 12 7 21L8 85Q2 90-7 87L-8 80H-19V69H-12V62H-21L-20 51H-7ZM-6-10a6 6 0 1 0 12 0 6 6 0 1 0-12 0Z"
+          />
+          <path fill="var(--ginger)" d="M-10 20q11-2 20 0v7q-12 2-20 0Z" />
+          <path stroke="var(--cream)" strokeWidth="3" d="M-16-4q-2 10 7 15M2 34v44" />
+          <path stroke="var(--stripe)" d="M-2 33v35" />
+        </g>
+
+        {/* The front of the ring passes through the key. */}
+        <path strokeWidth="10" d="M91 29q0 17 10 26" />
+        <path stroke="var(--smoke)" strokeWidth="4" d="M91 27q0 18 10 28" />
+
+        {/* The name tag. */}
+        <g transform="translate(160 61) rotate(-14)">
+          <path fill="var(--cream)" d="M-28 7L-9-14q9-3 18 0L28 7l-1 60q-25 3-54 0Z" />
+          <circle r="5" fill="var(--brown)" strokeWidth="2.6" />
+          <path fill="var(--blue)" d="M-12 28v14q12 1 24 0V28L0 18Z" />
+          <path fill="var(--paw)" d="M-18 28L0 12l18 16-4 4L0 20l-14 12Z" />
+          <path fill="var(--window)" strokeWidth="2.4" d="M-4 42v-6q4-8 8 0v6Z" />
+          <path strokeWidth="2.6" d="M-19 56q9-17 8-2c0 8 8-9 10-1s7-6 9 0q1 6 11 1" />
+        </g>
+        <path stroke="var(--board-line)" strokeWidth="3" d="M160 61Q128 56 137 43Q144 36 160 61Z" />
+
+        <g transform="translate(225 90) scale(.83)">
+          <PawPrints />
+        </g>
       </g>
     </svg>
   )

@@ -6,6 +6,7 @@
   --ginger: #ffc67d;
   --stripe: #e58c42;
   --paw: #f49961;
+  --blush: #ff9c8f;
   --cream: #fff5df;
   --grass: #76a57c;
   --glint: #ffb527;
@@ -19,6 +20,8 @@
   --block-side: #f2d3a8;
   --brown: #dcb487;
   --brown-dark: #b98a5c;
+  /* A pencil line drawn straight on the board, like whiskers or a string. */
+  --board-line: #503932;
   fill: none;
   stroke: var(--pencil);
   stroke-width: 3.6;
@@ -32,6 +35,7 @@
   --ginger: #ffb879;
   --stripe: #e2834b;
   --paw: #e69671;
+  --blush: #f48f86;
   --cream: #ffe5cd;
   --grass: #9cbb8b;
   --glint: #ffda77;
@@ -45,6 +49,7 @@
   --block-side: #9f98da;
   --brown: #d9b38f;
   --brown-dark: #b48a6a;
+  --board-line: #bdb5d3;
 }
 
 :root[data-theme='dark'] .drawing .day-only,
