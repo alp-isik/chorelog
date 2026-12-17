@@ -1,9 +1,11 @@
 // The podium at the top of the Household page, with the puppy next to it:
 // sitting by day, asleep at night (painted pictures). One step for each of
 // the top 3 with points, with that person's initial, so 1, 2 or 3 steps and
-// no empty ones. People with the same points share a place, so their steps
-// are the same height. The list under it says the same in words, so the
-// drawing is hidden from screen readers.
+// no empty ones. Each place has its color: 1st gold, 2nd silver, 3rd bronze.
+// People with the same points share a place, so their steps are the same
+// height and color. The points list under it has the same badge before each
+// of their names (PlaceBadge) and says the place in words, so the drawing is
+// hidden from screen readers.
 //
 // The drawing always has the room of 3 steps and the puppy, with the steps
 // and the puppy in the middle, so it keeps one size and the page does not
@@ -29,20 +31,21 @@ const GAP = 6
 const EDGE = 22
 const WIDTH = EDGE + WIDE_STEP + 2 * STEP + DEPTH + GAP + PUPPY_WIDTH + EDGE
 
-function Step({ left, right, top, label }) {
+function Step({ left, right, place, label }) {
+  const top = STEP_TOPS[place]
   const back = top - DEPTH
   return (
-    <g>
+    <g className={`place-step place-${place}`}>
       <path
-        fill="var(--block-top)"
+        fill="var(--place-top)"
         d={`M${left} ${top}L${left + DEPTH} ${back}H${right + DEPTH}L${right} ${top}Z`}
       />
       <path
-        fill="var(--block-side)"
+        fill="var(--place-side)"
         d={`M${right} ${top}L${right + DEPTH} ${back}V${GROUND - DEPTH}L${right} ${GROUND}Z`}
       />
       <path
-        fill="var(--block)"
+        fill="var(--place)"
         d={`M${left} ${top}Q${(left + right) / 2} ${top + 1.5} ${right} ${top}V${GROUND}Q${(left + right) / 2} ${GROUND + 1.5} ${left} ${GROUND}Z`}
       />
       <text
@@ -127,7 +130,7 @@ export default function Podium({ members }) {
             key={step.id}
             left={step.left}
             right={step.right}
-            top={STEP_TOPS[step.place]}
+            place={step.place}
             label={step.label}
           />
         ))}

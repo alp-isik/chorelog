@@ -2,6 +2,11 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, podium places
+
+- The podium steps have place colors: 1st gold, 2nd silver, 3rd bronze. A tie shares the place and the color.
+- In the points list, each person on the podium has a round badge before the name, with the letters and color of their step. A screen reader reads "1st place" there, and skips the "Top" tag next to it. The other names keep the same start.
+
 ## 2026-12-17, logo
 
 - The logo is the painted clipboard house. It sits by the name in the header, as tall as the name's line, and it is the favicon and the app icons. The Home Screen icons have the board color behind it, so they have no clear corners.
