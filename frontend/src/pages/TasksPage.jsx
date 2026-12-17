@@ -12,11 +12,13 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
+import { ChoreCat } from '../tasks/ChoreArt'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+import '../tasks/chores-board.css'
 
 // "Your usual" (see usualChores): your top chores that are still in use. A
 // chore archived since is left out, so it takes no place. Without the logs
@@ -160,9 +162,13 @@ export default function TasksPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-32">
-      <AppHeader />
-      <p className="mt-8 font-marker text-lg font-bold break-words">{user.group.name}</p>
+    <main className="chores-board mx-auto w-full max-w-md px-5 pt-3 pb-32">
+      <AppHeader>
+        <div className="min-w-0 flex-1">
+          <ChoreCat />
+        </div>
+      </AppHeader>
+      <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Chores

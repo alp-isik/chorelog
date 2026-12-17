@@ -1,0 +1,41 @@
+.chore-cat,
+.category-art {
+  --pencil: #503932;
+  --ginger: #ffc67d;
+  --stripe: #e58c42;
+  --paw: #f49961;
+  --cream: #fff5df;
+  --grass: #76a57c;
+  --glint: #ffb527;
+  --outline: #23344b;
+  --blue: #9fbeef;
+  --foam: #fffdf4;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] :is(.chore-cat, .category-art) {
+  --pencil: #342b44;
+  --ginger: #ffb879;
+  --stripe: #e2834b;
+  --paw: #e69671;
+  --cream: #ffe5cd;
+  --grass: #9cbb8b;
+  --glint: #ffda77;
+  --outline: #fff0d8;
+  --blue: #507dc0;
+  --foam: #fff3df;
+}
+
+.category-art {
+  stroke: var(--outline);
+}
+
+:root[data-theme='dark'] .chore-cat .stretch,
+:root:not([data-theme='dark']) .chore-cat .nap {
+  display: none;
+}
