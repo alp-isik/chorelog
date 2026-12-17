@@ -21,7 +21,12 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
   - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
-- **Look touch-up, what is left:** check the painted pictures and the points notes on a real iPhone in both modes.
+- **Look touch-up, what is left:**
+  - Paint the chore category pictures too (Cleaning, Kitchen, Bathroom, Laundry, Trash, Cats, Errands, Outdoors), so they match the page pictures.
+  - Register: a more detailed key ring with the house tag.
+  - Household: no cat asleep on the podium. The podium stays in code and follows the data: as many steps as people with points (1 to 3), each with that person's first letter. A painted golden retriever puppy sits next to it.
+  - A logo, painted: pick one from a few options, then use it in the header, the favicon and the app icons.
+  - Check the painted pictures and the points notes on a real iPhone in both modes.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
 - **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; the Household page h1 says "Points" but its tab says "Household" (idea: h1 "Household", with Points as a section); labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
