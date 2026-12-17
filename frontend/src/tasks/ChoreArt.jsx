@@ -1,8 +1,9 @@
-// The small picture next to each chore category heading: the cat's paw
-// prints, drawn in code, and a painted picture for the categories of the
-// ready-made chore lists. Any other category (Home, Other, one a household
-// made) gets the paw prints only. The box has the same size for every
-// category, so the list does not jump while a picture loads.
+// The small picture next to each chore category heading: a painted picture
+// for the categories of the ready-made chore lists, and the cat's paw prints,
+// drawn in code, for a pet category (Cats, or one a household made, like
+// "Dog walks"). Any other category (Home, Other) gets an empty box. The box
+// has the same size for every category, so the headings line up and the
+// list does not jump while a picture loads.
 
 import '../art/drawings.css'
 import PageArt from '../art/PageArt'
@@ -20,16 +21,21 @@ const PICTURES = {
   outdoors: 'category-outdoors',
 }
 
+// A category about pets: cat, dog or pet as a whole word, also in the plural.
+const PET_WORDS = /\b(cats?|dogs?|pets?)\b/i
+
 export function CategoryArt({ name }) {
   const picture = PICTURES[name.toLowerCase()]
 
   return (
     <span className="category-art" aria-hidden="true">
-      <svg className="drawing category-paws" viewBox="-46 -14 62 52">
-        <g transform="scale(-1 1)">
-          <PawPrints />
-        </g>
-      </svg>
+      {PET_WORDS.test(name) && (
+        <svg className="drawing category-paws" viewBox="-46 -14 62 52">
+          <g transform="scale(-1 1)">
+            <PawPrints />
+          </g>
+        </svg>
+      )}
       {picture && <PageArt name={picture} className="category-picture" lazy />}
     </span>
   )

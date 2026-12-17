@@ -70,8 +70,9 @@
   flex: none;
 }
 
-/* The paw prints and the painted picture of a chore category, at the right
-   of its heading. The box keeps one size, loaded or not. */
+/* The painted picture of a chore category, and the paw prints of a pet
+   category, at the right of its heading. The box keeps one size, loaded,
+   empty or not. */
 .category-art {
   display: flex;
   align-items: flex-end;

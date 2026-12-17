@@ -70,5 +70,9 @@
   "category-outdoors": {
     "width": 119,
     "height": 112
+  },
+  "logo": {
+    "width": 64,
+    "height": 64
   }
 }

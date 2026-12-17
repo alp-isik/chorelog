@@ -13,10 +13,12 @@ import { chromium } from 'playwright-core'
 
 const SOURCE_FOLDER = new URL('../art-source/', import.meta.url)
 const OUTPUT_FOLDER = new URL('../src/assets/art/', import.meta.url)
+const FRONTEND_FOLDER = new URL('../', import.meta.url)
 
 // height: the height in pixels of the saved picture, twice the height it is shown at.
 // source: the original's name, when it is not the picture's. A sheet holds several pictures in a
-// row: parts is how many, part which one (0 is the first from the left).
+// row: parts is how many, part which one (0 is the first from the left). folder: where it is
+// saved, when not src/assets/art/. Only the pictures in src/assets/art/ go in sizes.json.
 const PICTURES = [
   { name: 'cat-stretch-day', height: 220 },
   { name: 'cat-sleep-night', height: 220 },
@@ -36,6 +38,9 @@ const PICTURES = [
   { name: 'category-cats', source: 'categories-b', parts: 4, part: 1, height: 112 },
   { name: 'category-errands', source: 'categories-b', parts: 4, part: 2, height: 112 },
   { name: 'category-outdoors', source: 'categories-b', parts: 4, part: 3, height: 112 },
+  // The clipboard house, the third of the logo options: in the header, and big for the icons.
+  { name: 'logo', source: 'logos', parts: 3, part: 2, height: 64 },
+  { name: 'logo-large', source: 'logos', parts: 3, part: 2, height: 512, folder: 'src/assets/' },
 ]
 
 // The biggest file we accept, in bytes. The quality goes down until the picture fits.
@@ -212,15 +217,16 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const sizes = {}
-  for (const { name, height, source = name, part = 0, parts = 0 } of PICTURES) {
+  for (const { name, height, source = name, part = 0, parts = 0, folder } of PICTURES) {
     const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
     const options = { url, height, maxBytes: MAX_BYTES, part, parts }
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
-    await writeFile(new URL(`${name}.webp`, OUTPUT_FOLDER), webp)
-    sizes[name] = { width: result.width, height: result.height }
+    const outputFolder = folder ? new URL(folder, FRONTEND_FOLDER) : OUTPUT_FOLDER
+    await writeFile(new URL(`${name}.webp`, outputFolder), webp)
+    if (!folder) sizes[name] = { width: result.width, height: result.height }
     const kilobytes = (webp.length / 1024).toFixed(1)
     console.log(
       `${name}: ${result.width} x ${result.height}, ${kilobytes} KB, quality ${result.quality.toFixed(2)}`,

@@ -2,6 +2,12 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, logo
+
+- The logo is the painted clipboard house. It sits by the name in the header, as tall as the name's line, and it is the favicon and the app icons. The Home Screen icons have the board color behind it, so they have no clear corners.
+- `scripts/make-icons.js` makes the favicons (16 and 32 px) and the app icons from the big logo cut, `src/assets/logo-large.webp`. The SVG favicon is gone.
+- The paw prints show only by a pet category (cat, dog or pet in the name). Other categories with no painted picture show nothing, and the headings still line up.
+
 ## 2026-12-17, painted extras
 
 - Each chore category of the ready-made lists (Cleaning, Kitchen, Bathroom, Laundry, Trash, Cats, Errands, Outdoors) has a painted picture next to the paw prints. Other categories keep the paw prints only. The heading keeps one height while the pictures load.
