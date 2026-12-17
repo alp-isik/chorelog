@@ -9,6 +9,7 @@ import {
 import { useAuth } from './auth/useAuth'
 import HouseholdLayout from './components/HouseholdLayout'
 import StatusScreen from './components/StatusScreen'
+import AccountSettingsPage from './pages/AccountSettingsPage'
 import AdminPage from './pages/AdminPage'
 import EditChorePage from './pages/EditChorePage'
 import HouseholdPage from './pages/HouseholdPage'
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/" element={<TasksPage />} />
             <Route path="/household" element={<HouseholdPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/settings" element={<AccountSettingsPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/chores/new" element={<NewChorePage />} />

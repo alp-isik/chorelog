@@ -69,13 +69,23 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Sam')).toHaveLength(1)
   })
 
+  it('starts with the household name as the h1 and the time zone, and names the tab after it', async () => {
+    setUp('/household')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
+    expect(
+      screen.getByText('The points week starts on Monday, Europe/Oslo time.'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Flat 4B - Household - ChoreLog'))
+  })
+
   it('shows the puppy at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
     setUp('/household')
     await screen.findByText(/^Since Monday/)
 
     const pictures = [...screen.getByRole('banner').querySelectorAll('img')]
     expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/puppy-sit-day/)
-    const row = screen.getByRole('heading', { name: 'Points' }).closest('.flex')
+    const row = screen.getByRole('heading', { level: 2, name: 'Points' }).closest('.flex')
     const podium = row.querySelector('.podium')
     // Mia and Alp have points, Sam has none.
     expect(podium.querySelectorAll('.place-step')).toHaveLength(2)
@@ -222,7 +232,7 @@ describe('a part of the Household page that fails to load', () => {
     },
   }
 
-  it('keeps the invite code and the details when the points fail', async () => {
+  it('keeps the invite code and the name when the points fail', async () => {
     setUp('/household', {
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/group': flatWithCode,
@@ -234,20 +244,17 @@ describe('a part of the Household page that fails to load', () => {
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     expect(await screen.findByText('ABCD2345')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Name and time zone' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
   })
 
-  it('keeps the points when the details fail', async () => {
+  it('keeps the points when the invite code fails', async () => {
     setUp('/household', {
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/group': { status: 503, body: { error: 'The database is not available.' } },
     })
 
     expect(
-      await findMessage(
-        'alert',
-        'The household details did not load. The database is not available.',
-      ),
+      await findMessage('alert', 'The invite code did not load. The database is not available.'),
     ).toBeInTheDocument()
     expect(rowNames()).toEqual([
       'M1st placeMiaTopOwner24 pts',
@@ -268,7 +275,8 @@ describe('points bar on the tasks page', () => {
     expect(bar).not.toHaveTextContent('Sam')
 
     await user.click(bar)
-    expect(await screen.findByRole('heading', { name: 'Points' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 2, name: 'Points' })).toBeInTheDocument()
   })
 
   it('says so when nobody has points this week', async () => {

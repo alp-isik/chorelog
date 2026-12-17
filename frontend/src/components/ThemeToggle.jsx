@@ -19,7 +19,7 @@ export default function ThemeToggle() {
       onClick={handleClick}
       aria-label={`Switch to ${nextTheme} mode`}
       title={`Switch to ${nextTheme} mode`}
-      className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
+      className="button-icon"
     >
       {nextTheme === 'dark' ? <MoonIcon /> : <SunIcon />}
     </button>

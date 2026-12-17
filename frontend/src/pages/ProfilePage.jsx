@@ -1,18 +1,14 @@
 // The profile page: your points and place, your streak, the chores you
-// log most, your last logs, and your account (name, email, password, log
-// out, leave and delete).
+// log most and your last logs. The gear by your name opens the account
+// settings (AccountSettingsPage).
 
+import { Link } from 'react-router'
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
+import { GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
-import LeaveSection from '../household/LeaveSection'
-import DeleteAccountSection from '../profile/DeleteAccountSection'
-import EmailForm from '../profile/EmailForm'
-import LogOutButtons from '../profile/LogOutButtons'
-import PasswordForm from '../profile/PasswordForm'
-import UsernameForm from '../profile/UsernameForm'
 import WeekStrip from '../profile/WeekStrip'
 import { USUAL_COUNT, lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
 import { formatLogTime } from '../tasks/time'
@@ -36,7 +32,6 @@ export default function ProfilePage() {
   const month = useFetch('/group/points?period=month')
   const allTime = useFetch('/group/points?period=all')
   const logs = useFetch('/completions')
-  const household = useFetch('/group')
   const loads = [week, month, allTime, logs]
 
   function retry() {
@@ -153,7 +148,7 @@ export default function ProfilePage() {
         >
           {Array.from(user.username)[0].toUpperCase()}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 ref={heading} tabIndex={-1} className="font-marker text-3xl font-bold break-words">
             {user.username}
           </h1>
@@ -161,26 +156,17 @@ export default function ProfilePage() {
             {ROLE_NAMES[user.role]} in {user.group.name}
           </p>
         </div>
+        <Link
+          to="/profile/settings"
+          aria-label="Account settings"
+          title="Account settings"
+          className="button-icon"
+        >
+          <GearIcon />
+        </Link>
       </div>
 
       {stats()}
-
-      <section className="mt-12">
-        <h2 className="font-marker text-2xl font-bold">Account</h2>
-        {/* A saved name starts the form fresh. The Save button goes away
-            with it, so the focus moves to the heading with the new name. */}
-        <UsernameForm key={user.username} onSaved={() => heading.current.focus()} />
-        <EmailForm />
-        <PasswordForm />
-        <LogOutButtons />
-      </section>
-
-      {household.data && (
-        <>
-          <LeaveSection group={household.data.group} />
-          <DeleteAccountSection group={household.data.group} />
-        </>
-      )}
     </main>
   )
 }

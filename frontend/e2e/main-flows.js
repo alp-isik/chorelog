@@ -77,6 +77,7 @@ function logButton(page) {
 
 async function deleteAccount(page) {
   await openTab(page, 'Profile')
+  await page.getByRole('link', { name: 'Account settings' }).click()
   await page.getByRole('button', { name: 'Delete account' }).click()
   await page.getByLabel('Current password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Delete my account' }).click()
@@ -162,6 +163,7 @@ step('an owner registers, starts a household and gets an invite code', async () 
 
 step('a new invite link replaces the old one and still waits for Join', async () => {
   await openTab(ownerPage, 'Household')
+  await ownerPage.getByRole('button', { name: 'Show QR code' }).click()
   const qr = ownerPage.getByRole('img', { name: 'QR code for the invite link' })
   await qr.waitFor()
   const oldCode = inviteCode
@@ -209,11 +211,9 @@ step('a second person joins the household with the invite code', async () => {
   await openTab(memberPage, 'Household')
   await pointsRow(memberPage, OWNER).waitFor()
   await pointsRow(memberPage, MEMBER).waitFor()
-  await memberPage.getByRole('heading', { name: 'Name and time zone' }).waitFor()
-  assert.equal(
-    await memberPage.getByRole('img', { name: 'QR code for the invite link' }).count(),
-    0,
-  )
+  await memberPage.getByRole('heading', { level: 1, name: HOUSEHOLD_NAME }).waitFor()
+  assert.equal(await memberPage.getByRole('button', { name: 'Edit household' }).count(), 0)
+  assert.equal(await memberPage.getByRole('button', { name: 'Show QR code' }).count(), 0)
   assert.equal(await memberPage.getByText(/\/start\?code=/).count(), 0)
 })
 
