@@ -60,7 +60,11 @@ describe('points on the Household page', () => {
     setUp('/household')
 
     expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
-    expect(rowNames()).toEqual(['MiaTopOwner24 pts', 'Alp (you)Member12 pts', 'SamAdmin0 pts'])
+    expect(rowNames()).toEqual([
+      'M1st placeMiaTopOwner24 pts',
+      'A2nd placeAlp (you)Member12 pts',
+      'SamAdmin0 pts',
+    ])
     // Each name shows once on the page.
     expect(screen.getAllByText('Sam')).toHaveLength(1)
   })
@@ -103,11 +107,11 @@ describe('points on the Household page', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Month' }))
     expect(await screen.findByText('40 pts')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('Alp (you)TopMember40 pts')
+    expect(rowNames()[0]).toBe('A1st placeAlp (you)TopMember40 pts')
 
     await user.click(screen.getByRole('radio', { name: 'All time' }))
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('MiaTopOwner300 pts')
+    expect(rowNames()[0]).toBe('M1st placeMiaTopOwner300 pts')
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
   })
 
@@ -232,7 +236,11 @@ describe('a part of the Household page that fails to load', () => {
         'The household details did not load. The database is not available.',
       ),
     ).toBeInTheDocument()
-    expect(rowNames()).toEqual(['MiaTopOwner24 pts', 'Alp (you)Member12 pts', 'SamAdmin0 pts'])
+    expect(rowNames()).toEqual([
+      'M1st placeMiaTopOwner24 pts',
+      'A2nd placeAlp (you)Member12 pts',
+      'SamAdmin0 pts',
+    ])
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
   })
 })

@@ -1,10 +1,13 @@
 // The people in the household, highest points first: each with their
 // points for the picked period, a bar, their role, and a "⋯" button for the
 // actions the user may take on that person, each with a confirm step. The
-// API checks the same rules.
+// API checks the same rules. The people on the podium have their place
+// badge before the name.
 
 import { useRef, useState } from 'react'
 import { apiRequest } from '../api'
+import PlaceBadge from '../art/PlaceBadge'
+import { podiumPeople } from '../art/podiumPeople'
 import { ROLE_NAMES } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
@@ -73,6 +76,8 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
 
   // When any row has a "⋯" button, the others keep its room, so the bars line up.
   const hasActions = members.some((member) => actionsFor(me, member).length > 0)
+  // The same people, places and letters as the podium.
+  const onPodium = podiumPeople(members)
 
   return (
     <ol aria-label="Points" className="divide-y-2 divide-ink/15">
@@ -82,6 +87,8 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
           member={member}
           top={top}
           isMe={member.id === me.id}
+          podiumPerson={onPodium.find((person) => person.id === member.id)}
+          keepBadgeRoom={onPodium.length > 0}
           actions={actionsFor(me, member)}
           keepActionsRoom={hasActions}
           onAction={saveRow}
@@ -91,7 +98,16 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
   )
 }
 
-function MemberRow({ member, top, isMe, actions, keepActionsRoom, onAction }) {
+function MemberRow({
+  member,
+  top,
+  isMe,
+  podiumPerson,
+  keepBadgeRoom,
+  actions,
+  keepActionsRoom,
+  onAction,
+}) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null)
   const [error, setError] = useState(null)
@@ -124,6 +140,12 @@ function MemberRow({ member, top, isMe, actions, keepActionsRoom, onAction }) {
   return (
     <li className="py-3">
       <div className="flex items-center gap-3">
+        {/* The others keep the badge's room, so the names line up. */}
+        {podiumPerson ? (
+          <PlaceBadge person={podiumPerson} />
+        ) : (
+          keepBadgeRoom && <span aria-hidden="true" className="w-8 shrink-0" />
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-lg">
@@ -131,8 +153,12 @@ function MemberRow({ member, top, isMe, actions, keepActionsRoom, onAction }) {
                 {member.username}
                 {isMe && <span className="font-normal text-muted"> (you)</span>}
               </span>
+              {/* The badge reads "1st place" already. */}
               {top > 0 && member.points === top && (
-                <span className="-rotate-3 bg-sticky px-2 font-marker text-sm text-on-sticky">
+                <span
+                  aria-hidden={podiumPerson ? true : undefined}
+                  className="-rotate-3 bg-sticky px-2 font-marker text-sm text-on-sticky"
+                >
                   Top
                 </span>
               )}

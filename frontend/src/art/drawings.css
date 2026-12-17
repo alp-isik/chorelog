@@ -1,8 +1,10 @@
 /* The colors and pen of every drawing in code (src/art and the paw prints
    of the chore categories). Each drawing is an SVG with the class
    "drawing". A part that shows only by day or only at night has the class
-   "day-only" or "night-only". The painted pictures are in page-art.css. */
-.drawing {
+   "day-only" or "night-only". The painted pictures are in page-art.css.
+   The place badges in the points list (PlaceBadge.jsx) use the same colors. */
+.drawing,
+.place-badge {
   --pencil: #503932;
   --stripe: #e58c42;
   --paw: #f49961;
@@ -12,9 +14,12 @@
   --blue: #9fbeef;
   --window: #cfe0f7;
   --smoke: #9c8a80;
-  --block: #fff5df;
-  --block-top: #fffdf4;
-  --block-side: #f2d3a8;
+  --gold: #ffc93f;
+  --silver: #d9dfea;
+  --bronze: #eb9d66;
+}
+
+.drawing {
   fill: none;
   stroke: var(--pencil);
   stroke-width: 3.6;
@@ -23,7 +28,7 @@
   pointer-events: none;
 }
 
-:root[data-theme='dark'] .drawing {
+:root[data-theme='dark'] :is(.drawing, .place-badge) {
   --pencil: #342b44;
   --stripe: #e2834b;
   --paw: #e69671;
@@ -33,9 +38,9 @@
   --blue: #507dc0;
   --window: #ffda77;
   --smoke: #bdb5d3;
-  --block: #cbc5f4;
-  --block-top: #e6e2ff;
-  --block-side: #9f98da;
+  --gold: #efc560;
+  --silver: #c5cae2;
+  --bronze: #dc9a74;
 }
 
 :root[data-theme='dark'] .drawing .day-only,
@@ -106,4 +111,45 @@
   font-weight: 700;
   fill: var(--pencil);
   stroke: none;
+}
+
+/* The places on the podium, and the same badge before the name in the
+   points list: 1st gold, 2nd silver, 3rd bronze. A tie shares the place, so
+   it shares the color. The pencil letter passes WCAG AA on each color. */
+.place-1 {
+  --place: var(--gold);
+}
+
+.place-2 {
+  --place: var(--silver);
+}
+
+.place-3 {
+  --place: var(--bronze);
+}
+
+/* The lit top and the shaded side of a step. */
+.place-step {
+  --place-top: color-mix(in srgb, var(--place), #fff 55%);
+  --place-side: color-mix(in srgb, var(--place), var(--pencil) 22%);
+}
+
+.place-badge {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 2.5px solid var(--pencil);
+  border-radius: 50%;
+  background: var(--place);
+  color: var(--pencil);
+  font-family: var(--font-marker);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.place-badge.two-letters {
+  font-size: 0.85rem;
 }
