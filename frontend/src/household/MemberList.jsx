@@ -75,7 +75,7 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
   const hasActions = members.some((member) => actionsFor(me, member).length > 0)
 
   return (
-    <ol aria-label="Points" className="mt-4 divide-y-2 divide-ink/15">
+    <ol aria-label="Points" className="divide-y-2 divide-ink/15">
       {members.map((member) => (
         <MemberRow
           key={member.id}

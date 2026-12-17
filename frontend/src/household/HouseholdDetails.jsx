@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import Cottage from '../art/Cottage'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 
@@ -45,7 +46,10 @@ export default function HouseholdDetails({ group, canEdit, onSaved }) {
         <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />
       ) : (
         <>
-          <p className="mt-1 font-marker text-lg font-bold break-words">{group.name}</p>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="min-w-0 font-marker text-lg font-bold break-words">{group.name}</p>
+            <Cottage />
+          </div>
           <p className="text-muted">
             The points week starts on Monday, {zoneLabel(group.timeZone)} time.
           </p>

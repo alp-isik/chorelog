@@ -1,8 +1,9 @@
 // The frame of the login and register pages: the name, one line on what
-// the app does, the chore chart, then the form. Someone who came by a join
+// the app does, the chore chart with the cat by it, then the form. Someone who came by a join
 // link reads first that the invite waits behind the login.
 
 import { useLocation } from 'react-router'
+import { ChoreCat } from '../art/Cat'
 import { codeInSearch } from '../joinLink'
 import ChoreChart from './ChoreChart'
 import ThemeToggle from './ThemeToggle'
@@ -24,6 +25,9 @@ export default function AuthLayout({ children }) {
         </p>
         <div className="mt-6">
           <ChoreChart />
+          <div className="-mt-3 ml-auto w-44">
+            <ChoreCat />
+          </div>
         </div>
       </header>
       <section className="mt-10">

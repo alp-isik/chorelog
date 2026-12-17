@@ -2,6 +2,12 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-17, drawings on every page
+
+- Household: a podium at the top shows the top 3 of the picked period, with an initial on each step and the cat asleep on the top step. A tie shares a place, and only people with points stand on it. The points list sits on a pinned paper note. A cottage stands by the household name.
+- Login and Register: the cat lies by the chore chart. Start has the cottage, Profile the cat, Manage the bucket and brush.
+- Every page has the fine paper grain of Chores, on a warmer light board. The wrinkled paper and its seams are gone.
+
 ## 2026-12-17, Chores
 
 - The ginger cat stretches by day and sleeps at night. Each chore category has a small SVG drawing.

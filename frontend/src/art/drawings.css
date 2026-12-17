@@ -1,0 +1,87 @@
+/* The colors and pen of every drawing (src/art and the chore categories).
+   Each drawing is an SVG with the class "drawing". A part that shows only
+   by day or only at night has the class "day-only" or "night-only". */
+.drawing {
+  --pencil: #503932;
+  --ginger: #ffc67d;
+  --stripe: #e58c42;
+  --paw: #f49961;
+  --cream: #fff5df;
+  --grass: #76a57c;
+  --glint: #ffb527;
+  --outline: #23344b;
+  --blue: #9fbeef;
+  --foam: #fffdf4;
+  --window: #cfe0f7;
+  --smoke: #9c8a80;
+  --block: #fff5df;
+  --block-top: #fffdf4;
+  --block-side: #f2d3a8;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] .drawing {
+  --pencil: #342b44;
+  --ginger: #ffb879;
+  --stripe: #e2834b;
+  --paw: #e69671;
+  --cream: #ffe5cd;
+  --grass: #9cbb8b;
+  --glint: #ffda77;
+  --outline: #fff0d8;
+  --blue: #507dc0;
+  --foam: #fff3df;
+  --window: #ffda77;
+  --smoke: #bdb5d3;
+  --block: #cbc5f4;
+  --block-top: #e6e2ff;
+  --block-side: #9f98da;
+}
+
+:root[data-theme='dark'] .drawing .day-only,
+:root:not([data-theme='dark']) .drawing .night-only {
+  display: none;
+}
+
+.chore-cat {
+  display: block;
+  width: min(100%, 12rem);
+  margin: auto;
+}
+
+.podium {
+  display: block;
+  width: min(100%, 13rem);
+  margin: auto;
+}
+
+.cottage {
+  width: 7.5rem;
+  flex: none;
+}
+
+/* In the header of a page (Manage), the drawing gets the room of the cat. */
+header .category-art {
+  display: block;
+  width: min(100%, 11rem);
+  margin: auto;
+}
+
+.category-art {
+  width: min(44%, 9rem);
+  flex: none;
+  stroke: var(--outline);
+}
+
+/* The initials on the podium: the same hand as the names. */
+.podium text {
+  font-family: var(--font-marker);
+  font-weight: 700;
+  fill: var(--pencil);
+  stroke: none;
+}

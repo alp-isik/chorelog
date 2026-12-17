@@ -7,6 +7,7 @@
 import { useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apiRequest } from '../api'
+import Cottage from '../art/Cottage'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
@@ -45,9 +46,16 @@ export default function StartPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
       <AppHeader withLogout />
-      <h1 ref={heading} tabIndex={-1} className="mt-10 font-marker text-4xl font-bold break-words">
-        {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
-      </h1>
+      <div className="mt-10 flex items-center justify-between gap-3">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="min-w-0 font-marker text-4xl font-bold break-words"
+        >
+          {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
+        </h1>
+        <Cottage />
+      </div>
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={goToHousehold} error={continueError} />
       ) : (

@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- The phone's browser bar and status bar: the color of the board. -->
-    <meta name="theme-color" content="#eef2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1d1b36" media="(prefers-color-scheme: dark)" />
     <script>
       // Sets light or dark before the page draws, so it never flashes the
@@ -34,7 +34,7 @@
         const theme = saved || (systemDark ? 'dark' : 'light')
         document.documentElement.dataset.theme = theme
         // Both tags, so the bar follows a saved choice, not the system setting.
-        const barColor = theme === 'dark' ? '#1d1b36' : '#eef2ee'
+        const barColor = theme === 'dark' ? '#1d1b36' : '#fff8ed'
         for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
           tag.content = barColor
         }

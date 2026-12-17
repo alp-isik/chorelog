@@ -2,6 +2,7 @@
 // share, with the names and points under it. A tap opens the Household page.
 
 import { Link } from 'react-router'
+import './points-note.css'
 
 // The ink lines between the parts keep them apart, so the fills need no
 // contrast with each other. After 4 people the colors come round again;

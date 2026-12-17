@@ -5,7 +5,7 @@
    blueberry board.
    Every text and border pair passes WCAG AA contrast in both modes. */
 @theme {
-  --color-board: #eef2ee;
+  --color-board: #fff8ed;
   --color-paper: #ffffff;
   --color-ink: #1b2430;
   --color-muted: #5b6472;
@@ -47,18 +47,11 @@
   --color-qr-light: var(--color-ink);
 }
 
-/* Wrinkled paper, made in code: SVG noise lit from the top left, in gray,
-   laid over the board color with multiply. The tile repeats without seams
-   (stitchTiles). Multiply can only darken, so the dark board uses
-   soft-light with a texture around mid gray: the ridges catch the night-light. */
+/* The paper of every page: fine grain, SVG noise made in code, over the
+   board color. The tile repeats without seams (stitchTiles). The same grain
+   is on the pinned notes (src/points/points-note.css). */
 :root {
-  --paper-blend: multiply;
-  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='0.25'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='0.25'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='0.25'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
-}
-
-:root[data-theme='dark'] {
-  --paper-blend: soft-light;
-  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.009' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='4' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='0.9' intercept='-0.3'/%3E%3CfeFuncG type='linear' slope='0.9' intercept='-0.3'/%3E%3CfeFuncB type='linear' slope='0.9' intercept='-0.3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23grain)' opacity='.12' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -78,9 +71,7 @@
   body {
     @apply bg-board font-sans text-ink antialiased;
     padding-top: env(safe-area-inset-top);
-    background-image: var(--paper-texture);
-    background-size: 480px;
-    background-blend-mode: var(--paper-blend);
+    background-image: var(--grain);
   }
 }
 
