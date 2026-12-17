@@ -1,12 +1,12 @@
-/* The colors and pen of every drawing (src/art and the chore categories).
-   Each drawing is an SVG with the class "drawing". A part that shows only
-   by day or only at night has the class "day-only" or "night-only". */
+/* The colors and pen of every drawing in code (src/art and the chore
+   categories). Each drawing is an SVG with the class "drawing". A part that
+   shows only by day or only at night has the class "day-only" or
+   "night-only". The painted pictures are in page-art.css. */
 .drawing {
   --pencil: #503932;
   --ginger: #ffc67d;
   --stripe: #e58c42;
   --paw: #f49961;
-  --blush: #ff9c8f;
   --cream: #fff5df;
   --grass: #76a57c;
   --glint: #ffb527;
@@ -18,10 +18,6 @@
   --block: #fff5df;
   --block-top: #fffdf4;
   --block-side: #f2d3a8;
-  --brown: #dcb487;
-  --brown-dark: #b98a5c;
-  /* A pencil line drawn straight on the board, like whiskers or a string. */
-  --board-line: #503932;
   fill: none;
   stroke: var(--pencil);
   stroke-width: 3.6;
@@ -35,7 +31,6 @@
   --ginger: #ffb879;
   --stripe: #e2834b;
   --paw: #e69671;
-  --blush: #f48f86;
   --cream: #ffe5cd;
   --grass: #9cbb8b;
   --glint: #ffda77;
@@ -47,9 +42,6 @@
   --block: #cbc5f4;
   --block-top: #e6e2ff;
   --block-side: #9f98da;
-  --brown: #d9b38f;
-  --brown-dark: #b48a6a;
-  --board-line: #bdb5d3;
 }
 
 :root[data-theme='dark'] .drawing .day-only,
@@ -57,29 +49,33 @@
   display: none;
 }
 
-.chore-cat {
-  display: block;
-  width: min(100%, 12rem);
-  margin: auto;
-}
-
 .podium {
-  display: block;
+  position: relative;
   width: min(100%, 13rem);
   margin: auto;
 }
 
-.cottage,
-.moving-boxes {
-  width: 7.5rem;
-  flex: none;
+.podium svg {
+  display: block;
 }
 
-/* The drawing of one page, in its header or by the chore chart. */
-.page-art {
-  display: block;
-  width: min(100%, 11rem);
-  margin: auto;
+/* The painted cat asleep on the top step: placed and sized in parts of the
+   drawing, so it scales with it. */
+.page-art.podium-cat {
+  position: absolute;
+  left: 48.7%;
+  bottom: 61%;
+  width: 28%;
+  translate: -50% 0;
+}
+
+.page-art.podium-cat img {
+  width: 100%;
+}
+
+.cottage {
+  width: 7.5rem;
+  flex: none;
 }
 
 .category-art {

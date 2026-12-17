@@ -8,7 +8,7 @@ import { Link } from 'react-router'
 import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
-import { ChoreCat } from '../art/Cat'
+import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PointsBar from '../points/PointsBar'
@@ -164,7 +164,9 @@ export default function TasksPage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <ChoreCat />
+          {/* The cat stretches by day and sleeps at night. */}
+          <PageArt name="cat-stretch-day" className="day-only mx-auto" lazy />
+          <PageArt name="cat-sleep-night" className="night-only mx-auto" lazy />
         </div>
       </AppHeader>
       <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>

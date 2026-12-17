@@ -23,7 +23,7 @@ const PICTURES = [
   { name: 'start-boxes', height: 176 },
   { name: 'profile-trophies', height: 200 },
   { name: 'manage-toolbox', height: 208 },
-  { name: 'chore-clipboard', height: 216 },
+  { name: 'chore-clipboard', height: 192 },
   { name: 'podium-cat', height: 88 },
 ]
 

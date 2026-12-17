@@ -7,7 +7,7 @@
 import { useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apiRequest } from '../api'
-import MovingBoxes from '../art/MovingBoxes'
+import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
@@ -54,7 +54,7 @@ export default function StartPage() {
         >
           {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
         </h1>
-        <MovingBoxes />
+        <PageArt name="start-boxes" className="shrink-0" />
       </div>
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={goToHousehold} error={continueError} />
