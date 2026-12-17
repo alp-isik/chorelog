@@ -1,0 +1,48 @@
+import { render } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
+import { CategoryArt } from './ChoreArt'
+
+function renderArt(name) {
+  const { container } = render(<CategoryArt name={name} />)
+  const box = container.firstChild
+  return {
+    box,
+    hasPaws: box.querySelector('.category-paws') !== null,
+    picture: box.querySelector('img')?.getAttribute('src') ?? null,
+  }
+}
+
+describe('CategoryArt', () => {
+  test.each(['Cats', 'cats', 'Dog walks', 'Pets', 'Feed the pet'])(
+    'shows the paw prints for the pet category "%s"',
+    (name) => {
+      expect(renderArt(name).hasPaws).toBe(true)
+    },
+  )
+
+  test.each(['Kitchen', 'Home', 'Other', 'Catering', 'Carpets'])(
+    'shows no paw prints for "%s"',
+    (name) => {
+      expect(renderArt(name).hasPaws).toBe(false)
+    },
+  )
+
+  test('shows the painted picture of a ready-made category, with the paws for Cats', () => {
+    const cats = renderArt('Cats')
+    expect(cats.picture).toMatch(/category-cats.*\.webp/)
+
+    const kitchen = renderArt('Kitchen')
+    expect(kitchen.picture).toMatch(/category-kitchen.*\.webp/)
+    expect(kitchen.hasPaws).toBe(false)
+  })
+
+  test('keeps an empty box, hidden from screen readers, for a category with no picture', () => {
+    const { box, hasPaws, picture } = renderArt('Home')
+
+    expect(box).toHaveClass('category-art')
+    expect(box).toHaveAttribute('aria-hidden', 'true')
+    expect(box).toBeEmptyDOMElement()
+    expect(hasPaws).toBe(false)
+    expect(picture).toBeNull()
+  })
+})
