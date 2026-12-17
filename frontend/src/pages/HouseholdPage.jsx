@@ -198,7 +198,7 @@ export default function HouseholdPage() {
         <h2
           ref={pointsHeading}
           tabIndex={-1}
-          className="min-w-0 flex-1 font-marker text-2xl font-bold"
+          className="min-w-0 flex-1 font-marker text-4xl font-bold"
         >
           Points
         </h2>
