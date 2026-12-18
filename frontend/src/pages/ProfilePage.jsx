@@ -1,6 +1,7 @@
-// The profile page: your name and your streak. The gear by your name opens the
-// account settings (AccountSettingsPage). Your points are on Household, your
-// logs on Stats, and your usual chores on Chores: a number shows in one place.
+// The profile page: your name, with your letter in your color, and your streak.
+// The gear by your name opens the account settings (AccountSettingsPage). Your
+// points are on Household, your logs on Stats, and your usual chores on Chores: a
+// number shows in one place.
 
 import { Link } from 'react-router'
 import { ROLE_NAMES } from '../auth/roles'
@@ -11,6 +12,7 @@ import { GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
 import { lastSevenDays, streakDays } from '../profile/streak'
+import { markOf } from '../people/markOf'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
@@ -25,6 +27,7 @@ export default function ProfilePage() {
   const { user } = useAuth()
   const heading = usePageTitle('Profile')
   const logs = useFetch('/completions')
+  const { letters, fill, text } = markOf(user, [user])
 
   function streakContent() {
     if (logs.error) {
@@ -53,9 +56,9 @@ export default function ProfilePage() {
       <div className="mt-4 flex items-center gap-4">
         <span
           aria-hidden="true"
-          className="flex size-20 shrink-0 -rotate-3 items-center justify-center rounded-sm bg-sticky font-marker text-4xl font-bold text-on-sticky"
+          className={`flex size-20 shrink-0 -rotate-3 items-center justify-center rounded-sm font-marker text-4xl font-bold ${fill} ${text}`}
         >
-          {Array.from(user.username)[0].toUpperCase()}
+          {letters}
         </span>
         <div className="min-w-0 flex-1">
           <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold break-words">

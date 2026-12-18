@@ -74,7 +74,7 @@ describe('points on the Household page', () => {
     expect(rowNames()).toEqual([
       'M1st placeMiaTopOwner24 pts',
       'A2nd placeAlp (you)Member12 pts',
-      'SamAdmin0 pts',
+      'SSamAdmin0 pts',
     ])
     // Each name shows once on the page.
     expect(screen.getAllByText('Sam')).toHaveLength(1)
@@ -97,7 +97,7 @@ describe('points on the Household page', () => {
     const row = screen.getByRole('heading', { level: 2, name: 'Points' }).closest('.flex')
     const podium = row.querySelector('.podium')
     // Mia and Alp have points, Sam has none.
-    expect(podium.querySelectorAll('.place-step')).toHaveLength(2)
+    expect(podium.querySelectorAll('.step')).toHaveLength(2)
     expect(podium.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
@@ -246,7 +246,7 @@ describe('points on the Household page', () => {
 
     expect(await screen.findByText(/No points yet\./)).toBeInTheDocument()
     // Nobody is on top with 0 points.
-    expect(rowNames()).toEqual(['Alp (you)Member0 pts', 'MiaOwner0 pts'])
+    expect(rowNames()).toEqual(['AAlp (you)Member0 pts', 'MMiaOwner0 pts'])
 
     await user.click(screen.getByRole('link', { name: 'Log a chore' }))
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
@@ -375,7 +375,7 @@ describe('a part of the Household page that fails to load', () => {
     expect(rowNames()).toEqual([
       'M1st placeMiaTopOwner24 pts',
       'A2nd placeAlp (you)Member12 pts',
-      'SamAdmin0 pts',
+      'SSamAdmin0 pts',
     ])
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
   })

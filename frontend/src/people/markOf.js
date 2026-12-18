@@ -9,14 +9,14 @@ import { nameLetters } from './nameLetters'
 // the picker. The letter is light on a dark color and dark on a light one; at night
 // every color is light enough for a dark letter.
 const COLORS = {
-  blue: { fill: 'bg-person-blue', text: 'text-on-marker' },
-  green: { fill: 'bg-person-green', text: 'text-on-marker' },
+  blue: { fill: 'bg-person-blue', text: 'text-on-person' },
+  green: { fill: 'bg-person-green', text: 'text-on-person' },
   yellow: { fill: 'bg-person-yellow', text: 'text-on-sticky' },
   orange: { fill: 'bg-person-orange', text: 'text-on-sticky' },
   pink: { fill: 'bg-person-pink', text: 'text-on-sticky' },
-  purple: { fill: 'bg-person-purple', text: 'text-on-marker' },
+  purple: { fill: 'bg-person-purple', text: 'text-on-person' },
   teal: { fill: 'bg-person-teal', text: 'text-on-sticky' },
-  brown: { fill: 'bg-person-brown', text: 'text-on-marker' },
+  brown: { fill: 'bg-person-brown', text: 'text-on-person' },
 }
 const NO_COLOR = { fill: 'bg-muted', text: 'text-board' }
 
