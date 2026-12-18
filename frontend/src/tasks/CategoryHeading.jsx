@@ -10,7 +10,7 @@ export default function CategoryHeading({ name, ref, tabIndex }) {
     <h2
       ref={ref}
       tabIndex={tabIndex}
-      className="flex min-w-0 flex-1 items-center gap-3 font-marker text-xl font-bold"
+      className="flex min-w-0 flex-1 items-center gap-4 font-marker text-xl font-bold"
     >
       <span className="min-w-0 break-words">{name}</span>
       <CategoryArt name={name} />

@@ -36,7 +36,7 @@ export function CategoryArt({ name }) {
           </g>
         </svg>
       )}
-      {picture && <PageArt name={picture} className="category-picture" lazy />}
+      {picture && <PageArt name={picture} lazy />}
     </span>
   )
 }
