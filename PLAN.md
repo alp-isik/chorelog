@@ -4,13 +4,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **Undo can take the next tap.** At 390 x 844 (also 375 x 667), scroll "Dust the shelves" to the top and log "Vacuum" below it. The message after the log puts Undo over the other Log button (280, 34), so a quick tap there undid "Vacuum". Keep Undo in the row just logged, or in a place kept free for it. Check that two quick taps on different chores log both. Check again after the Home Screen and QR work.
+- **Undo can take the next tap.** At 390 x 844 (also 375 x 667), scroll "Dust the shelves" to the top and log "Vacuum" below it. The message after the log puts Undo over the other Log button (280, 34), so a quick tap there undid "Vacuum". Keep Undo in the row just logged, or in a place kept free for it. Check that two quick taps on different chores log both. Check again after the Home Screen work.
 - **A form opens under the tab bar.** At 390 x 844, the "⋯" button of "Cook dinner" near the bottom opens a form whose first label (y 798) is under the tabs (from y 786). Scroll just enough to show the row and its controls. Seen before the tab bar got slimmer: check again, also with the phone keyboard open.
-- **Invite code section** (feedback 2026-12-18, plan first):
-  - "Make a new code" sits next to "Show QR code", in one row.
-  - One copy button with the usual two-pages copy icon next to the code, in place of the text buttons.
-  - A new code never spells a bad or sensitive word: ban them.
-  - Maybe drop the QR code (Alp is unsure about it).
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -62,7 +57,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
-- **Household page: house card, points, invite code** (2026-12-18). On top a compact house card: the cottage, the household name as the h1 (the tab says "<name> - Household"), the time zone in one line, and a pencil for admins that opens one form for the name and the time zone. Then the "Points" heading with the podium, and the list. Last the invite code (admins): the code large, "Copy the code" and "Copy the link", and the QR code behind "Show QR code", because it looked heavy. This settles "the h1 says Points, the tab says Household" from the review of 2026-12-10. The Household tab icon stays the podium: a house on a tab bar reads as "home", the main page, and two people read as multiplayer.
+- **Household page: house card, points, invite code** (2026-12-18). On top a compact house card: the cottage, the household name as the h1 (the tab says "<name> - Household"), the time zone in one line, and a pencil for admins that opens one form for the name and the time zone. Then the "Points" heading with the podium, and the list. Last the invite code (admins): the code large with a round copy button, then "Share invite" and "Make a new code" in one row. The QR code and "Copy the link" are gone (2026-12-18): the phone's share menu sends the link straight to a chat, and the QR code looked heavy. This settles "the h1 says Points, the tab says Household" from the review of 2026-12-10. The Household tab icon stays the podium: a house on a tab bar reads as "home", the main page, and two people read as multiplayer.
 - **Profile: stats first, account settings on their own page** (2026-12-18). A gear by your name opens `/profile/settings`: name, email, password, log out, leave and delete. An arrow by its heading goes back to the profile, an icon link like the gear: a page under a tab needs a way back, and the Profile tab also goes there.
 - **uuid stays at 11** (2026-12-16): the npm override lifts it to 11.1.1, the first patched version. uuid 12 and newer ship only as ES modules, and Jest 30 cannot load them through Sequelize's `require("uuid")`: every test suite failed. Try again when Jest or Sequelize can load it.
 - **Two chores may have the same name** (2026-12-11): no check for it. A block was considered and dropped.

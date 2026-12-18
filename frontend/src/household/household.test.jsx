@@ -5,15 +5,24 @@
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const sam = { id: 3, username: 'Sam', role: 'member' }
 const kim = { id: 4, username: 'Kim', role: 'admin' }
 
-const QR_NAME = 'QR code for the invite link'
+// The phone's share menu. jsdom has none.
+function stubShare(share) {
+  const stub = vi.fn(share)
+  Object.defineProperty(navigator, 'share', { configurable: true, value: stub })
+  return stub
+}
+
+afterEach(() => {
+  delete navigator.share
+})
 
 // Everyone with 0 points: the list on the Household page is in points order.
 function noPoints(period, members) {
@@ -75,8 +84,8 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(row('Mia')).toHaveTextContent('Owner')
     expect(row('Alp')).toHaveTextContent('Alp (you)Member')
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
-    expect(screen.queryByText(/\/start\?code=/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy the code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Share invite' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit household' })).not.toBeInTheDocument()
   })
@@ -220,67 +229,94 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
   })
 
-  it('copies the code and the join link, and shows the QR code only after a tap', async () => {
+  it('copies the code with the copy button and says "Copied"', async () => {
     const { user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    const link = `${window.location.origin}/start?code=ABCD2345`
 
     await user.click(await screen.findByRole('button', { name: 'Copy the code' }))
+
     expect(await navigator.clipboard.readText()).toBe('ABCD2345')
-    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
-    expect(await navigator.clipboard.readText()).toBe(link)
-
-    const toggle = screen.getByRole('button', { name: 'Show QR code' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
-    expect(screen.queryByText(link)).not.toBeInTheDocument()
-
-    await user.click(toggle)
-    expect(await screen.findByRole('img', { name: QR_NAME })).toBeInTheDocument()
-    expect(screen.getByText(link)).toBeInTheDocument()
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle).toHaveAccessibleName('Hide QR code')
-
-    await user.click(toggle)
-    expect(screen.queryByRole('img', { name: QR_NAME })).not.toBeInTheDocument()
+    expect(await findMessage('status', 'Copied')).toBeInTheDocument()
   })
 
-  it('shows the join link as a QR code and as text to copy, and changes both after a new code', async () => {
+  it('shares the join link with the phone share menu, and the new link after a new code', async () => {
+    const share = stubShare(async () => {})
     const { routes, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
     routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
-    const oldLink = `${window.location.origin}/start?code=ABCD2345`
-    const newLink = `${window.location.origin}/start?code=WXYZ6789`
 
-    await user.click(await screen.findByRole('button', { name: 'Show QR code' }))
-    expect(await screen.findByText(oldLink)).toBeInTheDocument()
-    const oldQr = await screen.findByRole('img', { name: QR_NAME })
-    // The test link has 41 characters: that is a QR code of 29 squares
-    // (version 3 at level M holds 42). With the 4 empty squares the QR
-    // standard asks for on each side, it is 37 wide.
-    expect(oldLink).toHaveLength(41)
-    expect(oldQr).toHaveAttribute('viewBox', '0 0 37 37')
-    const oldSquares = oldQr.querySelector('path').getAttribute('d')
-    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
-    expect(await navigator.clipboard.readText()).toBe(oldLink)
+    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+    expect(share).toHaveBeenLastCalledWith({
+      title: 'Join us on ChoreLog',
+      text: 'Join Flat 4B on ChoreLog with the code ABCD2345.',
+      url: `${window.location.origin}/start?code=ABCD2345`,
+    })
 
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+    await screen.findByText('WXYZ6789')
+    await user.click(screen.getByRole('button', { name: 'Share invite' }))
 
-    expect(await screen.findByText(newLink)).toBeInTheDocument()
-    expect(screen.queryByText(oldLink)).not.toBeInTheDocument()
-    const newSquares = screen
-      .getByRole('img', { name: QR_NAME })
-      .querySelector('path')
-      .getAttribute('d')
-    expect(newSquares).not.toBe(oldSquares)
-    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
-    expect(await navigator.clipboard.readText()).toBe(newLink)
+    expect(share).toHaveBeenLastCalledWith({
+      title: 'Join us on ChoreLog',
+      text: 'Join Flat 4B on ChoreLog with the code WXYZ6789.',
+      url: `${window.location.origin}/start?code=WXYZ6789`,
+    })
+  })
+
+  it('copies the join link where there is no share menu', async () => {
+    const { user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+
+    expect(await navigator.clipboard.readText()).toBe(
+      `${window.location.origin}/start?code=ABCD2345`,
+    )
+    expect(await findMessage('status', 'Link copied')).toBeInTheDocument()
+  })
+
+  it('copies nothing when the person closes the share menu', async () => {
+    stubShare(async () => {
+      throw new DOMException('Share canceled', 'AbortError')
+    })
+    const { user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+    await navigator.clipboard.writeText('something else')
+
+    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+
+    expect(await navigator.clipboard.readText()).toBe('something else')
+    expect(screen.queryByText('Link copied')).not.toBeInTheDocument()
+  })
+
+  it('copies the link when the share menu fails, and says so when copying fails too', async () => {
+    stubShare(async () => {
+      throw new DOMException('Not allowed', 'NotAllowedError')
+    })
+    const { user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+    const shareButton = await screen.findByRole('button', { name: 'Share invite' })
+
+    await user.click(shareButton)
+    expect(await findMessage('status', 'Link copied')).toBeInTheDocument()
+
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('No clipboard'))
+    await user.click(shareButton)
+    expect(
+      await findMessage('status', "Can't share or copy here. Send the code instead."),
+    ).toBeInTheDocument()
   })
 
   it('saves a new name and time zone, and loads the user and the points again', async () => {

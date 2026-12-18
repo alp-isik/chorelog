@@ -15,11 +15,6 @@
   --color-sticky: #ffe066;
   --color-on-sticky: #1b2430;
   --color-danger: #b42318;
-  /* The QR code: ink on paper. The dark squares stay the darker color in
-     both modes, so the two swap in dark mode: not every phone camera reads
-     a light code on a dark card. */
-  --color-qr-dark: var(--color-ink);
-  --color-qr-light: var(--color-paper);
 
   --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -43,8 +38,6 @@
   --color-tick: #74e3ad;
   --color-sticky: #ffd966;
   --color-danger: #ffa3b5;
-  --color-qr-dark: var(--color-paper);
-  --color-qr-light: var(--color-ink);
 }
 
 /* The paper of every page: fine grain, SVG noise made in code, over the
@@ -96,7 +89,7 @@
   }
 
   /* A round button or link with only an icon: the theme toggle, edit,
-     settings and back. It needs an aria-label. */
+     settings, back and copy. It needs an aria-label. */
   .button-icon {
     @apply grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;

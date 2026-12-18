@@ -2,6 +2,13 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, invite code
+
+- The code has one round copy button with a two-pages icon. "Copied" shows in the status line for a few seconds.
+- "Share invite" opens the phone's share menu with the join link and a line with the code. Where there is no share menu, it copies the link and says "Link copied". It sits in one row with "Make a new code".
+- The QR code, "Copy the link" and the `qrcode` package are gone.
+- New invite codes use only consonants without Y and the digits 2 and 5 to 9, so they can't spell a word. A short ban list catches rude strings without vowels, also with digits for letters (5HT). Older codes still join.
+
 ## 2026-12-18, Household and Profile layout
 
 - Household starts with a house card: the cottage, the household name as the h1, the time zone in one line, and a pencil for admins that opens the name and time zone form. Then the points with the podium, and last the invite code. The tab title is "<name> - Household".

@@ -1,19 +1,19 @@
-// Admins only: the invite code with buttons that copy it and its join link,
-// the link as a QR code behind a button, and a new code that stops the old
-// one. Loads the code itself: the API sends it only to admins.
+// Admins only: the invite code with a button that copies it, "Share invite"
+// for the join link, and a new code that stops the old one. Loads the code
+// itself: the API sends it only to admins.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useHref } from 'react-router'
 import { apiRequest } from '../api'
 import ConfirmStep from '../components/ConfirmStep'
-import CopyButton from '../components/CopyButton'
 import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
 import LoadFailed from '../components/LoadFailed'
+import StatusMessage from '../components/StatusMessage'
 import { joinPath } from '../joinLink'
 import { useFetch } from '../useFetch'
-import InviteQr from './InviteQr'
+import { useStatusText } from '../useStatusText'
 
 export default function InviteSection() {
   const household = useFetch('/group')
@@ -33,19 +33,46 @@ export default function InviteSection() {
     return null
   }
   // No code: the role changed to member just now, and the page follows soon.
-  const code = household.data.group.inviteCode
-  if (!code) {
+  const { name, inviteCode } = household.data.group
+  if (!inviteCode) {
     return null
   }
-  return <Invite code={code} onChanged={household.reload} />
+  return <Invite name={name} code={inviteCode} onChanged={household.reload} />
 }
 
-function Invite({ code, onChanged }) {
+function Invite({ name, code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
+  const shareStatus = useStatusText()
   const newCodeButton = useRef(null)
   // useHref adds the folder the app is served from, if it has one.
   const link = window.location.origin + useHref(joinPath(code))
+
+  // The phone's share menu where there is one, else the link is copied.
+  async function handleShare() {
+    shareStatus.show(null)
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Join us on ChoreLog',
+          text: `Join ${name} on ChoreLog with the code ${code}.`,
+          url: link,
+        })
+        return
+      } catch (shareError) {
+        // The person closed the share menu: nothing more to do.
+        if (shareError.name === 'AbortError') {
+          return
+        }
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link)
+      shareStatus.showBriefly('Link copied')
+    } catch {
+      shareStatus.show("Can't share or copy here. Send the code instead.")
+    }
+  }
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function closeConfirm() {
@@ -69,17 +96,26 @@ function Invite({ code, onChanged }) {
       <h2 className="font-marker text-2xl font-bold">Invite code</h2>
       <p className="mt-1 text-muted">New people join with this code. Only admins see it.</p>
       <div className="mt-4">
-        {/* A new code starts with fresh "Copy" buttons. */}
-        <InviteCode key={code} code={code}>
-          <CopyButton
-            text={link}
-            label="Copy the link"
-            failedLabel="Can't copy here. The link is under the QR code."
-          />
-        </InviteCode>
+        {/* A new code starts with an empty status line. */}
+        <InviteCode key={code} code={code} />
       </div>
-      <InviteQr link={link} />
-      {confirming ? (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={handleShare} className="button-outline">
+          Share invite
+        </button>
+        {!confirming && (
+          <button
+            ref={newCodeButton}
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="button-outline"
+          >
+            Make a new code
+          </button>
+        )}
+      </div>
+      <StatusMessage text={shareStatus.text} className="mt-2" />
+      {confirming && (
         <ConfirmStep
           confirmLabel="Make a new code"
           onConfirm={handleNewCode}
@@ -87,15 +123,6 @@ function Invite({ code, onChanged }) {
         >
           Make a new code? The old one stops working at once.
         </ConfirmStep>
-      ) : (
-        <button
-          ref={newCodeButton}
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="button-outline mt-3 block"
-        >
-          Make a new code
-        </button>
       )}
       <ErrorMessage text={error} className="mt-3" />
     </section>
