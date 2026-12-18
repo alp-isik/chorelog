@@ -1,7 +1,12 @@
 // The form to log a chore with more than one tap: pick an option, the
-// amount, a note, and "now" or an earlier time.
+// amount, a note, and "now" or an earlier time. The options the household
+// logged last come first. With many options, a search field finds one. On a
+// chore where members add options, "+ New option" (or "+ New dish" for a
+// meal) adds one at the chore's points and picks it.
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { checkLabelIsFree, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
@@ -10,9 +15,26 @@ import { toLocalInputValue } from './time'
 
 // The most times one log can count, like the API. More: log it again.
 const MAX_QUANTITY = 10
+// With more options than this, a search field helps to find one.
+const SEARCH_FROM = 8
 
-export default function LogPanel({ task, onLogged }) {
-  const activeOptions = task.options.filter((option) => option.isActive)
+// The options logged last come first, then the ones never logged, in the
+// order they were made.
+function recentFirst(options) {
+  const time = (option) => (option.lastLoggedAt ? new Date(option.lastLoggedAt).getTime() : 0)
+  return [...options].sort((a, b) => time(b) - time(a))
+}
+
+// What an option of this chore is called: a dish for a meal.
+function optionWord(task) {
+  if (/meal|dinner|lunch|breakfast|cook|food|dish/i.test(task.name)) {
+    return 'dish'
+  }
+  return 'option'
+}
+
+export default function LogPanel({ task, onLogged, onOptionAdded }) {
+  const activeOptions = recentFirst(task.options.filter((option) => option.isActive))
   const [optionId, setOptionId] = useState(activeOptions.length === 1 ? activeOptions[0].id : null)
   const [quantity, setQuantity] = useState(1)
   const [note, setNote] = useState('')
@@ -20,6 +42,7 @@ export default function LogPanel({ task, onLogged }) {
   const [earlierTime, setEarlierTime] = useState('')
   // The latest time the picker allows: the moment "Earlier" was picked.
   const [latestTime, setLatestTime] = useState('')
+  const [optionSearch, setOptionSearch] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const id = useId()
@@ -30,11 +53,23 @@ export default function LogPanel({ task, onLogged }) {
   const canLower = quantity > 1
   const canRaise = quantity < MAX_QUANTITY
 
+  const shownOptions = activeOptions.filter((activeOption) =>
+    activeOption.label.toLowerCase().includes(optionSearch.trim().toLowerCase()),
+  )
+
   let submitLabel = 'Log it'
   if (sending) {
     submitLabel = 'Logging…'
-  } else if (canShowPoints) {
+  } else if (canShowPoints && pointsFor(task, option, quantity) > 0) {
     submitLabel = `Log it, +${pointsFor(task, option, quantity)} pts`
+  }
+
+  // The new option is picked. It shows after the list has loaded again.
+  function handleOptionAdded(newOption) {
+    setOptionId(newOption.id)
+    setOptionSearch('')
+    setError(null)
+    onOptionAdded()
   }
 
   // The first problem as { text, field }, or null.
@@ -124,8 +159,18 @@ export default function LogPanel({ task, onLogged }) {
       {task.hasOptions && (
         <fieldset aria-describedby={error?.field === 'option' ? errorId : undefined}>
           <legend className="font-bold">Which one?</legend>
+          {activeOptions.length > SEARCH_FROM && (
+            <input
+              type="search"
+              aria-label={`Find a ${optionWord(task)}`}
+              placeholder={`Find a ${optionWord(task)}`}
+              value={optionSearch}
+              onChange={(event) => setOptionSearch(event.target.value)}
+              className="field-input mt-2"
+            />
+          )}
           <div className="mt-2 flex flex-wrap gap-2">
-            {activeOptions.map((activeOption) => (
+            {shownOptions.map((activeOption) => (
               <label key={activeOption.id} className="choice max-w-full break-words">
                 <input
                   type="radio"
@@ -134,11 +179,29 @@ export default function LogPanel({ task, onLogged }) {
                   checked={optionId === activeOption.id}
                   onChange={() => setOptionId(activeOption.id)}
                 />
-                {activeOption.label}{' '}
-                <span className="font-normal">{pointsFor(task, activeOption)} pts</span>
+                {activeOption.label}
+                {/* The space stays out of the span: a screen reader drops a
+                    space at the start of one. No points: nothing. */}
+                {pointsFor(task, activeOption) > 0 && (
+                  <>
+                    {' '}
+                    <span className="font-normal">{pointsFor(task, activeOption)} pts</span>
+                  </>
+                )}
               </label>
             ))}
           </div>
+          {shownOptions.length === 0 && (
+            <p className="mt-2 text-muted">No {optionWord(task)} has that name.</p>
+          )}
+          {task.membersAddOptions && (
+            <NewOptionForm
+              task={task}
+              word={optionWord(task)}
+              startName={optionSearch}
+              onAdded={handleOptionAdded}
+            />
+          )}
         </fieldset>
       )}
 
@@ -229,5 +292,99 @@ export default function LogPanel({ task, onLogged }) {
         {submitLabel}
       </button>
     </form>
+  )
+}
+
+// "+ New dish": a name field and Add. The option gets the chore's points,
+// because only admins set points. It is not a form of its own: a form
+// can't be inside the log form.
+function NewOptionForm({ task, word, startName, onAdded }) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [error, setError] = useState(null)
+  const [sending, setSending] = useState(false)
+  const openButton = useRef(null)
+  const errorId = useId()
+
+  function openForm() {
+    setName(startName.trim())
+    setOpen(true)
+  }
+
+  // The field goes away: the focus goes back to the button that opened it.
+  function closeForm() {
+    flushSync(() => {
+      setOpen(false)
+      setError(null)
+    })
+    openButton.current.focus()
+  }
+
+  async function add() {
+    if (sending) {
+      return
+    }
+    const problem = !name.trim()
+      ? `Give the ${word} a name.`
+      : checkLabelIsFree(name, task.options)?.text
+    if (problem) {
+      setError(problem)
+      return
+    }
+
+    setError(null)
+    setSending(true)
+    try {
+      const data = await apiRequest(`/tasks/${task.id}/options`, {
+        method: 'POST',
+        body: { label: name.trim() },
+      })
+      setOpen(false)
+      onAdded(data.option)
+    } catch (addError) {
+      setError(addError.message)
+    }
+    setSending(false)
+  }
+
+  // Enter in the field adds the option, and does not log the chore.
+  function handleKeyDown(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      add()
+    }
+  }
+
+  if (!open) {
+    return (
+      <button ref={openButton} type="button" onClick={openForm} className="button-outline mt-3">
+        + New {word}
+      </button>
+    )
+  }
+
+  return (
+    <div className="mt-3">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <FormField
+            label={`New ${word}`}
+            autoFocus
+            maxLength={MAX_OPTION_LABEL}
+            errorId={error ? errorId : undefined}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
+        <button type="button" onClick={add} aria-disabled={sending} className="button-outline h-12">
+          {sending ? 'Adding…' : 'Add'}
+        </button>
+        <button type="button" onClick={closeForm} className="button-outline h-12">
+          Cancel
+        </button>
+      </div>
+      <ErrorMessage id={errorId} text={error} className="mt-1" />
+    </div>
   )
 }

@@ -31,6 +31,7 @@ const fixSomething = {
   options: [],
 }
 
+// More than 4 options, so a tap on the row opens the picker.
 const gym = {
   id: 11,
   name: 'Gym',
@@ -38,11 +39,15 @@ const gym = {
   priority: 'low',
   hasOptions: true,
   requiresComment: false,
+  membersAddOptions: false,
   category: null,
   options: [
     { id: 5, label: 'Push', points: 4, isActive: true },
     { id: 6, label: 'Pull', points: 6, isActive: true },
     { id: 7, label: 'Legs', points: 9, isActive: false },
+    { id: 8, label: 'Core', points: 5, isActive: true },
+    { id: 9, label: 'Arms', points: 5, isActive: true },
+    { id: 15, label: 'Back', points: 5, isActive: true },
   ],
 }
 
@@ -504,6 +509,183 @@ describe('logging a chore', () => {
     expect(
       await findMessage('alert', 'This chore is not on the list any more. Reload the page.'),
     ).toBeInTheDocument()
+  })
+})
+
+// Up to 4 options show as buttons on the row.
+const lift = {
+  id: 16,
+  name: 'Lift',
+  basePoints: 0,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  membersAddOptions: false,
+  category: null,
+  options: [
+    { id: 30, label: 'Push', points: 4, isActive: true },
+    { id: 31, label: 'Pull', points: 4, isActive: true },
+    { id: 32, label: 'Legs', points: 4, isActive: true },
+  ],
+}
+
+const walk = { ...dishes, id: 17, name: 'Walk', basePoints: 0, category: null }
+
+// 9 dishes, where anyone may add one. Soup was cooked last, then Pasta.
+const DISHES = ['Curry', 'Pasta', 'Pizza', 'Salad', 'Soup', 'Stew', 'Sushi', 'Tacos', 'Wok']
+const meal = {
+  id: 18,
+  name: 'Cook a meal',
+  basePoints: 2,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  membersAddOptions: true,
+  category: kitchen,
+  options: DISHES.map((label, index) => ({
+    id: 40 + index,
+    label,
+    points: 2,
+    isActive: true,
+    lastLoggedAt: { Pasta: '2026-12-01T18:00:00.000Z', Soup: '2026-12-10T18:00:00.000Z' }[label],
+  })),
+}
+
+describe('option buttons and chores that are just counted', () => {
+  it('shows 1 to 4 options as buttons on the row, and a tap logs that one at once', async () => {
+    const { routes, fetchMock, user } = setUp({ tasks: [lift] })
+    routes['POST /api/tasks/16/complete'] = {
+      status: 201,
+      body: { completion: { id: 99, task: lift, option: lift.options[1], pointsEarned: 4 } },
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Log Lift: Pull' }))
+
+    expect(await findMessage('status', 'Logged Lift: Pull, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/16/complete')).toEqual([
+      { selectedOptionId: 31 },
+    ])
+    expect(screen.getByRole('button', { name: 'Log Lift: Push' })).toBeInTheDocument()
+    // No Log button for the row: "More" opens the panel for an amount or a time.
+    expect(screen.queryByRole('button', { name: 'Log Lift' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More for Lift' })).toBeInTheDocument()
+  })
+
+  it('shows a chore worth no points as "Just counted", and its log without points', async () => {
+    const { routes, user } = setUp({ tasks: [walk] })
+    routes['POST /api/tasks/17/complete'] = completionFor(walk, 0)
+
+    const row = await screen.findByRole('button', { name: 'Log Walk' })
+    expect(row).toHaveAccessibleDescription('Just counted')
+    await user.click(row)
+
+    expect(await findMessage('status', 'Logged Walk.')).toBeInTheDocument()
+  })
+})
+
+describe('search', () => {
+  it('finds chores by their name or the name of an option', async () => {
+    const { user } = setUp()
+    const search = await screen.findByRole('searchbox', { name: 'Search chores' })
+
+    await user.type(search, 'CORE')
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, ' dish')
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
+  })
+
+  it('says when no chore matches, and hides "Your usual" while it searches', async () => {
+    const usual = [usualLog(1, dishes, alpInFlat), usualLog(2, dishes, alpInFlat)]
+    const { user } = setUp({ monthLogs: usual })
+    expect(await screen.findByRole('heading', { name: 'Your usual' })).toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dish')
+    expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(1)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'washer')
+    expect(screen.getByText('No chores match.')).toBeInTheDocument()
+  })
+})
+
+describe('the option picker', () => {
+  function optionNames() {
+    const picker = screen.getByRole('group', { name: 'Which one?' })
+    return within(picker)
+      .getAllByRole('radio')
+      .map((radio) => radio.labels[0].textContent)
+  }
+
+  it('shows the options logged last first, then the others in their order', async () => {
+    const { user } = setUp({ tasks: [meal] })
+
+    await user.click(await screen.findByRole('button', { name: 'Log Cook a meal' }))
+
+    expect(optionNames()).toEqual([
+      'Soup 2 pts',
+      'Pasta 2 pts',
+      'Curry 2 pts',
+      'Pizza 2 pts',
+      'Salad 2 pts',
+      'Stew 2 pts',
+      'Sushi 2 pts',
+      'Tacos 2 pts',
+      'Wok 2 pts',
+    ])
+  })
+
+  it('has a search when there are more than 8 options', async () => {
+    const { user } = setUp({ tasks: [meal] })
+
+    await user.click(await screen.findByRole('button', { name: 'Log Cook a meal' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Find a dish' }), 'su')
+
+    expect(optionNames()).toEqual(['Sushi 2 pts'])
+  })
+
+  it('lets a member add a new dish, sends no points, and picks it', async () => {
+    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
+    const taco = { id: 60, label: 'Taco Tuesday', points: 2, isActive: true, lastLoggedAt: null }
+    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: taco } }
+
+    await user.click(await screen.findByRole('button', { name: 'Log Cook a meal' }))
+    await user.click(screen.getByRole('button', { name: '+ New dish' }))
+    const field = screen.getByLabelText('New dish')
+    expect(field).toHaveFocus()
+    await user.type(field, ' Taco Tuesday ')
+    routes['GET /api/tasks'] = { body: { tasks: [{ ...meal, options: [...meal.options, taco] }] } }
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByRole('radio', { name: 'Taco Tuesday 2 pts' })).toBeChecked()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([
+      { label: 'Taco Tuesday' },
+    ])
+  })
+
+  it('refuses a dish that is there already, before the API sees it', async () => {
+    const { fetchMock, user } = setUp({ tasks: [meal] })
+
+    await user.click(await screen.findByRole('button', { name: 'Log Cook a meal' }))
+    await user.click(screen.getByRole('button', { name: '+ New dish' }))
+    await user.type(screen.getByLabelText('New dish'), 'pasta{Enter}')
+
+    expect(
+      await findMessage('alert', 'Each option needs its own name. "pasta" is used twice.'),
+    ).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toHaveLength(0)
+  })
+
+  it('offers no new option on a chore where members do not add them', async () => {
+    const { user } = setUp()
+
+    await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
+
+    expect(screen.queryByRole('button', { name: /^\+ New/ })).not.toBeInTheDocument()
   })
 })
 

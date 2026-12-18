@@ -1,11 +1,13 @@
-// The chore fields that the "add" and "edit" pages share: name, category,
-// points, priority and "needs a note". The points field is hidden for a
-// chore with options: each option has its own points. errorField ('name'
-// or 'basePoints') marks the field the form's error (errorId) is about.
+// The chore fields that the add and edit forms share: name, category,
+// points, priority, "needs a note" and, for a chore with options, "members
+// can add options". A chore with options has a points field only when
+// members add options: the points of an option they add. Else each option
+// has its own points. errorField ('name' or 'basePoints') marks the field
+// the form's error (errorId) is about.
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
-import { MAX_CHORE_NAME, MAX_POINTS } from './choreInput'
+import { MAX_CHORE_NAME, MAX_POINTS, usesOwnPoints } from './choreInput'
 import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
 // "Low ×1": the multiplier comes from the points formula, so they stay the same.
@@ -55,9 +57,21 @@ export default function ChoreFields({
         </select>
       </div>
 
-      {!hasOptions && (
+      {hasOptions && (
+        <label className="flex items-center gap-3 font-bold">
+          <input
+            type="checkbox"
+            checked={values.membersAddOptions}
+            onChange={(event) => onChange('membersAddOptions', event.target.checked)}
+            className="size-5 shrink-0 accent-marker"
+          />
+          Members can add options, like a new dish
+        </label>
+      )}
+
+      {usesOwnPoints(values, hasOptions) && (
         <FormField
-          label="Points"
+          label={hasOptions ? 'Points for an option a member adds' : 'Points'}
           type="number"
           inputMode="numeric"
           min={0}

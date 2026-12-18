@@ -1,7 +1,9 @@
 // The line icons on the round icon buttons (.button-icon in index.css), in
 // the pen of the tab bar icons (BottomNav.jsx): a 24 by 24 grid, a round
 // line of 2, no fill. One icon per meaning: the pencil edits in place, the
-// gear opens settings, the arrow to the left goes back, two pages copy.
+// gear opens settings, the arrow to the left goes back, two pages copy, the
+// box with a lid archives (it can come back), the trash can deletes, the
+// cross closes.
 
 function LineIcon({ children }) {
   return (
@@ -40,6 +42,36 @@ export function CopyIcon() {
     <LineIcon>
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M9 15H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3" />
+    </LineIcon>
+  )
+}
+
+// A box with its lid on top and a handle slot: put away, not thrown away.
+export function ArchiveIcon() {
+  return (
+    <LineIcon>
+      <rect x="3" y="4" width="18" height="5" rx="1" />
+      <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" />
+      <path d="M10 13h4" />
+    </LineIcon>
+  )
+}
+
+export function TrashIcon() {
+  return (
+    <LineIcon>
+      <path d="M4 7h16" />
+      <path d="M9 7V4.5h6V7" />
+      <path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7" />
+      <path d="M10 11v6M14 11v6" />
+    </LineIcon>
+  )
+}
+
+export function CloseIcon() {
+  return (
+    <LineIcon>
+      <path d="M6 6l12 12M18 6L6 18" />
     </LineIcon>
   )
 }

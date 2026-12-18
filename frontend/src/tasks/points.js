@@ -9,15 +9,29 @@ export function pointsFor(task, option, quantity = 1) {
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
 }
 
-// "6 pts", or "4–8 pts" for a chore whose options are worth different points.
-export function pointsLabel(task) {
+// The points of each way to log the chore: one, or one per active option.
+function allPoints(task) {
   if (!task.hasOptions) {
-    return `${pointsFor(task)} pts`
+    return [pointsFor(task)]
   }
+  return task.options.filter((option) => option.isActive).map((option) => pointsFor(task, option))
+}
 
-  const points = task.options
-    .filter((option) => option.isActive)
-    .map((option) => pointsFor(task, option))
+// A chore worth no points, like the gym or a meal: it is only counted.
+export function isJustCounted(task) {
+  if (allPoints(task).every((points) => points === 0)) {
+    return true
+  }
+  return false
+}
+
+// "6 pts", "4–8 pts" for a chore whose options are worth different points,
+// or "Just counted" for a chore worth no points.
+export function pointsLabel(task) {
+  if (isJustCounted(task)) {
+    return 'Just counted'
+  }
+  const points = allPoints(task)
   const lowest = Math.min(...points)
   const highest = Math.max(...points)
   if (lowest === highest) {
