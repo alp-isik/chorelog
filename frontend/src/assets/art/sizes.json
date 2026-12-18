@@ -37,15 +37,15 @@
   },
   "category-cleaning": {
     "width": 116,
-    "height": 107
+    "height": 122
   },
   "category-kitchen": {
     "width": 101,
-    "height": 112
+    "height": 148
   },
   "category-bathroom": {
     "width": 110,
-    "height": 98
+    "height": 116
   },
   "category-laundry": {
     "width": 128,
@@ -53,19 +53,19 @@
   },
   "category-trash": {
     "width": 82,
-    "height": 96
+    "height": 100
   },
   "category-cats": {
     "width": 125,
-    "height": 67
+    "height": 79
   },
   "category-errands": {
     "width": 105,
-    "height": 113
+    "height": 130
   },
   "category-outdoors": {
     "width": 119,
-    "height": 92
+    "height": 104
   },
   "logo": {
     "width": 64,
