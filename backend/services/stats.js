@@ -181,18 +181,23 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
   ])
   const users = await User.findAll({
     where: { [Op.or]: [{ groupId, isActive: true }, { id: [...lastLoggedAt.keys()] }] },
-    attributes: ['id', 'username', 'isActive', 'groupId'],
+    attributes: ['id', 'username', 'color', 'isActive', 'groupId'],
     order: [['id', 'ASC']],
   })
 
-  const people = users.map((user) => ({
-    id: user.id,
-    // A deleted account keeps its logs, not its name.
-    username: user.isActive ? user.username : DELETED_MEMBER,
-    isMember: user.isActive && user.groupId === groupId,
-    lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
-    times: sumTimes(rows, (row) => row.userId === user.id),
-  }))
+  const people = users.map((user) => {
+    const isMember = user.isActive && user.groupId === groupId
+    return {
+      id: user.id,
+      // A deleted account keeps its logs, not its name.
+      username: user.isActive ? user.username : DELETED_MEMBER,
+      isMember,
+      // The color of someone who left is free again, or has a new owner.
+      color: isMember ? user.color : null,
+      lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
+      times: sumTimes(rows, (row) => row.userId === user.id),
+    }
+  })
 
   const options = task.options
     .map(({ id, label }) => ({

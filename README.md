@@ -21,8 +21,9 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week, last week or any range of days, with the people and their roles, and last the invite code. The note on Chores shows the points of this week, this month or all time, as you pick. Each page opens on the period that you picked last on this phone.
 - **Stats:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
 - **How often**, one tap from Stats: how often each chore was done, by everyone or by one person, in all time, this year, month or week, last week or any range of days. Each bar is split in the colors of the people who did the chore. A line compares the total with the period before, once there are logs before it. A log with an amount of 3 counts as 3.
+- **Your own color.** Pick one of 8 in the account settings. It is yours in the points, the bars, the logs and the person buttons, by day and by night. A color that someone in the household has shows their letter, and you can't pick it. Who picks nothing gets a free one.
 - **A page per chore:** tap the name of a chore on Chores or on How often. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
-- **Profile:** your streak. The gear opens your account settings: name, email, password, log out, leave and delete.
+- **Profile:** your streak. The gear opens your account settings: name, color, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. Who opens the link sees whose household it is, and makes an account or logs in. The code is filled in then. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
@@ -38,7 +39,8 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once. A working code gives the name of its household without a login, and nothing else, so the page of an invite link can say "Join Kim and Robin".
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
 - **Safe to send twice.** A new log or task can carry a random `requestId`. The same id from the same person gives back the first one, also when both requests come at the same moment.
-- **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
+- **Safe at the same moment.** Joins, leaves, removals, role changes and color picks on one household run one after the other. So a household never ends up without an owner, and two people never get the same color.
+- **One color per person.** Everyone in a household has one of 8 colors: the first free one, until they pick another. A color that someone else has is refused (409). A leave makes it free again. With more than 8 people, a new person gets the one that the fewest people have.
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name. A log must pick one, but not where members may add options: a log without a pick gets the task's points.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be removed for 30 days after it was typed in.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
@@ -137,7 +139,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | --- | --- | --- | --- |
 | POST | `/auth/register` | anyone | Make an account (in no household yet) |
 | POST | `/auth/login` | anyone | Log in and get a token |
-| GET | `/auth/me` | member | Show my account |
+| GET | `/auth/me` | member | Show my account, with my `color` (`null` until my first household) |
 | PATCH | `/auth/me` | member | Change my username |
 | PATCH | `/auth/password` | member | Change my password: `currentPassword` and `newPassword` (at least 8 characters). Logs out the other phones and returns a new `token` |
 | POST | `/auth/logout-everywhere` | member | Log out every phone, this one too: every token of the account stops working (204) |
@@ -146,9 +148,10 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
 | GET | `/group/invite/:code` | anyone | The name of the household behind an invite code, for someone with no account yet |
 | POST | `/group/join` | no household | Join a household with its invite code |
-| GET | `/group` | member | Show the household and its members (the code only for admins) |
+| GET | `/group` | member | Show the household and its members, with the role and the color of each (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
-| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `last-week`, `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
+| GET | `/group/points?period=week` | member | Points, role and color per member, highest first. `period` is `week` (default), `last-week`, `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
+| PATCH | `/group/my-color` | member | Pick my color: `color` is `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `teal` or `brown`. 409 when someone else in the household has it |
 | POST | `/group/leave` | member | Leave the household |
 | POST | `/group/invite-code` | admin | Make a new invite code |
 | DELETE | `/group/members/:id` | admin | Remove a member (only the owner removes an admin) |
@@ -173,7 +176,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
 | GET | `/completions/page` | member | The logs of the group, paged like those of one task. `userId=2` gives one person's logs |
 | GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with `people`: how often each person did it (`id` and `times`), also one who left. `previous` has the total of the period before (`times`; as long, up to the same moment), or is `null` when the household has no log before the period. `period` is `week` (default), `last-week`, `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
-| GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days |
+| GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days. A member has their `color`, someone who left has `null` |
 | DELETE | `/completions/:id` | member | Remove a log within 30 days after it was typed in (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
 
@@ -197,7 +200,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `data/` | The ready-made chore lists. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the colors of the people, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 
