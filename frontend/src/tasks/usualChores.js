@@ -1,0 +1,58 @@
+// "Your usual", on top of the chore list: the chores you logged at least
+// twice in the last 30 days, most done first. One log with a big amount is not
+// usual yet, so the check counts logs. The page keeps the places of the last
+// visit (keepPlaces) and shows the first USUAL_COUNT.
+
+export const USUAL_DAYS = 30
+export const USUAL_COUNT = 6
+// A chore passes the one above it when it was done this many times more.
+const CLEARLY_AHEAD = 3
+const USUAL_MIN_LOGS = 2
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// How often the chores in these logs were done: a log with an amount of 3
+// counts as 3, like on Stats.
+function timesDone(logs) {
+  return logs.reduce((total, log) => total + log.quantity, 0)
+}
+
+// [{ id, name, times }], a tie by name.
+export function usualChores(logs, now = new Date()) {
+  const since = now.getTime() - USUAL_DAYS * DAY_MS
+  const logsByTask = new Map()
+  for (const log of logs) {
+    if (new Date(log.completedAt).getTime() < since) {
+      continue
+    }
+    const taskLogs = logsByTask.get(log.task.id) ?? []
+    logsByTask.set(log.task.id, [...taskLogs, log])
+  }
+  return [...logsByTask.values()]
+    .filter((taskLogs) => taskLogs.length >= USUAL_MIN_LOGS)
+    .map((taskLogs) => ({
+      id: taskLogs[0].task.id,
+      name: taskLogs[0].task.name,
+      times: timesDone(taskLogs),
+    }))
+    .sort((a, b) => b.times - a.times || a.name.localeCompare(b.name))
+}
+
+// The same chores in the order of the last visit (lastIds), so a thumb that
+// knows the place hits the right one. A chore that is new goes to the end.
+// Then each one moves up past the chores it is clearly ahead of.
+export function keepPlaces(usual, lastIds) {
+  const known = lastIds
+    .map((id) => usual.find((chore) => chore.id === id))
+    .filter((chore) => chore !== undefined)
+  const added = usual.filter((chore) => !lastIds.includes(chore.id))
+
+  const ordered = []
+  for (const chore of [...known, ...added]) {
+    let place = ordered.length
+    while (place > 0 && chore.times - ordered[place - 1].times >= CLEARLY_AHEAD) {
+      place -= 1
+    }
+    ordered.splice(place, 0, chore)
+  }
+  return ordered
+}

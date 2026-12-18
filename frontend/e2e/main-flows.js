@@ -72,8 +72,8 @@ function pointsRow(page, person) {
     .filter({ hasText: person.name })
 }
 
-// The points of a member this week, as the Household page shows them.
-async function weekPoints(page, person) {
+// The points of a member, as the Household page shows them.
+async function shownPoints(page, person) {
   await openTab(page, 'Household')
   const text = await pointsRow(page, person).textContent()
   return Number(text.match(/(\d+) pts/)[1])
@@ -245,7 +245,7 @@ step('a log adds its points, and Undo takes them back', async () => {
     .getByRole('status')
     .filter({ hasText: `Logged ${CHORE}, +${CHORE_POINTS}` })
     .waitFor()
-  assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
+  assert.equal(await shownPoints(ownerPage, OWNER), CHORE_POINTS)
 
   await openTab(ownerPage, 'Chores')
   await logButton(ownerPage).click()
@@ -254,7 +254,7 @@ step('a log adds its points, and Undo takes them back', async () => {
     .getByRole('status')
     .filter({ hasText: `Undo: ${CHORE}` })
     .waitFor()
-  assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
+  assert.equal(await shownPoints(ownerPage, OWNER), CHORE_POINTS)
 })
 
 step('a double tap on "Log it" logs once, and nothing on the page behind it', async () => {

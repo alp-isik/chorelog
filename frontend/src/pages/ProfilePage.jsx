@@ -1,6 +1,7 @@
-// The profile page: your points and place, your streak, the chores you
-// do most, and the link to all your logs (AllLogsPage). The gear by your name
-// opens the account settings (AccountSettingsPage).
+// The profile page: your name, your streak, and the link to all your logs
+// (AllLogsPage). The gear by your name opens the account settings
+// (AccountSettingsPage). Your points are on Household, and your usual chores on
+// Chores: a number shows in one place.
 
 import { Link } from 'react-router'
 import { ROLE_NAMES } from '../auth/roles'
@@ -10,124 +11,35 @@ import AppHeader from '../components/AppHeader'
 import { ForwardIcon, GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
-import {
-  USUAL_COUNT,
-  USUAL_DAYS,
-  keepPlaces,
-  lastSevenDays,
-  placeText,
-  streakDays,
-  timesDone,
-  usualChores,
-} from '../profile/stats'
-import { readUsualOrder } from '../profile/usualOrder'
+import { lastSevenDays, streakDays } from '../profile/streak'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
-function pointsOf(data, userId) {
-  return data.members.find((member) => member.id === userId)?.points ?? 0
-}
-
-function plural(count, word) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+function streakText(days) {
+  if (days === 0) {
+    return 'No streak yet. Log a chore today to start one.'
+  }
+  return `${days} day${days === 1 ? '' : 's'} in a row`
 }
 
 export default function ProfilePage() {
   const { user } = useAuth()
   const heading = usePageTitle('Profile')
-  const week = useFetch('/group/points?period=week')
-  const month = useFetch('/group/points?period=month')
-  const allTime = useFetch('/group/points?period=all')
   const logs = useFetch('/completions')
-  const loads = [week, month, allTime, logs]
 
-  function retry() {
-    for (const load of loads) {
-      load.reload()
+  function streakContent() {
+    if (logs.error) {
+      return <LoadFailed error={logs.error} onRetry={logs.reload} />
     }
-  }
-
-  function stats() {
-    const failed = loads.find((load) => load.error)
-    if (failed) {
-      return <LoadFailed error={failed.error} onRetry={retry} />
+    if (logs.loading) {
+      return <p className="mt-1 text-muted">Loading…</p>
     }
-    if (loads.some((load) => load.loading)) {
-      return <p className="mt-8 text-muted">Loading…</p>
-    }
-
-    const timeZone = week.data.timeZone
+    const { timeZone } = user.group
     const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
-    const streak = streakDays(myLogs, timeZone)
-    // Like the chores page: an archived chore takes no place in "Your usual",
-    // and the others keep theirs.
-    const activeLogs = myLogs.filter((log) => log.task.isActive)
-    const usual = keepPlaces(usualChores(activeLogs), readUsualOrder(user.id)).slice(0, USUAL_COUNT)
-    const place = placeText(week.data.members, user.id)
-
     return (
       <>
-        <section className="mt-10">
-          <h2 className="font-bold">Points this week</h2>
-          <p className="font-marker text-5xl font-bold">{pointsOf(week.data, user.id)} pts</p>
-          <p className="text-muted break-words">
-            {place ? `${place} in ${user.group.name}` : 'No points yet this week.'}
-          </p>
-          <dl className="mt-6 grid grid-cols-3 divide-x-2 divide-ink/15 border-y-2 border-ink/15 py-3 text-center">
-            <div>
-              <dt className="text-sm text-muted">This month</dt>
-              <dd className="font-marker text-2xl font-bold">{pointsOf(month.data, user.id)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">All time</dt>
-              <dd className="font-marker text-2xl font-bold">{pointsOf(allTime.data, user.id)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted">Chores done</dt>
-              <dd className="font-marker text-2xl font-bold">{timesDone(myLogs)}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="mt-10">
-          <h2 className="font-marker text-2xl font-bold">Streak</h2>
-          <p className="mt-1 text-lg">
-            {streak === 0
-              ? 'No streak yet. Log a chore today to start one.'
-              : `${plural(streak, 'day')} in a row`}
-          </p>
-          <WeekStrip days={lastSevenDays(myLogs, timeZone)} />
-        </section>
-
-        <section className="mt-10">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 className="font-marker text-2xl font-bold">Your usual</h2>
-            <p className="text-sm text-muted">last {USUAL_DAYS} days</p>
-          </div>
-          {usual.length === 0 ? (
-            <p className="mt-1 text-muted">
-              The chores you log twice or more in 30 days show up here.
-            </p>
-          ) : (
-            <ol className="mt-2 divide-y-2 divide-ink/15">
-              {usual.map((chore) => (
-                <li key={chore.id} className="flex justify-between gap-3 py-2.5">
-                  <span className="min-w-0 font-marker font-bold break-words">{chore.name}</span>
-                  <span className="shrink-0 text-muted">{plural(chore.times, 'time')}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <Link
-          to={`/stats/logs?person=${user.id}`}
-          state={{ back: '/profile' }}
-          className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
-        >
-          All your logs
-          <ForwardIcon />
-        </Link>
+        <p className="mt-1 text-lg">{streakText(streakDays(myLogs, timeZone))}</p>
+        <WeekStrip days={lastSevenDays(myLogs, timeZone)} />
       </>
     )
   }
@@ -164,7 +76,19 @@ export default function ProfilePage() {
         </Link>
       </div>
 
-      {stats()}
+      <section className="mt-10">
+        <h2 className="font-marker text-2xl font-bold">Streak</h2>
+        {streakContent()}
+      </section>
+
+      <Link
+        to={`/stats/logs?person=${user.id}`}
+        state={{ back: '/profile' }}
+        className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
+      >
+        All your logs
+        <ForwardIcon />
+      </Link>
     </main>
   )
 }
