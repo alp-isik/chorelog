@@ -4,6 +4,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
+- **A small picture next to "Your usual"** (asked for 2026-12-18): a gold star, painted like the category pictures, level with the name and with the same gap.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
