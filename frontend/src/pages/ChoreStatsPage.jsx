@@ -121,7 +121,7 @@ function ChoreTags({ chore }) {
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
       {chore.category && (
-        <span className="flex min-w-0 items-center gap-3">
+        <span className="flex min-w-0 items-center gap-4">
           <span className="min-w-0 font-marker text-xl font-bold break-words">
             {chore.category.name}
           </span>

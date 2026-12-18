@@ -4,7 +4,7 @@ One short entry per work session, newest first. Open work is in [PLAN.md](../PLA
 
 ## 2026-12-18, pictures that stay and the long view
 
-- The picture of a category stands right after its name, and stays there in edit mode, with the edit buttons at the right.
+- The picture of a category stands right after its name, and stays there in edit mode, with the edit buttons at the right. Each picture is level with its name now (the cat bowl stood too low).
 - Household opens on the points of all time. The note on Chores shows the points of this month.
 - Profile has only your name, your streak and the link to your logs. The points and "Your usual" showed there a second time.
 - Tried in Chrome at 390 x 844, 320 x 568 and 1280 x 800, light and dark: the pictures do not move when edit mode starts.
