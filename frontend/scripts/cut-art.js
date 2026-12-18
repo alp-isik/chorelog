@@ -19,9 +19,9 @@ const FRONTEND_FOLDER = new URL('../', import.meta.url)
 // source: the original's name, when it is not the picture's. A sheet holds several pictures in a
 // row: parts is how many, part which one (0 is the first from the left). folder: where it is
 // saved, when not src/assets/art/. Only the pictures in src/assets/art/ go in sizes.json.
-// trimmed: cut off the empty room over and under the picture too, so a page can center it. height
-// is then the height of the whole row on the sheet, so the pictures keep their sizes next to each
-// other.
+// centered: the picture's weight is in the middle of the file, so a page can set it level with a
+// text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
+// height of the whole row on the sheet, so the pictures keep their sizes next to each other.
 const PICTURES = [
   { name: 'cat-stretch-day', height: 220 },
   { name: 'cat-sleep-night', height: 220 },
@@ -40,7 +40,7 @@ const PICTURES = [
     parts: 4,
     part: 0,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
   {
     name: 'category-kitchen',
@@ -48,7 +48,7 @@ const PICTURES = [
     parts: 4,
     part: 1,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
   {
     name: 'category-bathroom',
@@ -56,7 +56,7 @@ const PICTURES = [
     parts: 4,
     part: 2,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
   {
     name: 'category-laundry',
@@ -64,17 +64,24 @@ const PICTURES = [
     parts: 4,
     part: 3,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
-  { name: 'category-trash', source: 'categories-b', parts: 4, part: 0, height: 112, trimmed: true },
-  { name: 'category-cats', source: 'categories-b', parts: 4, part: 1, height: 112, trimmed: true },
+  {
+    name: 'category-trash',
+    source: 'categories-b',
+    parts: 4,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  { name: 'category-cats', source: 'categories-b', parts: 4, part: 1, height: 112, centered: true },
   {
     name: 'category-errands',
     source: 'categories-b',
     parts: 4,
     part: 2,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
   {
     name: 'category-outdoors',
@@ -82,7 +89,7 @@ const PICTURES = [
     parts: 4,
     part: 3,
     height: 112,
-    trimmed: true,
+    centered: true,
   },
   // The clipboard house, the third of the logo options: in the header, and big for the icons.
   { name: 'logo', source: 'logos', parts: 3, part: 2, height: 64 },
@@ -93,7 +100,7 @@ const PICTURES = [
 const MAX_BYTES = 60 * 1024
 
 // Runs in the page. Takes a data URL of the original, returns the WebP as base64 and its size.
-async function cutPicture({ url, height, maxBytes, part, parts, trimmed }) {
+async function cutPicture({ url, height, maxBytes, part, parts, centered }) {
   const image = new Image()
   image.src = url
   await image.decode()
@@ -107,7 +114,7 @@ async function cutPicture({ url, height, maxBytes, part, parts, trimmed }) {
   // A sheet holds several pictures in a row, with plain screen between them. Its columns that
   // show some drawing make runs; the two runs with the smallest gap join until there is one run
   // per picture. The picture is its run, with half the gap on each side. The pictures of a sheet
-  // keep the top and bottom of the whole row (unless trimmed), so they keep their sizes next to
+  // keep the top and bottom of the whole row (unless centered), so they keep their sizes next to
   // each other.
   let cropLeft = 0
   let cropWidth = image.width
@@ -204,9 +211,14 @@ async function cutPicture({ url, height, maxBytes, part, parts, trimmed }) {
   let right = 0
   let top = h
   let bottom = 0
+  let weight = 0
+  let weightedY = 0
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (p[(y * w + x) * 4 + 3] < 12) continue
+      const alpha = p[(y * w + x) * 4 + 3]
+      if (alpha < 12) continue
+      weight += alpha
+      weightedY += alpha * y
       left = Math.min(left, x)
       right = Math.max(right, x)
       top = Math.min(top, y)
@@ -215,8 +227,12 @@ async function cutPicture({ url, height, maxBytes, part, parts, trimmed }) {
   }
   const MARGIN = 6
   let scale = null
-  if (trimmed) {
+  if (centered) {
     scale = height / (sheetBottom - sheetTop + 1 + 2 * MARGIN)
+    const middle = Math.round(weightedY / weight)
+    const reach = Math.max(middle - top, bottom - middle)
+    top = middle - reach
+    bottom = middle + reach
   } else if (parts) {
     top = sheetTop
     bottom = sheetBottom
@@ -269,10 +285,10 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const sizes = {}
-  for (const { name, height, source = name, part = 0, parts = 0, trimmed, folder } of PICTURES) {
+  for (const { name, height, source = name, part = 0, parts = 0, centered, folder } of PICTURES) {
     const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
-    const options = { url, height, maxBytes: MAX_BYTES, part, parts, trimmed }
+    const options = { url, height, maxBytes: MAX_BYTES, part, parts, centered }
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
