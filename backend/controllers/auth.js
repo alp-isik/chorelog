@@ -116,7 +116,7 @@ async function login(req, res) {
 // GET /api/auth/me
 async function getMe(req, res) {
   const user = await User.findByPk(req.user.id, {
-    attributes: ['id', 'username', 'email', 'role', 'groupId'],
+    attributes: ['id', 'username', 'email', 'role', 'color', 'groupId'],
     include: [{ model: Group, as: 'group', attributes: ['id', 'name', 'timeZone'] }],
   })
 

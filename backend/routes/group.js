@@ -7,6 +7,7 @@ const {
   renewInviteCode,
   getInvite,
   joinGroup,
+  pickColor,
   leaveGroup,
   removeMember,
   setRole,
@@ -33,6 +34,7 @@ router.use(requireGroup)
 router.get('/', getGroup)
 router.patch('/', requireAdmin, updateGroup)
 router.get('/points', getPoints)
+router.patch('/my-color', pickColor)
 router.post('/leave', leaveGroup)
 router.post('/invite-code', requireAdmin, renewInviteCode)
 

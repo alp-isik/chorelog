@@ -5,9 +5,9 @@
 // left goes back, two pages copy, the box with a lid archives (it can come
 // back), the trash can deletes or removes, the cross closes, the three dots open
 // more actions, plus and minus change an amount (plus also adds), the calendar
-// picks days, the arrow that turns back undoes, the tick says done. The arrow to
-// the right has no circle: it says that a row or a button opens a page. The arrow
-// down opens and closes a part of the page.
+// picks days, the arrow that turns back undoes, the tick says done or picked.
+// The arrow to the right has no circle: it says that a row or a button opens a
+// page. The arrow down opens and closes a part of the page.
 
 // size and line: an icon that is not 24 px needs another line to get 2 px on the
 // screen.

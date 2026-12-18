@@ -11,6 +11,7 @@ export const alp = {
   username: 'Alp',
   email: 'alp@test.com',
   role: null,
+  color: null,
   groupId: null,
   group: null,
 }
@@ -18,6 +19,7 @@ export const alp = {
 export const alpInFlat = {
   ...alp,
   role: 'member',
+  color: 'blue',
   groupId: 3,
   group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
 }
@@ -33,7 +35,7 @@ const defaultRoutes = {
         name: 'Flat 4B',
         timeZone: 'Europe/Oslo',
         inviteCode: null,
-        members: [{ id: 1, username: 'Alp', role: 'member' }],
+        members: [{ id: 1, username: 'Alp', role: 'member', color: 'blue' }],
       },
     },
   },

@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
 const { nameField } = require('./fields')
+const { PERSON_COLORS } = require('../utils/personColors')
 
 const User = sequelize.define(
   'User',
@@ -20,6 +21,10 @@ const User = sequelize.define(
       allowNull: true,
       defaultValue: null,
     },
+    // The person's color in the household. Two people never share one, unless there
+    // are more people than colors (services/group.js). It stays after a leave, for
+    // the next household. null: not in a household yet.
+    color: { type: DataTypes.ENUM(...PERSON_COLORS), allowNull: true, defaultValue: null },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag - deleting the row would wipe the user's completions
     // Goes up on a password change and on "Log out everywhere". A token
     // made with an older number is refused, so those phones are logged out.

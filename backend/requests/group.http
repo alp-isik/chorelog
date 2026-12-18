@@ -146,6 +146,33 @@ Content-Type: application/json
   "role": "admin"
 }
 
+### Owner picks a color
+PATCH {{baseUrl}}/group/my-color
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "color": "purple"
+}
+
+### The member picks the same color (expect 409)
+PATCH {{baseUrl}}/group/my-color
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "color": "purple"
+}
+
+### A color that is not one of the 8 (expect 400)
+PATCH {{baseUrl}}/group/my-color
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "color": "red"
+}
+
 ### Owner leaves while the member is in it (expect 400)
 POST {{baseUrl}}/group/leave
 Authorization: Bearer {{token}}

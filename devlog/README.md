@@ -2,6 +2,17 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, your own color
+
+- "Your color" in the account settings: 8 dots. A tap saves it, and the points, the bars, the logs and the person buttons have it at once.
+- Each color is for one person. A taken one shows the mark of its owner, as in the logs. When two people pick one at the same moment, one gets it, and the other reads "Nora has that color."
+- Who comes into a household gets the first free color, or keeps their own when it is free there. From 9 people on, the colors come round again. White is gone.
+- New API route: `PATCH /group/my-color`. The answers that list the people have their `color`. Accounts from before get a color at the next start of the API, in the order of the accounts: the first 3 people keep blue, green and yellow, the 4th was white and is orange now.
+- With the keyboard, the arrows save only the color they stop on.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, and with 200% text, with 1 to 9 people: double taps, a slow and a lost answer, two phones at the same moment, a removal while the page is open. The colors were also checked as color-blind people see them.
+
+![The 8 colors in the account settings by day, and the bars on How often in them by night](images/2026-12-18-your-color.webp)
+
 ## 2026-12-18, How often by person
 
 - How often has a button for each person, as on Stats. A pick shows only what that person did, and it stays on the way from Stats and back. Each button has a dot in the person's color.

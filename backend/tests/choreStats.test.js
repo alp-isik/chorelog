@@ -65,6 +65,7 @@ describe('the numbers of one chore', () => {
         id: owner.id,
         username: 'Mia',
         isMember: true,
+        color: 'blue',
         lastLoggedAt: '2026-11-04T18:00:00.000Z',
         times: 4,
       },
@@ -72,6 +73,7 @@ describe('the numbers of one chore', () => {
         id: member.id,
         username: 'Leo',
         isMember: true,
+        color: 'green',
         lastLoggedAt: '2026-11-04T19:00:00.000Z',
         times: 4,
       },
@@ -130,7 +132,14 @@ describe('the numbers of one chore', () => {
 
     expect(res.body).toMatchObject({ times: 0, options: [], since: null })
     expect(res.body.people).toEqual([
-      { id: owner.id, username: 'Mia', isMember: true, lastLoggedAt: null, times: 0 },
+      {
+        id: owner.id,
+        username: 'Mia',
+        isMember: true,
+        color: 'blue',
+        lastLoggedAt: null,
+        times: 0,
+      },
     ])
     expect(res.body.days).toHaveLength(10)
   })
@@ -148,17 +157,18 @@ describe('the numbers of one chore', () => {
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}?period=all`)
 
-    const summary = res.body.people.map(({ id, username, isMember, times }) => [
+    const summary = res.body.people.map(({ id, username, isMember, color, times }) => [
       id,
       username,
       isMember,
+      color,
       times,
     ])
     expect(summary).toEqual([
-      [owner.id, 'Mia', true, 0],
-      [member.id, 'Ada', true, 0],
-      [leaver.id, 'Leo', false, 1],
-      [deleted.id, 'Deleted member', false, 2],
+      [owner.id, 'Mia', true, 'blue', 0],
+      [member.id, 'Ada', true, 'orange', 0],
+      [leaver.id, 'Leo', false, null, 1],
+      [deleted.id, 'Deleted member', false, null, 2],
     ])
   })
 

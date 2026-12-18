@@ -6,7 +6,7 @@ function groupSummary(group) {
 }
 
 function memberSummary(user) {
-  return { id: user.id, username: user.username, role: user.role }
+  return { id: user.id, username: user.username, role: user.role, color: user.color }
 }
 
 // GET /api/group
@@ -56,6 +56,13 @@ async function joinGroup(req, res) {
     message: `You have joined ${group.name}.`,
     group: groupSummary(group),
   })
+}
+
+// PATCH /api/group/my-color
+async function pickColor(req, res) {
+  const user = await groupService.pickColor(req.user, req.body.color)
+
+  res.json({ member: memberSummary(user) })
 }
 
 // POST /api/group/leave
@@ -109,6 +116,7 @@ module.exports = {
   renewInviteCode,
   getInvite,
   joinGroup,
+  pickColor,
   leaveGroup,
   removeMember,
   setRole,

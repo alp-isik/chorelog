@@ -12,10 +12,20 @@
   --color-marker: #2457d6;
   --color-on-marker: #ffffff;
   --color-tick: #1a7f50;
-  --color-on-tick: #ffffff;
   --color-sticky: #ffe066;
   --color-on-sticky: #1b2430;
   --color-danger: #b42318;
+
+  /* The colors of the people (src/people/markOf.js). None is close to danger, or
+     to muted, the grey of someone who left. */
+  --color-person-blue: #2457d6;
+  --color-person-green: #1a7f50;
+  --color-person-yellow: #ffe066;
+  --color-person-orange: #f3802c;
+  --color-person-pink: #fb9fc0;
+  --color-person-purple: #7a3594;
+  --color-person-teal: #239fae;
+  --color-person-brown: #69371a;
 
   --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -37,9 +47,16 @@
   --color-marker: #a5b8ff;
   --color-on-marker: #17142e;
   --color-tick: #74e3ad;
-  --color-on-tick: #17142e;
   --color-sticky: #ffd966;
   --color-danger: #ffa3b5;
+  --color-person-blue: #a5b8ff;
+  --color-person-green: #74e3ad;
+  --color-person-yellow: #ffd966;
+  --color-person-orange: #f3922f;
+  --color-person-pink: #ee6aa8;
+  --color-person-purple: #a468f2;
+  --color-person-teal: #22a3b8;
+  --color-person-brown: #ad7850;
 }
 
 /* The paper of every page: fine grain, SVG noise made in code, over the

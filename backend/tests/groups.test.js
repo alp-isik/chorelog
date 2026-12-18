@@ -148,7 +148,7 @@ describe('without a household', () => {
 })
 
 describe('seeing the household', () => {
-  test('lists the members with their roles', async () => {
+  test('lists the members with their roles and colors', async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'kid')
 
@@ -156,8 +156,8 @@ describe('seeing the household', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.group.members).toEqual([
-      { id: owner.id, username: 'owner', role: 'owner' },
-      { id: member.id, username: 'kid', role: 'member' },
+      { id: owner.id, username: 'owner', role: 'owner', color: 'blue' },
+      { id: member.id, username: 'kid', role: 'member', color: 'green' },
     ])
   })
 
@@ -530,7 +530,7 @@ describe('points per member', () => {
     return new Date(Date.now() - days * DAY).toISOString()
   }
 
-  test("adds up each member's points, highest first, with their role, for this week, month or all time", async () => {
+  test("adds up each member's points, highest first, with their role and color, for this week, month or all time", async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'kid')
     // 2 points x low priority (1) = 2 points per log.
@@ -552,12 +552,12 @@ describe('points per member', () => {
     expect(week.status).toBe(200)
     expect(week.body.timeZone).toBe('Europe/Oslo')
     expect(week.body.members).toEqual([
-      { id: member.id, username: 'kid', role: 'member', points: 6 },
-      { id: owner.id, username: 'owner', role: 'owner', points: 2 },
+      { id: member.id, username: 'kid', role: 'member', color: 'green', points: 6 },
+      { id: owner.id, username: 'owner', role: 'owner', color: 'blue', points: 2 },
     ])
     expect(all.body.members).toEqual([
-      { id: member.id, username: 'kid', role: 'member', points: 6 },
-      { id: owner.id, username: 'owner', role: 'owner', points: 6 },
+      { id: member.id, username: 'kid', role: 'member', color: 'green', points: 6 },
+      { id: owner.id, username: 'owner', role: 'owner', color: 'blue', points: 6 },
     ])
     // 8 days ago can be in this month or the last one, 40 days ago never is.
     const ownerMonth = month.body.members.find((m) => m.id === owner.id).points
@@ -591,7 +591,7 @@ describe('points per member', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.members).toEqual([
-      { id: owner.id, username: 'owner', role: 'owner', points: 4 },
+      { id: owner.id, username: 'owner', role: 'owner', color: 'blue', points: 4 },
     ])
     expect(res.body.since).toBe('2026-11-02T23:00:00.000Z')
     expect(res.body.until).toBe('2026-11-04T23:00:00.000Z')
