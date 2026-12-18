@@ -20,5 +20,5 @@ export function loggedText(completion) {
 }
 
 export function undoneText(completion) {
-  return `Undid ${loggedName(completion)}.`
+  return `Undo: ${loggedName(completion)}`
 }
