@@ -2,6 +2,16 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, one Chores page
+
+- Admins set up the chores on Chores: "Edit list" turns each chore into a pencil and an archive box, and each category gets rename, delete and "+ Add a chore" with that category picked. The toolbox takes the cat's place while it is on. The Manage tab and its pages are gone; their old addresses open edit mode, with the sheet for a chore.
+- The add and edit forms open in a sheet over the list (a native `<dialog>`). The focus stays in it, and goes back to the button that opened it.
+- In edit mode, chips show all chores, the archived ones (bring back, and delete for good for the owner), the ones with no points, and the ones not done in a while, never logged first.
+- A search over the list for everyone finds chores by their name or an option's name.
+- A chore with 1 to 4 options shows them as buttons on its row: a tap logs that one, and the message says "Logged Gym: Push". A chore worth 0 points shows "Just counted", and its log has no points.
+- The picker shows the options logged last first, and a search with more than 8. A chore can let members add an option ("+ New dish" for a meal): it gets the chore's points, because members can't set points.
+- The API sends when each chore and option was last logged, and lets a member add an option to a chore that allows it.
+
 ## 2026-12-18, invite code
 
 - The code has one round copy button with a two-pages icon. "Copied" shows in the status line for a few seconds.
