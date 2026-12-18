@@ -58,7 +58,7 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
     }
     let problem = checkChore(values, hasOptions)
     if (!problem && hasOptions) {
-      problem = checkOptions(options)
+      problem = checkOptions(options, values.membersAddOptions)
     }
     if (problem) {
       setError(problem)
@@ -164,7 +164,8 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
                   <button
                     type="button"
                     onClick={() => removeOption(option.key)}
-                    disabled={options.length === 1}
+                    // Only a chore where members add options may start with none.
+                    disabled={options.length === 1 && !values.membersAddOptions}
                     aria-label={`Remove option ${index + 1}`}
                     className="button-outline size-11 px-0 text-xl leading-none"
                   >

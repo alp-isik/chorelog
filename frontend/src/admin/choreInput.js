@@ -110,9 +110,10 @@ export function checkLabelIsFree(label, otherOptions) {
 }
 
 // options: [{ label, points }] with points as text, all new. The first
-// problem, or null. optionIndex says which option it is about.
-export function checkOptions(options) {
-  if (options.length === 0) {
+// problem, or null. optionIndex says which option it is about. Only a chore
+// where members add options may start with none.
+export function checkOptions(options, membersAddOptions) {
+  if (options.length === 0 && !membersAddOptions) {
     return { text: 'Add at least one option.' }
   }
   for (const [index, option] of options.entries()) {

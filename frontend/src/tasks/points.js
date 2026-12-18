@@ -16,11 +16,17 @@ export function activeOptions(task) {
 }
 
 // The points of each way to log the chore: one, or one per active option.
+// A chore where members add options may have none yet: the first one they
+// add gets the chore's basePoints.
 function allPoints(task) {
   if (!task.hasOptions) {
     return [pointsFor(task)]
   }
-  return activeOptions(task).map((option) => pointsFor(task, option))
+  const options = activeOptions(task)
+  if (options.length === 0) {
+    return [pointsFor(task, { points: task.basePoints })]
+  }
+  return options.map((option) => pointsFor(task, option))
 }
 
 // "+4 pts" for a log, or null for a log worth no points: it is only counted.

@@ -33,10 +33,14 @@ function findBadFlag(flags) {
   return bad ? bad[0] : null
 }
 
-// A list with at least one option, and each option an object like
-// { label, points }. The model checks the label and the points.
-function isListOfOptions(options) {
-  if (!Array.isArray(options) || options.length === 0) {
+// A list of options, each an object like { label, points }. The model
+// checks the label and the points. Only a chore where members add options
+// may start with none: they add the first one.
+function isListOfOptions(options, mayBeEmpty) {
+  if (!Array.isArray(options)) {
+    return false
+  }
+  if (options.length === 0 && !mayBeEmpty) {
     return false
   }
   if (options.some((opt) => typeof opt !== 'object' || opt === null)) {
@@ -46,6 +50,13 @@ function isListOfOptions(options) {
 }
 
 const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
+const NEEDS_AN_OPTION =
+  'A chore with options needs at least one active option, unless members add options.'
+
+async function hasActiveOption(taskId) {
+  const count = await TaskOption.count({ where: { taskId, isActive: true } })
+  return count > 0
+}
 
 function findInGroup(id, groupId, options = {}) {
   return Task.findOne({ where: { id, groupId }, ...options })
@@ -109,7 +120,8 @@ async function sendTask(res, id, groupId, status = 200) {
 }
 
 // POST /api/tasks
-// Admin only. If hasOptions is true, expects an `options` array in the body.
+// Admin only. If hasOptions is true, expects an `options` array in the body,
+// which may be empty only when membersAddOptions is true.
 async function createTask(req, res) {
   const {
     name,
@@ -132,9 +144,11 @@ async function createTask(req, res) {
     return res.status(400).json({ error: OPTIONS_ONLY })
   }
 
-  if (hasOptions && !isListOfOptions(options)) {
+  if (hasOptions && !isListOfOptions(options, membersAddOptions)) {
     return res.status(400).json({
-      error: 'hasOptions is true, so options must be a list of at least one { label, points }.',
+      error: membersAddOptions
+        ? 'options must be a list of { label, points }.'
+        : 'hasOptions is true, so options must be a list of at least one { label, points }.',
     })
   }
 
@@ -254,6 +268,10 @@ async function updateTask(req, res) {
 
   if (membersAddOptions && !task.hasOptions) {
     return res.status(400).json({ error: OPTIONS_ONLY })
+  }
+
+  if (membersAddOptions === false && task.hasOptions && !(await hasActiveOption(task.id))) {
+    return res.status(400).json({ error: NEEDS_AN_OPTION })
   }
 
   allowedFields.forEach((field) => {
