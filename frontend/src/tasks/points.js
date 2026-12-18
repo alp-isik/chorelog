@@ -9,12 +9,26 @@ export function pointsFor(task, option, quantity = 1) {
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
 }
 
+// The options that can be picked for a new log. Archived ones keep their
+// past logs only.
+export function activeOptions(task) {
+  return task.options.filter((option) => option.isActive)
+}
+
 // The points of each way to log the chore: one, or one per active option.
 function allPoints(task) {
   if (!task.hasOptions) {
     return [pointsFor(task)]
   }
-  return task.options.filter((option) => option.isActive).map((option) => pointsFor(task, option))
+  return activeOptions(task).map((option) => pointsFor(task, option))
+}
+
+// "+4 pts" for a log, or null for a log worth no points: it is only counted.
+export function earnedLabel(points) {
+  if (points === 0) {
+    return null
+  }
+  return `+${points}\u00a0pts`
 }
 
 // A chore worth no points, like the gym or a meal: it is only counted.

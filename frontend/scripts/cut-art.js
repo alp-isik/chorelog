@@ -27,7 +27,6 @@ const PICTURES = [
   { name: 'start-boxes', height: 176 },
   { name: 'profile-trophies', height: 200 },
   { name: 'manage-toolbox', height: 208 },
-  { name: 'chore-clipboard', height: 192 },
   // The fridge with the star chart, the first of the two on its sheet.
   { name: 'household-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
   { name: 'category-cleaning', source: 'categories-a', parts: 4, part: 0, height: 112 },

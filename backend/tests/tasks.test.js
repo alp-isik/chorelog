@@ -453,6 +453,20 @@ describe('wrong input when creating a task', () => {
     expect(update.body.error).toBe('membersAddOptions must be true or false.')
   })
 
+  test('only a chore with options can let members add options', async () => {
+    const task = await createTask(admin, { name: 'Fixed', basePoints: 1 })
+
+    const create = await as(admin)
+      .post('/api/tasks')
+      .send({ name: 'Fixed too', basePoints: 1, membersAddOptions: true })
+    const update = await as(admin).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: true })
+
+    for (const res of [create, update]) {
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('Only a chore with options can let members add options.')
+    }
+  })
+
   test('categoryId that is not a whole number is refused', async () => {
     const category = (await as(admin).post('/api/categories').send({ name: 'Id check' })).body
       .category

@@ -10,8 +10,9 @@ import { checkLabelIsFree, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { pointsFor } from './points'
-import { toLocalInputValue } from './time'
+import { activeOptions as activeOptionsOf, earnedLabel, pointsFor } from './points'
+import { matchesText } from './search'
+import { lastLoggedTime, toLocalInputValue } from './time'
 
 // The most times one log can count, like the API. More: log it again.
 const MAX_QUANTITY = 10
@@ -21,20 +22,20 @@ const SEARCH_FROM = 8
 // The options logged last come first, then the ones never logged, in the
 // order they were made.
 function recentFirst(options) {
-  const time = (option) => (option.lastLoggedAt ? new Date(option.lastLoggedAt).getTime() : 0)
-  return [...options].sort((a, b) => time(b) - time(a))
+  return [...options].sort((a, b) => lastLoggedTime(b) - lastLoggedTime(a))
 }
 
-// What an option of this chore is called: a dish for a meal.
+// What an option of this chore is called: a dish for a meal. Whole words
+// only, so "dishwasher" is not a meal.
 function optionWord(task) {
-  if (/meal|dinner|lunch|breakfast|cook|food|dish/i.test(task.name)) {
+  if (/\b(meals?|dinner|lunch|breakfast|cook|food|dish(es)?)\b/i.test(task.name)) {
     return 'dish'
   }
   return 'option'
 }
 
 export default function LogPanel({ task, onLogged, onOptionAdded }) {
-  const activeOptions = recentFirst(task.options.filter((option) => option.isActive))
+  const activeOptions = recentFirst(activeOptionsOf(task))
   const [optionId, setOptionId] = useState(activeOptions.length === 1 ? activeOptions[0].id : null)
   const [quantity, setQuantity] = useState(1)
   const [note, setNote] = useState('')
@@ -52,16 +53,17 @@ export default function LogPanel({ task, onLogged, onOptionAdded }) {
   const canShowPoints = !task.hasOptions || option
   const canLower = quantity > 1
   const canRaise = quantity < MAX_QUANTITY
-
+  const word = optionWord(task)
   const shownOptions = activeOptions.filter((activeOption) =>
-    activeOption.label.toLowerCase().includes(optionSearch.trim().toLowerCase()),
+    matchesText(activeOption.label, optionSearch),
   )
 
   let submitLabel = 'Log it'
+  const earned = canShowPoints ? earnedLabel(pointsFor(task, option, quantity)) : null
   if (sending) {
     submitLabel = 'Logging…'
-  } else if (canShowPoints && pointsFor(task, option, quantity) > 0) {
-    submitLabel = `Log it, +${pointsFor(task, option, quantity)} pts`
+  } else if (earned) {
+    submitLabel = `Log it, ${earned}`
   }
 
   // The new option is picked. It shows after the list has loaded again.
@@ -162,42 +164,43 @@ export default function LogPanel({ task, onLogged, onOptionAdded }) {
           {activeOptions.length > SEARCH_FROM && (
             <input
               type="search"
-              aria-label={`Find a ${optionWord(task)}`}
-              placeholder={`Find a ${optionWord(task)}`}
+              aria-label={`Find a ${word}`}
+              placeholder={`Find a ${word}`}
               value={optionSearch}
               onChange={(event) => setOptionSearch(event.target.value)}
               className="field-input mt-2"
             />
           )}
           <div className="mt-2 flex flex-wrap gap-2">
-            {shownOptions.map((activeOption) => (
-              <label key={activeOption.id} className="choice max-w-full break-words">
-                <input
-                  type="radio"
-                  name={`${id}-option`}
-                  className="sr-only"
-                  checked={optionId === activeOption.id}
-                  onChange={() => setOptionId(activeOption.id)}
-                />
-                {activeOption.label}
-                {/* The space stays out of the span: a screen reader drops a
-                    space at the start of one. No points: nothing. */}
-                {pointsFor(task, activeOption) > 0 && (
-                  <>
-                    {' '}
-                    <span className="font-normal">{pointsFor(task, activeOption)} pts</span>
-                  </>
-                )}
-              </label>
-            ))}
+            {shownOptions.map((activeOption) => {
+              const points = pointsFor(task, activeOption)
+              return (
+                <label key={activeOption.id} className="choice max-w-full break-words">
+                  <input
+                    type="radio"
+                    name={`${id}-option`}
+                    className="sr-only"
+                    checked={optionId === activeOption.id}
+                    onChange={() => setOptionId(activeOption.id)}
+                  />
+                  {activeOption.label}
+                  {/* The space stays out of the span: a screen reader drops a
+                      space at the start of one. No points: nothing. */}
+                  {points > 0 && (
+                    <>
+                      {' '}
+                      <span className="font-normal">{points} pts</span>
+                    </>
+                  )}
+                </label>
+              )
+            })}
           </div>
-          {shownOptions.length === 0 && (
-            <p className="mt-2 text-muted">No {optionWord(task)} has that name.</p>
-          )}
+          {shownOptions.length === 0 && <p className="mt-2 text-muted">No {word} has that name.</p>}
           {task.membersAddOptions && (
             <NewOptionForm
               task={task}
-              word={optionWord(task)}
+              word={word}
               startName={optionSearch}
               onAdded={handleOptionAdded}
             />

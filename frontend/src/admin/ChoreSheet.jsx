@@ -18,6 +18,16 @@ export default function ChoreSheet({ sheet, tasks, categories, onAdded, onSaved,
     />
   )
 
+  // The form waits for the categories, so its category field shows the
+  // right one from the start.
+  if (categories.loading) {
+    return (
+      <Sheet title={sheet.mode === 'new' ? 'Add a chore' : 'Edit chore'} onClose={onClose}>
+        <p className="mt-4 text-muted">Loading…</p>
+      </Sheet>
+    )
+  }
+
   if (sheet.mode === 'new') {
     return (
       <Sheet title="Add a chore" onClose={onClose}>
@@ -28,13 +38,17 @@ export default function ChoreSheet({ sheet, tasks, categories, onAdded, onSaved,
   }
 
   const task = tasks.find((candidate) => candidate.id === sheet.taskId)
+  if (!task) {
+    return (
+      <Sheet title="Edit chore" onClose={onClose}>
+        <p className="mt-4 text-lg">Not here. It may be archived.</p>
+      </Sheet>
+    )
+  }
   return (
-    <Sheet title={task?.name ?? 'Edit chore'} onClose={onClose}>
-      {!task && <p className="mt-4 text-lg">Not here. It may be archived.</p>}
-      {task && categoriesFailed}
-      {task && (
-        <EditChoreForm key={task.id} task={task} categories={categoryList} onSaved={onSaved} />
-      )}
+    <Sheet title={task.name} onClose={onClose}>
+      {categoriesFailed}
+      <EditChoreForm key={task.id} task={task} categories={categoryList} onSaved={onSaved} />
     </Sheet>
   )
 }
