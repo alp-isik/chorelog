@@ -233,7 +233,11 @@ step('a log adds its points, and Undo takes them back', async () => {
 
   await openTab(ownerPage, 'Chores')
   await logButton(ownerPage).click()
-  await ownerPage.getByRole('button', { name: 'Undo' }).click()
+  const undo = ownerPage.getByRole('button', { name: `Undo ${CHORE}` })
+  await undo.waitFor()
+  // In its first half second, Undo ignores taps: the second tap of a double tap on "Log".
+  await ownerPage.waitForTimeout(600)
+  await undo.click()
   await ownerPage
     .getByRole('status')
     .filter({ hasText: `Undid ${CHORE}.` })

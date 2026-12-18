@@ -1,9 +1,10 @@
-// The line icons on the round icon buttons (.button-icon in index.css), in
-// the pen of the tab bar icons (BottomNav.jsx): a 24 by 24 grid, a round
-// line of 2, no fill. One icon per meaning: the pencil edits in place, the
-// gear opens settings, the arrow to the left goes back, two pages copy, the
-// box with a lid archives (it can come back), the trash can deletes, the
-// cross closes, the calendar picks days.
+// The line icons on the round icon buttons (.button-icon in index.css, and
+// UndoButton), in the pen of the tab bar icons (BottomNav.jsx): a 24 by 24
+// grid, a round line of 2, no fill. One icon per meaning: the pencil edits
+// in place, the gear opens settings, the arrow to the left goes back, two
+// pages copy, the box with a lid archives (it can come back), the trash can
+// deletes, the cross closes, the calendar picks days, the arrow that turns
+// back undoes.
 
 function LineIcon({ children }) {
   return (
@@ -84,6 +85,16 @@ export function CalendarIcon() {
       <path d="M3.5 10h17" />
       <path d="M8 3v4M16 3v4" />
       <path d="M8 14.5h.01M12 14.5h.01M16 14.5h.01" />
+    </LineIcon>
+  )
+}
+
+// An arrow that goes right, turns around and points back to the left.
+export function UndoIcon() {
+  return (
+    <LineIcon>
+      <path d="M4 9h10.75a5.25 5.25 0 0 1 0 10.5H9.5" />
+      <path d="M8.5 4.5L4 9l4.5 4.5" />
     </LineIcon>
   )
 }

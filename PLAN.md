@@ -4,8 +4,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **Undo can take the next tap.** At 390 x 844 (also 375 x 667), scroll "Dust the shelves" to the top and log "Vacuum" below it. The message after the log puts Undo over the other Log button (280, 34), so a quick tap there undid "Vacuum". Keep Undo in the row just logged, or in a place kept free for it. Check that two quick taps on different chores log both. Check again after the Home Screen work.
-- **A form opens under the tab bar.** At 390 x 844, the "⋯" button of "Cook dinner" near the bottom opens a form whose first label (y 798) is under the tabs (from y 786). Scroll just enough to show the row and its controls. Seen before the tab bar got slimmer: check again, also with the phone keyboard open.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -25,7 +23,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
   - Check the painted pictures and the points notes on a real iPhone in both modes.
   - Make the UI icons one style (from the picture overview): ×, ⋯, − and + as drawn icons, one line width, one chevron size.
-  - Small buttons with a word that an icon says as well get the icon in place of the word (a trash can for Delete, a pencil for Edit), with the word as the accessible name and a tooltip. Edit mode on Chores has them already; still words: Remove and Bring back for options, Bring back for chores, × in the toast and the option rows.
+  - Small buttons with a word that an icon says as well get the icon in place of the word (a trash can for Delete, a pencil for Edit), with the word as the accessible name and a tooltip. Edit mode on Chores has them already; still words: Remove and Bring back for options, Bring back for chores, × in the option rows.
 - **One Chores page, then a Statistics tab** (decided 2026-12-18). Step 1 and step 2 (the Stats tab) are done (see the devlog). Open:
   - Stats feedback (2026-12-18), to build next:
     - Tab order: Chores, Household (the leaderboard), Stats, Profile.
@@ -45,7 +43,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
-- **The weekly points bar repeats colors** in a big household: with 6 people, the 1st and 5th share blue, the 2nd and 6th green. Idea: one bar with a label per person, like on the Points board.
 - **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo. `docs/household.webp` still shows the Household page before the house card: take it again then.
 - **Smaller:**
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
@@ -63,7 +60,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
-- **Stats tab** (2026-12-18; its place, the order of "Last done" and the count of amounts change, see Now). Between Chores and Household; its icon is a line chart, because bars would look like the Household podium. "Last done" notes on top, the chore done longest ago first: those are the ones a household forgets (newest first would repeat the log book). Each note has the option of its last log ("Make dinner: Tacos"). Then how often each chore and option was logged: a log counts once, also with an amount of 3, as on the profile. The change compares with the period before up to the same moment (this week so far with last week up to the same day and time), so the middle of a week is not always "fewer". A chore logged only in the period before shows with 0. "Last 7 days" moved from Chores to the end of Stats as the log book; Chores keeps the message with Undo after a log. The period buttons go from big to small, with Year on Stats only, in one row also on a 320 px phone. A new API route counts the logs in SQL, because a year of logs is too much to load on a phone.
+- **Undo is in the row that was logged** (2026-12-18). It takes the place of "⋯" for 8 seconds, with a ring that shows the time left. Undo in the message at the top covered the Log button of another chore, so a quick tap there took the log back. The message is only text now, and taps go through it. Each row has its own Undo, so two quick logs can each be undone. After a failed undo, the error is in the row and the 8 seconds start again. Undo ignores taps in its first half second, for a double tap on "Log".
+- **The "⋯" form opens in the bottom sheet** (2026-12-18), like the options, also for a chore that needs a note. Under the row, it opened behind the tab bar near the bottom of the screen.
+- **The weekly points bar may repeat colors** (2026-12-18): from 5 people on, two share a color. It stays, because each person's name and points still show.
+- **Stats tab** (2026-12-18; its place, the order of "Last done" and the count of amounts change, see Now). Between Chores and Household; its icon is a line chart, because bars would look like the Household podium. "Last done" notes on top, the chore done longest ago first: those are the ones a household forgets (newest first would repeat the log book). Each note has the option of its last log ("Make dinner: Tacos"). Then how often each chore and option was logged: a log counts once, also with an amount of 3, as on the profile. The change compares with the period before up to the same moment (this week so far with last week up to the same day and time), so the middle of a week is not always "fewer". A chore logged only in the period before shows with 0. "Last 7 days" moved from Chores to the end of Stats as the log book; Chores keeps Undo in the row after a log. The period buttons go from big to small, with Year on Stats only, in one row also on a 320 px phone. A new API route counts the logs in SQL, because a year of logs is too much to load on a phone.
 
 - **One Chores page** (2026-12-18). Admins set up the chores in edit mode on Chores, and the Manage tab is gone. The forms open in a sheet (a native `<dialog>`), so the place in the list stays. Archive has no "are you sure": Archived brings it back. Every row has one "Log" button. On a chore with options it opens a sheet: the options in the order they were made, and for a long list "Recent" on top and a search, and "+ Add new" at the end; one tap on an option logs it. Option buttons on the row were tried first: with 45 dishes, the row would be a mess. The word stays "Log", not a "+": "+" reads as "add a chore", and edit mode has "+ Add a chore". Members add options only where the chore allows it, at the chore's points, so members still never set points. The ready-made lists get no Gym and no dishes: "Gym time" (5 points) is our own choice, and the dishes differ per home. So the meal chores start as chores with options, members add options, and no options yet; the first "+ Add new" adds and logs the first dish. Not picked: a first option that turns a chore into one with options (its past logs have no option), or a starter dish per meal.
 
@@ -92,7 +92,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the tabs decision above), not from "Back to..." links. Actions are buttons.
 
-- **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now. The "⋯" button next to it opens the panel for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens the panel. Undo is the safety net for a stray or double tap, in the message after a log and in the list.
+- **One tap logs a simple chore** (2026-12-08). A tap anywhere on a simple chore's row logs 1, now. The "⋯" button next to it opens a sheet for an amount, an earlier time or a note. A chore with options or a required note has no default, so a tap opens its sheet. Undo is the safety net for a stray tap, in the row after a log and on Stats.
 - **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.
 
 - **The frontend comes before more backend features.** The app has a real user (a rebuild of our household's older PHP chore app), so a working frontend has the most value. The backend gets only what the frontend needs to start.

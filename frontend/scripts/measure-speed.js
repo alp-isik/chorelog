@@ -205,10 +205,8 @@ async function measureAll(browser, baseURL) {
       console.log(`Tab ${tab}:`, JSON.stringify(await measureFrames(page, () => tabLink.click())))
     }
 
-    // A chore with no options logs at once, with the message that slides in.
-    const choreRow = page
-      .locator("button[aria-label^='Log ']:not([aria-expanded]):not([aria-haspopup])")
-      .first()
+    // A chore that opens no sheet logs at once, with a message and Undo.
+    const choreRow = page.locator("button[aria-label^='Log ']:not([aria-haspopup])").first()
     for (let attempt = 1; attempt <= 3; attempt++) {
       console.log(
         `Log ${attempt}:`,

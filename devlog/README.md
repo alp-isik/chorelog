@@ -2,6 +2,14 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, Undo in the row, and the "⋯" form in a sheet
+
+- After a log, Undo takes the place of "⋯" in that row for 8 seconds, with the countdown ring around it. Each row has its own, so two quick logs both stay and each can be undone. The row does not move or change size.
+- The message at the top is only text. It goes away after 3 seconds, and taps go through it. Before, its Undo covered the Log button of another chore.
+- A failed undo shows its error in the row, above the tab bar, and gives 8 new seconds to try again.
+- "⋯" and a chore that needs a note open their form in the bottom sheet, in place of under the row, where the tab bar could cover it.
+- Tried in Chrome at 390 x 844, 375 x 667 and 320 x 568, light and dark, with a fake API.
+
 ## 2026-12-18, the Stats tab
 
 - A new tab, Stats, between Chores and Household, with a line chart icon and a painted clipboard on top.
