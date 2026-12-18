@@ -19,8 +19,9 @@ const Task = sequelize.define(
       },
     },
 
-    // Used directly unless hasOptions is true, in which case this is unused
-    // filler (0) - the chosen TaskOption's points are used instead.
+    // The points of a chore without options. On a chore with options, the
+    // picked option's points count instead, and this is the points of an
+    // option that a member adds (membersAddOptions).
     basePoints: pointsField('Points'),
 
     priority: {
@@ -46,6 +47,14 @@ const Task = sequelize.define(
     },
 
     requiresComment: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+
+    // A member may add an option (a new dish to "Cook a meal"). It gets
+    // basePoints, because members can't set points.
+    membersAddOptions: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,

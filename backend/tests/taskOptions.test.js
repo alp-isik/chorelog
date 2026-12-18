@@ -355,7 +355,93 @@ describe('removing an option', () => {
   })
 })
 
-test("a member can't add, change or remove options", async () => {
+describe('a member adding an option', () => {
+  // "Cook a meal", where anyone may add a dish. A new dish is worth 2.
+  async function createMealTask(user) {
+    const res = await as(user)
+      .post('/api/tasks')
+      .send({
+        name: 'Cook a meal',
+        hasOptions: true,
+        membersAddOptions: true,
+        basePoints: 2,
+        options: [{ label: 'Pasta bolognese', points: 3 }],
+      })
+    return res.body.task
+  }
+
+  test('can add one to a chore that allows it, at the chore points', async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Taco' })
+    const options = await optionsOf(member, task.id)
+
+    expect(res.status).toBe(201)
+    expect(res.body.option).toMatchObject({ label: 'Taco', points: 2, isActive: true })
+    expect(options.map((o) => o.label)).toEqual(['Pasta bolognese', 'Taco'])
+  })
+
+  test("can't set the points", async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: 'Lobster', points: 100 })
+
+    expect(res.status).toBe(403)
+    expect(res.body.error).toBe('Only an admin can set the points of an option.')
+    expect(await optionsOf(member, task.id)).toHaveLength(1)
+  })
+
+  test("can't add one to a chore that does not allow it", async () => {
+    const member = await newMemberOf(admin)
+    const { task } = await createGymTask(admin)
+
+    const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Core' })
+
+    expect(res.status).toBe(403)
+    expect(res.body.error).toBe('Only an admin can add options to this chore.')
+  })
+
+  test('gets the same name check as an admin', async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: ' pasta BOLOGNESE ' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Each option needs its own name. "pasta BOLOGNESE" is used twice.')
+  })
+
+  test("can't change or remove options, also on a chore that allows adding", async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+    const [pasta] = task.options
+
+    const change = await as(member)
+      .patch(`/api/tasks/${task.id}/options/${pasta.id}`)
+      .send({ label: 'Nope' })
+    const remove = await as(member).delete(`/api/tasks/${task.id}/options/${pasta.id}`)
+
+    expect(change.status).toBe(403)
+    expect(remove.status).toBe(403)
+  })
+
+  test("an admin's option without points gets the chore points too", async () => {
+    const task = await createMealTask(admin)
+
+    const res = await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Soup' })
+
+    expect(res.status).toBe(201)
+    expect(res.body.option.points).toBe(2)
+  })
+})
+
+test("a member can't add, change or remove options on a chore that does not allow adding", async () => {
   const member = await newMemberOf(admin)
   const { task, legs } = await createGymTask(admin)
 

@@ -2,6 +2,7 @@ const { sequelize, Task, TaskOption, TaskCompletion } = require('../models')
 const { lockGroup } = require('../services/group')
 const AppError = require('../utils/AppError')
 const { checkLabelIsFree } = require('../utils/optionLabels')
+const { isAdminRole } = require('../utils/roles')
 
 // Options can only be changed on a task in the user's own group, and
 // only on a task that was created with options.
@@ -27,12 +28,30 @@ async function findTaskWithOptions(taskId, groupId, transaction) {
 // same time then run one after the other, so the second one sees the name
 // the first one saved. Logs never lock the household, so they don't wait.
 
+// A member may add an option only to a chore that allows it
+// (membersAddOptions), and only without points: the option gets the
+// chore's basePoints. An admin may add to any chore, with points.
+function checkMayAdd(user, task, points) {
+  if (isAdminRole(user.role)) {
+    return
+  }
+  if (!task.membersAddOptions) {
+    throw new AppError(403, 'Only an admin can add options to this chore.')
+  }
+  if (points !== undefined) {
+    throw new AppError(403, 'Only an admin can set the points of an option.')
+  }
+}
+
 // POST /api/tasks/:id/options
-// Admin only. The name must differ from the task's other options.
+// Admins, and members on a chore with membersAddOptions. Points not sent
+// means the chore's basePoints. The name must differ from the task's other
+// options.
 async function addOption(req, res) {
   const option = await sequelize.transaction(async (t) => {
     await lockGroup(req.user.groupId, t)
     const task = await findTaskWithOptions(req.params.id, req.user.groupId, t)
+    checkMayAdd(req.user, task, req.body.points)
     const options = await TaskOption.findAll({
       where: { taskId: task.id },
       transaction: t,
@@ -40,7 +59,7 @@ async function addOption(req, res) {
     checkLabelIsFree(req.body.label, options)
 
     return TaskOption.create(
-      { taskId: task.id, label: req.body.label, points: req.body.points },
+      { taskId: task.id, label: req.body.label, points: req.body.points ?? task.basePoints },
       { transaction: t },
     )
   })
