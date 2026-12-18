@@ -36,7 +36,7 @@ TaskOption.belongsTo(Task, { foreignKey: 'taskId' })
 Task.hasMany(TaskCompletion, { foreignKey: 'taskId', onDelete: 'CASCADE' })
 TaskCompletion.belongsTo(Task, { foreignKey: 'taskId', as: 'task' })
 
-TaskOption.hasMany(TaskCompletion, { foreignKey: 'selectedOptionId' }) // nullable, set only when the task hasOptions
+TaskOption.hasMany(TaskCompletion, { foreignKey: 'selectedOptionId' }) // nullable: a log can have no option
 TaskCompletion.belongsTo(TaskOption, {
   foreignKey: 'selectedOptionId',
   as: 'option',

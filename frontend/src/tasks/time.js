@@ -1,6 +1,5 @@
-// Days and times in words. A day is a day in the household's time zone, so
-// everyone in it reads the same, also when one of them travels. Only the
-// field for an earlier time uses the device's time zone.
+// Days and times, also in words. A day is a day in the household's time
+// zone, so everyone in it reads the same, also when one of them travels.
 
 // The time of a log in the style of the device's language. A 24-hour language gets a 2-digit hour
 // ("02:22"), a 12-hour one a plain hour ("2:22 AM"): '2-digit' there would give "02:22 AM".
@@ -20,6 +19,10 @@ export function dayKey(date, timeZone) {
   }).format(date)
 }
 
+export function today(timeZone) {
+  return dayKey(new Date(), timeZone)
+}
+
 // Noon UTC on a day like "2026-12-08", to count with days and to name them.
 // No clock change can move it to another day.
 function noonOf(key) {
@@ -32,6 +35,21 @@ export function dayBefore(key) {
   const date = noonOf(key)
   date.setUTCDate(date.getUTCDate() - 1)
   return date.toISOString().slice(0, 10)
+}
+
+// 12:00 in a time zone on a day like "2026-12-08": the time of a log for an
+// earlier day, where only the day is known.
+export function noonIn(key, timeZone) {
+  const noonUtc = noonOf(key)
+  // What the clocks of the zone show at noon UTC, read as if it were UTC.
+  const clock = noonUtc.toLocaleString('sv-SE', { timeZone })
+  const offset = new Date(`${clock.replace(' ', 'T')}Z`) - noonUtc
+  return new Date(noonUtc - offset)
+}
+
+// Noon sharp is the time of a log for an earlier day (noonIn): no real time.
+export function hasRealTime(date, timeZone) {
+  return date.getTime() !== noonIn(dayKey(date, timeZone), timeZone).getTime()
 }
 
 // "Friday 4 December" for "2026-12-04", with the year when it is not the
@@ -88,13 +106,4 @@ export function lastDoneText(isoText, timeZone, now = new Date()) {
     return 'Never logged'
   }
   return `Last done ${daysAgoText(isoText, timeZone, now)}`
-}
-
-// The value a datetime-local input wants: "2026-12-08T14:05", in local time.
-export function toLocalInputValue(date) {
-  const pad = (number) => String(number).padStart(2, '0')
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  )
 }

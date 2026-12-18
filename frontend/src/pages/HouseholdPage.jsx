@@ -14,6 +14,7 @@ import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
+import Toast from '../components/Toast'
 import HouseCard from '../household/HouseCard'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
@@ -22,6 +23,7 @@ import { periodText, usePeriod } from '../period/period'
 import '../points/points-note.css'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+import { useStatusText } from '../useStatusText'
 
 // What the page says when nobody has points in the period.
 const EMPTY_TEXTS = {
@@ -38,11 +40,14 @@ export default function HouseholdPage() {
   const pointsHeading = useRef(null)
   const period = usePeriod(['all', 'month', 'week', 'range'], user.group.timeZone)
   const points = useFetch(`/group/points?${period.query}`)
+  const message = useStatusText()
 
   // changedMe: the change is in the user from /auth/me too (your own role,
   // the household name and time zone). changedList: the list of people can
   // change (a role, a member left, or the week starts in a new time zone).
-  async function handleChanged({ changedMe, changedList }) {
+  // message: what was done, in words.
+  async function handleChanged({ changedMe, changedList, message: done }) {
+    message.showBriefly(done)
     if (changedList) {
       points.reload()
     }
@@ -118,6 +123,7 @@ export default function HouseholdPage() {
       {/* Waits for the points list above it, so it does not jump down. It
           still shows when the points fail. */}
       {isAdmin(user) && !points.loading && <InviteSection />}
+      <Toast text={message.text} />
     </main>
   )
 }

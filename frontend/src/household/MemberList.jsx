@@ -17,12 +17,14 @@ const ACTIONS = {
     label: 'Make admin',
     question: (name) =>
       `Make ${name} an admin? Admins add and change chores, and can remove members.`,
+    done: (name) => `${name} is an admin now.`,
     request: (id) =>
       apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'admin' } }),
   },
   makeMember: {
     label: 'Make member',
     question: (name) => `Make ${name} a member? Members log chores, but can't change them.`,
+    done: (name) => `${name} is a member now.`,
     request: (id) =>
       apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'member' } }),
   },
@@ -30,6 +32,7 @@ const ACTIONS = {
     label: 'Make owner',
     question: (name) =>
       `Hand the household to ${name}? ${name} becomes the owner and you become an admin. Only ${name} can hand it back.`,
+    done: (name) => `${name} is the owner now.`,
     request: (id) => apiRequest(`/group/members/${id}/make-owner`, { method: 'POST' }),
   },
   remove: {
@@ -37,6 +40,7 @@ const ACTIONS = {
     danger: true,
     question: (name) =>
       `Remove ${name} from the household? Their logs stay, but they leave the points list.`,
+    done: (name) => `Removed ${name} from the household.`,
     request: (id) => apiRequest(`/group/members/${id}`, { method: 'DELETE' }),
   },
 }
@@ -124,6 +128,7 @@ function MemberRow({
       await onAction(() => ACTIONS[picked].request(member.id), {
         changedMe: picked === 'makeOwner',
         changedList: true,
+        message: ACTIONS[picked].done(member.username),
       })
       close()
     } catch (actionError) {

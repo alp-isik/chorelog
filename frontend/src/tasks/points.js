@@ -4,8 +4,9 @@
 
 export const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
 
+// option: the picked one, or null for a log without a pick.
 export function pointsFor(task, option, quantity = 1) {
-  const base = task.hasOptions ? option.points : task.basePoints
+  const base = option ? option.points : task.basePoints
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
 }
 
@@ -15,18 +16,14 @@ export function activeOptions(task) {
   return task.options.filter((option) => option.isActive)
 }
 
-// The points of each way to log the chore: one, or one per active option.
-// A chore where members add options may have none yet: the first one they
-// add gets the chore's basePoints.
+// The points of each way to log the chore: one per active option, and the
+// chore's own points where it can be logged without a pick.
 function allPoints(task) {
-  if (!task.hasOptions) {
-    return [pointsFor(task)]
+  const points = activeOptions(task).map((option) => pointsFor(task, option))
+  if (!task.hasOptions || task.membersAddOptions) {
+    points.push(pointsFor(task, null))
   }
-  const options = activeOptions(task)
-  if (options.length === 0) {
-    return [pointsFor(task, { points: task.basePoints })]
-  }
-  return options.map((option) => pointsFor(task, option))
+  return points
 }
 
 // "+4 pts" for a log, or null for a log worth no points: it is only counted.

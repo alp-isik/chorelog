@@ -87,21 +87,20 @@ describe('who can edit the list', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('turns edit mode on and off with a switch, and says when it is on', async () => {
+  it('turns edit mode on with "Edit list", and off with "Done" in its place', async () => {
     const { user } = setUp()
 
     const toggle = await screen.findByRole('button', { name: 'Edit list' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await user.click(toggle)
 
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveAccessibleName('Done')
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Archive Dishes' })).toBeInTheDocument()
 
     await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(toggle).toHaveAccessibleName('Edit list')
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
   })
 
@@ -109,10 +108,7 @@ describe('who can edit the list', () => {
     setUp({ path: '/admin' })
 
     expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit list' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
   })
 })
 
@@ -140,8 +136,8 @@ describe('the list in edit mode', () => {
     ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
     expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
-    // The row and its button go away: the focus moves to the switch.
-    expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus()
+    // The row and its button go away: the focus moves to "Done".
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
   })
 
   it('searches chores in edit mode too', async () => {
@@ -154,6 +150,20 @@ describe('the list in edit mode', () => {
     expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
     // While a search shows, empty categories and the add buttons step aside.
     expect(screen.queryByRole('heading', { name: 'Garden' })).not.toBeInTheDocument()
+  })
+
+  it('offers to add a chore that a search does not find, only with the "All" chip', async () => {
+    const { user } = setUp()
+    await startEditing(user)
+
+    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'litter')
+    await user.click(screen.getByRole('button', { name: 'Add "litter"' }))
+    expect(await screen.findByLabelText('Name')).toHaveValue('litter')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    await user.click(screen.getByRole('radio', { name: 'No points' }))
+    expect(screen.getByText('No chores match.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add "litter"' })).not.toBeInTheDocument()
   })
 })
 
@@ -261,7 +271,7 @@ describe('categories', () => {
     await user.click(confirm)
     answerDelete({ body: { message: 'Category deleted.' } })
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus())
     expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(1)
   })
 

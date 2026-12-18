@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { dayBefore, dayHeading, dayKey, lastDoneText, makeTimeFormat } from './time'
+import {
+  dayBefore,
+  dayHeading,
+  dayKey,
+  hasRealTime,
+  lastDoneText,
+  makeTimeFormat,
+  noonIn,
+} from './time'
 
 // 02:22 in the morning, in the device's own time zone.
 const earlyMorning = new Date(2026, 11, 8, 2, 22)
@@ -44,6 +52,23 @@ describe('days', () => {
     expect(dayKey(now, 'Europe/Oslo')).toBe('2026-12-18')
     expect(dayKey(now, 'UTC')).toBe('2026-12-17')
     expect(dayBefore('2026-03-01')).toBe('2026-02-28')
+  })
+
+  it('finds noon of a day in a time zone, in winter, in summer and far from UTC', () => {
+    const noon = (key, timeZone) => noonIn(key, timeZone).toISOString()
+    expect(noon('2026-12-17', 'Europe/Oslo')).toBe('2026-12-17T11:00:00.000Z')
+    expect(noon('2026-07-17', 'Europe/Oslo')).toBe('2026-07-17T10:00:00.000Z')
+    expect(noon('2026-12-17', 'Pacific/Kiritimati')).toBe('2026-12-16T22:00:00.000Z')
+    expect(noon('2026-12-17', 'Pacific/Honolulu')).toBe('2026-12-17T22:00:00.000Z')
+    expect(noon('2026-12-17', 'Asia/Kolkata')).toBe('2026-12-17T06:30:00.000Z')
+    // The day the clocks change in Oslo: noon is summer time already.
+    expect(noon('2026-03-29', 'Europe/Oslo')).toBe('2026-03-29T10:00:00.000Z')
+  })
+
+  it('knows noon sharp as "only the day is known"', () => {
+    expect(hasRealTime(new Date('2026-12-17T11:00:00.000Z'), 'Europe/Oslo')).toBe(false)
+    expect(hasRealTime(new Date('2026-12-17T11:00:07.000Z'), 'Europe/Oslo')).toBe(true)
+    expect(hasRealTime(new Date('2026-12-17T11:00:00.000Z'), 'UTC')).toBe(true)
   })
 
   it('names a day: Today, Yesterday, or the date, with the year when it is another one', () => {

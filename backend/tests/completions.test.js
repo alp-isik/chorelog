@@ -322,7 +322,7 @@ describe('logging a completion', () => {
 // A hook on the model runs the delete at that exact moment, just before or
 // just after the log is written.
 describe('a chore deleted while it is being logged', () => {
-  const GONE = 'This chore or option was just deleted. Reload and try again.'
+  const GONE = 'Someone just deleted this. Reload and try again.'
 
   async function logWhileDeleting(task, when, deleteIt, body) {
     TaskCompletion.addHook(when, 'deleteAtTheSameMoment', deleteIt)

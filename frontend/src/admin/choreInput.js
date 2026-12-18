@@ -1,6 +1,8 @@
 // Checks for the admin forms, done in the browser, so the answer comes at
 // once. The API checks every value again.
 
+import { pointsLabel } from '../tasks/points'
+
 // The most points a chore or an option can be worth, like the API.
 export const MAX_POINTS = 100
 
@@ -49,15 +51,37 @@ export function usesOwnPoints(values, hasOptions) {
   return false
 }
 
+// What one log gives with the values typed so far: "= 9 pts", "= 4–8 pts"
+// or "Just counted". Null while the points are not typed. options: the list
+// to pick from, with points as text or a number, or null for no list.
+export function totalText(values, options) {
+  const hasOptions = options !== null
+  const active = (options ?? []).filter((option) => option.isActive !== false)
+  const points = active.map((option) => option.points)
+  if (usesOwnPoints(values, hasOptions)) {
+    points.push(values.basePoints)
+  }
+  if (points.length === 0 || !points.every(isValidPoints)) {
+    return null
+  }
+  const label = pointsLabel({
+    ...values,
+    basePoints: Number(values.basePoints),
+    hasOptions,
+    options: active.map((option) => ({ points: Number(option.points), isActive: true })),
+  })
+  return label === 'Just counted' ? label : `= ${label}`
+}
+
 // The first problem as { text, field }, or null. field is 'name' or
 // 'basePoints': the form field the problem is about. Every form keeps its
 // error in this shape, with no field for an error that is about no one
-// field, like one from the API.
-export function checkChore(values, hasOptions) {
+// field, like one from the API. hasPoints: the form has a points field.
+export function checkChore(values, hasPoints) {
   if (!values.name.trim()) {
     return { field: 'name', text: 'Give the chore a name.' }
   }
-  if (usesOwnPoints(values, hasOptions) && !isValidPoints(values.basePoints)) {
+  if (hasPoints && !isValidPoints(values.basePoints)) {
     return { field: 'basePoints', text: `Points must be a whole number from 0 to ${MAX_POINTS}.` }
   }
   return null
@@ -67,18 +91,20 @@ export function checkChore(values, hasOptions) {
 // is 'label' or 'points'.
 export function checkOption(label, points) {
   if (!label.trim()) {
-    return { field: 'label', text: 'Every option needs a name.' }
+    return { field: 'label', text: 'Each one on the list needs a name.' }
   }
   if (!isValidPoints(points)) {
     return {
       field: 'points',
-      text: `Option points must be a whole number from 0 to ${MAX_POINTS}.`,
+      text: `Points must be a whole number from 0 to ${MAX_POINTS}.`,
     }
   }
   return null
 }
 
-function isSameLabel(a, b) {
+// Names are compared trimmed and without case: "Push" and " push " are the
+// same.
+export function isSameLabel(a, b) {
   if (a.trim() === '') {
     return false
   }
@@ -89,9 +115,8 @@ function isSameLabel(a, b) {
 }
 
 // Two options of one chore can't have the same name, like in the API.
-// Names are compared trimmed and without case: "Push" and " push " are the
-// same. otherOptions: [{ label, isActive }], isActive false for an archived
-// one and left out for a new one. The problem, or null.
+// otherOptions: [{ label, isActive }], isActive false for an archived one and
+// left out for a new one. The problem, or null.
 export function checkLabelIsFree(label, otherOptions) {
   const clash = otherOptions.find((option) => isSameLabel(label, option.label))
   if (!clash) {
@@ -100,12 +125,12 @@ export function checkLabelIsFree(label, otherOptions) {
   if (clash.isActive === false) {
     return {
       field: 'label',
-      text: `"${clash.label}" is an archived option of this chore. Bring it back instead.`,
+      text: `"${clash.label}" is archived. Bring it back instead.`,
     }
   }
   return {
     field: 'label',
-    text: `Each option needs its own name. "${label.trim()}" is used twice.`,
+    text: `"${label.trim()}" is on the list already.`,
   }
 }
 
@@ -114,7 +139,7 @@ export function checkLabelIsFree(label, otherOptions) {
 // where members add options may start with none.
 export function checkOptions(options, membersAddOptions) {
   if (options.length === 0 && !membersAddOptions) {
-    return { text: 'Add at least one option.' }
+    return { text: 'Put at least one name on the list.' }
   }
   for (const [index, option] of options.entries()) {
     const earlier = options.slice(0, index).map(({ label }) => ({ label }))

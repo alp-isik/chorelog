@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { OPEN_PAUSE_MS } from '../components/Sheet'
+import { dayBefore, dayKey } from '../tasks/time'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const kitchen = { id: 1, name: 'Kitchen' }
@@ -83,20 +84,29 @@ function setUp({
   tasks = [gym, dishes, fixSomething],
   tasksAnswer = { body: { tasks } },
   monthLogs = [],
+  routes: extra = {},
 } = {}) {
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': tasksAnswer,
     'GET /api/completions?days=30': { body: { completions: monthLogs } },
+    ...extra,
   }
   const fetchMock = mockApi(routes)
   renderApp('/')
   return { routes, fetchMock, user: userEvent.setup() }
 }
 
-function completionFor(task, pointsEarned, id = 99) {
-  return { status: 201, body: { completion: { id, task, pointsEarned } } }
+function completionFor(task, pointsEarned, { id = 99, option = null, completedAt } = {}) {
+  const completion = {
+    id,
+    task,
+    option,
+    pointsEarned,
+    completedAt: completedAt ?? new Date().toISOString(),
+  }
+  return { status: 201, body: { completion } }
 }
 
 // A clock that moves only when the test says so. A second tap on a chore
@@ -553,28 +563,74 @@ describe('logging a chore', () => {
     ])
   })
 
-  it('sends an earlier time as an exact moment, and blocks one in the future', async () => {
+  it('logs for yesterday in one more tap, as noon in Oslo, and the message says so', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    // Oslo is UTC+1 or UTC+2: its noon is 11:00 or 10:00 in UTC.
+    const yesterday = dayBefore(dayKey(new Date(), 'Europe/Oslo'))
+    let sent
+    routes['POST /api/tasks/10/complete'] = (options) => {
+      sent = JSON.parse(options.body)
+      return completionFor(dishes, 4, { completedAt: sent.completedAt })
+    }
+
+    const form = await openForm(user, clock, 'Dishes')
+    expect(within(form).getByRole('radio', { name: 'Today' })).toBeChecked()
+    await user.click(within(form).getByRole('radio', { name: 'Yesterday' }))
+    await user.click(within(form).getByRole('button', { name: /^Log it, \+4\spts$/ }))
+
+    expect(await findMessage('status', 'Logged Dishes for yesterday, +4 pts')).toBeInTheDocument()
+    expect(sent.quantity).toBe(1)
+    expect(sent.completedAt).toMatch(new RegExp(`^${yesterday}T1[01]:00:00.000Z$`))
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+  })
+
+  it('logs for a picked day, needs the day, and blocks one in the future', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, {
+      completedAt: '2026-03-04T11:00:00.000Z',
+    })
+
+    const form = await openForm(user, clock, 'Dishes')
+    await user.click(within(form).getByRole('radio', { name: 'Pick a day' }))
+    const day = within(form).getByLabelText('Day')
+    const logIt = within(form).getByRole('button', { name: /^Log it, \+4\spts$/ })
+    expect(day).toHaveValue('')
+
+    await user.click(logIt)
+    expect(await findMessage('alert', 'Pick the day you did it.')).toBeInTheDocument()
+    expect(day).toHaveAccessibleDescription('Pick the day you did it.')
+
+    // The browser blocks a day after the field's max (today) and sends nothing.
+    fireEvent.change(day, { target: { value: '2099-01-01' } })
+    await user.click(logIt)
+    expect(day).toBeInvalid()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
+
+    fireEvent.change(day, { target: { value: '2026-03-04' } })
+    await user.click(logIt)
+
+    const message = await findMessage('status', 'Logged Dishes for ')
+    expect(message).toHaveTextContent(/^Logged Dishes for (?=.*Wednesday)(?=.*4)(?=.*March).*\+4/)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
+      { quantity: 1, completedAt: '2026-03-04T11:00:00.000Z' },
+    ])
+  })
+
+  it('a picked day that is today logs the time of now', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
-    await openForm(user, clock, 'Dishes')
-    await user.click(screen.getByRole('radio', { name: 'Earlier' }))
-    const timeInput = screen.getByLabelText('Date and time')
+    const form = await openForm(user, clock, 'Dishes')
+    await user.click(within(form).getByRole('radio', { name: 'Pick a day' }))
+    const today = dayKey(new Date(), 'Europe/Oslo')
+    fireEvent.change(within(form).getByLabelText('Day'), { target: { value: today } })
+    await user.click(within(form).getByRole('button', { name: /^Log it, \+4\spts$/ }))
 
-    // The browser blocks a time after the field's max (now) and sends nothing.
-    fireEvent.change(timeInput, { target: { value: '2099-01-01T10:00' } })
-    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
-    expect(timeInput).toBeInvalid()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
-
-    fireEvent.change(timeInput, { target: { value: '2026-12-01T09:30' } })
-    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
-
-    expect(await findMessage('status', 'Logged Dishes')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
-      { quantity: 1, completedAt: new Date('2026-12-01T09:30').toISOString() },
-    ])
+    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{ quantity: 1 }])
   })
 
   it('shows the API error when a log fails', async () => {
@@ -635,10 +691,7 @@ describe('chores with few options, and chores that are just counted', () => {
   it('shows one Log button for a chore with few options too, and no option buttons', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp({ tasks: [lift] })
-    routes['POST /api/tasks/16/complete'] = {
-      status: 201,
-      body: { completion: { id: 99, task: lift, option: lift.options[1], pointsEarned: 4 } },
-    }
+    routes['POST /api/tasks/16/complete'] = completionFor(lift, 4, { option: lift.options[1] })
 
     const logLift = await screen.findByRole('button', { name: 'Log Lift' })
     expect(logLift).toHaveAttribute('aria-haspopup', 'dialog')
@@ -691,15 +744,122 @@ describe('search', () => {
     expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(1)
 
     await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'washer')
-    expect(screen.getByText('No chores match.')).toBeInTheDocument()
+    expect(screen.getByText(/^No chores match\./)).toBeInTheDocument()
+  })
+
+  it('finds all chores of a category by its name', async () => {
+    const { user } = setUp()
+
+    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'kitch')
+
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Fix something' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
+  })
+
+  it('tells a member by name who can add a chore that is not there', async () => {
+    const members = [
+      { id: 2, username: 'Mia', role: 'owner', points: 0 },
+      { id: 1, username: 'Alp', role: 'member', points: 0 },
+      { id: 3, username: 'Leo', role: 'admin', points: 0 },
+    ]
+    const { user } = setUp({
+      routes: { 'GET /api/group/points?period=week': { body: { members } } },
+    })
+
+    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'litter')
+
+    expect(screen.getByText('No chores match. Ask Mia or Leo to add it.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument()
+  })
+
+  it('lets an admin add a chore that is not there, with the searched name', async () => {
+    const { routes, fetchMock, user } = setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      routes: { 'GET /api/categories': { body: { categories: [kitchen] } } },
+    })
+    const litter = { ...dishes, id: 20, name: 'litter', basePoints: 3 }
+    routes['POST /api/tasks'] = { status: 201, body: { task: litter } }
+
+    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), ' litter ')
+    await user.click(screen.getByRole('button', { name: 'Add "litter"' }))
+    const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
+    expect(await within(sheet).findByLabelText('Name')).toHaveValue('litter')
+    await user.type(within(sheet).getByLabelText('Points'), '3')
+    routes['GET /api/tasks'] = { body: { tasks: [gym, dishes, litter] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add chore' }))
+
+    expect(await findMessage('status', 'Added litter.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Log litter' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toEqual([
+      {
+        name: 'litter',
+        categoryId: null,
+        priority: 'low',
+        requiresComment: false,
+        basePoints: 3,
+        hasOptions: false,
+      },
+    ])
+  })
+})
+
+describe('who did it today', () => {
+  const doneNow = { lastLoggedAt: new Date().toISOString() }
+
+  it('shows the last person of today on the line of the points, and nobody of an earlier day', async () => {
+    const twoDaysAgo = new Date(Date.now() - 48 * HOUR_MS).toISOString()
+    setUp({
+      tasks: [
+        { ...dishes, ...doneNow, lastLoggedBy: mia },
+        { ...dishes, ...doneNow, id: 13, name: 'Sweep', lastLoggedBy: { id: 1, username: 'Alp' } },
+        { ...fixSomething, lastLoggedAt: twoDaysAgo, lastLoggedBy: mia },
+        { ...gym, lastLoggedAt: null, lastLoggedBy: null },
+      ],
+    })
+
+    const row = await screen.findByRole('button', { name: 'Log Dishes' })
+    expect(row).toHaveAccessibleDescription('4 pts, done by Mia today')
+    expect(screen.getByRole('button', { name: 'Log Sweep' })).toHaveAccessibleDescription(
+      '4 pts, done by You today',
+    )
+    expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveAccessibleDescription(
+      '15 pts',
+    )
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveAccessibleDescription('4–6 pts')
+  })
+
+  it('follows a log, and a failed load of the list changes nothing', async () => {
+    const { routes, user } = setUp({ tasks: [dishes, fixSomething] })
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    const row = await screen.findByRole('button', { name: 'Log Dishes' })
+
+    routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is down.' } }
+    await user.click(row)
+    await findMessage('status', 'Logged Dishes, +4 pts')
+    expect(row).toBeInTheDocument()
+    expect(row).toHaveAccessibleDescription('4 pts')
+
+    routes['GET /api/tasks'] = {
+      body: {
+        tasks: [{ ...dishes, ...doneNow, lastLoggedBy: { id: 1, username: 'Alp' } }, fixSomething],
+      },
+    }
+    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+    const clock = fakeClock()
+    clock.pass(1000)
+    await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
+    await waitFor(() => expect(row).toHaveAccessibleDescription('4 pts, done by You today'))
   })
 })
 
 describe('the log sheet', () => {
   function optionNames(container) {
     return within(container)
-      .getAllByRole('button', { name: /pts$/ })
-      .map((button) => button.getAttribute('aria-label'))
+      .queryAllByRole('listitem')
+      .map((item) => within(item).getByRole('button').getAttribute('aria-label'))
   }
 
   it('shows the options in the order they were made, also when others were logged last', async () => {
@@ -758,7 +918,7 @@ describe('the log sheet', () => {
     routes['POST /api/tasks/18/complete'] = completionFor(meal, 2)
 
     const sheet = await openSheet(user, clock, 'Make dinner')
-    const search = within(sheet).getByRole('searchbox', { name: 'Search options' })
+    const search = within(sheet).getByLabelText('What was it? (optional)')
     await user.type(search, 'SU')
 
     expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
@@ -777,28 +937,28 @@ describe('the log sheet', () => {
     ])
   })
 
-  it('lets a member add a new option, sends no points, and logs it', async () => {
+  it('a long list with fixed options has a search only', async () => {
+    const clock = fakeClock()
+    const { user } = setUp({ tasks: [{ ...meal, membersAddOptions: false }] })
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    await user.type(within(sheet).getByRole('searchbox', { name: 'Search the list' }), 'ta')
+
+    expect(optionNames(sheet)).toEqual(['Pasta, 2 pts', 'Tacos, 2 pts'])
+    expect(within(sheet).queryByRole('button', { name: /^Log it|^Add/ })).not.toBeInTheDocument()
+  })
+
+  it('a new name is added without points and logged, in one tap', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp({ tasks: [meal] })
     const taco = { id: 60, label: 'Taco Tuesday', points: 2, isActive: true, lastLoggedAt: null }
     routes['POST /api/tasks/18/options'] = { status: 201, body: { option: taco } }
-    routes['POST /api/tasks/18/complete'] = {
-      status: 201,
-      body: { completion: { id: 99, task: meal, option: taco, pointsEarned: 2 } },
-    }
+    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2, { option: taco })
 
     const sheet = await openSheet(user, clock, 'Make dinner')
-    // The search text is the new name to start with.
-    await user.type(
-      within(sheet).getByRole('searchbox', { name: 'Search options' }),
-      ' Taco Tuesday ',
-    )
-    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
-    const field = within(sheet).getByLabelText('New option')
-    expect(field).toHaveFocus()
-    expect(field).toHaveValue('Taco Tuesday')
+    await user.type(within(sheet).getByLabelText('What was it? (optional)'), ' Taco Tuesday ')
     routes['GET /api/tasks'] = { body: { tasks: [{ ...meal, options: [...meal.options, taco] }] } }
-    await user.click(within(sheet).getByRole('button', { name: 'Add and log' }))
+    await user.click(within(sheet).getByRole('button', { name: /^Add and log, \+2\spts$/ }))
 
     expect(
       await findMessage('status', 'Logged Make dinner: Taco Tuesday, +2 pts'),
@@ -812,60 +972,85 @@ describe('the log sheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('refuses an option that is there already, before the API sees it', async () => {
+  it('a typed name that is on the list logs that one, and adds nothing', async () => {
     const clock = fakeClock()
-    const { fetchMock, user } = setUp({ tasks: [meal] })
+    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
+    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2, { option: meal.options[1] })
 
     const sheet = await openSheet(user, clock, 'Make dinner')
-    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
-    await user.type(within(sheet).getByLabelText('New option'), 'pasta{Enter}')
+    await user.type(within(sheet).getByLabelText('What was it? (optional)'), ' pasta{Enter}')
 
-    expect(
-      await findMessage('alert', 'Each option needs its own name. "pasta" is used twice.'),
-    ).toBeInTheDocument()
+    expect(await findMessage('status', 'Logged Make dinner: Pasta, +2 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      { quantity: 1, selectedOptionId: meal.options[1].id },
+    ])
+  })
+
+  it('says that a typed name is archived, before the API sees it', async () => {
+    const clock = fakeClock()
+    const stew = { id: 70, label: 'Fish stew', points: 2, isActive: false, lastLoggedAt: null }
+    const { fetchMock, user } = setUp({ tasks: [{ ...meal, options: [stew] }] })
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    await user.type(within(sheet).getByLabelText('What was it? (optional)'), 'fish stew{Enter}')
+
+    expect(await findMessage('alert', '"Fish stew" is archived.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toHaveLength(0)
   })
 
-  it('shows a meal chore with no dishes yet at its points, and its first dish logs', async () => {
+  it('logs a chore with an empty list without a name, at its own points', async () => {
     const clock = fakeClock()
     const emptyMeal = { ...meal, priority: 'medium', options: [] }
     const { routes, fetchMock, user } = setUp({ tasks: [emptyMeal] })
-    const tacos = { id: 61, label: 'Tacos', points: 2, isActive: true, lastLoggedAt: null }
-    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: tacos } }
-    routes['POST /api/tasks/18/complete'] = {
-      status: 201,
-      body: { completion: { id: 99, task: emptyMeal, option: tacos, pointsEarned: 4 } },
-    }
+    routes['POST /api/tasks/18/complete'] = completionFor(emptyMeal, 12)
 
-    // A first dish gets the chore's 2 points, x 2 for medium.
+    // 2 points x 2 for medium.
     expect(await screen.findByRole('button', { name: 'Log Make dinner' })).toHaveTextContent(
       '4 pts',
     )
     const sheet = await openSheet(user, clock, 'Make dinner')
-    expect(within(sheet).queryByText('Pick one to log.')).not.toBeInTheDocument()
-    expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(within(sheet).queryAllByRole('button', { name: /pts$/ })).toEqual([])
+    expect(within(sheet).queryByText(/^Pick one/)).not.toBeInTheDocument()
+    expect(optionNames(sheet)).toEqual([])
 
-    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
-    await user.type(within(sheet).getByLabelText('New option'), 'Tacos')
-    routes['GET /api/tasks'] = { body: { tasks: [{ ...emptyMeal, options: [tacos] }] } }
-    await user.click(within(sheet).getByRole('button', { name: 'Add and log' }))
+    // 3 times: 3 x 4 points.
+    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
+    await user.click(within(sheet).getByRole('button', { name: 'One more' }))
+    await user.click(within(sheet).getByRole('button', { name: 'One more' }))
+    await user.click(within(sheet).getByRole('button', { name: /^Log it, \+12\spts$/ }))
 
-    expect(await findMessage('status', 'Logged Make dinner: Tacos, +4 pts')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([{ label: 'Tacos' }])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
-      { quantity: 1, selectedOptionId: 61 },
-    ])
+    expect(await findMessage('status', 'Logged Make dinner, +12 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([{ quantity: 3 }])
   })
 
-  it('offers no new option on a chore where members do not add them', async () => {
+  it('a chore that has names can still be logged without one', async () => {
+    const clock = fakeClock()
+    // Feast gives 5, a log without a name the chore's own 2.
+    const feast = { id: 71, label: 'Feast', points: 5, isActive: true, lastLoggedAt: null }
+    const { routes, fetchMock, user } = setUp({ tasks: [{ ...meal, options: [feast] }] })
+    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2)
+
+    expect(await screen.findByRole('button', { name: 'Log Make dinner' })).toHaveTextContent(
+      '2–5 pts',
+    )
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    expect(optionNames(sheet)).toEqual(['Feast, 5 pts'])
+    await user.click(within(sheet).getByRole('button', { name: /^Log it, \+2\spts$/ }))
+
+    expect(await findMessage('status', 'Logged Make dinner, +2 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([{ quantity: 1 }])
+  })
+
+  it('a chore with fixed options needs a pick: no name field and no "Log it"', async () => {
     const clock = fakeClock()
     const { user } = setUp()
 
     const sheet = await openSheet(user, clock, 'Gym')
 
-    expect(within(sheet).queryByRole('button', { name: /^\+ Add/ })).not.toBeInTheDocument()
+    expect(within(sheet).queryByLabelText('What was it? (optional)')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: /^Log it|^Add/ })).not.toBeInTheDocument()
   })
 })
 
@@ -956,8 +1141,8 @@ describe('Undo after a log', () => {
   it('keeps two quick logs on different chores, each with its own Undo', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp({ tasks: [dishes, sweep] })
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 99)
-    routes['POST /api/tasks/13/complete'] = completionFor(sweep, 4, 100)
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, { id: 99 })
+    routes['POST /api/tasks/13/complete'] = completionFor(sweep, 4, { id: 100 })
     routes['DELETE /api/completions/99'] = deleted
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
@@ -1120,11 +1305,11 @@ describe('Undo after a log', () => {
   it('a second log on the same chore starts a new countdown, for the new log', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 99)
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, { id: 99 })
     const undo = await logAndWait(user, clock, 'Dishes')
     const firstRing = undo.querySelector('.countdown-ring')
 
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 100)
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, { id: 100 })
     routes['DELETE /api/completions/100'] = deleted
     clock.pass(1000)
     await user.click(screen.getByRole('button', { name: 'Log Dishes' }))

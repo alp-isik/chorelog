@@ -139,6 +139,7 @@ describe('household page: name and time zone, people, invite code', () => {
       (call, index) => focus.mock.contexts[index] === heading,
     )
     expect(headingCalls).toEqual([[{ preventScroll: true }]])
+    expect(await findMessage('status', 'Removed Sam from the household.')).toBeInTheDocument()
   })
 
   it('gives the owner the role actions, makes an admin after the confirm step, and shows the new role', async () => {
@@ -174,6 +175,7 @@ describe('household page: name and time zone, people, invite code', () => {
     )
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
     await waitFor(() => expect(row('Sam')).toHaveTextContent('SamAdmin'))
+    expect(await findMessage('status', 'Sam is an admin now.')).toBeInTheDocument()
     // Sam's role is not in Alp's user.
     expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads)
   })
@@ -227,6 +229,7 @@ describe('household page: name and time zone, people, invite code', () => {
 
     expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
+    expect(await findMessage('status', 'Made a new code.')).toBeInTheDocument()
   })
 
   it('copies the code with the copy button and says "Copied"', async () => {
@@ -346,6 +349,7 @@ describe('household page: name and time zone, people, invite code', () => {
     ])
     // A new time zone moves the start of the points week.
     expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1)
+    expect(await findMessage('status', 'Saved Home.')).toBeInTheDocument()
     // The form is gone: the focus is back on the pencil that opened it.
     expect(screen.getByRole('button', { name: 'Edit household' })).toHaveFocus()
   })

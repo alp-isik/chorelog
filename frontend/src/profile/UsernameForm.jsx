@@ -1,6 +1,6 @@
 // Change the name the household sees. "Save" shows only after a change.
 // The page gives this form the name as its key, so it starts fresh after a
-// save, and moves the focus with onSaved.
+// save. onSaved gets the new name: the page moves the focus and says it.
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api'
@@ -33,7 +33,7 @@ export default function UsernameForm({ onSaved }) {
     setSending(true)
     try {
       await apiRequest('/auth/me', { method: 'PATCH', body: { username: trimmed } })
-      onSaved()
+      onSaved(trimmed)
       await refreshUser()
     } catch (saveError) {
       setError({ text: saveError.message })

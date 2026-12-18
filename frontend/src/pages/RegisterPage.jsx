@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useOutletContext } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import AuthLayout from '../components/AuthLayout'
@@ -12,8 +12,8 @@ export default function RegisterPage() {
   const { register } = useAuth()
   const heading = usePageTitle('Make an account')
   const { search } = useLocation()
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
+  // Kept by RequireGuest.
+  const [{ username, email }, setNewAccount] = useOutletContext()
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
@@ -52,7 +52,9 @@ export default function RegisterPage() {
           maxLength={30}
           errorId={error?.field === 'name' ? errorId : undefined}
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) =>
+            setNewAccount((current) => ({ ...current, username: event.target.value }))
+          }
         />
         <FormField
           label="Email"
@@ -60,7 +62,9 @@ export default function RegisterPage() {
           autoComplete="email"
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) =>
+            setNewAccount((current) => ({ ...current, email: event.target.value }))
+          }
         />
         <FormField
           label="Password (at least 8 characters)"

@@ -4,14 +4,13 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useHref } from 'react-router'
 import { apiRequest } from '../api'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
 import LoadFailed from '../components/LoadFailed'
-import StatusMessage from '../components/StatusMessage'
-import { joinPath } from '../joinLink'
+import ShareInvite from '../components/ShareInvite'
+import Toast from '../components/Toast'
 import { useFetch } from '../useFetch'
 import { useStatusText } from '../useStatusText'
 
@@ -43,36 +42,8 @@ export default function InviteSection() {
 function Invite({ name, code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
-  const shareStatus = useStatusText()
+  const message = useStatusText()
   const newCodeButton = useRef(null)
-  // useHref adds the folder the app is served from, if it has one.
-  const link = window.location.origin + useHref(joinPath(code))
-
-  // The phone's share menu where there is one, else the link is copied.
-  async function handleShare() {
-    shareStatus.show(null)
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Join us on ChoreLog',
-          text: `Join ${name} on ChoreLog with the code ${code}.`,
-          url: link,
-        })
-        return
-      } catch (shareError) {
-        // The person closed the share menu: nothing more to do.
-        if (shareError.name === 'AbortError') {
-          return
-        }
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(link)
-      shareStatus.showBriefly('Link copied')
-    } catch {
-      shareStatus.show("Can't share or copy here. Send the code instead.")
-    }
-  }
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function closeConfirm() {
@@ -85,6 +56,7 @@ function Invite({ name, code, onChanged }) {
     try {
       await apiRequest('/group/invite-code', { method: 'POST' })
       closeConfirm()
+      message.showBriefly('Made a new code.')
       onChanged()
     } catch (codeError) {
       setError(codeError.message)
@@ -99,10 +71,7 @@ function Invite({ name, code, onChanged }) {
         {/* A new code starts with an empty status line. */}
         <InviteCode key={code} code={code} />
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={handleShare} className="button-outline">
-          Share invite
-        </button>
+      <ShareInvite name={name} code={code}>
         {!confirming && (
           <button
             ref={newCodeButton}
@@ -113,8 +82,7 @@ function Invite({ name, code, onChanged }) {
             Make a new code
           </button>
         )}
-      </div>
-      <StatusMessage text={shareStatus.text} className="mt-2" />
+      </ShareInvite>
       {confirming && (
         <ConfirmStep
           confirmLabel="Make a new code"
@@ -125,6 +93,7 @@ function Invite({ name, code, onChanged }) {
         </ConfirmStep>
       )}
       <ErrorMessage text={error} className="mt-3" />
+      <Toast text={message.text} />
     </section>
   )
 }

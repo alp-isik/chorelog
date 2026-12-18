@@ -130,6 +130,30 @@ describe('stats: how often each chore was done', () => {
     ])
   })
 
+  test('compares nothing while the household has no log before the period', async () => {
+    const owner = await newUser('Mia')
+    const stranger = await newUser('Stranger')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
+    await complete(owner, dishes, { completedAt: '2026-11-03T12:00:00+01:00' })
+    await complete(stranger, theirs, { completedAt: '2026-11-02T12:00:00+01:00' })
+    const path = '/api/stats?period=range&from=2026-11-03&to=2026-11-04'
+
+    const first = await as(owner).get(path)
+    // A log long before counts too: the days just before can be empty.
+    await complete(owner, dishes, { completedAt: '2026-09-01T12:00:00+02:00' })
+    const later = await as(owner).get(path)
+
+    expect(first.body.previous).toBeNull()
+    expect(first.body.chores).toEqual([
+      { id: dishes.id, name: 'Dishes', times: 1, previousTimes: null },
+    ])
+    expect(later.body.previous).not.toBeNull()
+    expect(later.body.chores).toEqual([
+      { id: dishes.id, name: 'Dishes', times: 1, previousTimes: 0 },
+    ])
+  })
+
   test('this week compares with last week up to the same moment', async () => {
     const owner = await newUser('Mia')
     const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })

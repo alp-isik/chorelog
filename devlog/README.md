@@ -2,6 +2,20 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, easier for a new person
+
+- "Make dinner" can be logged without naming the dish: "Log it, +4 pts". A name in the field adds the dish and logs it in one step.
+- When: Today, Yesterday or Pick a day, with no time to fill in. The message names the day ("Logged Clean the shower for yesterday, +2 pts").
+- A chore that was done today says who did it last ("Kim, today").
+- A search finds categories too. With no match, an admin gets "Add "litter"", and a member reads who can add it.
+- /start opens with "Start a new household", or with "Join" for someone with an invite link. Both choices fit on a phone.
+- An invite link opens on "Make an account" and says whose household it is ("Join Kim and Robin"), from the new API route `GET /group/invite/:code`. The page after a new household has "Share invite".
+- Points are explained in one line on /start and in the add form. That form starts with the name, the list to pick from comes last, and the total shows by the priority.
+- An open page loads its data again when the app comes back to the front.
+- Every save closes its form and says so at the top. Edit mode has "Done", always in view. The name and the email stay on the sign-up page after a step back.
+- No comparison with the period before while the household has no older logs. A deleted chore's page has "Back to Stats" in place of "Try again".
+- Tried in Chrome with two phones at 390 x 844, 375 x 667 and 320 x 568, light and dark, from the plain link and from an invite link.
+
 ## 2026-12-18, a page per chore, and all logs
 
 - A tap on a chore on Stats opens its page: who did it last and who never did, the last 10 days as squares, each person's share, the options picked most, and every log.

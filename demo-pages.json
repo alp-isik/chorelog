@@ -5,7 +5,7 @@
   {
     "name": "Stats",
     "path": "/stats",
-    "note": "Tap a chore for its own page: who did it last, the last 10 days, and its options."
+    "note": "Tap a chore for its own page: who did it last, the last 10 days, and what it was."
   },
   { "name": "All logs", "path": "/stats/logs" },
   {

@@ -1,5 +1,6 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
-// join with the new code, log a chore, Undo and delete both accounts.
+// open it as a visitor, join with the new code, log a chore, Undo, log a meal for yesterday
+// and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -186,6 +187,11 @@ step('a new invite link replaces the old one and still waits for Join', async ()
   assert.equal((await shared.jsonValue()).url, newLink)
   await openTab(ownerPage, 'Chores')
 
+  // Without an account, the link shows whose household it is, over the form for a new account.
+  await memberPage.goto(newLink)
+  await memberPage.getByText(`Join ${HOUSEHOLD_NAME}`).waitFor()
+  await memberPage.getByRole('heading', { name: 'Make an account' }).waitFor()
+
   await register(memberPage, MEMBER)
   const field = memberPage.getByLabel('Invite code')
   await memberPage.goto(oldLink)
@@ -243,6 +249,22 @@ step('a log adds its points, and Undo takes them back', async () => {
     .filter({ hasText: `Undo: ${CHORE}` })
     .waitFor()
   assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
+})
+
+step('a meal logs for yesterday without a name', async () => {
+  await openTab(memberPage, 'Chores')
+  await memberPage.getByRole('button', { name: 'Log Make dinner' }).first().click()
+  const sheet = memberPage.getByRole('dialog', { name: 'Make dinner' })
+  // In its first half second, the sheet ignores taps: the second tap of a double tap on "Log".
+  await memberPage.waitForTimeout(600)
+  await sheet.getByRole('button', { name: 'How many, when, note' }).click()
+  await sheet.getByText('Yesterday', { exact: true }).click()
+  // 2 points at medium priority (x2).
+  await sheet.getByRole('button', { name: /^Log it, \+4/ }).click()
+  await memberPage
+    .getByRole('status')
+    .filter({ hasText: 'Logged Make dinner for yesterday, +4' })
+    .waitFor()
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

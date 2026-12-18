@@ -1,14 +1,24 @@
 // Admin: the sheet over the chore list to add or edit a chore, so the place
-// in the list stays. sheet: { mode: 'new', categoryId } (as text, '' for
-// none) or { mode: 'edit', taskId }. The chore to edit comes from the list,
-// so the sheet shows each save at once.
+// in the list stays. sheet: { mode: 'new', categoryId, name } (categoryId as
+// text; both can be left out) or { mode: 'edit', taskId }. The chore to edit
+// comes from the list, so the sheet shows each change of its options at once.
 
 import LoadFailed from '../components/LoadFailed'
 import Sheet from '../components/Sheet'
 import EditChoreForm from './EditChoreForm'
 import NewChoreForm from './NewChoreForm'
 
-export default function ChoreSheet({ sheet, tasks, categories, onAdded, onSaved, onClose }) {
+// onAdded gets the new chore. onSaved gets the name of the saved one.
+// onListChanged runs after a change in the chore's list to pick from.
+export default function ChoreSheet({
+  sheet,
+  tasks,
+  categories,
+  onAdded,
+  onSaved,
+  onListChanged,
+  onClose,
+}) {
   const categoryList = categories.data?.categories ?? []
   const categoriesFailed = categories.error && (
     <LoadFailed
@@ -32,7 +42,12 @@ export default function ChoreSheet({ sheet, tasks, categories, onAdded, onSaved,
     return (
       <Sheet title="Add a chore" onClose={onClose}>
         {categoriesFailed}
-        <NewChoreForm categories={categoryList} categoryId={sheet.categoryId} onAdded={onAdded} />
+        <NewChoreForm
+          categories={categoryList}
+          categoryId={sheet.categoryId ?? ''}
+          name={sheet.name ?? ''}
+          onAdded={onAdded}
+        />
       </Sheet>
     )
   }
@@ -48,7 +63,13 @@ export default function ChoreSheet({ sheet, tasks, categories, onAdded, onSaved,
   return (
     <Sheet title={task.name} onClose={onClose}>
       {categoriesFailed}
-      <EditChoreForm key={task.id} task={task} categories={categoryList} onSaved={onSaved} />
+      <EditChoreForm
+        key={task.id}
+        task={task}
+        categories={categoryList}
+        onSaved={onSaved}
+        onListChanged={onListChanged}
+      />
     </Sheet>
   )
 }

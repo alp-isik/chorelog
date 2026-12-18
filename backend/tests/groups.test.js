@@ -1,4 +1,13 @@
-const { newAccount, newUser, newMemberOf, as, createTask, complete } = require('./helpers')
+const {
+  app,
+  request,
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require('./helpers')
 const { User, Group, TaskCompletion } = require('../models')
 
 async function me(user) {
@@ -233,6 +242,31 @@ describe('changing the household', () => {
 })
 
 describe('joining a household', () => {
+  test('its name shows for a working code without a login, and nothing else', async () => {
+    const owner = await newUser('owner')
+
+    const res = await request(app).get(`/api/group/invite/${owner.inviteCode.toLowerCase()}`)
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ household: { name: "owner's home" } })
+  })
+
+  test('its name does not show for a wrong, replaced or closed code', async () => {
+    const owner = await newUser('owner')
+    const oldCode = owner.inviteCode
+    const newCode = (await as(owner).post('/api/group/invite-code')).body.inviteCode
+    const nameBehind = (code) => request(app).get(`/api/group/invite/${encodeURIComponent(code)}`)
+
+    expect((await nameBehind(newCode)).status).toBe(200)
+    await as(owner).post('/api/group/leave')
+
+    for (const code of [oldCode, newCode, 'ZZZZZZZZ', '%', 'null', '<img src=x>']) {
+      const res = await nameBehind(code)
+      expect(res.status).toBe(404)
+      expect(res.body).toEqual({ error: 'No household has this invite code.' })
+    }
+  })
+
   test('with its invite code makes you a member', async () => {
     const owner = await newUser()
     const joiner = await newAccount()

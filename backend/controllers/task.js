@@ -1,5 +1,6 @@
-const { fn, col } = require('sequelize')
-const { sequelize, Task, TaskOption, TaskCompletion, Category } = require('../models')
+const { Op, fn, col } = require('sequelize')
+const { sequelize, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
+const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkLabelIsFree } = require('../utils/optionLabels')
 const AppError = require('../utils/AppError')
@@ -50,8 +51,7 @@ function isListOfOptions(options, mayBeEmpty) {
 }
 
 const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
-const NEEDS_AN_OPTION =
-  'A chore with options needs at least one active option, unless members add options.'
+const NEEDS_AN_OPTION = 'The list needs at least one name, unless everyone can add to it.'
 
 async function hasActiveOption(taskId) {
   const count = await TaskOption.count({ where: { taskId, isActive: true } })
@@ -67,9 +67,32 @@ const optionsInclude = { model: TaskOption, as: 'options' }
 const optionsOrder = [{ model: TaskOption, as: 'options' }, 'id', 'ASC']
 const categoryInclude = { model: Category, as: 'category' }
 
+// Who logged each task last: Map(task id -> { id, username }). taskTimes:
+// Map(task id -> the time of its last log). Two logs for the same second:
+// the one typed in last counts.
+async function lastLoggers(taskTimes) {
+  if (taskTimes.size === 0) {
+    return new Map()
+  }
+  const logs = await TaskCompletion.findAll({
+    attributes: ['taskId'],
+    where: { [Op.or]: [...taskTimes].map(([taskId, completedAt]) => ({ taskId, completedAt })) },
+    include: [{ model: User, as: 'user', attributes: ['id', 'username', 'isActive'] }],
+    order: [['id', 'ASC']],
+  })
+  return new Map(
+    logs.map(({ taskId, user }) => [
+      taskId,
+      // A deleted account keeps its logs, not its name.
+      { id: user.id, username: user.isActive ? user.username : DELETED_MEMBER },
+    ]),
+  )
+}
+
 // The tasks as JSON, each task and option with lastLoggedAt: the time of
 // its last log in the household, or null. The app sorts by it for "Not
-// done in a while" and for the recent options first. The query gives one
+// done in a while" and for the recent options first. Each task also has
+// lastLoggedBy, the person of that log, or null. The query gives one
 // row per task and option: the task's time is the latest of its rows.
 async function withLastLogs(tasks) {
   if (tasks.length === 0) {
@@ -93,9 +116,12 @@ async function withLastLogs(tasks) {
     }
   }
 
+  const loggers = await lastLoggers(taskTimes)
+
   return tasks.map((task) => {
     const json = task.toJSON()
     json.lastLoggedAt = taskTimes.get(task.id) ?? null
+    json.lastLoggedBy = loggers.get(task.id) ?? null
     json.options = json.options.map((option) => ({
       ...option,
       lastLoggedAt: optionTimes.get(option.id) ?? null,
@@ -180,7 +206,8 @@ async function createTask(req, res) {
         name,
         description,
         categoryId,
-        // On a chore with options: the points of an option a member adds.
+        // On a chore with options: the points of an option a member adds,
+        // and of a log with no option.
         basePoints: hasOptions ? (basePoints ?? 0) : basePoints,
         priority,
         hasOptions: !!hasOptions,

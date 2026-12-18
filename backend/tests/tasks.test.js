@@ -198,6 +198,41 @@ describe('listing tasks', () => {
   })
 })
 
+describe('who logged a chore last', () => {
+  test('is in the list, by name, also for a log of the same second', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
+    const mop = await createTask(owner, { name: 'Mop', basePoints: 1 })
+    const sweep = await createTask(owner, { name: 'Sweep', basePoints: 1 })
+    const noon = '2026-10-03T12:00:00Z'
+    await complete(member, dust, { completedAt: noon })
+    // Typed in later, for an earlier day: Leo is still the last.
+    await complete(owner, dust, { completedAt: '2026-10-01T12:00:00Z' })
+    await complete(member, mop, { completedAt: noon })
+    await complete(owner, mop, { completedAt: noon })
+
+    const tasks = (await as(member).get('/api/tasks')).body.tasks
+    const lastOf = (chore) => tasks.find((task) => task.id === chore.id).lastLoggedBy
+
+    expect(lastOf(dust)).toEqual({ id: member.id, username: 'Leo' })
+    expect(lastOf(mop)).toEqual({ id: owner.id, username: 'Mia' })
+    expect(lastOf(sweep)).toBeNull()
+  })
+
+  test('shows a deleted account without its name', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
+    await complete(member, dust, {})
+    await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
+
+    const [task] = (await as(owner).get('/api/tasks')).body.tasks
+
+    expect(task.lastLoggedBy).toEqual({ id: member.id, username: 'Deleted member' })
+  })
+})
+
 describe('every task answer has the same shape', () => {
   // Like GET /api/tasks: the task with its category and its options, so the
   // app can show an answer without loading the list again.

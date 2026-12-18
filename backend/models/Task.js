@@ -20,8 +20,9 @@ const Task = sequelize.define(
     },
 
     // The points of a chore without options. On a chore with options, the
-    // picked option's points count instead, and this is the points of an
-    // option that a member adds (membersAddOptions).
+    // picked option's points count instead. Where members add options
+    // (membersAddOptions), this is the points of an option they add, and of a
+    // log with no option.
     basePoints: pointsField('Points'),
 
     priority: {
@@ -53,7 +54,8 @@ const Task = sequelize.define(
     },
 
     // A member may add an option (a new dish to "Make dinner"). It gets
-    // basePoints, because members can't set points.
+    // basePoints, because members can't set points. Such a chore can also be
+    // logged without an option.
     membersAddOptions: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

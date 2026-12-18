@@ -52,6 +52,12 @@ function setUp(path, tasks = [dishes, gym]) {
   return { routes, fetchMock, user: userEvent.setup() }
 }
 
+// Opens the list to pick from in the add form. Every chore has points first.
+async function openNewList(user, points = '6') {
+  await user.type(await screen.findByLabelText('Points'), points)
+  await user.click(screen.getByLabelText('Has a list to pick from'))
+}
+
 describe('adding a chore', () => {
   it('sends a fixed-points chore in one POST, then closes and says what it added', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/new')
@@ -90,18 +96,17 @@ describe('adding a chore', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0].categoryId).toBeNull()
   })
 
-  it('sends a "pick one" chore with its options and no points of its own', async () => {
+  it('sends a chore with a list, where a name without points gets the points of the chore', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/new')
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
 
-    await user.click(await screen.findByLabelText('Pick one'))
-    // Only the two option rows have points; the chore's own field is gone.
-    expect(screen.getAllByLabelText('Points')).toHaveLength(2)
+    await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
-    await user.type(screen.getByLabelText('Option 1'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[0], '4')
-    await user.type(screen.getByLabelText('Option 2'), 'Pull')
-    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '4')
+    await user.type(screen.getByLabelText('Name 2'), 'Pull')
+    // Pull gets the points of the chore, and the third row stays empty.
+    await user.click(screen.getByRole('button', { name: 'Add a row' }))
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Vacuum.')
@@ -114,23 +119,72 @@ describe('adding a chore', () => {
     ])
   })
 
-  it('sends a chore where members add options with no options, but only then', async () => {
+  it('sends a chore where everyone adds to the list with an empty list, but only then', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/new')
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 31, name: 'Make dinner' } } }
 
-    await user.click(await screen.findByLabelText('Pick one'))
+    await openNewList(user, '2')
     await user.type(screen.getByLabelText('Name'), 'Make dinner')
-    await user.click(screen.getByRole('button', { name: 'Remove option 2' }))
-    expect(screen.getByRole('button', { name: 'Remove option 1' })).toBeDisabled()
-    await user.click(screen.getByLabelText('Members can add options, like a new dish'))
-    await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
-    await user.type(screen.getByLabelText('Points for an option a member adds'), '2')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    expect(await findMessage('alert', 'Put at least one name on the list.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+
+    await user.click(screen.getByLabelText('Everyone can add to the list, like a new dish'))
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Make dinner.')
     const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
     expect(body).toMatchObject({ hasOptions: true, membersAddOptions: true, basePoints: 2 })
     expect(body.options).toEqual([])
+  })
+
+  it('starts with the name, and shows the list to pick from only after a tap', async () => {
+    const { user } = setUp('/admin/chores/new')
+
+    const sheet = await screen.findByRole('dialog', { name: 'Add a chore' })
+    await within(sheet).findByLabelText('Name')
+    const fields = [...sheet.querySelectorAll('input, select')].map((f) => f.labels[0].textContent)
+    expect(fields).toEqual([
+      'Name',
+      'Category',
+      'Points',
+      'Low ×1',
+      'Medium ×2',
+      'High ×3',
+      'Needs a note when logged',
+      'Has a list to pick from',
+    ])
+
+    await user.click(within(sheet).getByLabelText('Has a list to pick from'))
+    expect(within(sheet).getByLabelText('Name 1')).toBeInTheDocument()
+  })
+
+  it('shows the total while you type and pick', async () => {
+    const { user } = setUp('/admin/chores/new')
+    await screen.findByLabelText('Name')
+    const priority = screen.getByRole('group', { name: 'Priority' })
+    const total = priority.querySelector('output')
+    expect(total).toBeEmptyDOMElement()
+
+    // 3 points x 3 for high.
+    await user.type(screen.getByLabelText('Points'), '3')
+    await user.click(screen.getByLabelText('High ×3'))
+    expect(total).toHaveTextContent('= 9 pts')
+
+    // A list with one at 5 points and one at the chore's 3.
+    await user.click(screen.getByLabelText('Has a list to pick from'))
+    expect(total).toHaveTextContent('= 9 pts')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '5')
+    await user.type(screen.getByLabelText('Name 2'), 'Pull')
+    expect(total).toHaveTextContent('= 9–15 pts')
+
+    await user.click(screen.getByLabelText('Has a list to pick from'))
+    await user.clear(screen.getByLabelText('Points'))
+    await user.type(screen.getByLabelText('Points'), '0')
+    expect(total).toHaveTextContent('Just counted')
+    await user.type(screen.getByLabelText('Points'), '.5')
+    expect(total).toBeEmptyDOMElement()
   })
 
   it('stops a blank name before the API sees it', async () => {
@@ -167,75 +221,70 @@ describe('adding a chore', () => {
   it('takes at most 100 points for an option', async () => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
-    await user.click(await screen.findByLabelText('Pick one'))
+    await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
-    await user.type(screen.getByLabelText('Option 1'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[0], '101')
-    await user.type(screen.getByLabelText('Option 2'), 'Pull')
-    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '101')
+    await user.type(screen.getByLabelText('Name 2'), 'Pull')
+    await user.type(screen.getByLabelText('Points 2'), '6')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
-    expect(screen.getAllByLabelText('Points')[0]).toBeInvalid()
+    expect(screen.getByLabelText('Points 1')).toBeInvalid()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
   })
 
   it('refuses two options with the same name, also in other case and with spaces', async () => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
-    await user.click(await screen.findByLabelText('Pick one'))
+    await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
-    await user.type(screen.getByLabelText('Option 1'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[0], '4')
-    await user.type(screen.getByLabelText('Option 2'), ' push ')
-    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '4')
+    await user.type(screen.getByLabelText('Name 2'), ' push ')
+    await user.type(screen.getByLabelText('Points 2'), '6')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
-    expect(
-      await findMessage('alert', 'Each option needs its own name. "push" is used twice.'),
-    ).toBeInTheDocument()
+    expect(await findMessage('alert', '"push" is on the list already.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
   })
 
   it('marks the option field that is wrong, for screen readers', async () => {
     const { user } = setUp('/admin/chores/new')
 
-    await user.click(await screen.findByLabelText('Pick one'))
+    await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
-    await user.type(screen.getByLabelText('Option 1'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[0], '4')
-    await user.type(screen.getByLabelText('Option 2'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[1], '6')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '4')
+    await user.type(screen.getByLabelText('Name 2'), 'Push')
+    await user.type(screen.getByLabelText('Points 2'), '6')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
-    const message = await findMessage(
-      'alert',
-      'Each option needs its own name. "Push" is used twice.',
-    )
-    const secondName = screen.getByLabelText('Option 2')
+    const message = await findMessage('alert', '"Push" is on the list already.')
+    const secondName = screen.getByLabelText('Name 2')
     expect(secondName).toHaveAttribute('aria-invalid', 'true')
     expect(secondName).toHaveAttribute('aria-describedby', message.id)
-    expect(screen.getByLabelText('Option 1')).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Name 1')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   it('drops the option error when an option is removed', async () => {
     const { user } = setUp('/admin/chores/new')
 
-    await user.click(await screen.findByLabelText('Pick one'))
+    await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
-    await user.type(screen.getByLabelText('Option 1'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[0], '4')
-    await user.type(screen.getByLabelText('Option 2'), 'Push')
-    await user.type(screen.getAllByLabelText('Points')[1], '6')
-    await user.click(screen.getByRole('button', { name: 'Add an option' }))
-    await user.type(screen.getByLabelText('Option 3'), 'Legs')
-    await user.type(screen.getAllByLabelText('Points')[2], '5')
+    await user.type(screen.getByLabelText('Name 1'), 'Push')
+    await user.type(screen.getByLabelText('Points 1'), '4')
+    await user.type(screen.getByLabelText('Name 2'), 'Push')
+    await user.type(screen.getByLabelText('Points 2'), '6')
+    await user.click(screen.getByRole('button', { name: 'Add a row' }))
+    await user.type(screen.getByLabelText('Name 3'), 'Legs')
+    await user.type(screen.getByLabelText('Points 3'), '5')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
-    await findMessage('alert', 'Each option needs its own name. "Push" is used twice.')
+    await findMessage('alert', '"Push" is on the list already.')
 
-    await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }))
 
-    expect(screen.getByLabelText('Option 2')).toHaveValue('Legs')
-    expect(screen.getByLabelText('Option 2')).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Name 2')).toHaveValue('Legs')
+    expect(screen.getByLabelText('Name 2')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   it('lets the browser refuse points that are not whole', async () => {
@@ -264,7 +313,8 @@ describe('editing a chore', () => {
     await user.selectOptions(screen.getByLabelText('Category'), 'No category')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await findMessage('status', 'Saved.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Saved Dishes.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
       {
         name: 'Dishes',
@@ -335,17 +385,20 @@ describe('editing a chore', () => {
     expect(within(sheet).getByLabelText('Category')).toHaveValue('1')
   })
 
-  it('lets members add options to a chore with options, at points the admin sets', async () => {
+  it('lets everyone add to the list of a chore, at points the admin sets', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/11')
     routes['PATCH /api/tasks/11'] = { body: { task: gym } }
 
-    await user.click(await screen.findByLabelText('Members can add options, like a new dish'))
-    const points = screen.getByLabelText('Points for an option a member adds')
+    const everyone = await screen.findByLabelText('Everyone can add to the list, like a new dish')
+    // Only the options have points until then.
+    expect(screen.queryByRole('spinbutton', { description: /without a pick/ })).toBeNull()
+    await user.click(everyone)
+    const points = screen.getByRole('spinbutton', { description: /^For a log without a pick/ })
     await user.clear(points)
     await user.type(points, '2')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await findMessage('status', 'Saved.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Saved Gym.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
       {
         name: 'Gym',
@@ -360,6 +413,11 @@ describe('editing a chore', () => {
 })
 
 describe('editing options', () => {
+  // The page behind the sheet has an "Add" too, for a category.
+  function addButton() {
+    return within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })
+  }
+
   it('adds an option at once and loads the chore again', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/11')
     routes['POST /api/tasks/11/options'] = {
@@ -367,11 +425,13 @@ describe('editing options', () => {
       body: { option: { id: 8, label: 'Cardio', points: 3, isActive: true } },
     }
 
-    await user.type(await screen.findByLabelText('New option'), ' Cardio ')
+    await user.type(await screen.findByLabelText('New name'), ' Cardio ')
     await user.type(screen.getByLabelText('New points'), '3')
-    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.click(addButton())
 
-    expect(await findMessage('status', 'Saved.')).toBeInTheDocument()
+    const message = await findMessage('status', 'Added Cardio.')
+    // The sheet stays open for the next one, and shows the message itself.
+    expect(screen.getByRole('dialog', { name: 'Gym' })).toContainElement(message)
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toEqual([
       { label: 'Cardio', points: 3 },
     ])
@@ -390,36 +450,30 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
       { label: 'Push', points: 5 },
     ])
+    expect(await findMessage('status', 'Saved Push.')).toBeInTheDocument()
   })
 
   it('refuses a new name that another option has, also an archived one', async () => {
     const { fetchMock, user } = setUp('/admin/chores/11')
 
-    await user.type(await screen.findByLabelText('New option'), ' pull ')
+    await user.type(await screen.findByLabelText('New name'), ' pull ')
     await user.type(screen.getByLabelText('New points'), '3')
-    await user.click(screen.getByRole('button', { name: 'Add option' }))
-    expect(
-      await findMessage('alert', 'Each option needs its own name. "pull" is used twice.'),
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText('New option')).toHaveAttribute('aria-invalid', 'true')
+    await user.click(addButton())
+    expect(await findMessage('alert', '"pull" is on the list already.')).toBeInTheDocument()
+    expect(screen.getByLabelText('New name')).toHaveAttribute('aria-invalid', 'true')
 
-    await user.clear(screen.getByLabelText('New option'))
-    await user.type(screen.getByLabelText('New option'), 'LEGS')
-    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.clear(screen.getByLabelText('New name'))
+    await user.type(screen.getByLabelText('New name'), 'LEGS')
+    await user.click(addButton())
     expect(
-      await findMessage(
-        'alert',
-        '"Legs" is an archived option of this chore. Bring it back instead.',
-      ),
+      await findMessage('alert', '"Legs" is archived. Bring it back instead.'),
     ).toBeInTheDocument()
 
     const name = screen.getByLabelText('Name of Push')
     await user.clear(name)
     await user.type(name, 'Pull')
     await user.click(screen.getByRole('button', { name: 'Save Push' }))
-    expect(
-      await findMessage('alert', 'Each option needs its own name. "Pull" is used twice.'),
-    ).toBeInTheDocument()
+    expect(await findMessage('alert', '"Pull" is on the list already.')).toBeInTheDocument()
 
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toHaveLength(0)
@@ -448,9 +502,9 @@ describe('editing options', () => {
     await user.clear(points)
     await user.type(points, '101')
     await user.click(screen.getByRole('button', { name: 'Save Push' }))
-    await user.type(screen.getByLabelText('New option'), 'Core')
+    await user.type(screen.getByLabelText('New name'), 'Core')
     await user.type(screen.getByLabelText('New points'), '101')
-    await user.click(screen.getByRole('button', { name: 'Add option' }))
+    await user.click(addButton())
 
     expect(points).toBeInvalid()
     expect(screen.getByLabelText('New points')).toBeInvalid()
@@ -458,7 +512,7 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
   })
 
-  it('removes an option only after a second tap, and shows what the API did', async () => {
+  it('removes an option only after a second tap, and says so', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/11')
     routes['DELETE /api/tasks/11/options/6'] = {
       body: { message: 'Option archived. Its past logs keep their points.' },
@@ -471,8 +525,8 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await findMessage('status', 'Option archived.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Options' })).toHaveFocus()
+    expect(await findMessage('status', 'Removed Pull.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The list' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(1)
   })
 
@@ -517,5 +571,6 @@ describe('editing options', () => {
     await user.click(await screen.findByRole('button', { name: 'Bring back Legs' }))
 
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/7')).toEqual([{ isActive: true }])
+    expect(await findMessage('status', 'Brought back Legs.')).toBeInTheDocument()
   })
 })
