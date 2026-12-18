@@ -1,6 +1,5 @@
-// A small square in a person's color with their letters (markOf.js). A
-// square, because the round badges on Household are places. The name is in
-// the text beside it, so screen readers skip it.
+// A small square in a person's color with their letters (markOf.js). The name
+// is in the text beside it, so screen readers skip it.
 
 import { markOf } from './markOf'
 

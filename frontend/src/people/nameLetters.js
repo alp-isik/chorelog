@@ -1,6 +1,5 @@
-// The letters that stand for people on the podium and on the person marks:
-// the first letter of each name, or two letters for people in the same list
-// with the same first letter.
+// The letters that stand for people (markOf.js): the first letter of each name,
+// or two letters for people in the same list with the same first letter.
 
 // names: ['Mia', 'Leo', 'Max'] gives ['Mi', 'L', 'Ma'].
 export function nameLetters(names) {

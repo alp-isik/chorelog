@@ -12,7 +12,7 @@ describe('the mark of a person', () => {
     expect(markOf(leo, [mia, leo])).toEqual({
       letters: 'L',
       fill: 'bg-person-green',
-      text: 'text-on-marker',
+      text: 'text-on-person',
     })
   })
 
@@ -33,6 +33,11 @@ describe('the mark of a person', () => {
   it('gives two people with the same first letter two letters', () => {
     const members = [mia, leo, max]
     expect(members.map((member) => markOf(member, members).letters)).toEqual(['Mi', 'L', 'Ma'])
+  })
+
+  it('keeps a first letter outside the basic letters whole', () => {
+    expect(markOf({ ...mia, username: 'émile' }, [{ ...mia, username: 'émile' }]).letters).toBe('É')
+    expect(markOf(mia, [{ ...mia, username: '😀 Kid' }]).letters).toBe('😀')
   })
 
   it('is grey for someone who is not in the household any more', () => {

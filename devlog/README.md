@@ -8,6 +8,7 @@ One short entry per work session, newest first, with a picture when the look cha
 - Each color is for one person. A taken one shows the mark of its owner, as in the logs. When two people pick one at the same moment, one gets it, and the other reads "Nora has that color."
 - Who comes into a household gets the first free color, or keeps their own when it is free there. From 9 people on, the colors come round again. White is gone.
 - New API route: `PATCH /group/my-color`. The answers that list the people have their `color`. Accounts from before get a color at the next start of the API, in the order of the accounts: the first 3 people keep blue, green and yellow, the 4th was white and is orange now.
+- Household and Profile show it too: the podium, the points list with its bars, and the note with your letter. The gold, silver and bronze of the places are gone: gold looked like the person with yellow. The height of the step is the place.
 - With the keyboard, the arrows save only the color they stop on.
 - Tried in Chrome at 390 x 844 and 320 x 568, light and dark, and with 200% text, with 1 to 9 people: double taps, a slow and a lost answer, two phones at the same moment, a removal while the page is open. The colors were also checked as color-blind people see them.
 

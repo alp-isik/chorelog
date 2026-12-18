@@ -1,9 +1,8 @@
 // The podium next to the "Points" heading of the Household page. One step for
-// each of the top 3 with points, with that person's initial, so 1, 2 or 3
-// steps and no empty ones. Each place has its color: 1st gold, 2nd silver,
-// 3rd bronze. People with the same points share a place, so their steps are
-// the same height and color. The points list under it has the same badge
-// before each of their names (PlaceBadge) and says the place in words, so the
+// each of the top 3 with points, in that person's color and with their
+// letters (markOf.js), so 1, 2 or 3 steps and no empty ones. The height is the
+// place: people with the same points share it. The points list under it has the
+// same color and letters before each name and says the place in words, so the
 // drawing is hidden from screen readers.
 //
 // The drawing always has the room of 3 steps, with the steps at its right
@@ -12,6 +11,7 @@
 // drawings.css moves it down by the ground line under the steps, so the steps
 // stand on the heading's baseline.
 
+import { markOf } from '../people/markOf'
 import './drawings.css'
 import { podiumPeople } from './podiumPeople'
 
@@ -31,30 +31,31 @@ const WIDTH = LEFT_EDGE + WIDE_STEP + 2 * STEP + RIGHT_EDGE
 // of the 144 units of height.
 const BOTTOM = GROUND + 10
 
-function Step({ left, right, place, label }) {
-  const top = STEP_TOPS[place]
+function Step({ person, left, right, members }) {
+  const { letters, text } = markOf(person, members)
+  const top = STEP_TOPS[person.place]
   const back = top - DEPTH
   return (
-    <g className={`place-step place-${place}`}>
+    <g className={`step ${text}`} style={{ '--step': `var(--color-person-${person.color})` }}>
       <path
-        fill="var(--place-top)"
+        fill="var(--step-top)"
         d={`M${left} ${top}L${left + DEPTH} ${back}H${right + DEPTH}L${right} ${top}Z`}
       />
       <path
-        fill="var(--place-side)"
+        fill="var(--step-side)"
         d={`M${right} ${top}L${right + DEPTH} ${back}V${GROUND - DEPTH}L${right} ${GROUND}Z`}
       />
       <path
-        fill="var(--place)"
+        fill="var(--step)"
         d={`M${left} ${top}Q${(left + right) / 2} ${top + 1.5} ${right} ${top}V${GROUND}Q${(left + right) / 2} ${GROUND + 1.5} ${left} ${GROUND}Z`}
       />
       <text
         x={(left + right) / 2}
         y={(top + GROUND) / 2 + 11}
-        fontSize={label.length > 1 ? 26 : 32}
+        fontSize={Array.from(letters).length > 1 ? 26 : 32}
         textAnchor="middle"
       >
-        {label}
+        {letters}
       </text>
     </g>
   )
@@ -67,7 +68,7 @@ function placeSteps(people) {
   const stepsWidth = widths.reduce((sum, width) => sum + width, 0)
   let left = WIDTH - RIGHT_EDGE - stepsWidth
   return people.map((person, index) => {
-    const step = { ...person, left, right: left + widths[index] }
+    const step = { person, left, right: left + widths[index] }
     left = step.right
     return step
   })
@@ -75,7 +76,7 @@ function placeSteps(people) {
 
 // A glint over the winner by day, two stars at night.
 function Glint({ steps }) {
-  const winner = steps.find((step) => step.place === 1)
+  const winner = steps.find((step) => step.person.place === 1)
   const middle = (winner.left + winner.right) / 2
   return (
     <g transform={`translate(${middle} ${STEP_TOPS[1] - 14})`}>
@@ -130,11 +131,11 @@ export default function Podium({ members }) {
         )}
         {steps.map((step) => (
           <Step
-            key={step.id}
+            key={step.person.id}
+            person={step.person}
             left={step.left}
             right={step.right}
-            place={step.place}
-            label={step.label}
+            members={members}
           />
         ))}
       </svg>

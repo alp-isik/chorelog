@@ -26,6 +26,8 @@
   --color-person-purple: #7a3594;
   --color-person-teal: #239fae;
   --color-person-brown: #69371a;
+  /* The letter on the dark ones: blue, green, purple and brown. */
+  --color-on-person: #ffffff;
 
   --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
   --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -57,6 +59,7 @@
   --color-person-purple: #a468f2;
   --color-person-teal: #22a3b8;
   --color-person-brown: #ad7850;
+  --color-on-person: #17142e;
 }
 
 /* The paper of every page: fine grain, SVG noise made in code, over the

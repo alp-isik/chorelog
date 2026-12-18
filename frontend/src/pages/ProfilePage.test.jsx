@@ -54,6 +54,15 @@ describe('profile page', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/profile/settings'])
   })
 
+  it('shows your letter in the color you picked', async () => {
+    setUp({
+      routes: { 'GET /api/auth/me': { body: { user: { ...alpInFlat, color: 'purple' } } } },
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'Alp' })
+    expect(screen.getByText('A')).toHaveClass('bg-person-purple')
+  })
+
   it('counts a streak of today and yesterday', async () => {
     setUp({ logs: [logOf(alp, dishes, 0), logOf(alp, dishes, 24), logOf(mia, dishes, 48)] })
 
