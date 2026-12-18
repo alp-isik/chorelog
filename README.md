@@ -12,7 +12,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 ## In the app
 
-- **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
+- **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, an earlier time or a note. Undo shows in the row for 8 seconds after a log, and on Stats a log can be undone for 24 hours.
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.

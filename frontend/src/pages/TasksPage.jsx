@@ -7,7 +7,6 @@
 
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { apiRequest } from '../api'
 import ChoreEditor from '../admin/ChoreEditor'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -20,9 +19,11 @@ import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
+import { loggedText, undoneText } from '../tasks/logMessages'
 import { matchesSearch } from '../tasks/search'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+import { useStatusText } from '../useStatusText'
 
 // "Your usual" (see usualChores): your top chores that are still in use. A
 // chore archived since is left out, so it takes no place. Without the logs
@@ -48,9 +49,7 @@ export default function TasksPage() {
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
   const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`)
-  // The message after a log: { completion, undone, undoing, error }.
-  // LoggedToast closes it after 8 seconds, unless it is kept open.
-  const [message, setMessage] = useState(null)
+  const message = useStatusText()
   const [search, setSearch] = useState('')
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
@@ -59,42 +58,14 @@ export default function TasksPage() {
   const [startSheet, setStartSheet] = useState(location.state?.sheet ?? null)
   const editSwitch = useRef(null)
 
-  // Changes the message only if it still shows that log: a new log may
-  // have replaced it while the undo ran.
-  function updateMessage(completionId, changes) {
-    setMessage((current) => {
-      if (current?.completion.id !== completionId) {
-        return current
-      }
-      return { ...current, ...changes }
-    })
-  }
-
   function handleLogged(completion) {
-    setMessage({ completion, undone: false, undoing: false, error: null })
+    message.showBriefly(loggedText(completion))
     points.reload()
   }
 
-  // Returns true when the log was undone.
-  async function undoFromMessage() {
-    const { id } = message.completion
-    updateMessage(id, { undoing: true, error: null })
-    try {
-      await apiRequest(`/completions/${id}`, { method: 'DELETE' })
-      updateMessage(id, { undone: true, undoing: false })
-      points.reload()
-      return true
-    } catch (undoError) {
-      updateMessage(id, { undoing: false, error: undoError.message })
-      return false
-    }
-  }
-
-  // The close button goes away with the message: the focus moves to the
-  // page heading, without a jump to the top.
-  function closeMessage() {
-    setMessage(null)
-    heading.current.focus({ preventScroll: true })
+  function handleUndone(completion) {
+    message.showBriefly(undoneText(completion))
+    points.reload()
   }
 
   function toggleEditing() {
@@ -171,6 +142,7 @@ export default function TasksPage() {
         tasks={shownTasks}
         usualTasks={searching ? [] : findUsualTasks(monthLogs, allTasks, user.id)}
         onLogged={handleLogged}
+        onUndone={handleUndone}
         onOptionAdded={tasks.reload}
       />
     )
@@ -236,12 +208,7 @@ export default function TasksPage() {
       {listTools()}
       {choresContent()}
 
-      <LoggedToast
-        message={message}
-        onUndo={undoFromMessage}
-        onClose={closeMessage}
-        onTimeUp={() => setMessage(null)}
-      />
+      <LoggedToast text={message.text} />
     </main>
   )
 }

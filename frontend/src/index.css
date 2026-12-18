@@ -123,9 +123,9 @@
   }
 }
 
-/* The ring on the close button of the "Logged" message empties in 8 s. The
-   end of the animation closes the message (LoggedToast), so the ring and the
-   time can't drift apart. It also runs with reduced motion: it is the timer. */
+/* The ring on the Undo button of a logged chore empties in 8 s. The end of
+   the animation ends the Undo (UndoButton), so the ring and the time can't
+   drift apart. It also runs with reduced motion: it is the timer. */
 .countdown-ring {
   animation: countdown-ring 8s linear forwards;
 }
@@ -136,14 +136,14 @@
   }
 }
 
-/* A mouse on the message, or the keyboard focus in it, pauses the ring. */
+/* A mouse on the button, or the keyboard focus on it, pauses the ring. */
 @media (hover: hover) {
   .countdown:hover .countdown-ring {
     animation-play-state: paused;
   }
 }
 
-.countdown:has(:focus-visible) .countdown-ring {
+.countdown:focus-visible .countdown-ring {
   animation-play-state: paused;
 }
 

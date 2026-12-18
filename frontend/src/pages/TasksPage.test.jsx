@@ -1,7 +1,7 @@
 // The tasks page: the chore list, logging and undo, through the whole app
 // with a fake API.
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
@@ -111,6 +111,13 @@ function fakeClock() {
 // is taken as the second tap of a double tap.
 async function openSheet(user, clock, name) {
   await user.click(await screen.findByRole('button', { name: `Log ${name}` }))
+  clock.pass(OPEN_PAUSE_MS)
+  return screen.getByRole('dialog', { name })
+}
+
+// The same for the form that "⋯" opens on a simple chore.
+async function openForm(user, clock, name) {
+  await user.click(await screen.findByRole('button', { name: `More for ${name}` }))
   clock.pass(OPEN_PAUSE_MS)
   return screen.getByRole('dialog', { name })
 }
@@ -355,10 +362,11 @@ describe('logging a chore', () => {
   })
 
   it('takes an amount of at most 10, and "One more" stops at 10', async () => {
+    const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 40)
 
-    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    await openForm(user, clock, 'Dishes')
     const oneMore = screen.getByRole('button', { name: 'One more' })
     for (let tap = 0; tap < 12; tap += 1) {
       await user.click(oneMore)
@@ -372,18 +380,52 @@ describe('logging a chore', () => {
     )
   })
 
-  it('closes the open panel on a tap on the row, and logs nothing with the wrong amount', async () => {
+  it('opens the form of "⋯" in a dialog, and closing it logs nothing', async () => {
+    const clock = fakeClock()
     const { fetchMock, user } = setUp()
 
-    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
-    await user.click(screen.getByRole('button', { name: 'One more' }))
-    await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+    const form = await openForm(user, clock, 'Dishes')
+    await user.click(within(form).getByRole('button', { name: 'One more' }))
+    expect(within(form).getByLabelText('How many')).toHaveTextContent('2')
+    await user.click(within(form).getByRole('button', { name: 'Close' }))
 
-    expect(screen.queryByLabelText('How many')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More for Dishes' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(0)
   })
 
-  it('has no side button for a chore that always needs the panel', async () => {
+  it('closes the form after a log, with the focus on the Log button of the row', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 8)
+
+    const form = await openForm(user, clock, 'Dishes')
+    await user.click(within(form).getByRole('button', { name: 'One more' }))
+    await user.click(within(form).getByRole('button', { name: /^Log it, \+8\spts$/ }))
+
+    expect(await findMessage('status', 'Logged Dishes, +8 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{ quantity: 2 }])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveFocus()
+  })
+
+  it('shows the API error in the form and keeps it open with its values', async () => {
+    const clock = fakeClock()
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = {
+      status: 503,
+      body: { error: 'The database is not available.' },
+    }
+
+    const form = await openForm(user, clock, 'Dishes')
+    await user.type(within(form).getByLabelText('Note (optional)'), 'The big pan')
+    await user.click(within(form).getByRole('button', { name: /^Log it/ }))
+
+    expect(form).toContainElement(await findMessage('alert', 'The database is not available.'))
+    expect(within(form).getByLabelText('Note (optional)')).toHaveValue('The big pan')
+  })
+
+  it('has no "⋯" button for a chore whose Log button opens a sheet', async () => {
     setUp()
 
     await screen.findByRole('button', { name: 'Log Gym' })
@@ -450,9 +492,10 @@ describe('logging a chore', () => {
   })
 
   it('does not lower the amount below 1', async () => {
+    const clock = fakeClock()
     const { user } = setUp()
 
-    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    await openForm(user, clock, 'Dishes')
     const oneLess = screen.getByRole('button', { name: 'One less' })
     expect(screen.getByLabelText('How many')).toHaveTextContent('1')
     expect(oneLess).toHaveAttribute('aria-disabled', 'true')
@@ -466,11 +509,12 @@ describe('logging a chore', () => {
     expect(screen.getByLabelText('How many')).toHaveTextContent('1')
   })
 
-  it('needs a note for a chore that requires one', async () => {
+  it('opens a dialog for a chore that requires a note, and needs the note', async () => {
+    const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/12/complete'] = completionFor(fixSomething, 15)
 
-    await user.click(await screen.findByRole('button', { name: 'Log Fix something' }))
+    await openSheet(user, clock, 'Fix something')
     await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
     expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
     expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
@@ -510,11 +554,11 @@ describe('logging a chore', () => {
   })
 
   it('sends an earlier time as an exact moment, and blocks one in the future', async () => {
+    const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
-    // The side button opens the panel for a simple chore.
-    await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
+    await openForm(user, clock, 'Dishes')
     await user.click(screen.getByRole('radio', { name: 'Earlier' }))
     const timeInput = screen.getByLabelText('Date and time')
 
@@ -826,86 +870,273 @@ describe('the log sheet', () => {
 })
 
 describe('the message after a log', () => {
-  it('the message after a log has its own Undo, then says what was undone', async () => {
-    const { routes, fetchMock, user } = setUp()
+  it('is only text, with no buttons in it', async () => {
+    const { routes, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
-    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
-    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    const message = await findMessage('status', 'Logged Dishes, +4 pts')
+    expect(within(message.parentElement).queryAllByRole('button')).toEqual([])
+  })
+
+  it('goes away by itself, and its status line stays on the page', async () => {
+    const { routes } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(logDishes)
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(status).toHaveTextContent('Logged Dishes, +4 pts')
+      await act(() => vi.advanceTimersByTimeAsync(9000))
+      expect(status).toBeEmptyDOMElement()
+      expect(status).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('Undo after a log', () => {
+  // Undo ignores taps this soon after it shows: the second tap of a double tap on "Log".
+  const UNDO_PAUSE_MS = 500
+  const deleted = { body: { message: 'Completion deleted.' } }
+
+  const sweep = { ...dishes, id: 13, name: 'Sweep' }
+
+  function logRow(name) {
+    return screen.getByRole('button', { name: `Log ${name}` }).closest('li')
+  }
+
+  // Logs a chore, and waits until Undo in its row takes taps.
+  async function logAndWait(user, clock, name) {
+    await user.click(await screen.findByRole('button', { name: `Log ${name}` }))
+    const undo = await screen.findByRole('button', { name: `Undo ${name}` })
+    clock.pass(UNDO_PAUSE_MS)
+    return undo
+  }
+
+  // jsdom runs no CSS animations: animationEnd stands in for the 8 seconds.
+  function endCountdown(undo) {
+    fireEvent.animationEnd(undo.querySelector('.countdown-ring'))
+  }
+
+  it('shows in the row that was logged, in the place of "⋯"', async () => {
+    const clock = fakeClock()
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    const undo = await logAndWait(user, clock, 'Dishes')
+
+    expect(logRow('Dishes')).toContainElement(undo)
+    expect(screen.queryByRole('button', { name: 'More for Dishes' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Undo/ })).toEqual([undo])
+  })
+
+  it('takes the log back, says so, loads the points again and brings "⋯" back', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = deleted
+
+    await user.click(await logAndWait(user, clock, 'Dishes'))
 
     expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
-    const close = screen.getByRole('button', { name: 'Close the message' })
-    expect(close).toHaveFocus()
-
-    await user.click(close)
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(screen.getByRole('heading', { name: 'Chores' })).toHaveFocus()
+    expect(pointsLoadCount(fetchMock)).toBe(3)
+    expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More for Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveFocus()
   })
 
-  // jsdom runs no CSS animations: animationEnd stands in for the 8 seconds.
-  function countdownRing() {
-    return document.querySelector('.countdown-ring')
-  }
-
-  it('the message closes itself when the ring runs out, after a log and after an undo', async () => {
+  it('keeps two quick logs on different chores, each with its own Undo', async () => {
     const clock = fakeClock()
-    const { routes, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
-    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
-
-    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
-    await user.click(logDishes)
-    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
-    fireEvent.animationEnd(countdownRing())
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(logDishes).toHaveFocus()
-
-    clock.pass(1000)
-    await user.click(logDishes)
-    await user.click(await screen.findByRole('button', { name: 'Undo' }))
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
-    fireEvent.animationEnd(countdownRing())
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    // The focus was on Close, in the message: it moves to the heading.
-    expect(screen.getByRole('heading', { name: 'Chores' })).toHaveFocus()
-  })
-
-  it('a tap on the message keeps it open, until the next log', async () => {
-    const clock = fakeClock()
-    const { routes, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    const { routes, fetchMock, user } = setUp({ tasks: [dishes, sweep] })
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 99)
+    routes['POST /api/tasks/13/complete'] = completionFor(sweep, 4, 100)
+    routes['DELETE /api/completions/99'] = deleted
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
-    await user.click(await findMessage('status', 'Logged Dishes, +4 pts'))
+    await user.click(screen.getByRole('button', { name: 'Log Sweep' }))
 
-    expect(countdownRing()).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Logged Dishes, +4 pts')
+    const undoDishes = await screen.findByRole('button', { name: 'Undo Dishes' })
+    const undoSweep = await screen.findByRole('button', { name: 'Undo Sweep' })
+    expect(logRow('Dishes')).toContainElement(undoDishes)
+    expect(logRow('Sweep')).toContainElement(undoSweep)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/13/complete')).toHaveLength(1)
 
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 100)
-    clock.pass(1000)
-    await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
-    await waitFor(() => expect(countdownRing()).not.toBeNull())
+    clock.pass(UNDO_PAUSE_MS)
+    await user.click(undoDishes)
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo Sweep' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(0)
   })
 
-  it('the message stays open with the error when Undo fails', async () => {
+  it('shows only in the row that was tapped, for a chore in "Your usual" too', async () => {
+    const usual = [usualLog(1, dishes, alpInFlat), usualLog(2, dishes, alpInFlat)]
+    const { routes, user } = setUp({ monthLogs: usual })
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    await screen.findByRole('heading', { name: 'Your usual' })
+
+    const [usualDishes, kitchenDishes] = screen.getAllByRole('button', { name: 'Log Dishes' })
+    await user.click(usualDishes)
+
+    const undo = await screen.findByRole('button', { name: 'Undo Dishes' })
+    expect(usualDishes.closest('li')).toContainElement(undo)
+    expect(
+      within(kitchenDishes.closest('li')).getByRole('button', { name: 'More for Dishes' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows for a chore with no "⋯" too', async () => {
+    const clock = fakeClock()
     const { routes, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
+    routes['DELETE /api/completions/99'] = deleted
+
+    const sheet = await openSheet(user, clock, 'Gym')
+    await user.click(within(sheet).getByRole('button', { name: 'Push, 4 pts' }))
+    const undo = await screen.findByRole('button', { name: 'Undo Gym' })
+    expect(logRow('Gym')).toContainElement(undo)
+    clock.pass(UNDO_PAUSE_MS)
+    await user.click(undo)
+
+    expect(await findMessage('status', 'Undid Gym.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
+  })
+
+  it('goes away when its ring runs out, and the log stays', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    const undo = await logAndWait(user, clock, 'Dishes')
+    undo.focus()
+    endCountdown(undo)
+
+    expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More for Dishes' })).toBeInTheDocument()
+    // Undo had the focus: it moves to the Log button of the row.
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
+  })
+
+  it('leaves the focus where it is when the ring runs out somewhere else', async () => {
+    const clock = fakeClock()
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    const undo = await logAndWait(user, clock, 'Dishes')
+    const search = screen.getByRole('searchbox', { name: 'Search chores' })
+    await user.click(search)
+    endCountdown(undo)
+
+    expect(search).toHaveFocus()
+  })
+
+  it('moves the focus to Log when Undo takes the place of a focused "⋯"', async () => {
+    const { routes, user } = setUp()
+    let answerLog
+    routes['POST /api/tasks/10/complete'] = () =>
+      new Promise((resolve) => {
+        answerLog = resolve
+      })
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'More for Dishes' })).toHaveFocus()
+    answerLog(completionFor(dishes, 4))
+
+    expect(await screen.findByRole('button', { name: 'Undo Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveFocus()
+  })
+
+  it('ignores the second tap of a double tap on Log', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = deleted
+
+    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+    const undo = await screen.findByRole('button', { name: 'Undo Dishes' })
+    await user.click(undo)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
+
+    clock.pass(UNDO_PAUSE_MS)
+    await user.click(undo)
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+  })
+
+  it('a double tap on Undo does not log the chore again or open the form', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = deleted
+
+    const undo = await logAndWait(user, clock, 'Dishes')
+    clock.pass(5000)
+    await user.click(undo)
+    await findMessage('status', 'Undid Dishes.')
+    // Enter lands on Log, which has the focus now, and a tap on "⋯".
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'More for Dishes' }))
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows the error in the row when it fails, and can be tried again', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
     routes['DELETE /api/completions/99'] = {
-      status: 403,
-      body: { error: 'Only the person who logged it or an admin can delete it.' },
+      status: 503,
+      body: { error: 'The database is not available.' },
     }
 
-    await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
-    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    const undo = await logAndWait(user, clock, 'Dishes')
+    const firstRing = undo.querySelector('.countdown-ring')
+    await user.click(undo)
 
-    expect(
-      await findMessage('status', 'Only the person who logged it or an admin can delete it.'),
-    ).toBeInTheDocument()
-    expect(countdownRing()).toBeNull()
-    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+    const error = await findMessage('alert', 'The database is not available.')
+    expect(logRow('Dishes')).toContainElement(error)
+    expect(screen.getByRole('button', { name: 'Undo Dishes' })).toHaveFocus()
+    // A new ring: there are 8 new seconds to try again.
+    expect(undo.querySelector('.countdown-ring')).not.toBe(firstRing)
+
+    routes['DELETE /api/completions/99'] = deleted
+    await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(2)
+    expect(error).toBeEmptyDOMElement()
+  })
+
+  it('a second log on the same chore starts a new countdown, for the new log', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 99)
+    const undo = await logAndWait(user, clock, 'Dishes')
+    const firstRing = undo.querySelector('.countdown-ring')
+
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, 100)
+    routes['DELETE /api/completions/100'] = deleted
+    clock.pass(1000)
+    await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Undo Dishes' }).querySelector('.countdown-ring'),
+      ).not.toBe(firstRing),
+    )
+
+    clock.pass(UNDO_PAUSE_MS)
+    await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
+    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(1)
   })
 })

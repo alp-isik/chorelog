@@ -4,28 +4,36 @@
 // more groups, category buttons on top, folded away under one row, show
 // one category at a time, or all of them. The pick is not saved. A tap on a
 // simple chore's row logs 1, now, and more taps in the next second are
-// ignored. Its side button opens the log panel for an amount, an earlier
-// time or a note. A chore with a required note has no default, so a tap on
-// its row opens the panel. A tap on a chore with options opens LogSheet,
-// where one tap on an option logs it.
+// ignored. Its "⋯" button opens LogFormSheet for an amount, an earlier time
+// or a note. A chore with a required note has no default, so a tap on its
+// row opens LogFormSheet. A tap on a chore with options opens LogSheet,
+// where one tap on an option logs it. After a log, Undo takes the place of
+// "⋯" in the row that was tapped, until its time is up.
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import { CategoryArt } from './ChoreArt'
 import { groupByCategory } from './groupByCategory'
-import LogPanel from './LogPanel'
+import LogFormSheet from './LogFormSheet'
 import LogSheet from './LogSheet'
 import { pointsLabel } from './points'
+import UndoButton from './UndoButton'
 
-// After a one-tap log, more taps on the row in this time are ignored, so
-// quick taps send one log. Undo is there for a tap that was meant.
+// After a log or an undo, taps on the row in this time are ignored, so quick
+// taps send one log. Undo is there for a tap that was not meant.
 const TAP_PAUSE_MS = 1000
+
+// The button at the side ("⋯" or Undo) ignores taps this soon after a log or
+// an undo: the second tap of a double tap. Shorter, because a person who sees
+// a wrong log taps Undo fast.
+const SIDE_PAUSE_MS = 500
 
 // usualTasks: your usual chores, most first. They show twice: on top, and in
 // their category. onOptionAdded runs after someone adds an option in the
 // log sheet, so the list loads again.
-export default function ChoreList({ tasks, usualTasks, onLogged, onOptionAdded }) {
+export default function ChoreList({ tasks, usualTasks, onLogged, onUndone, onOptionAdded }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
 
@@ -51,6 +59,7 @@ export default function ChoreList({ tasks, usualTasks, onLogged, onOptionAdded }
                 key={task.id}
                 task={task}
                 onLogged={onLogged}
+                onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
               />
             ))}
@@ -67,6 +76,7 @@ export default function ChoreList({ tasks, usualTasks, onLogged, onOptionAdded }
                 key={task.id}
                 task={task}
                 onLogged={onLogged}
+                onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
               />
             ))}
@@ -137,23 +147,48 @@ function CategoryPicker({ groups, picked, onPick }) {
   )
 }
 
-function ChoreRow({ task, onLogged, onOptionAdded }) {
-  const [panelOpen, setPanelOpen] = useState(false)
+function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
-  const opensSheet = task.hasOptions
-  const needsPanel = task.requiresComment && !opensSheet
-  const tapTogglesPanel = needsPanel || panelOpen
+  // The log that Undo takes back, or null when its time is up.
+  const [lastLog, setLastLog] = useState(null)
+  const [undoing, setUndoing] = useState(false)
+  // Each undo that fails starts the countdown again, so there is time to
+  // read the error and try once more.
+  const [failedUndos, setFailedUndos] = useState(0)
+  const busy = sending || undoing
+  const opensSheet = task.hasOptions || task.requiresComment
   const pointsId = useId()
   const rowButton = useRef(null)
-  // The time of the last one-tap log that worked.
-  const loggedAt = useRef(0)
+  const sideBox = useRef(null)
+  const errorBox = useRef(null)
+  // The time of the last log or undo that worked.
+  const changedAt = useRef(0)
 
-  // One tap: logs 1, now, or what the sheet sends. More taps in the next
-  // second are ignored. Returns true when the log worked.
+  // An open sheet shows the error itself.
+  const rowError = sheetOpen ? null : error
+
+  // The tab bar may hide the error of a row at the bottom of the screen.
+  useEffect(() => {
+    if (rowError) {
+      errorBox.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [rowError])
+
+  // Shows Undo for a log, or takes Undo away with null. The button that is
+  // there now goes away: if it has the focus, the focus goes to Log.
+  function changeSideButton(log) {
+    if (sideBox.current.contains(document.activeElement)) {
+      rowButton.current.focus({ preventScroll: true })
+    }
+    setLastLog(log)
+  }
+
+  // One tap: logs 1, now, or what a sheet sends. Returns true when the log
+  // worked.
   async function logNow(body) {
-    if (sending || Date.now() - loggedAt.current < TAP_PAUSE_MS) {
+    if (busy || Date.now() - changedAt.current < TAP_PAUSE_MS) {
       return false
     }
 
@@ -161,8 +196,9 @@ function ChoreRow({ task, onLogged, onOptionAdded }) {
     setSending(true)
     try {
       const data = await apiRequest(`/tasks/${task.id}/complete`, { method: 'POST', body })
-      loggedAt.current = Date.now()
+      changedAt.current = Date.now()
       setSending(false)
+      changeSideButton(data.completion)
       onLogged(data.completion)
       return true
     } catch (logError) {
@@ -172,38 +208,60 @@ function ChoreRow({ task, onLogged, onOptionAdded }) {
     }
   }
 
-  // While the panel is open, its amount, time and note are not sent yet, so a
-  // tap on the row closes it instead of logging 1 now.
-  function handleRowTap() {
-    if (opensSheet) {
-      setError(null)
-      setSheetOpen(true)
+  async function handleUndo() {
+    if (busy || Date.now() - changedAt.current < SIDE_PAUSE_MS) {
       return
     }
-    if (tapTogglesPanel) {
-      setPanelOpen((open) => !open)
+
+    setError(null)
+    setUndoing(true)
+    try {
+      await apiRequest(`/completions/${lastLog.id}`, { method: 'DELETE' })
+      changedAt.current = Date.now()
+      changeSideButton(null)
+      onUndone(lastLog)
+    } catch (undoError) {
+      setError(undoError.message)
+      setFailedUndos((count) => count + 1)
+    }
+    setUndoing(false)
+  }
+
+  function openSheet() {
+    setError(null)
+    setSheetOpen(true)
+  }
+
+  function handleRowTap() {
+    if (busy) {
+      return
+    }
+    if (opensSheet) {
+      openSheet()
       return
     }
     logNow({})
   }
 
-  // The sheet closes after a log, and gives the focus back to the row.
-  async function handleSheetPick(body) {
+  function handleMoreTap() {
+    if (busy || Date.now() - changedAt.current < SIDE_PAUSE_MS) {
+      return
+    }
+    openSheet()
+  }
+
+  // The sheet closes after a log. It gives the focus back to the button that
+  // opened it, but Undo takes the place of "⋯": the focus goes to Log.
+  async function handleSheetLog(body) {
     if (await logNow(body)) {
-      setSheetOpen(false)
+      flushSync(() => setSheetOpen(false))
+      rowButton.current.focus({ preventScroll: true })
     }
   }
 
   function closeSheet() {
     setSheetOpen(false)
     setError(null)
-  }
-
-  // The panel goes away: the focus goes to the row's Log button.
-  function handlePanelLogged(completion) {
-    setPanelOpen(false)
-    rowButton.current.focus()
-    onLogged(completion)
   }
 
   return (
@@ -215,11 +273,10 @@ function ChoreRow({ task, onLogged, onOptionAdded }) {
           ref={rowButton}
           type="button"
           onClick={handleRowTap}
-          aria-disabled={sending}
+          aria-disabled={busy}
           aria-label={`Log ${task.name}`}
           aria-describedby={pointsId}
           aria-haspopup={opensSheet ? 'dialog' : undefined}
-          aria-expanded={tapTogglesPanel ? panelOpen : undefined}
           className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 aria-disabled:opacity-60"
         >
           <span className="min-w-0 flex-1">
@@ -235,30 +292,51 @@ function ChoreRow({ task, onLogged, onOptionAdded }) {
             Log
           </span>
         </button>
-        {needsPanel || opensSheet ? (
-          // The same width as the "⋯" button, so every Log button lines up.
-          <span aria-hidden="true" className="w-11 shrink-0" />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setPanelOpen((open) => !open)}
-            aria-label={`More for ${task.name}`}
-            aria-expanded={panelOpen}
-            className="button-outline size-11 shrink-0 px-0 text-xl leading-none"
-          >
-            ⋯
-          </button>
-        )}
+        {/* Always the same size, also when empty: every Log button lines up,
+            and nothing in the row moves when Undo comes and goes. */}
+        <div ref={sideBox} className="size-11 shrink-0">
+          {lastLog && (
+            <UndoButton
+              choreName={task.name}
+              countdownKey={`${lastLog.id}-${failedUndos}`}
+              undoing={undoing}
+              disabled={busy}
+              onUndo={handleUndo}
+              onTimeUp={() => changeSideButton(null)}
+            />
+          )}
+          {!lastLog && !opensSheet && (
+            <button
+              type="button"
+              onClick={handleMoreTap}
+              aria-label={`More for ${task.name}`}
+              aria-haspopup="dialog"
+              className="button-outline size-11 px-0 text-xl leading-none"
+            >
+              ⋯
+            </button>
+          )}
+        </div>
       </div>
-      <ErrorMessage text={sheetOpen ? null : error} className="mt-2" />
-      {panelOpen && <LogPanel task={task} onLogged={handlePanelLogged} />}
-      {sheetOpen && (
+      <div ref={errorBox} className="relative">
+        <ErrorMessage text={rowError} className="mt-2" />
+      </div>
+      {sheetOpen && task.hasOptions && (
         <LogSheet
           task={task}
           sending={sending}
           error={error}
-          onPick={handleSheetPick}
+          onPick={handleSheetLog}
           onOptionAdded={onOptionAdded}
+          onClose={closeSheet}
+        />
+      )}
+      {sheetOpen && !task.hasOptions && (
+        <LogFormSheet
+          task={task}
+          sending={sending}
+          error={error}
+          onLog={handleSheetLog}
           onClose={closeSheet}
         />
       )}
