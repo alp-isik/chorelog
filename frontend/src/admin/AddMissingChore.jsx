@@ -9,10 +9,12 @@ import ChoreSheet from './ChoreSheet'
 // onAdded gets the new chore. The button goes away with the search: the part
 // that draws it moves the focus on.
 export default function AddMissingChore({ name, onAdded }) {
-  const [open, setOpen] = useState(false)
+  // The open sheet (see ChoreSheet), or null. A new object each time, so a slow
+  // save closes only its own sheet.
+  const [sheet, setSheet] = useState(null)
 
   function handleAdded(task) {
-    flushSync(() => setOpen(false))
+    flushSync(() => setSheet((current) => (current === sheet ? null : current)))
     onAdded(task)
   }
 
@@ -20,25 +22,18 @@ export default function AddMissingChore({ name, onAdded }) {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setSheet({ mode: 'new', name })}
         aria-haspopup="dialog"
         className="button-outline mt-3 max-w-full break-words"
       >
         Add "{name}"
       </button>
-      {open && <AddSheet name={name} onAdded={handleAdded} onClose={() => setOpen(false)} />}
+      {sheet && <AddSheet sheet={sheet} onAdded={handleAdded} onClose={() => setSheet(null)} />}
     </>
   )
 }
 
-function AddSheet({ name, onAdded, onClose }) {
+function AddSheet({ sheet, onAdded, onClose }) {
   const categories = useFetch('/categories')
-  return (
-    <ChoreSheet
-      sheet={{ mode: 'new', name }}
-      categories={categories}
-      onAdded={onAdded}
-      onClose={onClose}
-    />
-  )
+  return <ChoreSheet sheet={sheet} categories={categories} onAdded={onAdded} onClose={onClose} />
 }

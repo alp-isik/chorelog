@@ -10,14 +10,20 @@ const AppError = require('../utils/AppError')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
-const STATS_PERIODS = ['week', 'month', 'year', 'all', 'range']
-const STEPS = { week: { weeks: 1 }, month: { months: 1 }, year: { years: 1 } }
+const STATS_PERIODS = ['week', 'last-week', 'month', 'year', 'all', 'range']
+const STEPS = {
+  week: { weeks: 1 },
+  'last-week': { weeks: 1 },
+  month: { months: 1 },
+  year: { years: 1 },
+}
 // The days in a row on a chore's page, today included.
 const DAY_COUNT = 10
 
 // The period before, as long as this one: for this week so far, last week
-// up to the same day and time; for a range, the same number of days just
-// before it. Not for all time, which has none.
+// up to the same day and time; for last week, the week before it; for a
+// range, the same number of days just before it. Not for all time, which has
+// none.
 function previousPeriod(period, current, now, timeZone) {
   if (period === 'range') {
     const length = current.until - current.since
@@ -26,7 +32,9 @@ function previousPeriod(period, current, now, timeZone) {
   const step = STEPS[period]
   return {
     since: DateTime.fromJSDate(current.since, { zone: timeZone }).minus(step).toJSDate(),
-    until: DateTime.fromJSDate(now, { zone: timeZone }).minus(step).toJSDate(),
+    until: DateTime.fromJSDate(current.until ?? now, { zone: timeZone })
+      .minus(step)
+      .toJSDate(),
   }
 }
 
@@ -62,8 +70,8 @@ async function hasLogsBefore(groupId, since) {
   return log !== null
 }
 
-// period: week, month, year, all or range (with from and to, both days
-// included). The days start in the household's time zone. previous is null
+// period: week, last-week, month, year, all or range (with from and to, both
+// days included). The days start in the household's time zone. previous is null
 // for all time, and when the household has no log before the period.
 async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to, STATS_PERIODS)
@@ -158,7 +166,7 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
     }),
   ])
   if (!task) {
-    throw new AppError(404, 'Chore not found.')
+    throw new AppError(404, 'This chore is gone already.')
   }
 
   const range = readPeriod(period, from, to, group.timeZone)

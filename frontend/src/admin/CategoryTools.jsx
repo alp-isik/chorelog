@@ -8,16 +8,17 @@ import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon, TrashIcon } from '../components/icons'
+import { useSave } from '../useSave'
 import { MAX_CATEGORY_NAME } from './choreInput'
 
-// onRename(name) and onDelete() run the API call and return true when it
-// worked. After a delete, the heading is gone: the part that draws it moves
-// the focus on.
+// onRename(name) and onDelete() run the API call, and throw when it failed.
+// After a delete, the heading is gone: the part that draws it moves the focus
+// on.
 export function CategoryHeadingEditor({ category, onRename, onDelete }) {
   // 'show', 'rename' or 'delete'
   const [mode, setMode] = useState('show')
   const [name, setName] = useState(category.name)
-  const [error, setError] = useState(null)
+  const { error, setError, saving, save } = useSave()
   const heading = useRef(null)
   const renameButton = useRef(null)
   const deleteButton = useRef(null)
@@ -40,10 +41,9 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
       setError('Give the category a name.')
       return
     }
-    setError(null)
-    if (await onRename(name.trim())) {
+    if (await save(() => onRename(name.trim()), `Could not rename ${category.name}.`)) {
       flushSync(() => setMode('show'))
-      heading.current.focus()
+      heading.current?.focus()
     }
   }
 
@@ -62,7 +62,7 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <button type="submit" className="button-outline h-12">
+          <button type="submit" aria-disabled={saving} className="button-outline h-12">
             Save
           </button>
           <button type="button" onClick={() => close(renameButton)} className="button-outline h-12">
@@ -76,14 +76,17 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
 
   if (mode === 'delete') {
     return (
-      <ConfirmStep
-        confirmLabel="Delete"
-        danger
-        onConfirm={onDelete}
-        onCancel={() => close(deleteButton)}
-      >
-        Delete <span className="font-bold">{category.name}</span>? Its chores move to Other.
-      </ConfirmStep>
+      <>
+        <ConfirmStep
+          confirmLabel="Delete"
+          danger
+          onConfirm={() => save(onDelete, `Could not delete ${category.name}.`)}
+          onCancel={() => close(deleteButton)}
+        >
+          Delete <span className="font-bold">{category.name}</span>? Its chores move to Other.
+        </ConfirmStep>
+        <ErrorMessage text={error} className="mt-2" />
+      </>
     )
   }
 
@@ -120,21 +123,19 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
   )
 }
 
-// onAdd(name) runs the API call and returns true when it worked.
+// onAdd(name) runs the API call, and throws when it failed.
 export function AddCategoryForm({ onAdd }) {
   const [name, setName] = useState('')
-  const [problem, setProblem] = useState(null)
-  const problemId = useId()
+  const { error, setError, saving, save } = useSave()
+  const errorId = useId()
 
   async function handleAdd(event) {
     event.preventDefault()
     if (!name.trim()) {
-      setProblem('Give the category a name.')
+      setError('Give the category a name.')
       return
     }
-    setProblem(null)
-    const added = await onAdd(name.trim())
-    if (added) {
+    if (await save(() => onAdd(name.trim()), `Could not add ${name.trim()}.`)) {
       setName('')
     }
   }
@@ -146,13 +147,13 @@ export function AddCategoryForm({ onAdd }) {
           label="New category"
           required
           maxLength={MAX_CATEGORY_NAME}
-          errorId={problem ? problemId : undefined}
+          errorId={error ? errorId : undefined}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <ErrorMessage id={problemId} text={problem} className="mt-1" />
+        <ErrorMessage id={errorId} text={error} className="mt-1" />
       </div>
-      <button type="submit" className="button-outline h-12">
+      <button type="submit" aria-disabled={saving} className="button-outline h-12">
         Add
       </button>
     </form>

@@ -1,4 +1,4 @@
-const { Op, fn, col } = require('sequelize')
+const { Op, UniqueConstraintError, fn, col } = require('sequelize')
 const { sequelize, Group, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
 const { readPeriod } = require('../services/period')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
@@ -164,9 +164,22 @@ async function sendTask(res, id, groupId, status = 200) {
   })
 
   if (!task) {
-    return res.status(404).json({ error: 'Task not found.' })
+    return res.status(404).json({ error: 'This chore is gone already.' })
   }
   res.status(status).json({ task })
+}
+
+// The id of the chore this person added before with the same requestId: its
+// answer got lost, and the app tries again. null when there is none.
+async function findSentTaskId(user, requestId) {
+  if (typeof requestId !== 'string') {
+    return null
+  }
+  const task = await Task.findOne({
+    where: { createdByUserId: user.id, groupId: user.groupId, requestId },
+    attributes: ['id'],
+  })
+  return task ? task.id : null
 }
 
 // POST /api/tasks
@@ -183,7 +196,13 @@ async function createTask(req, res) {
     requiresComment,
     membersAddOptions,
     options,
+    requestId,
   } = req.body
+
+  const sentId = await findSentTaskId(req.user, requestId)
+  if (sentId !== null) {
+    return sendTask(res, sentId, req.user.groupId, 201)
+  }
 
   const badFlag = findBadFlag({ hasOptions, requiresComment, membersAddOptions })
   if (badFlag) {
@@ -224,7 +243,7 @@ async function createTask(req, res) {
   }
 
   // One transaction, so a task is never saved without its options.
-  const task = await sequelize.transaction(async (t) => {
+  const save = sequelize.transaction(async (t) => {
     const task = await Task.create(
       {
         name,
@@ -239,6 +258,7 @@ async function createTask(req, res) {
         membersAddOptions: !!membersAddOptions,
         groupId: req.user.groupId,
         createdByUserId: req.user.id,
+        requestId,
       },
       { transaction: t },
     )
@@ -253,10 +273,17 @@ async function createTask(req, res) {
       }
     }
 
-    return task
+    return task.id
+  })
+  const taskId = await save.catch((error) => {
+    // Two tries with one id at the same moment: the other one was first.
+    if (error instanceof UniqueConstraintError) {
+      return findSentTaskId(req.user, requestId)
+    }
+    throw error
   })
 
-  await sendTask(res, task.id, req.user.groupId, 201)
+  await sendTask(res, taskId, req.user.groupId, 201)
 }
 
 // GET /api/tasks
@@ -291,7 +318,7 @@ async function updateTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: 'Task not found.' })
+    return res.status(404).json({ error: 'This chore is gone already.' })
   }
 
   const allowedFields = [
@@ -342,7 +369,7 @@ async function archiveTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: 'Task not found.' })
+    return res.status(404).json({ error: 'This chore is gone already.' })
   }
 
   task.isActive = false
@@ -357,7 +384,7 @@ async function reactivateTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId)
 
   if (!task) {
-    return res.status(404).json({ error: 'Task not found.' })
+    return res.status(404).json({ error: 'This chore is gone already.' })
   }
 
   task.isActive = true
@@ -378,7 +405,7 @@ async function deleteTask(req, res) {
       transaction,
     })
     if (!task) {
-      throw new AppError(404, 'Task not found.')
+      throw new AppError(404, 'This chore is gone already.')
     }
     if (task.isActive) {
       throw new AppError(400, 'Task must be archived before it can be permanently deleted.')

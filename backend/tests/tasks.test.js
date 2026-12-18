@@ -689,7 +689,7 @@ describe('archiving and deleting', () => {
     jest.restoreAllMocks()
 
     expect(res.status).toBe(404)
-    expect(res.body.error).toBe('Task not found.')
+    expect(res.body.error).toBe('This chore is gone already.')
   })
 })
 

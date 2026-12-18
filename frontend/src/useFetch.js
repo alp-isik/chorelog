@@ -1,10 +1,11 @@
-// Loads data from the API for a page: { data, error, loading, reload,
-// refresh }. Both load it again and keep the old data on screen until the
-// new data is there, so the page does not flicker. reload() is for "Try
-// again" and after a change. refresh() is the quiet one: when it fails, the
-// page stays as it is.
+// Loads data from the API for a page: { data, error, loading, changing,
+// reload }. reload() loads it again, after a change or for "Try again". The
+// old data stays on screen until the new data is there, so the page does not
+// flicker. When a reload fails, the page stays as it is: the person may be in
+// the middle of something, and error is only for a page with nothing to show.
+// changing: the path is new (another period), and data is still the old one.
 //
-// The page also refreshes when the app comes back to the front: someone else
+// The page also reloads when the app comes back to the front: someone else
 // may have logged a chore. Not while a sheet is open, and not when the last
 // load is only seconds old.
 
@@ -16,15 +17,13 @@ const FRESH_MS = 5000
 // path: an API route, or null to load nothing. refreshOnReturn: false for a
 // list that must not move when the app comes back.
 export function useFetch(path, { refreshOnReturn = true } = {}) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
-  const [loading, setLoading] = useState(path !== null)
+  const [loaded, setLoaded] = useState({ path: null, data: null })
+  // The last load, when it failed: { path, error }.
+  const [failed, setFailed] = useState(null)
   // A new object each time starts a new load.
-  const [turn, setTurn] = useState({ quiet: false })
+  const [turn, setTurn] = useState({})
   const startedAt = useRef(0)
   const running = useRef(false)
-  // The path of the data on screen.
-  const shownPath = useRef(null)
 
   useEffect(() => {
     if (path === null) {
@@ -36,26 +35,20 @@ export function useFetch(path, { refreshOnReturn = true } = {}) {
     running.current = true
 
     apiRequest(path)
-      .then((result) => {
+      .then((data) => {
         if (ignore) {
           return
         }
         running.current = false
-        shownPath.current = path
-        setData(result)
-        setError(null)
-        setLoading(false)
+        setLoaded({ path, data })
+        setFailed(null)
       })
-      .catch((requestError) => {
+      .catch((error) => {
         if (ignore) {
           return
         }
         running.current = false
-        if (turn.quiet && shownPath.current === path) {
-          return
-        }
-        setError(requestError)
-        setLoading(false)
+        setFailed({ path, error })
       })
 
     return () => {
@@ -63,8 +56,7 @@ export function useFetch(path, { refreshOnReturn = true } = {}) {
     }
   }, [path, turn])
 
-  const reload = useCallback(() => setTurn({ quiet: false }), [])
-  const refresh = useCallback(() => setTurn({ quiet: true }), [])
+  const reload = useCallback(() => setTurn({}), [])
 
   // Phones tell it by visibilitychange, a computer with two windows by focus.
   useEffect(() => {
@@ -82,7 +74,7 @@ export function useFetch(path, { refreshOnReturn = true } = {}) {
       if (document.querySelector('dialog[open]')) {
         return
       }
-      refresh()
+      reload()
     }
 
     document.addEventListener('visibilitychange', handleReturn)
@@ -91,7 +83,19 @@ export function useFetch(path, { refreshOnReturn = true } = {}) {
       document.removeEventListener('visibilitychange', handleReturn)
       window.removeEventListener('focus', handleReturn)
     }
-  }, [refreshOnReturn, refresh])
+  }, [refreshOnReturn, reload])
 
-  return { data, error, loading, reload, refresh }
+  const hasData = loaded.path === path
+  const error = failed?.path === path ? failed.error : null
+  // 404 is an answer, not a failed load: what the page shows is gone.
+  const showsError = error !== null && (!hasData || error.status === 404)
+  const waiting = path !== null && !hasData && error === null
+
+  return {
+    data: loaded.data,
+    error: showsError ? error : null,
+    loading: waiting && loaded.data === null,
+    changing: waiting && loaded.data !== null,
+    reload,
+  }
 }

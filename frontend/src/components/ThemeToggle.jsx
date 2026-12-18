@@ -1,12 +1,14 @@
 // A round button that switches between light and dark. It shows the mode
 // it switches to: a moon in light mode, a sun in dark mode.
 
-import { useState } from 'react'
-import { chooseTheme, currentTheme } from '../theme'
+import { useEffect, useState } from 'react'
+import { chooseTheme, currentTheme, followSystemTheme } from '../theme'
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(currentTheme)
   const nextTheme = theme === 'dark' ? 'light' : 'dark'
+
+  useEffect(() => followSystemTheme(setTheme), [])
 
   function handleClick() {
     chooseTheme(nextTheme)

@@ -1,34 +1,45 @@
 // A sheet over the page, from the bottom of the screen: a native modal
 // <dialog>, so the page behind it can't be reached and the focus stays in
 // the sheet. It opens when it is drawn, and the part that draws it closes
-// it with onClose: the close button, Escape and a tap outside the sheet.
-// The focus goes back to the button that opened it, if that is still on
-// the page; else the part that draws it moves the focus on.
-// The second tap of a double tap on that button lands in the sheet, or on
-// the backdrop. With openTap, a tap this soon after it opens and this close
-// to the tap that opened it is ignored. A tap anywhere else counts at once:
-// a person who knows the sheet aims at a button in it within half a second.
+// it with onClose: the close button, Escape, a tap outside the sheet and the
+// phone's Back (sheetHistory.js). When the person typed something, the sheet
+// asks first. The focus goes back to the button that opened it, if that is
+// still on the page; else the part that draws it moves the focus on.
 
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import ConfirmStep from './ConfirmStep'
 import { CloseIcon } from './icons'
+import { addSheetStep } from './sheetHistory'
 
-export const OPEN_PAUSE_MS = 500
-// About the width of a thumb.
-const SAME_SPOT_PX = 48
-
-// openTap: the tap that opened the sheet, as { x, y } on the screen, where a
-// double tap must do nothing more.
-export default function Sheet({ title, onClose, openTap = null, children }) {
+export default function Sheet({ title, onClose, children }) {
   const dialog = useRef(null)
-  const openedAt = useRef(0)
+  const [asking, setAsking] = useState(false)
+  // The text each field had when the person came to it.
+  const startTexts = useRef(new Map())
+  const lastField = useRef(null)
   const titleId = useId()
+
+  // Returns true when the sheet stays open, to ask.
+  function tryToClose() {
+    const fields = [...startTexts.current]
+    if (fields.some(([field, text]) => field.isConnected && field.value !== text)) {
+      setAsking(true)
+      return true
+    }
+    onClose()
+    return false
+  }
+
+  const handleBack = useEffectEvent(tryToClose)
 
   useEffect(() => {
     const opener = document.activeElement
     const element = dialog.current
     element.showModal()
-    openedAt.current = Date.now()
+    const removeSheetStep = addSheetStep(() => handleBack())
     return () => {
+      removeSheetStep()
       element.close()
       if (opener?.isConnected) {
         opener.focus({ preventScroll: true })
@@ -36,33 +47,41 @@ export default function Sheet({ title, onClose, openTap = null, children }) {
     }
   }, [])
 
+  // A search is not something to lose.
+  function handleFocus({ target }) {
+    if (target.type !== 'text') {
+      return
+    }
+    lastField.current = target
+    if (!startTexts.current.has(target)) {
+      startTexts.current.set(target, target.value)
+    }
+  }
+
   // Escape: React closes the sheet, so it is not left open in the page.
   function handleCancel(event) {
     event.preventDefault()
-    onClose()
+    tryToClose()
   }
 
-  function isSecondTap(event) {
-    if (!openTap || Date.now() - openedAt.current >= OPEN_PAUSE_MS) {
-      return false
-    }
-    const distance = Math.hypot(event.clientX - openTap.x, event.clientY - openTap.y)
-    return distance <= SAME_SPOT_PX
-  }
-
-  // Runs before every click in the sheet, so it can stop one.
-  function handleClickCapture(event) {
-    if (isSecondTap(event)) {
-      event.preventDefault()
-      event.stopPropagation()
+  // A second Escape or Back in a row closes the dialog in the browser, and
+  // that can't be stopped. A sheet that still has to ask opens again.
+  function handleClosedByBrowser() {
+    if (!dialog.current.open && tryToClose()) {
+      dialog.current.showModal()
     }
   }
 
   // A tap on the backdrop lands on the dialog itself, not on its content.
   function handleClick(event) {
     if (event.target === dialog.current) {
-      onClose()
+      tryToClose()
     }
+  }
+
+  function keepTyping() {
+    flushSync(() => setAsking(false))
+    lastField.current.focus()
   }
 
   return (
@@ -70,8 +89,9 @@ export default function Sheet({ title, onClose, openTap = null, children }) {
       ref={dialog}
       aria-labelledby={titleId}
       onCancel={handleCancel}
-      onClickCapture={handleClickCapture}
+      onClose={handleClosedByBrowser}
       onClick={handleClick}
+      onFocus={handleFocus}
       className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border-2 border-b-0 border-ink bg-board bg-(image:--grain) p-0 text-ink backdrop:bg-ink/40"
     >
       <div className="px-5 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
@@ -79,10 +99,15 @@ export default function Sheet({ title, onClose, openTap = null, children }) {
           <h2 id={titleId} className="pt-1 font-marker text-3xl font-bold break-words">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="button-icon">
+          <button type="button" onClick={tryToClose} aria-label="Close" className="button-icon">
             <CloseIcon />
           </button>
         </div>
+        {asking && (
+          <ConfirmStep confirmLabel="Throw away" danger onConfirm={onClose} onCancel={keepTyping}>
+            Throw away what you typed?
+          </ConfirmStep>
+        )}
         {children}
       </div>
     </dialog>

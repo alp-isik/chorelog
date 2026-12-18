@@ -3,11 +3,11 @@
 // Tacos"). The first 4 show, and "Show all" beside the heading the rest. A
 // tap on a note opens the chore's page.
 
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ForwardIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import ShowAllButton from '../components/ShowAllButton'
+import { useKeptState } from '../keptPlace'
 import { daysAgoText } from '../tasks/time'
 import { chorePage } from './chorePage'
 import { lastDoneChores } from './lastDone'
@@ -17,7 +17,7 @@ const FIRST_COUNT = 4
 // tasks: what useFetch('/tasks') returns. query: the picked period, as
 // usePeriod gives it.
 export default function DoneLately({ tasks, query, timeZone }) {
-  const [showAll, setShowAll] = useState(false)
+  const [showAll, setShowAll] = useKeptState('lately', false)
   const chores = tasks.data ? lastDoneChores(tasks.data.tasks) : []
   const shown = showAll ? chores : chores.slice(0, FIRST_COUNT)
   const canShowAll = !tasks.error && chores.length > FIRST_COUNT

@@ -1,0 +1,270 @@
+// A double tap on a button that goes away never hits what is there after it,
+// through the whole app with a fake API. tapAt(button, x, y) taps a place.
+
+import { act, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveToken } from './api'
+import { ignoreSecondTaps } from './secondTap'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, tapAt } from './test/helpers'
+
+const admin = { ...alpInFlat, role: 'admin' }
+
+function makeChore(id, name, more) {
+  return {
+    id,
+    name,
+    basePoints: 2,
+    priority: 'low',
+    hasOptions: false,
+    requiresComment: false,
+    membersAddOptions: false,
+    category: null,
+    options: [],
+    ...more,
+  }
+}
+
+const dishes = makeChore(10, 'Dishes')
+const vacuum = makeChore(12, 'Vacuum')
+const gym = makeChore(11, 'Gym', {
+  hasOptions: true,
+  options: [
+    { id: 5, label: 'Push', points: 4, isActive: true },
+    { id: 6, label: 'Pull', points: 6, isActive: true },
+  ],
+})
+
+function logOf(task, id) {
+  const now = new Date().toISOString()
+  return {
+    id,
+    task: { id: task.id, name: task.name },
+    option: null,
+    quantity: 1,
+    comment: null,
+    user: { id: 1, username: 'Alp' },
+    pointsEarned: 2,
+    completedAt: now,
+    createdAt: now,
+  }
+}
+
+const logged = (task, id = 99) => ({ status: 201, body: { completion: logOf(task, id) } })
+
+let stop
+let now
+
+beforeEach(() => {
+  stop = ignoreSecondTaps()
+  now = Date.now()
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+})
+
+afterEach(() => stop())
+
+function setUp({ user = alpInFlat, path = '/', routes: extra = {} } = {}) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/tasks': { body: { tasks: [dishes, gym, vacuum] } },
+    'GET /api/tasks/archived': { body: { tasks: [dishes, vacuum] } },
+    'GET /api/categories': { body: { categories: [] } },
+    'POST /api/tasks/10/complete': logged(dishes),
+    'POST /api/tasks/11/complete': logged(gym),
+    'POST /api/tasks/12/complete': logged(vacuum),
+    ...extra,
+  }
+  const fetchMock = mockApi(routes)
+  renderApp(path)
+  return { routes, fetchMock }
+}
+
+const button = (name) => screen.findByRole('button', { name })
+const sheetClosed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+describe('a sheet', () => {
+  it('a double tap on "Log" opens the sheet, and picks nothing in it', async () => {
+    const { fetchMock } = setUp()
+
+    tapAt(await button('Log Gym'), 300, 500)
+    tapAt(within(screen.getByRole('dialog')).getByRole('button', { name: /Push/ }), 302, 498)
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
+  })
+
+  it('a double tap on an option logs it once, and nothing on the page behind it', async () => {
+    const { fetchMock } = setUp()
+    tapAt(await button('Log Gym'), 300, 500)
+    now += 2000
+
+    tapAt(await button(/Push/), 200, 600)
+    await sheetClosed()
+    now += 200
+    tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 200, 600)
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(0)
+  })
+
+  it('a quick tap at another place counts at once after a sheet opens or closes', async () => {
+    const { fetchMock } = setUp()
+
+    tapAt(await button('Log Gym'), 300, 300)
+    now += 100
+    tapAt(await button(/Push/), 200, 600)
+    await sheetClosed()
+    now += 100
+    tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 300, 200)
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1)
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+    )
+  })
+
+  it('a double tap on the close button opens no chore behind it', async () => {
+    setUp()
+    tapAt(await button('More for Dishes'), 350, 300)
+    now += 2000
+
+    tapAt(await button('Close'), 350, 250)
+    await sheetClosed()
+    const name = screen.getByRole('link', { name: /Dishes/ })
+    tapAt(name, 350, 250)
+    expect(name).toBeInTheDocument()
+
+    // Half a second later, the same place is a new tap.
+    now += 600
+    tapAt(screen.getByRole('button', { name: 'More for Dishes' }), 350, 250)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('counts from the answer when the answer is slow', async () => {
+    let answer
+    const { fetchMock } = setUp({
+      routes: {
+        'POST /api/tasks/11/complete': () => new Promise((resolve) => (answer = resolve)),
+      },
+    })
+    tapAt(await button('Log Gym'), 300, 300)
+    tapAt(await button(/Push/), 200, 600)
+
+    now += 5000
+    await act(async () => answer(logged(gym)))
+    await sheetClosed()
+    now += 300
+    tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 200, 600)
+
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(0)
+  })
+})
+
+describe('Undo after a log', () => {
+  it('a double tap on "Log" never hits Undo, and an aimed tap on Undo counts at once', async () => {
+    const { routes, fetchMock } = setUp()
+    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+
+    // The right edge of "Log", and the left edge of Undo.
+    tapAt(await button('Log Dishes'), 300, 300)
+    const undo = await button('Undo Dishes')
+    tapAt(undo, 318, 300)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
+
+    tapAt(undo, 360, 300)
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
+  })
+
+  it('a double tap on Undo does not open the form of "⋯"', async () => {
+    const { routes } = setUp()
+    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+
+    tapAt(await button('Log Dishes'), 290, 300)
+    tapAt(await button('Undo Dishes'), 360, 300)
+    tapAt(await button('More for Dishes'), 360, 300)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('a double tap on Undo in all logs takes back one log, not the next one too', async () => {
+    const logs = [logOf(dishes, 2), logOf(dishes, 1)]
+    const { fetchMock } = setUp({
+      path: '/stats/logs',
+      routes: {
+        'GET /api/completions/page': { body: { completions: logs, next: null } },
+        'GET /api/group': { body: { group: { ...alpInFlat.group, members: [] } } },
+        'DELETE /api/completions/1': { body: { message: 'Completion deleted.' } },
+        'DELETE /api/completions/2': { body: { message: 'Completion deleted.' } },
+      },
+    })
+
+    tapAt((await screen.findAllByRole('button', { name: /^Undo/ }))[0], 350, 300)
+    await findMessage('status', 'Undo: Dishes')
+    tapAt(screen.getByRole('button', { name: /^Undo/ }), 350, 300)
+
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(0)
+  })
+})
+
+describe('a list whose rows move up', () => {
+  // The API with a real list: what it changes is gone from the next answer.
+  function setUpEditing() {
+    const { routes, fetchMock } = setUp({ user: admin })
+    const archive = () => {
+      routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
+      return { body: { task: dishes } }
+    }
+    const bringBack = () => {
+      routes['GET /api/tasks/archived'] = { body: { tasks: [vacuum] } }
+      return { body: { task: dishes } }
+    }
+    routes['GET /api/tasks'] = { body: { tasks: [dishes, vacuum] } }
+    routes['PATCH /api/tasks/10/archive'] = archive
+    routes['PATCH /api/tasks/12/archive'] = { body: { task: vacuum } }
+    routes['PATCH /api/tasks/10/reactivate'] = bringBack
+    routes['PATCH /api/tasks/12/reactivate'] = { body: { task: vacuum } }
+    return fetchMock
+  }
+
+  it('a double tap on Archive takes one chore', async () => {
+    const fetchMock = setUpEditing()
+    tapAt(await button('Edit list'), 300, 100)
+
+    const archive = await button('Archive Dishes')
+    tapAt(archive, 350, 300)
+    await waitFor(() => expect(archive).not.toBeInTheDocument())
+    tapAt(screen.getByRole('button', { name: 'Archive Vacuum' }), 350, 300)
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/archive')).toHaveLength(0)
+  })
+
+  it('a double tap on "Bring back" takes one chore', async () => {
+    const fetchMock = setUpEditing()
+    tapAt(await button('Edit list'), 300, 100)
+    tapAt(await screen.findByRole('radio', { name: 'Archived' }), 100, 200)
+
+    const bringBack = await button('Bring back Dishes')
+    tapAt(bringBack, 300, 300)
+    await waitFor(() => expect(bringBack).not.toBeInTheDocument())
+    tapAt(screen.getByRole('button', { name: 'Bring back Vacuum' }), 300, 300)
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/reactivate')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/reactivate')).toHaveLength(0)
+  })
+})
+
+it('leaves the keyboard and a fast second tap on the same button alone', async () => {
+  setUp()
+
+  tapAt(await button('More for Dishes'), 350, 300)
+  now += 2000
+  const oneMore = screen.getByRole('button', { name: 'One more' })
+  tapAt(oneMore, 200, 400)
+  tapAt(oneMore, 200, 400)
+
+  expect(screen.getByLabelText('How many')).toHaveTextContent('3')
+})

@@ -6,9 +6,11 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import Cottage from '../art/Cottage'
+import { changedFields } from '../changedFields'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon } from '../components/icons'
+import { useTellIfGone } from '../messages'
 
 const MAX_NAME = 50
 
@@ -40,7 +42,7 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
   // The form goes away: the focus goes back to the button that opened it.
   function closeForm() {
     flushSync(() => setEditing(false))
-    editButton.current.focus()
+    editButton.current?.focus()
   }
 
   async function handleSaved(changes) {
@@ -78,11 +80,14 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
 }
 
 function EditForm({ group, onCancel, onSaved }) {
+  // What the API had when the form opened.
+  const [before] = useState({ name: group.name, timeZone: group.timeZone })
   const [name, setName] = useState(group.name)
   const [timeZone, setTimeZone] = useState(group.timeZone)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const errorId = useId()
+  const tellIfGone = useTellIfGone()
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -98,14 +103,16 @@ function EditForm({ group, onCancel, onSaved }) {
     setError(null)
     setSending(true)
     try {
-      await apiRequest('/group', { method: 'PATCH', body: { name: trimmedName, timeZone } })
+      const changes = changedFields(before, { name: trimmedName, timeZone })
+      await apiRequest('/group', { method: 'PATCH', body: changes })
       await onSaved({
         changedMe: true,
-        changedList: timeZone !== group.timeZone,
+        changedList: changes.timeZone !== undefined,
         message: `Saved ${trimmedName}.`,
       })
     } catch (saveError) {
       setError({ text: saveError.message })
+      tellIfGone(`Could not save ${trimmedName}.`, saveError)
       setSending(false)
     }
   }

@@ -295,7 +295,7 @@ describe('logging a completion', () => {
     const res = await complete(admin, task)
 
     expect(res.status).toBe(404)
-    expect(res.body.error).toBe('This chore is not on the list any more. Reload the page.')
+    expect(res.body.error).toBe('This chore is not on the list any more.')
   })
 
   test("another group's task can't be logged", async () => {
@@ -322,7 +322,7 @@ describe('logging a completion', () => {
 // A hook on the model runs the delete at that exact moment, just before or
 // just after the log is written.
 describe('a chore deleted while it is being logged', () => {
-  const GONE = 'Someone just deleted this. Reload and try again.'
+  const GONE = 'Someone just deleted this.'
 
   async function logWhileDeleting(task, when, deleteIt, body) {
     TaskCompletion.addHook(when, 'deleteAtTheSameMoment', deleteIt)
@@ -422,7 +422,7 @@ describe('listing completions', () => {
     const res = await as(outsider).get(`/api/tasks/${task.id}/completions`)
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Chore not found.' })
+    expect(res.body).toEqual({ error: 'This chore is gone already.' })
   })
 
   test('history for an archived task still shows its logs', async () => {
@@ -768,5 +768,65 @@ describe('deleting a completion', () => {
     const res = await as(outsider).delete(`/api/completions/${completion.id}`)
 
     expect(res.status).toBe(404)
+  })
+
+  test('a log that is gone already says so', async () => {
+    const task = await createTask(admin, { name: 'Twice', basePoints: 1 })
+    const completion = (await complete(admin, task)).body.completion
+    await as(admin).delete(`/api/completions/${completion.id}`)
+
+    const res = await as(admin).delete(`/api/completions/${completion.id}`)
+
+    expect(res.status).toBe(404)
+    expect(res.body.error).toBe('This log is gone already.')
+  })
+})
+
+// The answer to a log names another log of that chore on that day, so the app
+// can say "Maya did it too, at 18:20".
+describe('another log of the same chore on the same day', () => {
+  test('is null for the first log of a day', async () => {
+    const task = await createTask(admin, { name: 'First', basePoints: 1 })
+    await complete(admin, task, { completedAt: '2026-09-01T12:00:00Z' })
+
+    const res = await complete(admin, task, { completedAt: '2026-09-02T12:00:00Z' })
+
+    expect(res.body.sameDay).toBeNull()
+  })
+
+  test("is someone else's last one, before the person's own", async () => {
+    const maya = await newMemberOf(admin, 'Maya')
+    const task = await createTask(admin, { name: 'Wash the car', basePoints: 1 })
+    await complete(maya, task, { completedAt: '2026-09-01T08:00:00Z' })
+    await complete(maya, task, { completedAt: '2026-09-01T09:00:00Z' })
+    await complete(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+
+    const res = await complete(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+
+    expect(res.body.sameDay).toEqual({
+      user: { id: maya.id, username: 'Maya' },
+      completedAt: '2026-09-01T09:00:00.000Z',
+    })
+  })
+
+  test("is the person's own when nobody else did it", async () => {
+    const task = await createTask(admin, { name: 'Alone', basePoints: 1 })
+    await complete(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+
+    const res = await complete(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+
+    expect(res.body.sameDay.user.id).toBe(admin.id)
+  })
+
+  test("counts the day in the household's time zone", async () => {
+    const task = await createTask(admin, { name: 'Midnight', basePoints: 1 })
+    // Oslo is 2 hours ahead in September: 23:30 on 1 Sep and 00:30 on 2 Sep.
+    await complete(admin, task, { completedAt: '2026-09-01T21:30:00Z' })
+
+    const nextDay = await complete(admin, task, { completedAt: '2026-09-01T22:30:00Z' })
+    const sameDay = await complete(admin, task, { completedAt: '2026-09-02T21:00:00Z' })
+
+    expect(nextDay.body.sameDay).toBeNull()
+    expect(sameDay.body.sameDay.completedAt).toBe('2026-09-01T22:30:00.000Z')
   })
 })

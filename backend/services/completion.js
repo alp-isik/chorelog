@@ -1,4 +1,5 @@
-const { Op, ForeignKeyConstraintError } = require('sequelize')
+const { Op, ForeignKeyConstraintError, UniqueConstraintError } = require('sequelize')
+const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
 const { isRealDay, checkPeriod, readPeriod, completedAtWhere } = require('./period')
@@ -10,7 +11,7 @@ const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
 const DAY_MS = 24 * 60 * 60 * 1000
 // The most times one log can count. More than that: log it again.
 const MAX_QUANTITY = 10
-const CHORE_GONE = 'Someone just deleted this. Reload and try again.'
+const JUST_DELETED = 'Someone just deleted this.'
 
 // The only place where points are calculated. They are never stored.
 // option: null on a chore without options, and for a log with no pick.
@@ -143,15 +144,67 @@ function pickCompletedAt(completedAt) {
   return date
 }
 
+// The log this person sent before with the same requestId: its answer got
+// lost, and the app tries again. null when there is none.
+async function findSentLog(currentUser, taskId, requestId) {
+  if (typeof requestId !== 'string') {
+    return null
+  }
+  return TaskCompletion.findOne({
+    where: { userId: currentUser.id, taskId, requestId },
+    include: completionIncludes(currentUser.groupId),
+  })
+}
+
+// Another log of the same chore on the same day, in the household's time
+// zone, or null: the app says "Mia did it too, at 18:20". The last one by
+// someone else, else the person's own last one.
+async function findSameDayLog(groupId, completion) {
+  const group = await Group.findByPk(groupId)
+  const day = DateTime.fromJSDate(completion.completedAt, { zone: group.timeZone }).toISODate()
+  const others = await TaskCompletion.findAll({
+    where: {
+      taskId: completion.taskId,
+      id: { [Op.ne]: completion.id },
+      ...completedAtWhere(readPeriod('range', day, day, group.timeZone)),
+    },
+    include: completionIncludes(groupId),
+    order: [
+      ['completedAt', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  })
+  const log = others.find((other) => other.userId !== completion.userId) ?? others[0]
+  if (!log) {
+    return null
+  }
+  return { user: toResponse(log).user, completedAt: log.completedAt }
+}
+
 // Any group member can log a completion on any active task in their group.
+// Returns { completion, sameDay }: the log, and another one of that day.
 async function logCompletion(currentUser, taskId, input) {
+  const completion = await saveLog(currentUser, taskId, input)
+  return {
+    completion: toResponse(completion),
+    sameDay: await findSameDayLog(currentUser.groupId, completion),
+  }
+}
+
+async function saveLog(currentUser, taskId, input) {
+  const requestId = input.requestId ?? null
+  const sentLog = await findSentLog(currentUser, taskId, requestId)
+  if (sentLog) {
+    return sentLog
+  }
+
   const task = await Task.findOne({
     where: { id: taskId, groupId: currentUser.groupId, isActive: true },
     include: [{ model: TaskOption, as: 'options' }],
   })
 
   if (!task) {
-    throw new AppError(404, 'This chore is not on the list any more. Reload the page.')
+    throw new AppError(404, 'This chore is not on the list any more.')
   }
 
   const option = pickOption(task, input.selectedOptionId)
@@ -177,22 +230,31 @@ async function logCompletion(currentUser, taskId, input) {
       quantity: pickQuantity(input.quantity),
       comment: hasComment ? comment : null,
       completedAt: pickCompletedAt(input.completedAt),
+      requestId,
     })
   } catch (error) {
     if (error instanceof ForeignKeyConstraintError) {
-      throw new AppError(404, CHORE_GONE)
+      throw new AppError(404, JUST_DELETED)
     }
-    throw error
+    if (!(error instanceof UniqueConstraintError)) {
+      throw error
+    }
+    // Two tries with one id at the same moment: the other one was first.
+    const firstLog = await findSentLog(currentUser, taskId, requestId)
+    if (!firstLog) {
+      throw new AppError(404, JUST_DELETED)
+    }
+    return firstLog
   }
 
   const fullCompletion = await TaskCompletion.findByPk(completion.id, {
     include: completionIncludes(currentUser.groupId),
   })
   if (!fullCompletion) {
-    throw new AppError(404, CHORE_GONE)
+    throw new AppError(404, JUST_DELETED)
   }
 
-  return toResponse(fullCompletion)
+  return fullCompletion
 }
 
 // days (optional): only the logs typed in during the last that many days,
@@ -276,7 +338,7 @@ async function pageForGroup(groupId, userId, after) {
 async function pageForTask(groupId, taskId, after) {
   const task = await Task.findOne({ where: { id: taskId, groupId }, attributes: ['id'] })
   if (!task) {
-    throw new AppError(404, 'Chore not found.')
+    throw new AppError(404, 'This chore is gone already.')
   }
   return listPage(groupId, { taskId: task.id }, after)
 }
@@ -293,7 +355,7 @@ async function deleteCompletion(currentUser, completionId) {
   })
 
   if (!completion) {
-    throw new AppError(404, 'Completion not found.')
+    throw new AppError(404, 'This log is gone already.')
   }
 
   const isOwnLog = completion.userId === currentUser.id
@@ -311,10 +373,11 @@ async function deleteCompletion(currentUser, completionId) {
   await completion.destroy()
 }
 
-const POINTS_PERIODS = ['week', 'month', 'all', 'range']
+const POINTS_PERIODS = ['week', 'last-week', 'month', 'all', 'range']
 
 // Points per current member, with their role, since the start of this week
-// (from Monday), this month, all time, or in a range of days (from and to, both included).
+// (from Monday) or this month, in last week, all time, or in a range of days
+// (from and to, both included).
 // The days start in the household's time zone, so everyone in it sees the same totals,
 // wherever they are.
 async function pointsPerMember(groupId, period = 'week', from = null, to = null) {

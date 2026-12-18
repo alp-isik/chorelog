@@ -370,9 +370,7 @@ describe('household page: name and time zone, people, invite code', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
-      { name: 'Home', timeZone: 'Europe/Oslo' },
-    ])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ name: 'Home' }])
     expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads)
   })
 })

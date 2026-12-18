@@ -47,7 +47,7 @@ export class ApiError extends Error {
   }
 }
 
-// The auth code sets these. 401: the token is no longer good.
+// The auth code sets these. 401: the token is no longer good, or gone.
 // 403: the role or the household changed, so the user must be loaded again.
 let authHandlers = { onUnauthorized() {}, onForbidden() {} }
 
@@ -83,10 +83,10 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     return data
   }
 
-  // A wrong password is a 401 too, but then no token was sent. A token that
-  // was replaced while the request ran (a password change on this phone) is
-  // old, but the new one is still good.
-  if (response.status === 401 && token && getToken() === token) {
+  // A token that was replaced while the request ran (a password change on this
+  // phone) is old, but the new one is still good. No token: another tab logged
+  // out, or a wrong password at login, which AuthProvider leaves alone.
+  if (response.status === 401 && getToken() === token) {
     authHandlers.onUnauthorized()
   }
   if (response.status === 403) {

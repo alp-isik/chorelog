@@ -154,6 +154,28 @@
   animation-play-state: paused;
 }
 
+/* While another period loads (Reloading). The wait at the start keeps a quick
+   answer from flashing. */
+.reloading-old {
+  animation: turn-pale 0.2s 0.2s ease-out both;
+}
+
+.reloading-sign {
+  animation: appear 0.2s 0.2s ease-out both;
+}
+
+@keyframes turn-pale {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tick-draw {
     animation: none;

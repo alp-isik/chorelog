@@ -2,8 +2,9 @@
 // After a move to another page, the focus goes to that h1, so a screen
 // reader starts on the new page. The first page the app shows keeps the
 // browser's own start. A pick that only changes the end of the address, like
-// ?period=month, stays on the page, so the focus stays on the pick. The h1
-// needs tabIndex={-1} to take the focus.
+// ?period=month, stays on the page, so the focus stays on the pick. So does a
+// sheet that closes: it takes one step out of the history, for the same key.
+// The h1 needs tabIndex={-1} to take the focus.
 
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
@@ -27,11 +28,14 @@ export function usePageTitle(title) {
   }, [title])
 
   useEffect(() => {
+    if (shown.current?.key === key) {
+      return
+    }
     const isPick =
       navigation === 'REPLACE' &&
       shown.current?.pathname === pathname &&
       shown.current.search !== search
-    shown.current = { pathname, search }
+    shown.current = { key, pathname, search }
     if (isPick) {
       return
     }

@@ -1,6 +1,6 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
-const { nameField, pointsField } = require('./fields')
+const { nameField, pointsField, requestIdField, hideRequestId } = require('./fields')
 
 const PRIORITIES = ['low', 'medium', 'high']
 
@@ -62,10 +62,19 @@ const Task = sequelize.define(
       defaultValue: false,
     },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag, not a real delete
+    requestId: requestIdField(),
   },
   {
     tableName: 'tasks',
     timestamps: true,
+    defaultScope: hideRequestId,
+    indexes: [
+      {
+        name: 'tasks_request',
+        unique: true,
+        fields: ['createdByUserId', 'groupId', 'requestId'],
+      },
+    ],
   },
 )
 

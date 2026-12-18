@@ -32,7 +32,7 @@ async function renameCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId)
 
   if (!category) {
-    return res.status(404).json({ error: 'Category not found.' })
+    return res.status(404).json({ error: 'This category is gone already.' })
   }
 
   category.name = req.body.name
@@ -47,7 +47,7 @@ async function deleteCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId)
 
   if (!category) {
-    return res.status(404).json({ error: 'Category not found.' })
+    return res.status(404).json({ error: 'This category is gone already.' })
   }
 
   await category.destroy()

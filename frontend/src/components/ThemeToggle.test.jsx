@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { blockSiteData } from '../test/helpers'
 import ThemeToggle from './ThemeToggle'
 
@@ -18,6 +18,45 @@ function themeColors() {
   const tags = document.querySelectorAll('meta[name="theme-color"]')
   return [...tags].map((tag) => tag.content)
 }
+
+// Stands in for the light or dark setting of the phone: the returned function
+// changes it.
+function fakeSystemSetting() {
+  const setting = new EventTarget()
+  setting.matches = false
+  vi.stubGlobal('matchMedia', () => setting)
+  return (dark) => {
+    setting.matches = dark
+    act(() => void setting.dispatchEvent(new Event('change')))
+  }
+}
+
+describe('the setting of the phone', () => {
+  it('is followed while the app is open', () => {
+    const setDark = fakeSystemSetting()
+    render(<ThemeToggle />)
+
+    setDark(true)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(themeColors()).toEqual(['#1d1b36', '#1d1b36'])
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+
+    setDark(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('chorelog.theme')).toBeNull()
+  })
+
+  it('changes nothing after a choice with the toggle', async () => {
+    const setDark = fakeSystemSetting()
+    document.documentElement.dataset.theme = 'dark'
+    render(<ThemeToggle />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Switch to light mode' }))
+
+    setDark(true)
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+})
 
 describe('theme toggle', () => {
   it('switches to dark, keeps the choice and colors the browser bar', async () => {

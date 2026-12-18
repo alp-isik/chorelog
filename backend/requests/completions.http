@@ -93,6 +93,15 @@ Content-Type: application/json
   "comment": "Did it before guests came"
 }
 
+### Complete simple task with a requestId (send it twice: one log, the same answer)
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "requestId": "example-log-0001"
+}
+
 ### Complete simple task, logged late with a past date
 POST {{baseUrl}}/tasks/{{taskId}}/complete
 Authorization: Bearer {{token}}

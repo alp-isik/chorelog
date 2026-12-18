@@ -119,6 +119,7 @@ describe('points on the Household page', () => {
       'All',
       'Month',
       'Week',
+      'Last week',
       'Dates',
     ])
     expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked()
@@ -152,6 +153,23 @@ describe('points on the Household page', () => {
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('M1st placeMiaTopOwner300 pts')
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
+  })
+
+  it('keeps the old points with a loading sign while another period loads', async () => {
+    let answer
+    const { user } = setUp('/household', {
+      'GET /api/group/points?period=month': () => new Promise((resolve) => (answer = resolve)),
+    })
+    await screen.findByRole('list', { name: 'Points' })
+    const before = rowNames()
+
+    await user.click(screen.getByRole('radio', { name: 'Month' }))
+
+    expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
+    expect(rowNames()).toEqual(before)
+    answer(pointsAnswer('month', [{ id: 1, username: 'Alp', role: 'member', points: 40 }]))
+    expect(await screen.findByText('40 pts')).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
   it('loads the last 7 days from the Dates tab, then the days picked in the date fields', async () => {

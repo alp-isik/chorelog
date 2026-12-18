@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
@@ -9,13 +9,14 @@ import { keepCode } from '../joinLink'
 import { usePageTitle } from '../usePageTitle'
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   const heading = usePageTitle('Log in')
   const { search } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
+  const noticeId = useId()
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -34,9 +35,20 @@ export default function LoginPage() {
 
   return (
     <AuthLayout art={<PageArt name="login-door" className="mx-auto" />}>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
+      {/* The focus goes to the h1, so a screen reader reads the notice with it. */}
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        aria-describedby={notice ? noticeId : undefined}
+        className="font-marker text-4xl font-bold"
+      >
         Log in
       </h1>
+      {notice && (
+        <p id={noticeId} className="mt-2 text-lg font-bold">
+          {notice}
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <FormField
           label="Email"

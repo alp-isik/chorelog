@@ -23,7 +23,8 @@ export default function InviteCode({ code }) {
   return (
     <div>
       <div className="flex items-center gap-2">
-        <p className="inline-block min-w-0 -rotate-1 break-all rounded-sm bg-sticky px-4 py-3 font-marker text-3xl font-bold min-[360px]:px-5 min-[360px]:text-4xl tracking-[0.15em] text-on-sticky">
+        {/* As large as fits on one line beside the copy button (8 letters). */}
+        <p className="inline-block min-w-0 -rotate-1 break-all rounded-sm bg-sticky px-3 py-3 font-marker text-[clamp(1.5rem,calc((100vw-7rem)/8),2.25rem)] font-bold tracking-[0.1em] text-on-sticky">
           {code}
         </p>
         {canCopy && (

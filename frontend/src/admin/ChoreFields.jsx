@@ -4,7 +4,7 @@
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
-import { MAX_CHORE_NAME, MAX_POINTS } from './choreInput'
+import { MAX_CHORE_NAME } from './choreInput'
 import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
 // "Low ×1": the multiplier comes from the points formula, so they stay the same.
@@ -65,11 +65,8 @@ export default function ChoreFields({
         <div>
           <FormField
             label="Points"
-            type="number"
+            // Not a number field: there, "1,5" turns into 15 without a word.
             inputMode="numeric"
-            min={0}
-            max={MAX_POINTS}
-            step={1}
             required
             describedBy={`${id}-points-help`}
             errorId={errorField === 'basePoints' ? errorId : undefined}

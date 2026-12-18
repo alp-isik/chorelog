@@ -1,6 +1,7 @@
 // Light or dark. A choice made with the toggle is kept in localStorage.
-// With no choice, the system setting decides. index.html sets the theme
-// before the page draws, with the same key and colors as here.
+// With no choice, the system setting decides, also when it changes while the
+// app is open. index.html sets the theme before the page draws, with the same
+// key and colors as here.
 
 const THEME_KEY = 'chorelog.theme'
 
@@ -16,14 +17,50 @@ export function currentTheme() {
   return 'light'
 }
 
-export function chooseTheme(theme) {
-  try {
-    localStorage.setItem(THEME_KEY, theme)
-  } catch {
-    // Site data is blocked: the choice lasts until the page closes.
+// A browser that blocks site data: the choice lasts until the page closes.
+let choiceInMemory = null
+
+function hasChoice() {
+  if (choiceInMemory !== null) {
+    return true
   }
+  try {
+    return localStorage.getItem(THEME_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
+function showTheme(theme) {
   document.documentElement.dataset.theme = theme
   for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
     tag.content = BAR_COLORS[theme]
   }
+}
+
+export function chooseTheme(theme) {
+  try {
+    localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    choiceInMemory = theme
+  }
+  showTheme(theme)
+}
+
+// Follows the system setting while nobody has used the toggle. onChange gets
+// the new theme. Returns a function that stops it.
+export function followSystemTheme(onChange) {
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+
+  function handleChange() {
+    if (hasChoice()) {
+      return
+    }
+    const theme = systemDark.matches ? 'dark' : 'light'
+    showTheme(theme)
+    onChange(theme)
+  }
+
+  systemDark.addEventListener('change', handleChange)
+  return () => systemDark.removeEventListener('change', handleChange)
 }

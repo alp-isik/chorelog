@@ -1,6 +1,6 @@
 // Shared test tools: test users, a fake API and the whole app in a test router.
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import App from '../App'
@@ -53,13 +53,35 @@ export function mockApi(routes) {
   return fetchMock
 }
 
-// The JSON body of every call to one method and URL, in order.
-export function sentBodies(fetchMock, method, url) {
+function callsTo(fetchMock, method, url) {
   return fetchMock.mock.calls
     .filter(
       ([calledUrl, options = {}]) => calledUrl === url && (options.method ?? 'GET') === method,
     )
     .map(([, options]) => (options.body ? JSON.parse(options.body) : undefined))
+}
+
+// The JSON body of every call to one method and URL, in order. Without the
+// random requestId of a new log or chore: see sentIds.
+export function sentBodies(fetchMock, method, url) {
+  return callsTo(fetchMock, method, url).map((body) => {
+    if (!body) {
+      return body
+    }
+    const { requestId: _, ...rest } = body
+    return rest
+  })
+}
+
+// The requestId of every POST to one URL, in order.
+export function sentIds(fetchMock, url) {
+  return callsTo(fetchMock, 'POST', url).map((body) => body.requestId)
+}
+
+// A tap with a finger: it has a place on the screen. fireEvent.click alone is
+// like a click from the keyboard (detail 0).
+export function tapAt(element, clientX = 100, clientY = 100) {
+  fireEvent.click(element, { clientX, clientY, detail: 1 })
 }
 
 // The alert and status lines stay on the page and only their text changes,

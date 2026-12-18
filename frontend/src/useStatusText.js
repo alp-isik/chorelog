@@ -2,9 +2,11 @@
 // few seconds, for good news like "Copied". show keeps it, for a problem
 // the person must read.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 const BRIEF_MS = 3000
+// A longer text stays longer: about 12 letters a second.
+const LETTER_MS = 80
 
 export function useStatusText() {
   // A new object each time, so the same text again starts a new timer.
@@ -14,13 +16,12 @@ export function useStatusText() {
     if (!status.brief) {
       return
     }
-    const timer = setTimeout(() => setStatus({ text: null, brief: false }), BRIEF_MS)
+    const time = Math.max(BRIEF_MS, status.text.length * LETTER_MS)
+    const timer = setTimeout(() => setStatus({ text: null, brief: false }), time)
     return () => clearTimeout(timer)
   }, [status])
 
-  return {
-    text: status.text,
-    show: (text) => setStatus({ text, brief: false }),
-    showBriefly: (text) => setStatus({ text, brief: true }),
-  }
+  const show = useCallback((text) => setStatus({ text, brief: false }), [])
+  const showBriefly = useCallback((text) => setStatus({ text, brief: true }), [])
+  return { text: status.text, show, showBriefly }
 }

@@ -8,12 +8,14 @@ import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { useTellIfGone } from '../messages'
 
 export default function LeaveSection({ group }) {
   const { user, refreshUser } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
   const leaveButton = useRef(null)
+  const tellIfGone = useTellIfGone()
   const isLastOne = group.members.length === 1
   const handOverFirst = mustHandOver(user, group)
 
@@ -26,6 +28,7 @@ export default function LeaveSection({ group }) {
       await refreshUser()
     } catch (leaveError) {
       setError(leaveError.message)
+      tellIfGone(`Could not leave ${group.name}.`, leaveError)
     }
   }
 

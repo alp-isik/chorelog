@@ -13,7 +13,7 @@ async function findTaskWithOptions(taskId, groupId, transaction) {
   })
 
   if (!task) {
-    throw new AppError(404, 'Task not found.')
+    throw new AppError(404, 'This chore is gone already.')
   }
 
   if (!task.hasOptions) {
@@ -82,7 +82,7 @@ async function updateOption(req, res) {
     const optionId = Number(req.params.optionId)
     const option = options.find((opt) => opt.id === optionId)
     if (!option) {
-      throw new AppError(404, 'Option not found on this task.')
+      throw new AppError(404, 'This name is gone from the list already.')
     }
 
     if (req.body.label !== undefined) {
@@ -134,7 +134,7 @@ async function deleteOption(req, res) {
 
     const option = options.find((opt) => opt.id === optionId)
     if (!option) {
-      throw new AppError(404, 'Option not found on this task.')
+      throw new AppError(404, 'This name is gone from the list already.')
     }
 
     const otherActiveOptions = options.filter((opt) => opt.isActive && opt.id !== option.id)

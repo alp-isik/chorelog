@@ -2,6 +2,19 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, nothing twice, nothing lost
+
+- A double tap on a button that goes away (a sheet, Archive, "Bring back", Undo) no longer hits what comes under the finger. A quick tap anywhere else counts at once.
+- A second try after a lost answer logs once (`requestId`, a unique index on logs and tasks). An edit sends only what changed, so two admins do not undo each other.
+- An error shows where the tap was. A save that fails after you left the page tells it on the next one. A log or a chore that is gone already says so, and goes off the screen.
+- A sheet with typed text asks before it closes. The phone's Back closes a sheet and stays on the page. A failed load or a slow save no longer takes away an open form.
+- Logged out in another tab, or the login ended: the login page, with the reason.
+- After a log: "Maya did it too, at 18:20." or "You did it yesterday too."
+- Chores: the name of a chore opens its page, and Back comes to the same place in the list. "Not done in a while" is for everyone. "Your usual" has 6 chores that keep their places. The search is empty again after a log.
+- Stats and Household: "Last week", and a loading sign with no jump. Stats keeps its place and its open list after Back.
+- Small: "last 30 days" at the counts on Profile, dark mode follows the phone while the app is open, "1,5" points is refused and not read as 15, the invite code fits on one line at 320 px, and the period buttons fit at 200% text.
+- Tried in Chrome as two people at 390 x 844 and 320 x 568, light and dark: double taps 0.04 to 0.4 s apart, lost and slow answers, and Back, Forward, a reload and a save with a sheet open.
+
 ## 2026-12-18, logs you can trust
 
 - A quick tap in a log sheet counts at once. Only the second tap of a double tap is ignored: one on about the same spot in the first half second.

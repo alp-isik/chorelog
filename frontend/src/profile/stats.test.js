@@ -1,7 +1,7 @@
 // The profile numbers, with hand-worked examples in Oslo time.
 
 import { describe, expect, it } from 'vitest'
-import { lastSevenDays, placeText, streakDays, timesDone, usualChores } from './stats'
+import { keepPlaces, lastSevenDays, placeText, streakDays, timesDone, usualChores } from './stats'
 
 const OSLO = 'Europe/Oslo'
 
@@ -124,6 +124,26 @@ describe('usualChores', () => {
       { id: 2, name: 'Bins', times: 5 },
       { id: 1, name: 'Dishes', times: 3 },
     ])
+  })
+})
+
+describe('keepPlaces', () => {
+  const chores = (times) => Object.entries(times).map(([id, count]) => ({ id, times: count }))
+  const order = (times, lastIds) => keepPlaces(chores(times), lastIds).map(({ id }) => id)
+
+  it('keeps the last order while no chore is 3 times ahead', () => {
+    expect(order({ b: 7, a: 5 }, ['a', 'b'])).toEqual(['a', 'b'])
+    expect(order({ b: 8, a: 5 }, ['a', 'b'])).toEqual(['b', 'a'])
+  })
+
+  it('puts a new chore last, or above the ones it is clearly ahead of', () => {
+    expect(order({ a: 5, n: 4, b: 3 }, ['a', 'b'])).toEqual(['a', 'b', 'n'])
+    expect(order({ a: 9, n: 6, b: 3 }, ['a', 'b'])).toEqual(['a', 'n', 'b'])
+  })
+
+  it('leaves out a chore that is not usual any more, and starts with most first', () => {
+    expect(order({ b: 3, c: 2 }, ['a', 'b', 'c'])).toEqual(['b', 'c'])
+    expect(order({ b: 3, c: 2 }, [])).toEqual(['b', 'c'])
   })
 })
 

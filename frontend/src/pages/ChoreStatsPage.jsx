@@ -1,13 +1,15 @@
-// The page of one chore, opened from Stats: who did it last and the last 10
-// days, how often it was done in a period, by whom and with which option,
-// and all its logs. Also for an archived chore.
+// The page of one chore, opened from Chores or Stats: who did it last and the
+// last 10 days, how often it was done in a period, by whom and with which
+// option, and all its logs. Also for an archived chore.
 
 import { useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import { backLabel } from '../components/backLabel'
 import LoadFailed from '../components/LoadFailed'
 import PageHeading from '../components/PageHeading'
+import Reloading from '../components/Reloading'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import PeriodPicker from '../period/PeriodPicker'
@@ -22,7 +24,10 @@ export default function ChoreStatsPage() {
   const { user } = useAuth()
   const { id } = useParams()
   const { state } = useLocation()
-  const period = usePeriod(['all', 'year', 'month', 'week', 'range'], user.group.timeZone)
+  const period = usePeriod(
+    ['all', 'year', 'month', 'week', 'last-week', 'range'],
+    user.group.timeZone,
+  )
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
@@ -60,7 +65,7 @@ export default function ChoreStatsPage() {
             {stats.error.message}
           </p>
           <Link to={back} className="button-outline mt-3 inline-block">
-            Back to Stats
+            {backLabel(back)}
           </Link>
         </div>
       )
@@ -82,7 +87,9 @@ export default function ChoreStatsPage() {
         <section className="mt-10">
           <h2 className="font-marker text-2xl font-bold">How often</h2>
           <PeriodPicker state={period} legend="Show stats for" />
-          <ChoreShares stats={stats.data} members={members} userId={user.id} />
+          <Reloading on={stats.changing}>
+            <ChoreShares stats={stats.data} members={members} userId={user.id} />
+          </Reloading>
         </section>
 
         <section className="mt-10">
@@ -98,7 +105,7 @@ export default function ChoreStatsPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
-      <PageHeading heading={heading} back={back} backLabel="Back to Stats">
+      <PageHeading heading={heading} back={back}>
         {name}
       </PageHeading>
       {content()}

@@ -1,5 +1,6 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
+const { requestIdField, hideRequestId } = require('./fields')
 
 // No points field here on purpose - points are always calculated live
 // from the linked Task/TaskOption, never stored. This table only holds
@@ -29,14 +30,21 @@ const TaskCompletion = sequelize.define(
       allowNull: false,
       defaultValue: DataTypes.NOW,
     },
+    requestId: requestIdField(),
   },
   {
     tableName: 'task_completions',
     timestamps: true,
+    defaultScope: hideRequestId,
     // The chore list asks for the last log of each chore and option
     // (controllers/task.js): this index answers it without reading the rows.
     indexes: [
       { name: 'task_completions_last_log', fields: ['taskId', 'selectedOptionId', 'completedAt'] },
+      {
+        name: 'task_completions_request',
+        unique: true,
+        fields: ['userId', 'taskId', 'requestId'],
+      },
     ],
   },
 )

@@ -48,12 +48,14 @@ export function timesDone(logs) {
 // "Your usual", on the profile and on top of the chore list: the chores
 // logged at least twice in the last 30 days, most done first: [{ id, name,
 // times }]. One log with a big amount is not usual yet, so the check counts
-// logs. A tie goes by name, so the order stays the same. Both pages
-// leave out the archived chores, then show the first USUAL_COUNT: the
-// chores page keeps those in its active list, the profile those whose logs
-// say isActive.
+// logs. A tie goes by name. Both pages leave out the archived chores, keep the
+// places of the last visit (keepPlaces), then show the first USUAL_COUNT: the
+// chores page keeps the chores in its active list, the profile those whose
+// logs say isActive.
 export const USUAL_DAYS = 30
-export const USUAL_COUNT = 3
+export const USUAL_COUNT = 6
+// A chore passes the one above it when it was done this many times more.
+const CLEARLY_AHEAD = 3
 const USUAL_MIN_LOGS = 2
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -75,6 +77,26 @@ export function usualChores(logs, now = new Date()) {
       times: timesDone(taskLogs),
     }))
     .sort((a, b) => b.times - a.times || a.name.localeCompare(b.name))
+}
+
+// The same chores in the order of the last visit (lastIds), so a thumb that
+// knows the place hits the right one. A chore that is new goes to the end.
+// Then each one moves up past the chores it is clearly ahead of.
+export function keepPlaces(usual, lastIds) {
+  const known = lastIds
+    .map((id) => usual.find((chore) => chore.id === id))
+    .filter((chore) => chore !== undefined)
+  const added = usual.filter((chore) => !lastIds.includes(chore.id))
+
+  const ordered = []
+  for (const chore of [...known, ...added]) {
+    let place = ordered.length
+    while (place > 0 && chore.times - ordered[place - 1].times >= CLEARLY_AHEAD) {
+      place -= 1
+    }
+    ordered.splice(place, 0, chore)
+  }
+  return ordered
 }
 
 const ORDINAL_ENDINGS = { one: 'st', two: 'nd', few: 'rd', other: 'th' }

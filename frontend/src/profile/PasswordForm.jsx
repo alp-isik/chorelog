@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { useTellIfGone } from '../messages'
 
 const MIN_PASSWORD = 8
 
@@ -18,6 +19,7 @@ export default function PasswordForm({ onSaved }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const openButton = useRef(null)
+  const tellIfGone = useTellIfGone()
   const errorId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
@@ -29,7 +31,7 @@ export default function PasswordForm({ onSaved }) {
       setAgain('')
       setError(null)
     })
-    openButton.current.focus()
+    openButton.current?.focus()
   }
 
   async function handleSubmit(event) {
@@ -62,6 +64,7 @@ export default function PasswordForm({ onSaved }) {
       onSaved()
     } catch (saveError) {
       setError({ text: saveError.message })
+      tellIfGone('Could not change the password.', saveError)
     }
     setSending(false)
   }

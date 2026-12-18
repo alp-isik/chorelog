@@ -4,7 +4,9 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api'
+import { changedFields } from '../changedFields'
 import ErrorMessage from '../components/ErrorMessage'
+import { useTellIfGone } from '../messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import OptionsEditor from './OptionsEditor'
 import { checkChore, choreBody, choreValues, totalText, usesOwnPoints } from './choreInput'
@@ -20,12 +22,16 @@ function pointsHelp(values, hasOptions) {
   return 'More work, more points: 1 for a quick job, 5 for a big one.'
 }
 
-// onSaved runs after "Save". onListChanged runs after a change in the list.
+// onSaved runs after "Save". onListChanged runs after a change in the list to
+// pick from, and when the chore turns out to be gone.
 export default function EditChoreForm({ task, categories, onSaved, onListChanged }) {
   const [values, setValues] = useState(() => choreValues(task))
+  // What the API had when the form opened.
+  const [before] = useState(() => choreBody(values, task.hasOptions))
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const errorId = useId()
+  const tellIfGone = useTellIfGone()
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -46,10 +52,15 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
     setSending(true)
     const body = choreBody(values, task.hasOptions)
     try {
-      await apiRequest(`/tasks/${task.id}`, { method: 'PATCH', body })
+      await apiRequest(`/tasks/${task.id}`, { method: 'PATCH', body: changedFields(before, body) })
       onSaved(body.name)
     } catch (saveError) {
       setError({ text: saveError.message })
+      tellIfGone(`Could not save ${body.name}.`, saveError)
+      // Someone deleted the chore: the sheet says so when the list is here.
+      if (saveError.status === 404) {
+        onListChanged()
+      }
       setSending(false)
     }
   }

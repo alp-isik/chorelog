@@ -1,6 +1,6 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
-// open it as a visitor, join with the new code, log a chore, Undo, log a meal for yesterday
-// and delete both accounts.
+// open it as a visitor, join with the new code, log a chore, Undo, double tap in a sheet, log a
+// meal for yesterday and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -10,7 +10,15 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { phoneContext, register, sendLogIn, startHousehold, startPreview } from './app-steps.js'
+import {
+  leaveInvitePage,
+  phoneContext,
+  register,
+  sendLogIn,
+  startHousehold,
+  startPreview,
+  waitOutSecondTap,
+} from './app-steps.js'
 
 const RUN = Date.now()
 const PASSWORD = 'flow-check-1234'
@@ -81,6 +89,7 @@ async function deleteAccount(page) {
   await page.getByRole('link', { name: 'Account settings' }).click()
   await page.getByRole('button', { name: 'Delete account' }).click()
   await page.getByLabel('Current password').fill(PASSWORD)
+  await waitOutSecondTap(page)
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await page.waitForURL(isAt('/login'))
 }
@@ -157,7 +166,7 @@ step('an owner registers, starts a household and gets an invite code', async () 
   await startHousehold(ownerPage, HOUSEHOLD_NAME)
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
 
-  await ownerPage.getByRole('button', { name: 'Go to my household' }).click()
+  await leaveInvitePage(ownerPage)
   await ownerPage.waitForURL(isAt('/'))
   await logButton(ownerPage).waitFor()
 })
@@ -174,6 +183,7 @@ step('a new invite link replaces the old one and still waits for Join', async ()
   await ownerPage.getByText(oldCode, { exact: true }).waitFor({ state: 'detached' })
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
   assert.notEqual(inviteCode, oldCode)
+  await waitOutSecondTap(ownerPage)
   const newLink = `${baseURL}/start?code=${inviteCode}`
 
   // A stand-in for the phone's share menu keeps what "Share invite" sends.
@@ -239,16 +249,33 @@ step('a log adds its points, and Undo takes them back', async () => {
 
   await openTab(ownerPage, 'Chores')
   await logButton(ownerPage).click()
-  const undo = ownerPage.getByRole('button', { name: `Undo ${CHORE}` })
-  await undo.waitFor()
-  // In its first half second, Undo ignores taps: the second tap of a double tap on "Log".
-  await ownerPage.waitForTimeout(600)
-  await undo.click()
+  await ownerPage.getByRole('button', { name: `Undo ${CHORE}` }).click()
   await ownerPage
     .getByRole('status')
     .filter({ hasText: `Undo: ${CHORE}` })
     .waitFor()
   assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
+})
+
+step('a double tap on "Log it" logs once, and nothing on the page behind it', async () => {
+  let logs = 0
+  memberPage.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/complete')) {
+      logs += 1
+    }
+  })
+  await openTab(memberPage, 'Chores')
+  await memberPage.getByRole('button', { name: 'Log Make lunch' }).first().click()
+  const sheet = memberPage.getByRole('dialog', { name: 'Make lunch' })
+  const box = await sheet.getByRole('button', { name: /^Log it/ }).boundingBox()
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await memberPage.mouse.click(x, y)
+  await sheet.waitFor({ state: 'detached' })
+  await memberPage.mouse.click(x, y)
+
+  await memberPage.getByRole('status').filter({ hasText: 'Logged Make lunch' }).waitFor()
+  assert.equal(logs, 1)
+  assert.equal(new URL(memberPage.url()).pathname, '/')
 })
 
 step('a meal logs for yesterday without a name', async () => {

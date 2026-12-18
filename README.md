@@ -12,14 +12,15 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 ## In the app
 
-- **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, a note, or yesterday or an earlier day. The button says the day when it is not today ("Log it for yesterday, +4 pts"). Undo shows in the row for 8 seconds after a log.
-- **See what is done already.** A chore that was done today says who did it last, when, and how often ("You, 18:16 2× today"), so you know if the dog got its evening food. An open page loads its data again when you come back to the app.
+- **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, a note, or yesterday or an earlier day. The button says the day when it is not today ("Log it for yesterday, +4 pts"). Undo shows in the row for 8 seconds after a log. A tap on the name of a chore opens its page.
+- **See what is done already.** A chore that was done today says who did it last, when, and how often ("You, 18:16 2× today"), so you know if the dog got its evening food. When two people log the same chore, the message says so ("Maya did it too, at 18:20"). An open page loads its data again when you come back to the app.
+- **Nothing twice, nothing lost.** A double tap logs once. After a lost connection, a second try does not log it twice. Two admins can edit one chore at the same time. A sheet with typed text asks before it closes, also with the phone's Back.
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add to its list, like a new dish for "Make dinner": type a name to add and log it in one step, or log it with no name.
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
-- **Search** the chores, their options and the categories. With no match, an admin adds the chore from there, and a member reads who can. **Your usual chores on top**: the ones you log most often.
-- **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week or any range of days, with the people and their roles, and last the invite code.
-- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore was done in all time, this year, month or week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
-- **A page per chore:** tap a chore on Stats. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
+- **Search** the chores, their options and the categories. With no match, an admin adds the chore from there, and a member reads who can. **Your usual chores on top**: the 6 you log most often, each in the same place from visit to visit. **Not done in a while** puts the chore that waited longest first.
+- **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week, last week or any range of days, with the people and their roles, and last the invite code.
+- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore was done in all time, this year, month or week, last week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
+- **A page per chore:** tap the name of a chore on Chores or Stats. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
 - **All logs:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
 - **Profile:** your points, your place, your streak, the chores you do most and a link to all your logs. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
@@ -36,13 +37,14 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Limits on guessing.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, and 10 wrong invite codes or current passwords for one user. Without a login, 10 wrong invite codes from one address. Then the next try must wait (429). Right tries don't count. A login with an unknown email takes as long as one with a wrong password, so the time does not tell which emails have an account. Also limits on new accounts and on all requests, and security headers from `helmet`.
 - **Invite codes.** Only admins see the code, and a new code stops the old one at once. A working code gives the name of its household without a login, and nothing else, so the page of an invite link can say "Join Kim and Robin".
 - **Household scope.** Every query is limited to the user's own household, so one household never sees another's data.
+- **Safe to send twice.** A new log or task can carry a random `requestId`. The same id from the same person gives back the first one, also when both requests come at the same moment.
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name. A log must pick one, but not where members may add options: a log without a pick gets the task's points.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be removed for 30 days after it was typed in.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Stats in SQL.** MySQL adds up how often each chore was done, and on the page of a chore per person and option (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: this week so far is compared with last week up to the same day and time. With no log before the period, there is nothing to compare.
 - **Logs page by page.** 30 logs at a time, newest first. The next page starts after the last log you have, not at a number, so a new log or an undo in between never skips or repeats one.
-- **Points totals.** Points per member for all time, this month, this week or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
+- **Points totals.** Points per member for all time, this month, this week, last week or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
@@ -146,7 +148,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
-| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
+| GET | `/group/points?period=week` | member | Points and role per member, highest first. `period` is `week` (default), `last-week`, `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
 | POST | `/group/leave` | member | Leave the household |
 | POST | `/group/invite-code` | admin | Make a new invite code |
 | DELETE | `/group/members/:id` | admin | Remove a member (only the owner removes an admin) |
@@ -158,19 +160,19 @@ All routes start with `/api`. All of them except register, login, the name behin
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
 | GET | `/tasks` | member | List the active tasks with their options, when each was last logged, who logged the task last, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone) |
 | GET | `/tasks/archived` | admin | List the archived tasks |
-| POST | `/tasks` | admin | Add a task |
-| PATCH | `/tasks/:id` | admin | Change a task |
+| POST | `/tasks` | admin | Add a task. `requestId` (optional) is a random text for this new task: sent again, it gives back the first one |
+| PATCH | `/tasks/:id` | admin | Change a task. Only the fields that are sent change |
 | PATCH | `/tasks/:id/archive` | admin | Archive a task |
 | PATCH | `/tasks/:id/reactivate` | admin | Bring an archived task back |
 | DELETE | `/tasks/:id` | owner | Delete an archived task for good |
 | POST | `/tasks/:id/options` | admin, or member if the task allows it | Add an option to a task. A member sends no points: it gets the task's points |
 | PATCH | `/tasks/:id/options/:optionId` | admin | Change an option |
 | DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged |
-| POST | `/tasks/:taskId/complete` | member | Log a chore. `selectedOptionId` is needed on a task with options, unless members may add options to it |
+| POST | `/tasks/:taskId/complete` | member | Log a chore. `selectedOptionId` is needed on a task with options, unless members may add options to it. `requestId` works as on a new task. `sameDay` in the answer is another log of the chore on that day (who and when), or `null` |
 | GET | `/tasks/:taskId/completions` | member | The logs of one task, 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
 | GET | `/completions/page` | member | The logs of the group, paged like those of one task. `userId=2` gives one person's logs |
-| GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment; `null` when the household has no log before the period). `period` is `week` (default), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
+| GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment; `null` when the household has no log before the period). `period` is `week` (default), `last-week`, `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
 | GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days |
 | DELETE | `/completions/:id` | member | Remove a log within 30 days after it was typed in (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
@@ -205,8 +207,10 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | --- | --- |
 | `src/App.jsx` | The routes. |
 | `src/api.js` | Every call to the API: adds the token, reads the answer, turns failures into one error type. |
-| `src/theme.js` | Light or dark: the system setting, or the choice made with the toggle. |
-| `src/useFetch.js`, `src/useInvite.js`, `src/usePageTitle.js` | Hooks: load data from the API (again when the app comes back to the front), the household behind an invite code, and set the page title. |
+| `src/theme.js` | Light or dark: the system setting, also when it changes, or the choice made with the toggle. |
+| `src/useFetch.js`, `src/useInvite.js`, `src/useSave.js`, `src/usePageTitle.js` | Hooks: load data from the API (again when the app comes back to the front), the household behind an invite code, one save with its error, and set the page title. |
+| `src/postOnce.js`, `src/secondTap.js` | No double logs: the random id of a new log or chore, and the rule that stops the second tap of a double tap. |
+| `src/messages.js`, `src/keptPlace.js` | The message at the top of every page, and what a page looked like before you left it. |
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |

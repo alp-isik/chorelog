@@ -1,7 +1,7 @@
-// The period buttons (usePeriod in period.js): a row of choices from big to
-// small, the last one a calendar button. Dates opens two date fields. The
-// line under them says what is wrong with the days, and is always on the
-// page, so a screen reader reads each new message.
+// The period buttons (usePeriod in period.js): the choices from big to small,
+// the last one a calendar button. Dates opens two date fields. The line under
+// them says what is wrong with the days, and is always on the page, so a
+// screen reader reads each new message.
 
 import { useId } from 'react'
 import ErrorMessage from '../components/ErrorMessage'
@@ -16,25 +16,22 @@ export default function PeriodPicker({ state, legend }) {
   const name = useId()
   const errorId = useId()
   const fieldErrorId = rangeError ? errorId : undefined
+  // Up to 5 choices fit in one row, but not on a 320 px phone. More, or there:
+  // 3 in a row, so the calendar never stands alone on a line.
+  const size = choices.length > 5 ? 'basis-[30%]' : 'basis-[30%] min-[360px]:basis-auto'
 
   return (
     <>
       <fieldset className="mt-4">
         <legend className="sr-only">{legend}</legend>
-        {/* One row, also on a 320 px phone: the words share the room, the
-            calendar keeps its own size. */}
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {choices.map((item) => {
             const isDates = item.value === 'range'
             return (
               <label
                 key={item.value}
                 title={isDates ? item.label : undefined}
-                className={
-                  isDates
-                    ? 'choice grid flex-none place-items-center px-2.5'
-                    : 'choice flex-1 px-1 text-center'
-                }
+                className={`choice grow px-1 text-center whitespace-nowrap ${size} ${isDates ? 'grid place-items-center' : ''}`}
               >
                 <input
                   type="radio"

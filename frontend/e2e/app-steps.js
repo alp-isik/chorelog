@@ -36,6 +36,20 @@ export async function startHousehold(page, name) {
   await page.getByRole('button', { name: 'Start household' }).click()
 }
 
+// After a tap takes its button away, the app ignores a tap on the same spot for half a second: it
+// takes it for a double tap (src/secondTap.js). A script is faster than a person, so it waits.
+export async function waitOutSecondTap(page) {
+  await page.waitForTimeout(600)
+}
+
+// The page with the invite code comes after startHousehold. Its button is where "Start household" was.
+export async function leaveInvitePage(page) {
+  const button = page.getByRole('button', { name: 'Go to my household' })
+  await button.waitFor()
+  await waitOutSecondTap(page)
+  await button.click()
+}
+
 // Fills in the login form and sends it. The page must be on /login.
 export async function sendLogIn(page, { email, password }) {
   await page.getByLabel('Email').fill(email)
