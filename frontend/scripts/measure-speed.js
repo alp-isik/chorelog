@@ -206,7 +206,9 @@ async function measureAll(browser, baseURL) {
     }
 
     // A chore with no options logs at once, with the message that slides in.
-    const choreRow = page.locator("button[aria-label^='Log ']:not([aria-expanded])").first()
+    const choreRow = page
+      .locator("button[aria-label^='Log ']:not([aria-expanded]):not([aria-haspopup])")
+      .first()
     for (let attempt = 1; attempt <= 3; attempt++) {
       console.log(
         `Log ${attempt}:`,
