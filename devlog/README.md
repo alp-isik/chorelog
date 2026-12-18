@@ -2,6 +2,16 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, the Stats tab
+
+- A new tab, Stats, between Chores and Household, with a line chart icon and a painted clipboard on top.
+- "Last done": a sticky note per chore, the one done longest ago first, with the option of its last log ("Make dinner: Tacos, yesterday"). 4 notes first, then "Show all".
+- "How often": All, Year, Month, Week and the calendar for a range of days. Each chore with how often it was logged, a bar, who logged it, its options, and the change from the period before ("+2"), up to the same moment. A line on top gives the total ("23 logs, 4 more than the same part of last week").
+- "Last 7 days" moved from Chores to the end of Stats, with Undo for your own logs and Remove for an admin, for 24 hours.
+- `GET /api/stats` counts the logs in MySQL per chore, option and person, in the household's time zone. The period checks of the points and the stats are in one file.
+- The period buttons are one shared part on Household and Stats, in one row also on a 320 px phone.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, with two weeks of demo data and older logs.
+
 ## 2026-12-18, period buttons and the option order
 
 - The Household points pick the period from big to small: "All", "Month", "Week", then a calendar button for a range of days ("Dates" for screen readers and as a tooltip). Week is still picked at the start.
