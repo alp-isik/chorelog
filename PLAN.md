@@ -43,6 +43,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo. `docs/household.webp` still shows the Household page before the house card, and `docs/screenshot.webp` the Chores page before the names were links: take both again then.
 - **Smaller:**
+  - **A time limit on requests:** a request that never gets an answer leaves "Saving…" on the screen for good. After about 15 seconds, stop it and say so. A second try is safe since `requestId`.
+  - **A wide invite code** (most letters W or M) still breaks onto two lines under about 430 px.
   - **A time limit on the CI jobs:** `timeout-minutes: 10` on `backend` and `frontend`, so a stuck job fails soon instead of running for hours.
 - **Before a deploy:**
   - Replace `sync({ alter: true })` with migrations.
