@@ -1,10 +1,8 @@
-// The tab bar at the bottom of every page in a household: Chores,
-// Household (the points and the people), Manage for admins, and Profile
-// (its account settings too). The open tab is filled in.
+// The tab bar at the bottom of every page in a household: Chores (admins
+// also set up the chores there), Household (the points and the people) and
+// Profile (its account settings too). The open tab is filled in.
 
 import { NavLink } from 'react-router'
-import { isAdmin } from '../auth/roles'
-import { useAuth } from '../auth/useAuth'
 
 // A clipboard with a checklist: the chores to tick off.
 function ChoresIcon() {
@@ -29,20 +27,6 @@ function HouseholdIcon() {
       <path d="M9 20.5 L9 8.5 L15 8.5 L15 20.5" />
       <path d="M15 15.5 L20 15.5 L20 20.5" />
       <path d="M12 11.5 L12 16" />
-    </>
-  )
-}
-
-// Sliders: setting up the chores.
-function ManageIcon() {
-  return (
-    <>
-      <path d="M4 6.5 L7 6.5 M11 6.5 L20 6.5" />
-      <circle cx="9" cy="6.5" r="2" />
-      <path d="M4 12 L13 12 M17 12 L20 12" />
-      <circle cx="15" cy="12" r="2" />
-      <path d="M4 17.5 L6 17.5 M10 17.5 L20 17.5" />
-      <circle cx="8" cy="17.5" r="2" />
     </>
   )
 }
@@ -81,8 +65,6 @@ function Tab({ to, end, label, Icon }) {
 }
 
 export default function BottomNav() {
-  const { user } = useAuth()
-
   return (
     <nav
       aria-label="Main"
@@ -91,7 +73,6 @@ export default function BottomNav() {
       <div className="mx-auto flex w-full max-w-md px-2">
         <Tab to="/" end label="Chores" Icon={ChoresIcon} />
         <Tab to="/household" label="Household" Icon={HouseholdIcon} />
-        {isAdmin(user) && <Tab to="/admin" label="Manage" Icon={ManageIcon} />}
         <Tab to="/profile" label="Profile" Icon={ProfileIcon} />
       </div>
     </nav>

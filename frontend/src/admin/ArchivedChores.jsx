@@ -1,45 +1,44 @@
-// Admin: archived chores. Anyone who manages can bring one back. Only the
-// owner can delete one for good, with its whole history, after typing its
-// name.
+// Admin, in edit mode on Chores: the archived chores, under the
+// "Archived" chip. It loads them when it shows, so a member never asks for
+// them. Anyone who manages can bring one back. Only the owner can delete
+// one for good, with its whole history, after typing its name.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
-import ErrorMessage from '../components/ErrorMessage'
+import LoadFailed from '../components/LoadFailed'
+import { TrashIcon } from '../components/icons'
+import { matchesSearch } from '../tasks/search'
 import { pointsLabel } from '../tasks/points'
+import { useFetch } from '../useFetch'
 
-export default function ArchivedChores({ tasks, isOwner, onChanged }) {
-  const [error, setError] = useState(null)
+// save(request, message) runs one API call, then loads the chores again and
+// says what happened, or shows the error. It returns true when it worked.
+export default function ArchivedChores({ search, isOwner, save }) {
+  const archived = useFetch('/tasks/archived')
   const heading = useRef(null)
 
-  // Runs one API call, then loads the lists again. Returns true on success.
-  async function save(request) {
-    setError(null)
-    try {
-      await request()
-      onChanged()
-      return true
-    } catch (saveError) {
-      setError(saveError.message)
-      return false
-    }
-  }
-
-  // A change can build the row again or take it away, with the button that
-  // had the focus: after a change that worked, the focus moves to the heading.
-  async function saveRow(request) {
-    if (await save(request)) {
+  // A change can take the row away, with the button that had the focus:
+  // after a change that worked, the focus moves to the heading.
+  async function saveRow(request, message) {
+    if (await save(request, message)) {
+      archived.reload()
       heading.current.focus()
     }
   }
 
-  return (
-    <section className="mt-12">
-      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
-        Archived chores
-      </h2>
-      {tasks.length === 0 && <p className="mt-2 text-muted">No archived chores.</p>}
-      <ErrorMessage text={error} className="mt-3" />
+  function content() {
+    if (archived.error) {
+      return <LoadFailed error={archived.error} onRetry={archived.reload} />
+    }
+    if (archived.loading) {
+      return <p className="mt-2 text-muted">Loading…</p>
+    }
+    const tasks = archived.data.tasks.filter((task) => matchesSearch(task, search))
+    if (tasks.length === 0) {
+      return <p className="mt-2 text-muted">No archived chores.</p>
+    }
+    return (
       <ul className="mt-2 divide-y-2 divide-ink/15">
         {tasks.map((task) => (
           <ArchivedRow
@@ -47,19 +46,33 @@ export default function ArchivedChores({ tasks, isOwner, onChanged }) {
             task={task}
             isOwner={isOwner}
             onBringBack={() =>
-              saveRow(() => apiRequest(`/tasks/${task.id}/reactivate`, { method: 'PATCH' }))
+              saveRow(
+                () => apiRequest(`/tasks/${task.id}/reactivate`, { method: 'PATCH' }),
+                `Brought back ${task.name}.`,
+              )
             }
             onDelete={() =>
-              saveRow(() =>
-                apiRequest(`/tasks/${task.id}`, {
-                  method: 'DELETE',
-                  body: { confirmName: task.name },
-                }),
+              saveRow(
+                () =>
+                  apiRequest(`/tasks/${task.id}`, {
+                    method: 'DELETE',
+                    body: { confirmName: task.name },
+                  }),
+                `Deleted ${task.name} for good.`,
               )
             }
           />
         ))}
       </ul>
+    )
+  }
+
+  return (
+    <section className="mt-4">
+      <h2 ref={heading} tabIndex={-1} className="font-marker text-xl font-bold">
+        Archived chores
+      </h2>
+      {content()}
     </section>
   )
 }
@@ -98,7 +111,7 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
     <li className="py-3">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
-          <span className="block font-marker font-bold break-words">{task.name}</span>
+          <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
           <span className="block text-muted">{pointsLabel(task)}</span>
         </span>
         <button
@@ -115,9 +128,10 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Delete ${task.name} for good`}
-            className="button-danger"
+            title="Delete for good"
+            className="button-icon border-danger text-danger"
           >
-            Delete
+            <TrashIcon />
           </button>
         )}
       </div>

@@ -1,21 +1,28 @@
-// The home page in a household: this week's points, the chores to log
-// (with your usual ones on top), and what the household logged in the last
-// 7 days (closed until opened).
+// The home page in a household: this week's points, a search over the
+// chores, the chores to log (with your usual ones on top), and what the
+// household logged in the last 7 days (closed until opened). Admins also
+// set up the chores here: "Edit list" turns on edit mode (ChoreEditor).
+// The old admin addresses open edit mode, with the sheet for /admin/chores/new
+// and /admin/chores/:id (location state from App.jsx).
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link } from 'react-router'
+import { useLocation } from 'react-router'
 import { apiRequest } from '../api'
+import ChoreEditor from '../admin/ChoreEditor'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
+import StatusMessage from '../components/StatusMessage'
+import { PencilIcon } from '../components/icons'
 import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
 import RecentLogs from '../tasks/RecentLogs'
+import { matchesSearch } from '../tasks/search'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
@@ -35,7 +42,9 @@ function findUsualTasks(monthLogs, tasks, userId) {
 
 export default function TasksPage() {
   const { user } = useAuth()
+  const location = useLocation()
   const heading = usePageTitle('Chores')
+  const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
   const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
@@ -48,6 +57,13 @@ export default function TasksPage() {
   const [logsOpen, setLogsOpen] = useState(false)
   const logsToggle = useRef(null)
   const logsId = useId()
+  const [search, setSearch] = useState('')
+  const [editOn, setEditOn] = useState(location.state?.editing === true)
+  // Read with the role, so a person who loses the admin role leaves edit mode.
+  const editing = editOn && canEdit
+  // The sheet that edit mode opens at the start (see ChoreSheet), or null.
+  const [startSheet, setStartSheet] = useState(location.state?.sheet ?? null)
+  const editSwitch = useRef(null)
 
   // A log or an undo changes both the list and the points.
   function reloadLogs() {
@@ -109,15 +125,31 @@ export default function TasksPage() {
     logsToggle.current.focus({ preventScroll: true })
   }
 
-  let emptyMessage = 'No chores yet. Ask an admin to add some.'
-  if (isAdmin(user)) {
-    emptyMessage = (
-      <>
+  function toggleEditing() {
+    setStartSheet(null)
+    setEditOn((on) => !on)
+  }
+
+  function addFirstChore() {
+    setStartSheet({ mode: 'new', categoryId: '' })
+    setEditOn(true)
+  }
+
+  function emptyMessage() {
+    if (!canEdit) {
+      return <p className="mt-4 text-lg text-muted">No chores yet. Ask an admin to add some.</p>
+    }
+    return (
+      <div className="mt-4 text-lg text-muted">
         No chores yet.
-        <Link to="/admin/chores/new" className="button-outline mt-3 block w-fit text-base text-ink">
+        <button
+          type="button"
+          onClick={addFirstChore}
+          className="button-outline mt-3 block w-fit text-base text-ink"
+        >
           Add the first one
-        </Link>
-      </>
+        </button>
+      </div>
     )
   }
 
@@ -140,13 +172,71 @@ export default function TasksPage() {
     if (tasks.loading || monthLogs.loading || points.loading) {
       return <p className="mt-4 text-muted">Loading chores…</p>
     }
+    const allTasks = tasks.data.tasks
+    if (editing) {
+      return (
+        <ChoreEditor
+          tasks={allTasks}
+          search={search}
+          isOwner={user.role === 'owner'}
+          initialSheet={startSheet}
+          onChanged={tasks.reload}
+          onFocusLost={() => editSwitch.current.focus({ preventScroll: true })}
+        />
+      )
+    }
+    if (allTasks.length === 0) {
+      return emptyMessage()
+    }
+    const shownTasks = allTasks.filter((task) => matchesSearch(task, search))
+    if (shownTasks.length === 0) {
+      return <p className="mt-4 text-lg text-muted">No chores match.</p>
+    }
+    // "Your usual" waits while a search shows: it would show the same chores twice.
+    const searching = search.trim() !== ''
     return (
       <ChoreList
-        tasks={tasks.data.tasks}
-        usualTasks={findUsualTasks(monthLogs, tasks.data.tasks, user.id)}
-        emptyMessage={emptyMessage}
+        tasks={shownTasks}
+        usualTasks={searching ? [] : findUsualTasks(monthLogs, allTasks, user.id)}
         onLogged={handleLogged}
+        onOptionAdded={tasks.reload}
       />
+    )
+  }
+
+  // The search over the list, for everyone, and "Edit list" for admins.
+  // A member sees no search while the chores load or when there are none.
+  function listTools() {
+    const hasChores = tasks.data?.tasks.length > 0
+    if (!hasChores && !canEdit) {
+      return null
+    }
+    return (
+      <>
+        <div className="mt-4 flex items-center gap-2">
+          <input
+            type="search"
+            aria-label="Search chores"
+            placeholder="Search chores"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="field-input min-w-0 flex-1"
+          />
+          {canEdit && (
+            <button
+              ref={editSwitch}
+              type="button"
+              onClick={toggleEditing}
+              aria-pressed={editing}
+              className="button-outline flex h-12 shrink-0 items-center gap-1.5 aria-pressed:border-marker aria-pressed:bg-marker aria-pressed:text-on-marker"
+            >
+              <PencilIcon />
+              Edit list
+            </button>
+          )}
+        </div>
+        {canEdit && <StatusMessage text={editing ? 'Edit mode is on.' : null} className="mt-2" />}
+      </>
     )
   }
 
@@ -163,10 +253,17 @@ export default function TasksPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
-        <div className="min-w-0 flex-1">
-          {/* The cat stretches by day and sleeps at night. */}
-          <PageArt name="cat-stretch-day" className="day-only mx-auto" lazy />
-          <PageArt name="cat-sleep-night" className="night-only mx-auto" lazy />
+        {/* The cat stretches by day and sleeps at night. In edit mode, the
+            toolbox. The box keeps the cat's height, so nothing jumps. */}
+        <div className="flex min-h-[110px] min-w-0 flex-1 items-center">
+          {editing ? (
+            <PageArt name="manage-toolbox" className="mx-auto" />
+          ) : (
+            <>
+              <PageArt name="cat-stretch-day" className="day-only mx-auto" lazy />
+              <PageArt name="cat-sleep-night" className="night-only mx-auto" lazy />
+            </>
+          )}
         </div>
       </AppHeader>
       <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
@@ -184,6 +281,7 @@ export default function TasksPage() {
         </button>
       </div>
       {pointsContent()}
+      {listTools()}
       {choresContent()}
 
       <h2 className="mt-12 font-marker text-2xl font-bold">

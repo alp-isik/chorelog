@@ -313,6 +313,9 @@ describe('removing an option', () => {
     const res = await as(admin).delete(`/api/tasks/${task.id}/options/${task.options[0].id}`)
 
     expect(res.status).toBe(400)
+    expect(res.body.error).toBe(
+      'A chore with options needs at least one active option, unless members add options.',
+    )
   })
 
   test('two deletes at the same time still leave one active option', async () => {
@@ -355,7 +358,93 @@ describe('removing an option', () => {
   })
 })
 
-test("a member can't add, change or remove options", async () => {
+describe('a member adding an option', () => {
+  // "Make dinner", where anyone may add a dish. A new dish is worth 2.
+  async function createMealTask(user) {
+    const res = await as(user)
+      .post('/api/tasks')
+      .send({
+        name: 'Make dinner',
+        hasOptions: true,
+        membersAddOptions: true,
+        basePoints: 2,
+        options: [{ label: 'Pasta bolognese', points: 3 }],
+      })
+    return res.body.task
+  }
+
+  test('can add one to a chore that allows it, at the chore points', async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Taco' })
+    const options = await optionsOf(member, task.id)
+
+    expect(res.status).toBe(201)
+    expect(res.body.option).toMatchObject({ label: 'Taco', points: 2, isActive: true })
+    expect(options.map((o) => o.label)).toEqual(['Pasta bolognese', 'Taco'])
+  })
+
+  test("can't set the points", async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: 'Lobster', points: 100 })
+
+    expect(res.status).toBe(403)
+    expect(res.body.error).toBe('Only an admin can set the points of an option.')
+    expect(await optionsOf(member, task.id)).toHaveLength(1)
+  })
+
+  test("can't add one to a chore that does not allow it", async () => {
+    const member = await newMemberOf(admin)
+    const { task } = await createGymTask(admin)
+
+    const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Core' })
+
+    expect(res.status).toBe(403)
+    expect(res.body.error).toBe('Only an admin can add options to this chore.')
+  })
+
+  test('gets the same name check as an admin', async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+
+    const res = await as(member)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: ' pasta BOLOGNESE ' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Each option needs its own name. "pasta BOLOGNESE" is used twice.')
+  })
+
+  test("can't change or remove options, also on a chore that allows adding", async () => {
+    const member = await newMemberOf(admin)
+    const task = await createMealTask(admin)
+    const [pasta] = task.options
+
+    const change = await as(member)
+      .patch(`/api/tasks/${task.id}/options/${pasta.id}`)
+      .send({ label: 'Nope' })
+    const remove = await as(member).delete(`/api/tasks/${task.id}/options/${pasta.id}`)
+
+    expect(change.status).toBe(403)
+    expect(remove.status).toBe(403)
+  })
+
+  test("an admin's option without points gets the chore points too", async () => {
+    const task = await createMealTask(admin)
+
+    const res = await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Soup' })
+
+    expect(res.status).toBe(201)
+    expect(res.body.option.points).toBe(2)
+  })
+})
+
+test("a member can't add, change or remove options on a chore that does not allow adding", async () => {
   const member = await newMemberOf(admin)
   const { task, legs } = await createGymTask(admin)
 
@@ -370,4 +459,87 @@ test("a member can't add, change or remove options", async () => {
   expect(add.status).toBe(403)
   expect(change.status).toBe(403)
   expect(remove.status).toBe(403)
+})
+
+describe('a chore where members add options, with none yet', () => {
+  // "Make dinner" as the ready-made lists make it: no dishes, each new one worth 2.
+  async function createEmptyMealTask(user) {
+    const res = await as(user).post('/api/tasks').send({
+      name: 'Make dinner',
+      hasOptions: true,
+      membersAddOptions: true,
+      basePoints: 2,
+      priority: 'medium',
+      options: [],
+    })
+    return res
+  }
+
+  test('can be made with no options', async () => {
+    const res = await createEmptyMealTask(admin)
+
+    expect(res.status).toBe(201)
+    expect(res.body.task).toMatchObject({ hasOptions: true, membersAddOptions: true, options: [] })
+  })
+
+  test("can't be logged before it has an option", async () => {
+    const member = await newMemberOf(admin)
+    const task = (await createEmptyMealTask(admin)).body.task
+
+    const res = await as(member).post(`/api/tasks/${task.id}/complete`).send({})
+
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Pick which one you did.')
+  })
+
+  test('a member adds the first option and logs it, at the chore points', async () => {
+    const member = await newMemberOf(admin)
+    const task = (await createEmptyMealTask(admin)).body.task
+
+    const added = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Tacos' })
+    const logged = await as(member)
+      .post(`/api/tasks/${task.id}/complete`)
+      .send({ selectedOptionId: added.body.option.id })
+
+    expect(added.status).toBe(201)
+    expect(logged.status).toBe(201)
+    // 2 points x medium (2).
+    expect(logged.body.completion.pointsEarned).toBe(4)
+    expect((await optionsOf(member, task.id)).map((o) => o.label)).toEqual(['Tacos'])
+  })
+
+  test('its last option can be removed: it is back to none', async () => {
+    const task = (await createEmptyMealTask(admin)).body.task
+    const added = await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Soup' })
+
+    const res = await as(admin).delete(`/api/tasks/${task.id}/options/${added.body.option.id}`)
+
+    expect(res.status).toBe(200)
+    expect(await optionsOf(admin, task.id)).toEqual([])
+  })
+
+  test("members adding can't be turned off while it has no active option", async () => {
+    const task = (await createEmptyMealTask(admin)).body.task
+
+    const off = await as(admin).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: false })
+    await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Soup' })
+    const offWithOne = await as(admin)
+      .patch(`/api/tasks/${task.id}`)
+      .send({ membersAddOptions: false })
+
+    expect(off.status).toBe(400)
+    expect(off.body.error).toBe(
+      'A chore with options needs at least one active option, unless members add options.',
+    )
+    expect(offWithOne.status).toBe(200)
+    expect(offWithOne.body.task.membersAddOptions).toBe(false)
+  })
+
+  test('a chore without members adding still needs one option', async () => {
+    const res = await as(admin)
+      .post('/api/tasks')
+      .send({ name: 'Empty', hasOptions: true, membersAddOptions: false, options: [] })
+
+    expect(res.status).toBe(400)
+  })
 })

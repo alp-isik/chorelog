@@ -5,6 +5,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
+import { OPEN_PAUSE_MS } from '../components/Sheet'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const kitchen = { id: 1, name: 'Kitchen' }
@@ -31,6 +32,7 @@ const fixSomething = {
   options: [],
 }
 
+// Gym: options, so a tap on the row opens the sheet. Legs is archived.
 const gym = {
   id: 11,
   name: 'Gym',
@@ -38,11 +40,15 @@ const gym = {
   priority: 'low',
   hasOptions: true,
   requiresComment: false,
+  membersAddOptions: false,
   category: null,
   options: [
     { id: 5, label: 'Push', points: 4, isActive: true },
     { id: 6, label: 'Pull', points: 6, isActive: true },
     { id: 7, label: 'Legs', points: 9, isActive: false },
+    { id: 8, label: 'Core', points: 5, isActive: true },
+    { id: 9, label: 'Arms', points: 5, isActive: true },
+    { id: 15, label: 'Back', points: 5, isActive: true },
   ],
 }
 
@@ -101,6 +107,14 @@ function fakeClock() {
   let now = Date.now()
   vi.spyOn(Date, 'now').mockImplementation(() => now)
   return { pass: (ms) => (now += ms) }
+}
+
+// Opens a chore's log sheet, and lets the time pass in which a tap in it
+// is taken as the second tap of a double tap.
+async function openSheet(user, clock, name) {
+  await user.click(await screen.findByRole('button', { name: `Log ${name}` }))
+  clock.pass(OPEN_PAUSE_MS)
+  return screen.getByRole('dialog', { name })
 }
 
 function logsLoadCount(fetchMock) {
@@ -407,29 +421,61 @@ describe('logging a chore', () => {
     expect(screen.queryByRole('button', { name: 'More for Fix something' })).not.toBeInTheDocument()
   })
 
-  it('opens the panel for a chore with options and needs a pick', async () => {
+  it('opens the sheet for a chore with options, logs the option tapped and closes', async () => {
+    const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/11/complete'] = completionFor(gym, 12)
 
-    await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
-    expect(screen.queryByText('Legs')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Log it' }))
-    const message = await findMessage('alert', 'Pick which one you did.')
-    expect(screen.getByRole('group', { name: 'Which one?' })).toHaveAttribute(
-      'aria-describedby',
-      message.id,
-    )
-
-    await user.click(screen.getByRole('radio', { name: /Pull/ }))
-    await user.click(screen.getByRole('button', { name: 'One more' }))
-    await user.click(screen.getByRole('button', { name: 'Log it, +12 pts' }))
+    const sheet = await openSheet(user, clock, 'Gym')
+    expect(within(sheet).queryByText('Legs')).not.toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
+    await user.click(within(sheet).getByRole('button', { name: 'One more' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Pull, 6 pts' }))
 
     expect(await findMessage('status', 'Logged Gym, +12 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
       { quantity: 2, selectedOptionId: 6 },
     ])
-    // The panel closed with its button: the focus is back on the chore's row.
+    // The sheet closed: the focus is back on the chore's Log button.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
+  })
+
+  it('ignores a tap in the sheet just after it opens: the second tap of a double tap', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
+
+    await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
+    const push = screen.getByRole('button', { name: 'Push, 4 pts' })
+    const detailsToggle = screen.getByRole('button', { name: 'How many, when, note' })
+    await user.click(push)
+    await user.click(detailsToggle)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false')
+
+    clock.pass(OPEN_PAUSE_MS)
+    await user.click(push)
+    expect(await findMessage('status', 'Logged Gym, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 5 },
+    ])
+  })
+
+  it('shows the API error in the sheet and keeps it open', async () => {
+    const clock = fakeClock()
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = {
+      status: 400,
+      body: { error: 'This option has been archived.' },
+    }
+
+    const sheet = await openSheet(user, clock, 'Gym')
+    await user.click(within(sheet).getByRole('button', { name: 'Push, 4 pts' }))
+
+    const message = await findMessage('alert', 'This option has been archived.')
+    expect(sheet).toContainElement(message)
+    expect(screen.getByRole('dialog', { name: 'Gym' })).toBeInTheDocument()
   })
 
   it('does not lower the amount below 1', async () => {
@@ -454,17 +500,41 @@ describe('logging a chore', () => {
     routes['POST /api/tasks/12/complete'] = completionFor(fixSomething, 15)
 
     await user.click(await screen.findByRole('button', { name: 'Log Fix something' }))
-    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
     expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
     expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('This chore needs a note.')
 
     await user.type(screen.getByLabelText('Note'), '  The door hinge ')
-    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
 
     expect(await findMessage('status', 'Logged Fix something')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toEqual([
       { quantity: 1, comment: 'The door hinge' },
+    ])
+  })
+
+  it('needs a note in the sheet for a chore with options that requires one', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp({ tasks: [{ ...gym, requiresComment: true }] })
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
+
+    // The fields start open, because the note is needed.
+    const sheet = await openSheet(user, clock, 'Gym')
+    expect(within(sheet).getByRole('button', { name: 'How many, when, note' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await user.click(within(sheet).getByRole('button', { name: 'Push, 4 pts' }))
+    expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
+    expect(within(sheet).getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
+
+    await user.type(within(sheet).getByLabelText('Note'), 'Chest day')
+    await user.click(within(sheet).getByRole('button', { name: 'Push, 4 pts' }))
+    expect(await findMessage('status', 'Logged Gym, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
+      { quantity: 1, comment: 'Chest day', selectedOptionId: 5 },
     ])
   })
 
@@ -479,12 +549,12 @@ describe('logging a chore', () => {
 
     // The browser blocks a time after the field's max (now) and sends nothing.
     fireEvent.change(timeInput, { target: { value: '2099-01-01T10:00' } })
-    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
     expect(timeInput).toBeInvalid()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
 
     fireEvent.change(timeInput, { target: { value: '2026-12-01T09:30' } })
-    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
 
     expect(await findMessage('status', 'Logged Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
@@ -504,6 +574,277 @@ describe('logging a chore', () => {
     expect(
       await findMessage('alert', 'This chore is not on the list any more. Reload the page.'),
     ).toBeInTheDocument()
+  })
+})
+
+// Three options: no "Recent" and no search in the sheet.
+const lift = {
+  id: 16,
+  name: 'Lift',
+  basePoints: 0,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  membersAddOptions: false,
+  category: null,
+  options: [
+    { id: 30, label: 'Push', points: 4, isActive: true },
+    { id: 31, label: 'Pull', points: 4, isActive: true },
+    { id: 32, label: 'Legs', points: 4, isActive: true },
+  ],
+}
+
+const walk = { ...dishes, id: 17, name: 'Walk', basePoints: 0, category: null }
+
+// 9 dishes, where anyone may add one. Soup was cooked last, then Pasta.
+const DISHES = ['Curry', 'Pasta', 'Pizza', 'Salad', 'Soup', 'Stew', 'Sushi', 'Tacos', 'Wok']
+const meal = {
+  id: 18,
+  name: 'Make dinner',
+  basePoints: 2,
+  priority: 'low',
+  hasOptions: true,
+  requiresComment: false,
+  membersAddOptions: true,
+  category: kitchen,
+  options: DISHES.map((label, index) => ({
+    id: 40 + index,
+    label,
+    points: 2,
+    isActive: true,
+    lastLoggedAt: { Pasta: '2026-12-01T18:00:00.000Z', Soup: '2026-12-10T18:00:00.000Z' }[label],
+  })),
+}
+
+describe('chores with few options, and chores that are just counted', () => {
+  it('shows one Log button for a chore with few options too, and no option buttons', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp({ tasks: [lift] })
+    routes['POST /api/tasks/16/complete'] = {
+      status: 201,
+      body: { completion: { id: 99, task: lift, option: lift.options[1], pointsEarned: 4 } },
+    }
+
+    const logLift = await screen.findByRole('button', { name: 'Log Lift' })
+    expect(logLift).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.queryByRole('button', { name: /^Log Lift:/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More for Lift' })).not.toBeInTheDocument()
+
+    const sheet = await openSheet(user, clock, 'Lift')
+    await user.click(within(sheet).getByRole('button', { name: 'Pull, 4 pts' }))
+
+    expect(await findMessage('status', 'Logged Lift: Pull, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/16/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 31 },
+    ])
+  })
+
+  it('shows a chore worth no points as "Just counted", and its log without points', async () => {
+    const { routes, user } = setUp({ tasks: [walk] })
+    routes['POST /api/tasks/17/complete'] = completionFor(walk, 0)
+
+    const row = await screen.findByRole('button', { name: 'Log Walk' })
+    expect(row).toHaveAccessibleDescription('Just counted')
+    await user.click(row)
+
+    expect(await findMessage('status', 'Logged Walk.')).toBeInTheDocument()
+  })
+})
+
+describe('search', () => {
+  it('finds chores by their name or the name of an option', async () => {
+    const { user } = setUp()
+    const search = await screen.findByRole('searchbox', { name: 'Search chores' })
+
+    await user.type(search, 'CORE')
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, ' dish')
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
+  })
+
+  it('says when no chore matches, and hides "Your usual" while it searches', async () => {
+    const usual = [usualLog(1, dishes, alpInFlat), usualLog(2, dishes, alpInFlat)]
+    const { user } = setUp({ monthLogs: usual })
+    expect(await screen.findByRole('heading', { name: 'Your usual' })).toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dish')
+    expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(1)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'washer')
+    expect(screen.getByText('No chores match.')).toBeInTheDocument()
+  })
+})
+
+describe('the log sheet', () => {
+  function optionNames(container) {
+    return within(container)
+      .getAllByRole('button', { name: /pts$/ })
+      .map((button) => button.getAttribute('aria-label'))
+  }
+
+  it('shows the options logged last first, then the others in their order', async () => {
+    const clock = fakeClock()
+    const recentGym = {
+      ...gym,
+      options: gym.options.map((option) =>
+        option.label === 'Arms' ? { ...option, lastLoggedAt: '2026-12-10T18:00:00.000Z' } : option,
+      ),
+    }
+    const { user } = setUp({ tasks: [recentGym] })
+
+    const sheet = await openSheet(user, clock, 'Gym')
+
+    // 5 options: one list, with no "Recent" and no search.
+    expect(optionNames(sheet)).toEqual([
+      'Arms, 5 pts',
+      'Push, 4 pts',
+      'Pull, 6 pts',
+      'Core, 5 pts',
+      'Back, 5 pts',
+    ])
+    expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('with more than 8 options, shows "Recent" first, then the rest', async () => {
+    const clock = fakeClock()
+    const { user } = setUp({ tasks: [meal] })
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+
+    const recent = within(sheet).getByRole('heading', { name: 'Recent' }).closest('section')
+    const more = within(sheet).getByRole('heading', { name: 'More' }).closest('section')
+    expect(optionNames(recent)).toEqual(['Soup, 2 pts', 'Pasta, 2 pts'])
+    expect(optionNames(more)).toEqual([
+      'Curry, 2 pts',
+      'Pizza, 2 pts',
+      'Salad, 2 pts',
+      'Stew, 2 pts',
+      'Sushi, 2 pts',
+      'Tacos, 2 pts',
+      'Wok, 2 pts',
+    ])
+  })
+
+  it('finds an option with the search, says how many it found, and logs it', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
+    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2)
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    const search = within(sheet).getByRole('searchbox', { name: 'Search options' })
+    await user.type(search, 'SU')
+
+    expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
+    expect(optionNames(sheet)).toEqual(['Sushi, 2 pts'])
+    expect(await findMessage('status', '1 found')).toBeInTheDocument()
+
+    await user.type(search, 'x')
+    expect(await findMessage('status', 'None found.')).toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'sushi')
+    await user.click(within(sheet).getByRole('button', { name: 'Sushi, 2 pts' }))
+    expect(await findMessage('status', 'Logged Make dinner, +2 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 46 },
+    ])
+  })
+
+  it('lets a member add a new option, sends no points, and logs it', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
+    const taco = { id: 60, label: 'Taco Tuesday', points: 2, isActive: true, lastLoggedAt: null }
+    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: taco } }
+    routes['POST /api/tasks/18/complete'] = {
+      status: 201,
+      body: { completion: { id: 99, task: meal, option: taco, pointsEarned: 2 } },
+    }
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    // The search text is the new name to start with.
+    await user.type(
+      within(sheet).getByRole('searchbox', { name: 'Search options' }),
+      ' Taco Tuesday ',
+    )
+    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
+    const field = within(sheet).getByLabelText('New option')
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('Taco Tuesday')
+    routes['GET /api/tasks'] = { body: { tasks: [{ ...meal, options: [...meal.options, taco] }] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add and log' }))
+
+    expect(
+      await findMessage('status', 'Logged Make dinner: Taco Tuesday, +2 pts'),
+    ).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([
+      { label: 'Taco Tuesday' },
+    ])
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 60 },
+    ])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('refuses an option that is there already, before the API sees it', async () => {
+    const clock = fakeClock()
+    const { fetchMock, user } = setUp({ tasks: [meal] })
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
+    await user.type(within(sheet).getByLabelText('New option'), 'pasta{Enter}')
+
+    expect(
+      await findMessage('alert', 'Each option needs its own name. "pasta" is used twice.'),
+    ).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toHaveLength(0)
+  })
+
+  it('shows a meal chore with no dishes yet at its points, and its first dish logs', async () => {
+    const clock = fakeClock()
+    const emptyMeal = { ...meal, priority: 'medium', options: [] }
+    const { routes, fetchMock, user } = setUp({ tasks: [emptyMeal] })
+    const tacos = { id: 61, label: 'Tacos', points: 2, isActive: true, lastLoggedAt: null }
+    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: tacos } }
+    routes['POST /api/tasks/18/complete'] = {
+      status: 201,
+      body: { completion: { id: 99, task: emptyMeal, option: tacos, pointsEarned: 4 } },
+    }
+
+    // A first dish gets the chore's 2 points, x 2 for medium.
+    expect(await screen.findByRole('button', { name: 'Log Make dinner' })).toHaveTextContent(
+      '4 pts',
+    )
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    expect(within(sheet).queryByText('Tap the one you did.')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(within(sheet).queryAllByRole('button', { name: /pts$/ })).toEqual([])
+
+    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
+    await user.type(within(sheet).getByLabelText('New option'), 'Tacos')
+    routes['GET /api/tasks'] = { body: { tasks: [{ ...emptyMeal, options: [tacos] }] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add and log' }))
+
+    expect(await findMessage('status', 'Logged Make dinner: Tacos, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([{ label: 'Tacos' }])
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 61 },
+    ])
+  })
+
+  it('offers no new option on a chore where members do not add them', async () => {
+    const clock = fakeClock()
+    const { user } = setUp()
+
+    const sheet = await openSheet(user, clock, 'Gym')
+
+    expect(within(sheet).queryByRole('button', { name: /^\+ Add/ })).not.toBeInTheDocument()
   })
 })
 

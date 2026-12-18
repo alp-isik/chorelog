@@ -1,4 +1,4 @@
-const { newUser, newMemberOf, as, createTask } = require('./helpers')
+const { newUser, newMemberOf, as, createTask, complete } = require('./helpers')
 const { Task } = require('../models')
 
 let admin
@@ -46,6 +46,22 @@ describe('creating a task', () => {
 
     expect(res.status).toBe(201)
     expect(res.body.task.options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
+    expect(res.body.task.membersAddOptions).toBe(false)
+  })
+
+  test('a task with options can let members add options, at points the admin sets', async () => {
+    const res = await as(admin)
+      .post('/api/tasks')
+      .send({
+        name: 'Make dinner',
+        hasOptions: true,
+        membersAddOptions: true,
+        basePoints: 2,
+        options: [{ label: 'Pasta', points: 2 }],
+      })
+
+    expect(res.status).toBe(201)
+    expect(res.body.task).toMatchObject({ membersAddOptions: true, basePoints: 2 })
   })
 
   test("a name is required, and only spaces don't count", async () => {
@@ -148,6 +164,37 @@ describe('listing tasks', () => {
     expect(res.body.tasks.map((t) => t.name)).toEqual(['Bins', 'Dishes'])
     expect(res.body.tasks[0].category).toBeNull()
     expect(res.body.tasks[1].category.name).toBe('Kitchen')
+  })
+
+  test('says when each task and each option was last logged, by anyone', async () => {
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
+    const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
+    const gym = await createTask(owner, {
+      name: 'Gym',
+      hasOptions: true,
+      options: [
+        { label: 'Push', points: 1 },
+        { label: 'Pull', points: 1 },
+      ],
+    })
+    const [push, pull] = gym.options
+    await complete(owner, gym, { selectedOptionId: push.id, completedAt: '2026-10-01T08:00:00Z' })
+    await complete(member, gym, {
+      selectedOptionId: push.id,
+      completedAt: '2026-10-03T08:00:00Z',
+    })
+    await complete(owner, gym, { selectedOptionId: pull.id, completedAt: '2026-10-02T08:00:00Z' })
+
+    const tasks = (await as(member).get('/api/tasks')).body.tasks
+    const listedGym = tasks.find((task) => task.id === gym.id)
+
+    expect(tasks.find((task) => task.id === dust.id).lastLoggedAt).toBeNull()
+    expect(listedGym.lastLoggedAt).toBe('2026-10-03T08:00:00.000Z')
+    expect(listedGym.options.map((option) => option.lastLoggedAt)).toEqual([
+      '2026-10-03T08:00:00.000Z',
+      '2026-10-02T08:00:00.000Z',
+    ])
   })
 })
 
@@ -390,6 +437,34 @@ describe('wrong input when creating a task', () => {
     expect(hasOptions.status).toBe(400)
     expect(hasOptions.body.error).toBe('hasOptions must be true or false.')
     expect(requiresComment.status).toBe(400)
+  })
+
+  test('membersAddOptions must be true or false, when creating and when updating', async () => {
+    const task = await createTask(admin, { name: 'Flag', basePoints: 1 })
+
+    const create = await as(admin)
+      .post('/api/tasks')
+      .send({ name: 'Text flag', basePoints: 1, membersAddOptions: 'true' })
+    const update = await as(admin).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: 1 })
+
+    expect(create.status).toBe(400)
+    expect(create.body.error).toBe('membersAddOptions must be true or false.')
+    expect(update.status).toBe(400)
+    expect(update.body.error).toBe('membersAddOptions must be true or false.')
+  })
+
+  test('only a chore with options can let members add options', async () => {
+    const task = await createTask(admin, { name: 'Fixed', basePoints: 1 })
+
+    const create = await as(admin)
+      .post('/api/tasks')
+      .send({ name: 'Fixed too', basePoints: 1, membersAddOptions: true })
+    const update = await as(admin).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: true })
+
+    for (const res of [create, update]) {
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('Only a chore with options can let members add options.')
+    }
   })
 
   test('categoryId that is not a whole number is refused', async () => {

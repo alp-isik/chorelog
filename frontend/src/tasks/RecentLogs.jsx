@@ -8,6 +8,7 @@ import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { earnedLabel } from './points'
 import { formatLogTime } from './time'
 
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -69,7 +70,8 @@ export default function RecentLogs({ logs, user, onUndone }) {
                     {log.quantity > 1 && ` ×${log.quantity}`}
                   </p>
                   <p className="text-muted">
-                    {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
+                    {formatLogTime(log.completedAt)}
+                    {earnedLabel(log.pointsEarned) && `, ${earnedLabel(log.pointsEarned)}`}
                   </p>
                   {log.comment && (
                     <p className="mt-1 break-words text-muted italic">{log.comment}</p>

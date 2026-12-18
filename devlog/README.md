@@ -2,6 +2,31 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, meal chores start with no dishes
+
+- "Make breakfast", "Make lunch" and "Make dinner" in both ready-made lists are chores with options where members add them, with no options at the start. "Log" opens a sheet with only "+ Add new": the first dish is added at the chore's points and logged. The row shows those points.
+- A chore where members add options may have none: it can be made with none, and its last option can be removed. Members adding can be turned off only while it has an active option. Other chores with options still keep at least one.
+- The add form lets the last option row go when members add options.
+- Tried in Chrome at 390 x 844, light and dark, as a member: "Make dinner", add "Tacos", it logs, and the sheet shows it the next time.
+
+## 2026-12-18, one Log button and the log sheet
+
+- Every chore row has one "Log" button. The option buttons on the row and the "Which one?" picker are gone.
+- "Log" on a chore with options opens a sheet with the chore's name: the options logged last first, and with more than 8, "Recent" (the last 3), a search with a "3 found" status line, and the rest. One tap on an option logs it, closes the sheet and shows the message with Undo. "How many, when, note" opens the amount, a note and an earlier time first. Taps in the sheet's first half second are ignored, so a double tap on "Log" logs nothing.
+- "+ Add new" at the end of the sheet, the same words on every chore, adds an option at the chore's points and logs it.
+- Meals are three chores in both ready-made lists: "Make breakfast", "Make lunch" and "Make dinner", with no options. The starter list has 18 chores, our own list 54.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, as an admin and a member.
+
+## 2026-12-18, one Chores page
+
+- Admins set up the chores on Chores: "Edit list" turns each chore into a pencil and an archive box, and each category gets rename, delete and "+ Add a chore" with that category picked. The toolbox takes the cat's place while it is on. The Manage tab and its pages are gone; their old addresses open edit mode, with the sheet for a chore.
+- The add and edit forms open in a sheet over the list (a native `<dialog>`). The focus stays in it, and goes back to the button that opened it.
+- In edit mode, chips show all chores, the archived ones (bring back, and delete for good for the owner), the ones with no points, and the ones not done in a while, never logged first.
+- A search over the list for everyone finds chores by their name or an option's name.
+- A chore with 1 to 4 options shows them as buttons on its row: a tap logs that one, and the message says "Logged Gym: Push". A chore worth 0 points shows "Just counted", and its log has no points.
+- The picker shows the options logged last first, and a search with more than 8. A chore can let members add an option ("+ New dish" for a meal): it gets the chore's points, because members can't set points.
+- The API sends when each chore and option was last logged, and lets a member add an option to a chore that allows it.
+
 ## 2026-12-18, invite code
 
 - The code has one round copy button with a two-pages icon. "Copied" shows in the status line for a few seconds.

@@ -33,6 +33,11 @@ const TaskCompletion = sequelize.define(
   {
     tableName: 'task_completions',
     timestamps: true,
+    // The chore list asks for the last log of each chore and option
+    // (controllers/task.js): this index answers it without reading the rows.
+    indexes: [
+      { name: 'task_completions_last_log', fields: ['taskId', 'selectedOptionId', 'completedAt'] },
+    ],
   },
 )
 
