@@ -1,7 +1,7 @@
-// Admin: the options of a "pick one" chore. Each change saves at once,
-// then the page loads the chore again. Remove asks first, then archives an
-// option that was logged (its logs keep their points) and deletes one that
-// never was.
+// Admin: the options of a "pick one" chore, in the edit sheet. Each change
+// saves at once, then the page loads the chores again. Remove asks first,
+// then archives an option that was logged (its logs keep their points) and
+// deletes one that never was.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -43,10 +43,10 @@ export default function OptionsEditor({ task, onChanged }) {
   }
 
   return (
-    <section className="mt-12">
-      <h2 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
+    <section className="mt-10">
+      <h3 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
         Options
-      </h2>
+      </h3>
       <p className="text-muted">Each change here saves at once.</p>
 
       <ul className="mt-4 space-y-4">
@@ -79,7 +79,7 @@ export default function OptionsEditor({ task, onChanged }) {
 
       {archivedOptions.length > 0 && (
         <>
-          <h3 className="mt-8 font-marker text-xl font-bold">Archived options</h3>
+          <h4 className="mt-8 font-marker text-xl font-bold">Archived options</h4>
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {archivedOptions.map((option) => (
               <li key={option.id} className="flex items-center gap-3 py-2">

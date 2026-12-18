@@ -26,6 +26,7 @@ export function choreValues(task) {
     categoryId: task.category ? String(task.category.id) : '',
     priority: task.priority,
     requiresComment: task.requiresComment,
+    membersAddOptions: task.membersAddOptions,
     basePoints: String(task.basePoints),
   }
 }
@@ -35,7 +36,17 @@ export const emptyChoreValues = {
   categoryId: '',
   priority: 'low',
   requiresComment: false,
+  membersAddOptions: false,
   basePoints: '',
+}
+
+// The chore's own points count: a chore without options, or one with
+// options where members add options at these points.
+export function usesOwnPoints(values, hasOptions) {
+  if (!hasOptions || values.membersAddOptions) {
+    return true
+  }
+  return false
 }
 
 // The first problem as { text, field }, or null. field is 'name' or
@@ -46,7 +57,7 @@ export function checkChore(values, hasOptions) {
   if (!values.name.trim()) {
     return { field: 'name', text: 'Give the chore a name.' }
   }
-  if (!hasOptions && !isValidPoints(values.basePoints)) {
+  if (usesOwnPoints(values, hasOptions) && !isValidPoints(values.basePoints)) {
     return { field: 'basePoints', text: `Points must be a whole number from 0 to ${MAX_POINTS}.` }
   }
   return null
@@ -116,7 +127,8 @@ export function checkOptions(options) {
 }
 
 // The fields both create and edit send. "No category" is null: the API
-// refuses an empty text. A chore with options has no points of its own.
+// refuses an empty text. A chore with options has no points of its own,
+// unless members add options.
 export function choreBody(values, hasOptions) {
   const body = {
     name: values.name.trim(),
@@ -124,7 +136,10 @@ export function choreBody(values, hasOptions) {
     priority: values.priority,
     requiresComment: values.requiresComment,
   }
-  if (!hasOptions) {
+  if (hasOptions) {
+    body.membersAddOptions = values.membersAddOptions
+  }
+  if (usesOwnPoints(values, hasOptions)) {
     body.basePoints = Number(values.basePoints)
   }
   return body

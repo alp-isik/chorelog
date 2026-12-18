@@ -37,6 +37,31 @@ export function formatLogTime(isoText, now = new Date()) {
   return `${day} ${timeFormat.format(date)}`
 }
 
+// Whole days between two moments, by the days on the calendar: from 23:00
+// to 01:00 the next day is 1 day. Math.round, because a day with a clock
+// change has 23 or 25 hours.
+function calendarDaysBetween(earlier, later) {
+  const start = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate())
+  const end = new Date(later.getFullYear(), later.getMonth(), later.getDate())
+  return Math.round((end - start) / (24 * 60 * 60 * 1000))
+}
+
+// "Last done today", "Last done yesterday", "Last done 12 days ago", or
+// "Never logged" for null.
+export function lastDoneText(isoText, now = new Date()) {
+  if (!isoText) {
+    return 'Never logged'
+  }
+  const days = calendarDaysBetween(new Date(isoText), now)
+  if (days <= 0) {
+    return 'Last done today'
+  }
+  if (days === 1) {
+    return 'Last done yesterday'
+  }
+  return `Last done ${days} days ago`
+}
+
 // The value a datetime-local input wants: "2026-12-08T14:05", in local time.
 export function toLocalInputValue(date) {
   const pad = (number) => String(number).padStart(2, '0')

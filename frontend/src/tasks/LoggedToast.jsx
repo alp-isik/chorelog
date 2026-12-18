@@ -15,6 +15,14 @@ import { useRef, useState } from 'react'
 const RING_RADIUS = 21
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
+// "Gym: Push" for a log with an option, else the chore's name.
+function loggedName(completion) {
+  if (completion.option) {
+    return `${completion.task.name}: ${completion.option.label}`
+  }
+  return completion.task.name
+}
+
 function messageText(message) {
   if (!message) {
     return ''
@@ -22,10 +30,15 @@ function messageText(message) {
   if (message.error) {
     return message.error
   }
+  const name = loggedName(message.completion)
   if (message.undone) {
-    return `Undid ${message.completion.task.name}.`
+    return `Undid ${name}.`
   }
-  return `Logged ${message.completion.task.name}, +${message.completion.pointsEarned}\u00a0pts`
+  // A chore worth no points is only counted.
+  if (message.completion.pointsEarned === 0) {
+    return `Logged ${name}.`
+  }
+  return `Logged ${name}, +${message.completion.pointsEarned}\u00a0pts`
 }
 
 // A new log, or the same log undone, starts a new countdown.

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useParams } from 'react-router'
 import {
   RequireAdmin,
   RequireGuest,
@@ -10,15 +10,27 @@ import { useAuth } from './auth/useAuth'
 import HouseholdLayout from './components/HouseholdLayout'
 import StatusScreen from './components/StatusScreen'
 import AccountSettingsPage from './pages/AccountSettingsPage'
-import AdminPage from './pages/AdminPage'
-import EditChorePage from './pages/EditChorePage'
 import HouseholdPage from './pages/HouseholdPage'
-import NewChorePage from './pages/NewChorePage'
 import ProfilePage from './pages/ProfilePage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import StartPage from './pages/StartPage'
+
+// The old addresses of the Manage pages open edit mode on Chores, with the
+// sheet to add or edit a chore, so old links still work. sheet: 'new',
+// 'edit' (the chore id is in the address) or none.
+function OpenEditMode({ sheet }) {
+  const { id } = useParams()
+  const state = { editing: true, sheet: null }
+  if (sheet === 'new') {
+    state.sheet = { mode: 'new', categoryId: '' }
+  }
+  if (sheet === 'edit') {
+    state.sheet = { mode: 'edit', taskId: Number(id) }
+  }
+  return <Navigate to="/" replace state={state} />
+}
 
 export default function App() {
   const { status, retry } = useAuth()
@@ -53,9 +65,9 @@ export default function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/settings" element={<AccountSettingsPage />} />
             <Route element={<RequireAdmin />}>
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="/admin/chores/new" element={<NewChorePage />} />
-              <Route path="/admin/chores/:id" element={<EditChorePage />} />
+              <Route path="/admin" element={<OpenEditMode />} />
+              <Route path="/admin/chores/new" element={<OpenEditMode sheet="new" />} />
+              <Route path="/admin/chores/:id" element={<OpenEditMode sheet="edit" />} />
             </Route>
           </Route>
         </Route>
