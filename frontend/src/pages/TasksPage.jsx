@@ -235,12 +235,7 @@ export default function TasksPage() {
             </button>
           )}
         </div>
-        {canEdit && (
-          <StatusMessage
-            text={editing ? 'Edit mode is on. Tap Edit list again when you are done.' : null}
-            className="mt-2"
-          />
-        )}
+        {canEdit && <StatusMessage text={editing ? 'Edit mode is on.' : null} className="mt-2" />}
       </>
     )
   }

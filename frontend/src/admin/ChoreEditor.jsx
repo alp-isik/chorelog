@@ -130,6 +130,13 @@ export default function ChoreEditor({
     )
   }
 
+  // The last message is about another view: it goes.
+  function pickView(id) {
+    setView(id)
+    setStatus(null)
+    setError(null)
+  }
+
   function handleAdded(task) {
     setSheet(null)
     reloadAll(`Added ${task.name}.`)
@@ -227,7 +234,7 @@ export default function ChoreEditor({
                 type="radio"
                 name="edit-view"
                 checked={view === option.id}
-                onChange={() => setView(option.id)}
+                onChange={() => pickView(option.id)}
                 className="sr-only"
               />
               {option.name}
