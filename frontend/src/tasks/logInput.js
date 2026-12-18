@@ -3,6 +3,7 @@
 // LogDetails shows the fields.
 
 import { useState } from 'react'
+import { forDay } from './logMessages'
 import { noonIn, today } from './time'
 
 // The most times one log can count, like the API. More: log it again.
@@ -35,6 +36,16 @@ export function checkDetails(task, details, timeZone) {
     return { field: 'day', text: 'Pick a day that is not in the future.' }
   }
   return null
+}
+
+// The day of the log for its button: " for yesterday" or " for Wednesday 16
+// December". Nothing for today, with no day picked yet, or for a day in the
+// future, which checkDetails refuses.
+export function pickedDayText(details, timeZone) {
+  if (details.when === 'today' || !details.day || details.day > today(timeZone)) {
+    return ''
+  }
+  return forDay(details.day, timeZone)
 }
 
 // The log's body, without the option. A log for today has no completedAt:

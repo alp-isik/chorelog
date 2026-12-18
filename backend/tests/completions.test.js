@@ -671,24 +671,70 @@ describe('reading the logs page by page', () => {
 })
 
 describe('deleting a completion', () => {
-  test('you can undo your own log within 24 hours', async () => {
+  test('you can remove your own log for 30 days after it was typed in', async () => {
+    const member = await newMemberOf(admin)
     const task = await createTask(admin, { name: 'Oops', basePoints: 1 })
-    const completion = (await complete(admin, task)).body.completion
-    await pretendLoggedHoursAgo(completion, 23)
+    const completion = (await complete(member, task)).body.completion
+    await pretendLoggedHoursAgo(completion, 30 * 24 - 1)
 
-    const res = await as(admin).delete(`/api/completions/${completion.id}`)
+    const res = await as(member).delete(`/api/completions/${completion.id}`)
 
     expect(res.status).toBe(200)
   })
 
-  test("a log made more than 24 hours ago can't be deleted", async () => {
+  test("after 30 days nobody can remove a log, also not the household's owner", async () => {
+    const member = await newMemberOf(admin)
     const task = await createTask(admin, { name: 'Old', basePoints: 1 })
-    const completion = (await complete(admin, task)).body.completion
-    await pretendLoggedHoursAgo(completion, 25)
+    const completion = (await complete(member, task)).body.completion
+    await pretendLoggedHoursAgo(completion, 30 * 24 + 1)
 
-    const res = await as(admin).delete(`/api/completions/${completion.id}`)
+    for (const person of [member, admin]) {
+      const res = await as(person).delete(`/api/completions/${completion.id}`)
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('A log can only be removed for 30 days after it was made.')
+    }
+  })
 
-    expect(res.status).toBe(400)
+  test('a wrong day is fixed with a remove and a new log, and every number follows', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Mop', basePoints: 3 })
+    const wrong = (await complete(owner, task)).body.completion
+    await pretendLoggedHoursAgo(wrong, 5 * 24)
+    const numbers = async () => {
+      const points = await as(owner).get('/api/group/points?period=all')
+      const stats = await as(owner).get('/api/stats?period=all')
+      const chore = await as(owner).get(`/api/stats/chores/${task.id}?period=all`)
+      const [listed] = (await as(owner).get('/api/tasks')).body.tasks
+      const logs = await as(owner).get('/api/completions')
+      return {
+        points: points.body.members[0].points,
+        times: stats.body.chores[0]?.times ?? 0,
+        choreTimes: chore.body.times,
+        lastLoggedAt: listed.lastLoggedAt,
+        timesToday: listed.timesToday,
+        logs: logs.body.completions.length,
+      }
+    }
+
+    await as(owner).delete(`/api/completions/${wrong.id}`)
+    expect(await numbers()).toEqual({
+      points: 0,
+      times: 0,
+      choreTimes: 0,
+      lastLoggedAt: null,
+      timesToday: 0,
+      logs: 0,
+    })
+
+    await complete(owner, task, { completedAt: '2026-10-03T10:00:00Z' })
+    expect(await numbers()).toEqual({
+      points: 3,
+      times: 1,
+      choreTimes: 1,
+      lastLoggedAt: '2026-10-03T10:00:00.000Z',
+      timesToday: 0,
+      logs: 1,
+    })
   })
 
   test('a backdated log can still be undone right after it was typed in', async () => {

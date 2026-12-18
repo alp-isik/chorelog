@@ -255,12 +255,10 @@ step('a meal logs for yesterday without a name', async () => {
   await openTab(memberPage, 'Chores')
   await memberPage.getByRole('button', { name: 'Log Make dinner' }).first().click()
   const sheet = memberPage.getByRole('dialog', { name: 'Make dinner' })
-  // In its first half second, the sheet ignores taps: the second tap of a double tap on "Log".
-  await memberPage.waitForTimeout(600)
   await sheet.getByRole('button', { name: 'How many, when, note' }).click()
   await sheet.getByText('Yesterday', { exact: true }).click()
   // 2 points at medium priority (x2).
-  await sheet.getByRole('button', { name: /^Log it, \+4/ }).click()
+  await sheet.getByRole('button', { name: /^Log it for yesterday, \+4/ }).click()
   await memberPage
     .getByRole('status')
     .filter({ hasText: 'Logged Make dinner for yesterday, +4' })

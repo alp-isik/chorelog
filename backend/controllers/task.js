@@ -1,5 +1,6 @@
 const { Op, fn, col } = require('sequelize')
-const { sequelize, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
+const { sequelize, Group, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
+const { readPeriod } = require('../services/period')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkLabelIsFree } = require('../utils/optionLabels')
@@ -66,34 +67,54 @@ function findInGroup(id, groupId, options = {}) {
 const optionsInclude = { model: TaskOption, as: 'options' }
 const optionsOrder = [{ model: TaskOption, as: 'options' }, 'id', 'ASC']
 const categoryInclude = { model: Category, as: 'category' }
+// The household's time zone, to know when today starts.
+const groupInclude = { model: Group, as: 'group', attributes: ['timeZone'] }
 
-// Who logged each task last: Map(task id -> { id, username }). taskTimes:
-// Map(task id -> the time of its last log). Two logs for the same second:
-// the one typed in last counts.
-async function lastLoggers(taskTimes) {
+// Who logged each task last, and how often it was done since the start of
+// today: { lastLoggers: Map(task id -> { id, username }), timesToday:
+// Map(task id -> times) }. taskTimes: Map(task id -> the time of its last
+// log). A log with an amount of 3 counts as 3. One query reads the last log
+// of each task and every log of today.
+async function readLastAndToday(taskTimes, startOfToday) {
+  const lastLoggers = new Map()
+  const timesToday = new Map()
   if (taskTimes.size === 0) {
-    return new Map()
+    return { lastLoggers, timesToday }
   }
   const logs = await TaskCompletion.findAll({
-    attributes: ['taskId'],
-    where: { [Op.or]: [...taskTimes].map(([taskId, completedAt]) => ({ taskId, completedAt })) },
+    attributes: ['taskId', 'quantity', 'completedAt'],
+    where: {
+      [Op.or]: [
+        ...[...taskTimes].map(([taskId, completedAt]) => ({ taskId, completedAt })),
+        { taskId: [...taskTimes.keys()], completedAt: { [Op.gte]: startOfToday } },
+      ],
+    },
     include: [{ model: User, as: 'user', attributes: ['id', 'username', 'isActive'] }],
-    order: [['id', 'ASC']],
+    // The last log of a task comes last. Two logs for the same second: the
+    // one typed in last counts.
+    order: [
+      ['completedAt', 'ASC'],
+      ['id', 'ASC'],
+    ],
   })
-  return new Map(
-    logs.map(({ taskId, user }) => [
-      taskId,
-      // A deleted account keeps its logs, not its name.
-      { id: user.id, username: user.isActive ? user.username : DELETED_MEMBER },
-    ]),
-  )
+  for (const { taskId, quantity, completedAt, user } of logs) {
+    // A deleted account keeps its logs, not its name.
+    const username = user.isActive ? user.username : DELETED_MEMBER
+    lastLoggers.set(taskId, { id: user.id, username })
+    if (completedAt >= startOfToday) {
+      timesToday.set(taskId, (timesToday.get(taskId) ?? 0) + quantity)
+    }
+  }
+  return { lastLoggers, timesToday }
 }
 
 // The tasks as JSON, each task and option with lastLoggedAt: the time of
 // its last log in the household, or null. The app sorts by it for "Not
 // done in a while" and for the recent options first. Each task also has
-// lastLoggedBy, the person of that log, or null. The query gives one
+// lastLoggedBy, the person of that log, or null, and timesToday, how often
+// the household did it today, in its own time zone. The first query gives one
 // row per task and option: the task's time is the latest of its rows.
+// tasks: read with groupInclude, which the answer leaves out.
 async function withLastLogs(tasks) {
   if (tasks.length === 0) {
     return []
@@ -116,12 +137,15 @@ async function withLastLogs(tasks) {
     }
   }
 
-  const loggers = await lastLoggers(taskTimes)
+  const today = readPeriod('day', null, null, tasks[0].group.timeZone)
+  const { lastLoggers, timesToday } = await readLastAndToday(taskTimes, today.since)
 
   return tasks.map((task) => {
     const json = task.toJSON()
+    delete json.group
     json.lastLoggedAt = taskTimes.get(task.id) ?? null
-    json.lastLoggedBy = loggers.get(task.id) ?? null
+    json.lastLoggedBy = lastLoggers.get(task.id) ?? null
+    json.timesToday = timesToday.get(task.id) ?? 0
     json.options = json.options.map((option) => ({
       ...option,
       lastLoggedAt: optionTimes.get(option.id) ?? null,
@@ -240,7 +264,7 @@ async function createTask(req, res) {
 async function listTasks(req, res) {
   const tasks = await Task.findAll({
     where: { groupId: req.user.groupId, isActive: true },
-    include: [optionsInclude, categoryInclude],
+    include: [optionsInclude, categoryInclude, groupInclude],
     order: [[categoryInclude, 'name', 'ASC'], ['name', 'ASC'], optionsOrder],
   })
 

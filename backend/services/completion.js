@@ -281,12 +281,11 @@ async function pageForTask(groupId, taskId, after) {
   return listPage(groupId, { taskId: task.id }, after)
 }
 
-const UNDO_WINDOW_MS = DAY_MS
+const REMOVE_DAYS = 30
 
-// The person who logged it, or an admin, can undo it for 24 hours.
-// It is for a misclick, not to rewrite history later. 24 hours, not
-// "the same day": that needs no time zone, and a log made at 23:59 can
-// still be undone.
+// The person who logged it, or an admin, can remove a log for 30 days. That
+// is long enough for a home to find a mistake, like the wrong day, and log it
+// again. The history before that stays as it is.
 async function deleteCompletion(currentUser, completionId) {
   const completion = await TaskCompletion.findOne({
     where: { id: completionId },
@@ -302,11 +301,11 @@ async function deleteCompletion(currentUser, completionId) {
     throw new AppError(403, 'You can only delete your own logged completions.')
   }
 
-  // createdAt, not completedAt: a backdated entry can still be undone
-  // for 24 hours after it was typed in.
+  // createdAt, not completedAt: a log for a day long ago can be removed too,
+  // for 30 days after it was typed in.
   const age = Date.now() - new Date(completion.createdAt).getTime()
-  if (age > UNDO_WINDOW_MS) {
-    throw new AppError(400, 'A completion can only be deleted within 24 hours after it was logged.')
+  if (age > REMOVE_DAYS * DAY_MS) {
+    throw new AppError(400, `A log can only be removed for ${REMOVE_DAYS} days after it was made.`)
   }
 
   await completion.destroy()
