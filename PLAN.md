@@ -6,6 +6,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Undo can take the next tap.** At 390 x 844 (also 375 x 667), scroll "Dust the shelves" to the top and log "Vacuum" below it. The message after the log puts Undo over the other Log button (280, 34), so a quick tap there undid "Vacuum". Keep Undo in the row just logged, or in a place kept free for it. Check that two quick taps on different chores log both. Check again after the Home Screen and QR work.
 - **A form opens under the tab bar.** At 390 x 844, the "⋯" button of "Cook dinner" near the bottom opens a form whose first label (y 798) is under the tabs (from y 786). Scroll just enough to show the row and its controls. Seen before the tab bar got slimmer: check again, also with the phone keyboard open.
+- **Invite code section** (feedback 2026-12-18, plan first):
+  - "Make a new code" sits next to "Show QR code", in one row.
+  - One copy button with the usual two-pages copy icon next to the code, in place of the text buttons.
+  - A new code never spells a bad or sensitive word: ban them.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
