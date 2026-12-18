@@ -46,6 +46,15 @@ function calendarDaysBetween(earlier, later) {
   return Math.round((end - start) / (24 * 60 * 60 * 1000))
 }
 
+// The time of an item's last log (lastLoggedAt) in ms, for sorting. Never
+// logged sorts before every log.
+export function lastLoggedTime(item) {
+  if (!item.lastLoggedAt) {
+    return -Infinity
+  }
+  return new Date(item.lastLoggedAt).getTime()
+}
+
 // "Last done today", "Last done yesterday", "Last done 12 days ago", or
 // "Never logged" for null.
 export function lastDoneText(isoText, now = new Date()) {

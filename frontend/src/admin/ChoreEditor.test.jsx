@@ -1,7 +1,7 @@
 // Edit mode on Chores: who sees it, the edit rows, categories, the chips
 // and the archived chores, through the whole app with a fake API.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -393,7 +393,6 @@ describe('archived chores', () => {
     await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
     await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
-    const section = within(screen.getByRole('heading', { name: 'Archived chores' }).parentElement)
-    expect(await section.findByText('Archive the task before deleting it.')).toBeInTheDocument()
+    expect(await findMessage('alert', 'Archive the task before deleting it.')).toBeInTheDocument()
   })
 })

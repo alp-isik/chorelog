@@ -13,7 +13,7 @@ import { ArchiveIcon, PencilIcon } from '../components/icons'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
 import { matchesSearch } from '../tasks/search'
-import { lastDoneText } from '../tasks/time'
+import { lastDoneText, lastLoggedTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
 import ArchivedChores from './ArchivedChores'
 import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
@@ -26,34 +26,23 @@ const VIEWS = [
   { id: 'stale', name: 'Not done in a while' },
 ]
 
-// [{ id, name, category, tasks }]: every category, also one with no chores,
-// so it can be renamed, deleted or get its first chore, then "Other" for
-// the chores with no category. Until the categories have loaded, only the
-// ones the chores use.
+// [{ id, name, tasks }] like groupByCategory, with every category, also
+// one with no chores, so it can be renamed, deleted or get its first chore.
+// Until the categories have loaded, only the ones the chores use.
 function editGroups(tasks, categories) {
+  const groups = groupByCategory(tasks)
   if (!categories) {
-    return groupByCategory(tasks).map((group) => ({
-      ...group,
-      category: group.id === 'none' ? null : { id: group.id, name: group.name },
-    }))
+    return groups
   }
-  const groups = categories.map((category) => ({
-    id: category.id,
-    name: category.name,
-    category,
-    tasks: tasks.filter((task) => task.category?.id === category.id),
-  }))
-  const other = tasks.filter((task) => !task.category)
-  if (other.length > 0) {
-    groups.push({ id: 'none', name: 'Other', category: null, tasks: other })
-  }
-  return groups
+  const named = categories.map(
+    (category) => groups.find((group) => group.id === category.id) ?? { ...category, tasks: [] },
+  )
+  return [...named, ...groups.filter((group) => group.id === 'none')]
 }
 
 // Never logged first, then the oldest last log. Same times keep the list's order.
 function byLastLog(tasks) {
-  const time = (task) => (task.lastLoggedAt ? new Date(task.lastLoggedAt).getTime() : -Infinity)
-  return [...tasks].sort((a, b) => time(a) - time(b))
+  return [...tasks].sort((a, b) => lastLoggedTime(a) - lastLoggedTime(b))
 }
 
 // initialSheet: a sheet to open at the start, or null (see ChoreSheet).
@@ -173,29 +162,33 @@ export default function ChoreEditor({
 
     return (
       <>
-        {groups.map((group) => (
-          <section key={group.id} className="mt-4">
-            {group.category ? (
-              <CategoryHeadingEditor
-                key={`${group.id}-${group.name}`}
-                category={group.category}
-                onRename={(name) => renameCategory(group.category, name)}
-                onDelete={() => deleteCategory(group.category)}
-              />
-            ) : (
-              <h2 className="font-marker text-xl font-bold">{group.name}</h2>
-            )}
-            {rowsOf(group.tasks, pointsLabel)}
-            {!filtering && (
-              <AddChoreButton
-                category={group.category}
-                onClick={() =>
-                  setSheet({ mode: 'new', categoryId: String(group.category?.id ?? '') })
-                }
-              />
-            )}
-          </section>
-        ))}
+        {groups.map((group) => {
+          // "Other" holds the chores with no category: it can't be renamed or deleted.
+          const category = group.id === 'none' ? null : group
+          return (
+            <section key={group.id} className="mt-4">
+              {category ? (
+                <CategoryHeadingEditor
+                  key={`${group.id}-${group.name}`}
+                  category={category}
+                  onRename={(name) => renameCategory(category, name)}
+                  onDelete={() => deleteCategory(category)}
+                />
+              ) : (
+                <h2 className="font-marker text-xl font-bold">{group.name}</h2>
+              )}
+              {rowsOf(group.tasks, pointsLabel)}
+              {!filtering && (
+                <AddChoreButton
+                  category={category}
+                  onClick={() =>
+                    setSheet({ mode: 'new', categoryId: category ? String(category.id) : '' })
+                  }
+                />
+              )}
+            </section>
+          )
+        })}
         {groups.length === 0 && (
           <AddChoreButton
             category={null}
@@ -209,7 +202,7 @@ export default function ChoreEditor({
 
   function content() {
     if (view === 'archived') {
-      return <ArchivedChores search={search} isOwner={isOwner} onChanged={reloadAll} />
+      return <ArchivedChores search={search} isOwner={isOwner} save={save} />
     }
     if (view === 'stale') {
       const shownTasks = byLastLog(tasks.filter((task) => matchesSearch(task, search)))

@@ -427,7 +427,7 @@ describe('logging a chore', () => {
 
     await user.click(screen.getByRole('radio', { name: /Pull/ }))
     await user.click(screen.getByRole('button', { name: 'One more' }))
-    await user.click(screen.getByRole('button', { name: 'Log it, +12 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+12\spts$/ }))
 
     expect(await findMessage('status', 'Logged Gym, +12 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
@@ -459,13 +459,13 @@ describe('logging a chore', () => {
     routes['POST /api/tasks/12/complete'] = completionFor(fixSomething, 15)
 
     await user.click(await screen.findByRole('button', { name: 'Log Fix something' }))
-    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
     expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
     expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('This chore needs a note.')
 
     await user.type(screen.getByLabelText('Note'), '  The door hinge ')
-    await user.click(screen.getByRole('button', { name: 'Log it, +15 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
 
     expect(await findMessage('status', 'Logged Fix something')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toEqual([
@@ -484,12 +484,12 @@ describe('logging a chore', () => {
 
     // The browser blocks a time after the field's max (now) and sends nothing.
     fireEvent.change(timeInput, { target: { value: '2099-01-01T10:00' } })
-    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
     expect(timeInput).toBeInvalid()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
 
     fireEvent.change(timeInput, { target: { value: '2026-12-01T09:30' } })
-    await user.click(screen.getByRole('button', { name: 'Log it, +4 pts' }))
+    await user.click(screen.getByRole('button', { name: /^Log it, \+4\spts$/ }))
 
     expect(await findMessage('status', 'Logged Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([

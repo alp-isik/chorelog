@@ -10,6 +10,7 @@
 // screen reader reads each new message.
 
 import { useRef, useState } from 'react'
+import { earnedLabel } from './points'
 
 // The ring lies on the middle of the 2px border of the 44px close button.
 const RING_RADIUS = 21
@@ -34,11 +35,11 @@ function messageText(message) {
   if (message.undone) {
     return `Undid ${name}.`
   }
-  // A chore worth no points is only counted.
-  if (message.completion.pointsEarned === 0) {
+  const earned = earnedLabel(message.completion.pointsEarned)
+  if (!earned) {
     return `Logged ${name}.`
   }
-  return `Logged ${name}, +${message.completion.pointsEarned}\u00a0pts`
+  return `Logged ${name}, ${earned}`
 }
 
 // A new log, or the same log undone, starts a new countdown.

@@ -15,7 +15,7 @@ import ErrorMessage from '../components/ErrorMessage'
 import { CategoryArt } from './ChoreArt'
 import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
-import { pointsLabel } from './points'
+import { activeOptions, pointsLabel } from './points'
 
 // After a one-tap log, more taps on the row in this time are ignored, so
 // quick taps send one log. Undo is there for a tap that was meant.
@@ -141,11 +141,11 @@ function CategoryPicker({ groups, picked, onPick }) {
 // The active options shown as buttons on the row, or null: a chore with 1
 // to 4 options and no required note.
 function optionButtonsOf(task) {
-  const activeOptions = task.options.filter((option) => option.isActive)
-  if (!task.hasOptions || task.requiresComment || activeOptions.length > MAX_OPTION_BUTTONS) {
+  const options = activeOptions(task)
+  if (!task.hasOptions || task.requiresComment || options.length > MAX_OPTION_BUTTONS) {
     return null
   }
-  return activeOptions
+  return options
 }
 
 function ChoreRow({ task, onLogged, onOptionAdded }) {
@@ -194,7 +194,8 @@ function ChoreRow({ task, onLogged, onOptionAdded }) {
   // button, or to "More" on a row with option buttons.
   function handlePanelLogged(completion) {
     setPanelOpen(false)
-    ;(rowButton.current ?? moreButton.current).focus()
+    const button = rowButton.current ?? moreButton.current
+    button.focus()
     onLogged(completion)
   }
 

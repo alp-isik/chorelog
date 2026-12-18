@@ -6,33 +6,25 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
-import ErrorMessage from '../components/ErrorMessage'
 import LoadFailed from '../components/LoadFailed'
 import { TrashIcon } from '../components/icons'
 import { matchesSearch } from '../tasks/search'
 import { pointsLabel } from '../tasks/points'
 import { useFetch } from '../useFetch'
 
-// onChanged(message) runs after a change, with what happened.
-export default function ArchivedChores({ search, isOwner, onChanged }) {
+// save(request, message) runs one API call, then loads the chores again and
+// says what happened, or shows the error. It returns true when it worked.
+export default function ArchivedChores({ search, isOwner, save }) {
   const archived = useFetch('/tasks/archived')
-  const [error, setError] = useState(null)
   const heading = useRef(null)
 
-  // Runs one API call, then loads the lists again. A change can take the
-  // row away, with the button that had the focus: after a change that
-  // worked, the focus moves to the heading.
+  // A change can take the row away, with the button that had the focus:
+  // after a change that worked, the focus moves to the heading.
   async function saveRow(request, message) {
-    setError(null)
-    try {
-      await request()
-    } catch (saveError) {
-      setError(saveError.message)
-      return
+    if (await save(request, message)) {
+      archived.reload()
+      heading.current.focus()
     }
-    archived.reload()
-    onChanged(message)
-    heading.current.focus()
   }
 
   function content() {
@@ -80,7 +72,6 @@ export default function ArchivedChores({ search, isOwner, onChanged }) {
       <h2 ref={heading} tabIndex={-1} className="font-marker text-xl font-bold">
         Archived chores
       </h2>
-      <ErrorMessage text={error} className="mt-3" />
       {content()}
     </section>
   )
