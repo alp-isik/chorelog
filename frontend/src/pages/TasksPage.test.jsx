@@ -82,14 +82,12 @@ function setUp({
   user = alpInFlat,
   tasks = [gym, dishes, fixSomething],
   tasksAnswer = { body: { tasks } },
-  logs = [],
   monthLogs = [],
 } = {}) {
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': tasksAnswer,
-    'GET /api/completions?days=7': { body: { completions: logs } },
     'GET /api/completions?days=30': { body: { completions: monthLogs } },
   }
   const fetchMock = mockApi(routes)
@@ -117,23 +115,19 @@ async function openSheet(user, clock, name) {
   return screen.getByRole('dialog', { name })
 }
 
-function logsLoadCount(fetchMock) {
-  return sentBodies(fetchMock, 'GET', '/api/completions?days=7').length
+function pointsLoadCount(fetchMock) {
+  return sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length
 }
 
 describe('chore list', () => {
   it('groups chores by category with "Other" last, and shows their points', async () => {
     setUp()
 
-    // The page heading (h1), then one h2 per category, then "Last 7 days".
+    // The page heading (h1), then one h2 per category.
     await screen.findByRole('heading', { name: 'Kitchen' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Chores')
     const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      'Kitchen',
-      'Other',
-      'Last 7 days',
-    ])
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Kitchen', 'Other'])
     // 2 points x medium (2), 5 x high (3), options 4 and 6 x low (1); Legs is archived.
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toHaveTextContent('4 pts')
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveTextContent('15 pts')
@@ -179,24 +173,6 @@ describe('chore list', () => {
 
     await screen.findByRole('heading', { name: 'Kitchen' })
     expect(screen.queryByRole('button', { name: /^Category:/ })).not.toBeInTheDocument()
-  })
-
-  it('"Last 7 days" is closed at first, and the button on top opens it', async () => {
-    const { user } = setUp({ logs: [makeLog(2, mia, 1)] })
-    const toggle = await screen.findByRole('button', { name: 'Last 7 days' })
-    await screen.findByRole('heading', { name: 'Kitchen' })
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('Mia')).not.toBeVisible()
-
-    await user.click(screen.getByRole('button', { name: 'Show the last 7 days' }))
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle).toHaveFocus()
-    expect(screen.getByText('Mia')).toBeVisible()
-
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows no headings when no chore has a category', async () => {
@@ -252,7 +228,6 @@ describe('your usual', () => {
       'Your usual',
       'Kitchen',
       'Other',
-      'Last 7 days',
     ])
     // They show in their category too.
     expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(2)
@@ -265,11 +240,7 @@ describe('your usual', () => {
 
     expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
     const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      'Your usual',
-      'All chores',
-      'Last 7 days',
-    ])
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Your usual', 'All chores'])
   })
 
   it('is not there when no chore was logged twice', async () => {
@@ -325,14 +296,14 @@ describe('your usual', () => {
     await user.click(screen.getAllByRole('button', { name: 'Log Dishes' })[0])
 
     expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
-    expect(logsLoadCount(fetchMock)).toBe(2)
+    expect(pointsLoadCount(fetchMock)).toBe(2)
     expect(sentBodies(fetchMock, 'GET', '/api/completions?days=30')).toHaveLength(1)
     expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
   })
 })
 
 describe('logging a chore', () => {
-  it('logs a simple chore in one tap, shows the points and loads the logs again', async () => {
+  it('logs a simple chore in one tap, shows the points and loads the points again', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
@@ -340,7 +311,7 @@ describe('logging a chore', () => {
 
     expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{}])
-    expect(logsLoadCount(fetchMock)).toBe(2)
+    expect(pointsLoadCount(fetchMock)).toBe(2)
   })
 
   it('keeps the focus on a Log button while it is busy, and sends one log only', async () => {
@@ -854,76 +825,7 @@ describe('the log sheet', () => {
   })
 })
 
-// The undo buttons in the list show once "Last 7 days" is open.
-async function openLogs(user) {
-  await user.click(await screen.findByRole('button', { name: 'Last 7 days' }))
-}
-
-describe('last 7 days', () => {
-  // The API sends this name for an account that was deleted.
-  it('shows the log of a deleted account as "Deleted member", with its points', async () => {
-    const deletedMember = { id: 7, username: 'Deleted member' }
-    const { user } = setUp({ logs: [makeLog(1, deletedMember, 30)] })
-    await openLogs(user)
-
-    const row = (await screen.findByText('Deleted member')).closest('li')
-    expect(row).toHaveTextContent('Deleted member Dishes')
-    expect(row).toHaveTextContent('+4 pts')
-  })
-})
-
-describe('undo', () => {
-  it('a member can undo only their own logs from the last 24 hours', async () => {
-    const { user } = setUp({
-      logs: [makeLog(1, alpInFlat, 1), makeLog(2, mia, 1), makeLog(3, alpInFlat, 25)],
-    })
-    await openLogs(user)
-
-    expect(await screen.findByText('Mia')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
-  })
-
-  it("an admin removes someone else's log only after a confirm", async () => {
-    const { routes, fetchMock, user } = setUp({
-      user: { ...alpInFlat, role: 'admin' },
-      logs: [makeLog(1, alpInFlat, 1), makeLog(2, mia, 1), makeLog(3, mia, 25)],
-    })
-    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
-    await openLogs(user)
-
-    // Your own log keeps one-tap Undo.
-    expect(await screen.findByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Undo Dishes by Mia' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
-
-    const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
-    await user.click(remove)
-    expect(screen.getByText("Remove Mia's Dishes? They lose 4 pts.")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(remove).toHaveFocus()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toEqual([])
-
-    await user.click(remove)
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-
-    await waitFor(() => expect(logsLoadCount(fetchMock)).toBe(2))
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Last 7 days' })).toHaveFocus()
-  })
-
-  it('undo deletes the log and loads the list again', async () => {
-    const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, alpInFlat, 1)] })
-    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
-    await openLogs(user)
-
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
-
-    await waitFor(() => expect(logsLoadCount(fetchMock)).toBe(2))
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(1)
-  })
-
+describe('the message after a log', () => {
   it('the message after a log has its own Undo, then says what was undone', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
@@ -1005,22 +907,5 @@ describe('undo', () => {
     ).toBeInTheDocument()
     expect(countdownRing()).toBeNull()
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
-  })
-
-  it('the message has no Undo once the same log is undone in "Last 7 days"', async () => {
-    const { routes, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
-    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
-
-    const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
-    // The list loads again after the log, and then holds it.
-    routes['GET /api/completions?days=7'] = { body: { completions: [makeLog(99, alpInFlat, 0)] } }
-    await user.click(logDishes)
-    expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
-    await openLogs(user)
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
-
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
 })

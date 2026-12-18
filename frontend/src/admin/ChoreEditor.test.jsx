@@ -122,12 +122,7 @@ describe('the list in edit mode', () => {
     await startEditing(user)
 
     const headings = await screen.findAllByRole('heading', { level: 2 })
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      'Garden',
-      'Kitchen',
-      'Other',
-      'Last 7 days',
-    ])
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Garden', 'Kitchen', 'Other'])
     expect(screen.getByRole('button', { name: 'Add a chore to Garden' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add a chore to Kitchen' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add a chore' })).toBeInTheDocument()

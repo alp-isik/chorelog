@@ -25,11 +25,11 @@ function expectTabs(bar, names) {
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores, Household and Profile, with Chores open on the home page', async () => {
+  it('shows a member Chores, Stats, Household and Profile, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Household', 'Profile'])
+    expectTabs(bar, ['Chores', 'Stats', 'Household', 'Profile'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Household' })).not.toHaveAttribute('aria-current')
   })
@@ -38,7 +38,7 @@ describe('tab bar', () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Household', 'Profile'])
+    expectTabs(bar, ['Chores', 'Stats', 'Household', 'Profile'])
 
     await user.click(bar.getByRole('link', { name: 'Household' }))
     expect(bar.getByRole('link', { name: 'Household' })).toHaveAttribute('aria-current', 'page')
@@ -59,6 +59,11 @@ describe('tab bar', () => {
     const profile = await screen.findByRole('heading', { name: 'Alp', level: 1 })
     await waitFor(() => expect(profile).toHaveFocus())
     expect(document.title).toBe('Profile - ChoreLog')
+
+    await user.click((await tabBar()).getByRole('link', { name: 'Stats' }))
+    const stats = await screen.findByRole('heading', { name: 'Stats', level: 1 })
+    await waitFor(() => expect(stats).toHaveFocus())
+    expect(document.title).toBe('Stats - ChoreLog')
   })
 
   it('is not on the page to start or join a household', async () => {

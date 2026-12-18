@@ -1,7 +1,7 @@
 // The household's chores, grouped by category, with "Your usual" on top
 // while all categories show. With no categories, an "All chores" heading
 // under "Your usual" keeps the rest from looking like part of it. With 2 or
-// more groups, category buttons on top, folded away like "Last 7 days", show
+// more groups, category buttons on top, folded away under one row, show
 // one category at a time, or all of them. The pick is not saved. A tap on a
 // simple chore's row logs 1, now, and more taps in the next second are
 // ignored. Its side button opens the log panel for an amount, an earlier
@@ -86,7 +86,7 @@ function CategoryHeading({ name }) {
   )
 }
 
-// A fold like "Last 7 days": a row with the picked category and a chevron
+// A fold: a row with the picked category and a chevron
 // at the side. A tap opens the category buttons, which wrap onto more lines.
 // They stay open after a pick, so you can look through them one by one.
 function CategoryPicker({ groups, picked, onPick }) {
