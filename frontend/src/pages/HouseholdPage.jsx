@@ -2,8 +2,8 @@
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
-// all time, this month, this week, last week or a range of days (highest
-// first), their roles and the actions on them. Last, the invite code (admins).
+// all time (at the start), this month, this week, last week or a range of
+// days (highest first), their roles and the actions on them. Last, the invite code (admins).
 // The days start in the household's time zone, so everyone sees the same
 // totals.
 
@@ -40,7 +40,11 @@ export default function HouseholdPage() {
   const heading = usePageTitle(`${user.group.name} - Household`)
   // After a change to a person, the focus goes here, by the list.
   const pointsHeading = useRef(null)
-  const period = usePeriod(['all', 'month', 'week', 'last-week', 'range'], user.group.timeZone)
+  const period = usePeriod(
+    ['all', 'month', 'week', 'last-week', 'range'],
+    user.group.timeZone,
+    'all',
+  )
   const points = useFetch(`/group/points?${period.query}`)
   const { showBriefly } = useMessages()
 

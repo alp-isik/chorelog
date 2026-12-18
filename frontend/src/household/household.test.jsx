@@ -42,7 +42,7 @@ function setUp({
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user: me } },
-    'GET /api/group/points?period=week': noPoints('week', members),
+    'GET /api/group/points?period=all': noPoints('all', members),
     // The member actions. The page loads the points again after them.
     'DELETE /api/group/members/3': { body: {} },
     'PATCH /api/group/members/3/role': { body: {} },
@@ -107,11 +107,11 @@ describe('household page: name and time zone, people, invite code', () => {
     ).toEqual(['⋯', 'Remove'])
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
     expect(row('Sam')).toHaveTextContent('Remove Sam from the household?')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() =>
-      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+      expect(loads(fetchMock, '/api/group/points?period=all')).toBe(pointsLoads + 1),
     )
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
@@ -122,7 +122,7 @@ describe('household page: name and time zone, people, invite code', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
     await screen.findByText('Sam')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
     const focus = vi.spyOn(HTMLElement.prototype, 'focus')
 
     await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
@@ -130,7 +130,7 @@ describe('household page: name and time zone, people, invite code', () => {
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() =>
-      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+      expect(loads(fetchMock, '/api/group/points?period=all')).toBe(pointsLoads + 1),
     )
     const heading = screen.getByRole('heading', { level: 2, name: 'Points' })
     expect(heading).toHaveFocus()
@@ -161,9 +161,9 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(row('Sam')).toHaveTextContent('Make Sam an admin?')
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
     const meLoads = loads(fetchMock, '/api/auth/me')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
     // The list comes from the points: after the change it has Sam as an admin.
-    routes['GET /api/group/points?period=week'] = noPoints('week', [
+    routes['GET /api/group/points?period=all'] = noPoints('all', [
       { id: 1, username: 'Alp', role: 'owner' },
       { ...sam, role: 'admin' },
       kim,
@@ -171,7 +171,7 @@ describe('household page: name and time zone, people, invite code', () => {
     await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
 
     await waitFor(() =>
-      expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1),
+      expect(loads(fetchMock, '/api/group/points?period=all')).toBe(pointsLoads + 1),
     )
     expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
     await waitFor(() => expect(row('Sam')).toHaveTextContent('SamAdmin'))
@@ -340,7 +340,7 @@ describe('household page: name and time zone, people, invite code', () => {
     await user.type(screen.getByRole('textbox', { name: 'Household name' }), '  Home ')
     await user.selectOptions(zone, 'Asia/Tokyo')
     const meLoads = loads(fetchMock, '/api/auth/me')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
@@ -348,7 +348,7 @@ describe('household page: name and time zone, people, invite code', () => {
       { name: 'Home', timeZone: 'Asia/Tokyo' },
     ])
     // A new time zone moves the start of the points week.
-    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads + 1)
+    expect(loads(fetchMock, '/api/group/points?period=all')).toBe(pointsLoads + 1)
     expect(await findMessage('status', 'Saved Home.')).toBeInTheDocument()
     // The form is gone: the focus is back on the pencil that opened it.
     expect(screen.getByRole('button', { name: 'Edit household' })).toHaveFocus()
@@ -366,12 +366,12 @@ describe('household page: name and time zone, people, invite code', () => {
     await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
     await user.type(screen.getByRole('textbox', { name: 'Household name' }), 'Home')
     const meLoads = loads(fetchMock, '/api/auth/me')
-    const pointsLoads = loads(fetchMock, '/api/group/points?period=week')
+    const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
     expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ name: 'Home' }])
-    expect(loads(fetchMock, '/api/group/points?period=week')).toBe(pointsLoads)
+    expect(loads(fetchMock, '/api/group/points?period=all')).toBe(pointsLoads)
   })
 })
 

@@ -21,7 +21,7 @@ import { useKeptState } from '../keptPlace'
 import { useMessages, useTellIfGone } from '../messages'
 import { postOnce } from '../postOnce'
 import { chorePageFromList } from '../stats/chorePage'
-import { CategoryArt } from './ChoreArt'
+import CategoryHeading from './CategoryHeading'
 import { groupByCategory } from './groupByCategory'
 import LogFormSheet from './LogFormSheet'
 import LogSheet from './LogSheet'
@@ -108,15 +108,6 @@ function StaleChores({ tasks, rowProps }) {
         showLastDone
       />
     </section>
-  )
-}
-
-function CategoryHeading({ name }) {
-  return (
-    <h2 className="flex items-center justify-between gap-2 font-marker text-xl font-bold">
-      <span className="min-w-0 break-words">{name}</span>
-      <CategoryArt name={name} />
-    </h2>
   )
 }
 

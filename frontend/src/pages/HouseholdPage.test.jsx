@@ -10,12 +10,14 @@ import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/
 
 // Monday 7 December 2026, 00:00 in Oslo. In UTC it is still Sunday.
 const weekStart = '2026-12-06T23:00:00.000Z'
+// Tuesday 1 December 2026, 00:00 in Oslo.
+const monthStart = '2026-11-30T23:00:00.000Z'
 
 function pointsAnswer(period, members, since = weekStart) {
   return { body: { period, since, timeZone: 'Europe/Oslo', members } }
 }
 
-const weekMembers = [
+const flatMembers = [
   { id: 2, username: 'Mia', role: 'owner', points: 24 },
   { id: 1, username: 'Alp', role: 'member', points: 12 },
   { id: 3, username: 'Sam', role: 'admin', points: 0 },
@@ -36,7 +38,9 @@ function setUp(path, routes = {}) {
   saveToken('tok')
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group/points?period=week': pointsAnswer('week', weekMembers),
+    'GET /api/group/points?period=all': pointsAnswer('all', flatMembers, null),
+    'GET /api/group/points?period=month': pointsAnswer('month', flatMembers, monthStart),
+    'GET /api/group/points?period=week': pointsAnswer('week', flatMembers),
     'GET /api/group': {
       body: {
         group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
@@ -56,10 +60,10 @@ function rowNames() {
 }
 
 describe('points on the Household page', () => {
-  it('lists everyone highest first with their role, marks you and the top, from the household week start', async () => {
+  it('lists everyone highest first with their role, marks you and the top, for all time at the start', async () => {
     setUp('/household')
 
-    expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
+    expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
     expect(rowNames()).toEqual([
       'M1st placeMiaTopOwner24 pts',
       'A2nd placeAlp (you)Member12 pts',
@@ -79,7 +83,7 @@ describe('points on the Household page', () => {
 
   it('shows the fridge at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
     setUp('/household')
-    await screen.findByText(/^Since Monday/)
+    await screen.findByRole('list', { name: 'Points' })
 
     const pictures = [...screen.getByRole('banner').querySelectorAll('img')]
     expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/household-fridge/)
@@ -99,7 +103,7 @@ describe('points on the Household page', () => {
 
   it('marks everyone with the top score when there is a tie', async () => {
     setUp('/household', {
-      'GET /api/group/points?period=week': pointsAnswer('week', [
+      'GET /api/group/points?period=all': pointsAnswer('all', [
         { id: 1, username: 'Alp', role: 'member', points: 8 },
         { id: 2, username: 'Mia', role: 'owner', points: 8 },
       ]),
@@ -109,7 +113,7 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Top')).toHaveLength(2)
   })
 
-  it('lists the periods from big to small, with Week picked and Dates as a calendar with a tooltip', async () => {
+  it('lists the periods from big to small, with All picked and Dates as a calendar with a tooltip', async () => {
     setUp('/household')
     await screen.findByRole('list', { name: 'Points' })
 
@@ -122,13 +126,13 @@ describe('points on the Household page', () => {
       'Last week',
       'Dates',
     ])
-    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
     const dates = screen.getByRole('radio', { name: 'Dates' }).labels[0]
     expect(dates).toHaveAttribute('title', 'Dates')
     expect(dates.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('loads this month and all time from the tabs', async () => {
+  it('loads this month, this week and all time from the tabs', async () => {
     const { fetchMock, user } = setUp('/household', {
       'GET /api/group/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 40 },
@@ -148,6 +152,10 @@ describe('points on the Household page', () => {
     await user.click(screen.getByRole('radio', { name: 'Month' }))
     expect(await screen.findByText('40 pts')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('A1st placeAlp (you)TopMember40 pts')
+
+    // From Monday in the household's time zone.
+    await user.click(screen.getByRole('radio', { name: 'Week' }))
+    expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: 'All' }))
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
@@ -223,13 +231,13 @@ describe('points on the Household page', () => {
 
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
     const { user } = setUp('/household', {
-      'GET /api/group/points?period=week': pointsAnswer('week', [
+      'GET /api/group/points?period=all': pointsAnswer('all', [
         { id: 1, username: 'Alp', role: 'member', points: 0 },
         { id: 2, username: 'Mia', role: 'owner', points: 0 },
       ]),
     })
 
-    expect(await screen.findByText(/No points yet this week/)).toBeInTheDocument()
+    expect(await screen.findByText(/No points yet\./)).toBeInTheDocument()
     // Nobody is on top with 0 points.
     expect(rowNames()).toEqual(['Alp (you)Member0 pts', 'MiaOwner0 pts'])
 
@@ -239,14 +247,14 @@ describe('points on the Household page', () => {
 
   it('shows the error and loads again on "Try again"', async () => {
     const { routes, user } = setUp('/household', {
-      'GET /api/group/points?period=week': {
+      'GET /api/group/points?period=all': {
         status: 503,
         body: { error: 'The database is not available.' },
       },
     })
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    routes['GET /api/group/points?period=week'] = pointsAnswer('week', weekMembers)
+    routes['GET /api/group/points?period=all'] = pointsAnswer('all', flatMembers, null)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
   })
@@ -270,7 +278,7 @@ describe('a part of the Household page that fails to load', () => {
     setUp('/household', {
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/group': flatWithCode,
-      'GET /api/group/points?period=week': {
+      'GET /api/group/points?period=all': {
         status: 503,
         body: { error: 'The database is not available.' },
       },
@@ -300,10 +308,10 @@ describe('a part of the Household page that fails to load', () => {
 })
 
 describe('points bar on the tasks page', () => {
-  it("shows this week's share of everyone with points, and opens the Household page", async () => {
+  it("shows this month's share of everyone with points, and opens the Household page", async () => {
     const { user } = setUp('/')
 
-    const bar = await screen.findByRole('link', { name: /Points this week/ })
+    const bar = await screen.findByRole('link', { name: /Points this month/ })
     expect(bar).toHaveTextContent('Mia 24')
     expect(bar).toHaveTextContent('You 12')
     expect(bar).not.toHaveTextContent('Sam')
@@ -313,15 +321,15 @@ describe('points bar on the tasks page', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Points' })).toBeInTheDocument()
   })
 
-  it('says so when nobody has points this week', async () => {
+  it('says so when nobody has points this month', async () => {
     setUp('/', {
-      'GET /api/group/points?period=week': pointsAnswer('week', [
+      'GET /api/group/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 0 },
       ]),
     })
 
-    expect(await screen.findByRole('link', { name: /Points this week/ })).toHaveTextContent(
-      'No points yet this week.',
+    expect(await screen.findByRole('link', { name: /Points this month/ })).toHaveTextContent(
+      'No points yet this month.',
     )
   })
 
@@ -340,13 +348,13 @@ describe('points bar on the tasks page', () => {
         },
       },
     })
-    await screen.findByRole('link', { name: /Points this week/ })
-    const loadsBefore = sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length
+    await screen.findByRole('link', { name: /Points this month/ })
+    const loadsBefore = sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length).toBe(
+      expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length).toBe(
         loadsBefore + 1,
       ),
     )

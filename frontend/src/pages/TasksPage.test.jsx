@@ -130,7 +130,7 @@ async function openForm(user, name) {
 }
 
 function pointsLoadCount(fetchMock) {
-  return sentBodies(fetchMock, 'GET', '/api/group/points?period=week').length
+  return sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
 }
 
 describe('chore list', () => {
@@ -893,7 +893,7 @@ describe('search', () => {
       { id: 3, username: 'Leo', role: 'admin', points: 0 },
     ]
     const { user } = setUp({
-      routes: { 'GET /api/group/points?period=week': { body: { members } } },
+      routes: { 'GET /api/group/points?period=month': { body: { members } } },
     })
 
     await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'litter')

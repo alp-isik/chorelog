@@ -1,4 +1,4 @@
-// This week's points on the tasks page: one bar, split into each person's
+// This month's points on the tasks page: one bar, split into each person's
 // share, with the names and points under it. A tap opens the Household page.
 
 import { Link } from 'react-router'
@@ -18,14 +18,14 @@ export default function PointsBar({ members, userId }) {
     >
       <span aria-hidden="true" className="note-pins" />
       <span className="flex items-center justify-between gap-3 px-2">
-        <span className="font-bold">Points this week</span>
+        <span className="font-bold">Points this month</span>
         <ForwardIcon />
         <span className="sr-only">See all points</span>
       </span>
 
       <ShareBar shares={shares} members={members} />
 
-      {scorers.length === 0 && <span className="mt-2 block">No points yet this week.</span>}
+      {scorers.length === 0 && <span className="mt-2 block">No points yet this month.</span>}
       {scorers.length > 0 && (
         <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member) => (

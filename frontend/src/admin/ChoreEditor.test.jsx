@@ -124,6 +124,17 @@ describe('the list in edit mode', () => {
     expect(screen.getByRole('button', { name: 'Add a chore' })).toBeInTheDocument()
   })
 
+  it('keeps the picture next to the category name', async () => {
+    const { user } = setUp()
+    const kitchen = await screen.findByRole('heading', { name: 'Kitchen' })
+    const picture = kitchen.querySelector('img').src
+    expect(picture).toMatch(/category-kitchen/)
+
+    await startEditing(user)
+    const kitchenInEditMode = await screen.findByRole('heading', { name: 'Kitchen' })
+    expect(kitchenInEditMode.querySelector('img')).toHaveAttribute('src', new URL(picture).pathname)
+  })
+
   it('archives a chore at once and says where it went', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
