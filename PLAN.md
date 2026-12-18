@@ -4,6 +4,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
+- **How often, easier to read** (asked for 2026-12-18): buttons for each person, as on Stats (Everyone, you, the others), and fewer things on the page at once. The page of one chore stays as it is.
 - **A small picture next to "Your usual"** (asked for 2026-12-18): a habit, such as a calendar with ticked days, painted like the category pictures, level with the name and with the same gap.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
