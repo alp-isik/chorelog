@@ -8,6 +8,7 @@ import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon, TrashIcon } from '../components/icons'
+import CategoryHeading from '../tasks/CategoryHeading'
 import { useSave } from '../useSave'
 import { MAX_CATEGORY_NAME } from './choreInput'
 
@@ -92,13 +93,7 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
 
   return (
     <div className="flex items-center gap-2">
-      <h2
-        ref={heading}
-        tabIndex={-1}
-        className="min-w-0 flex-1 font-marker text-xl font-bold break-words"
-      >
-        {category.name}
-      </h2>
+      <CategoryHeading ref={heading} tabIndex={-1} name={category.name} />
       <button
         ref={renameButton}
         type="button"

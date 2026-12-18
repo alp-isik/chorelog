@@ -29,8 +29,11 @@ const defaultRoutes = {
     body: { period: 'week', since: null, until: null, timeZone: 'UTC', previous: null, chores: [] },
   },
   'GET /api/completions?days=30': { body: { completions: [] } },
-  'GET /api/group/points?period=week': {
-    body: { period: 'week', since: null, timeZone: 'UTC', members: [] },
+  'GET /api/group/points?period=all': {
+    body: { period: 'all', since: null, timeZone: 'UTC', members: [] },
+  },
+  'GET /api/group/points?period=month': {
+    body: { period: 'month', since: null, timeZone: 'UTC', members: [] },
   },
 }
 

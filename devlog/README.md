@@ -2,6 +2,12 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, pictures that stay and the long view
+
+- The picture of a category stands right after its name, and stays there in edit mode, with the edit buttons at the right.
+- Household opens on the points of all time. The note on Chores shows the points of this month.
+- Tried in Chrome at 390 x 844, 320 x 568 and 1280 x 800, light and dark: the pictures do not move when edit mode starts.
+
 ## 2026-12-18, nothing twice, nothing lost
 
 - A double tap on a button that goes away (a sheet, Archive, "Bring back", Undo) no longer hits what comes under the finger. A quick tap anywhere else counts at once.

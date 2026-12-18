@@ -119,20 +119,20 @@ function ChoreTags({ chore }) {
     return null
   }
   return (
-    <div className="mt-1 flex items-center justify-between gap-3">
-      <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        {chore.category && (
+    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {chore.category && (
+        <span className="flex min-w-0 items-center gap-3">
           <span className="min-w-0 font-marker text-xl font-bold break-words">
             {chore.category.name}
           </span>
-        )}
-        {!chore.isActive && (
-          <span className="rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold">
-            Archived
-          </span>
-        )}
-      </p>
-      {chore.category && <CategoryArt name={chore.category.name} />}
-    </div>
+          <CategoryArt name={chore.category.name} />
+        </span>
+      )}
+      {!chore.isActive && (
+        <span className="rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold">
+          Archived
+        </span>
+      )}
+    </p>
   )
 }

@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import { ArchiveIcon, PencilIcon } from '../components/icons'
+import CategoryHeading from '../tasks/CategoryHeading'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
 import { matchesSearch } from '../tasks/search'
@@ -178,7 +179,7 @@ export default function ChoreEditor({
                   onDelete={() => deleteCategory(category)}
                 />
               ) : (
-                <h2 className="font-marker text-xl font-bold">{group.name}</h2>
+                <CategoryHeading name={group.name} />
               )}
               {rowsOf(group.tasks, pointsLabel)}
               {!filtering && (

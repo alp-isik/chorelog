@@ -218,7 +218,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
 | `src/people/` | The color and letters of a person, and the bar with each person's share. |
 | `src/period/` | The period buttons that Stats and Household share. |
-| `src/points/` | The points bar on the tasks page. |
+| `src/points/` | The points bar on the tasks page (this month). |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
 | `src/profile/` | The parts of the profile page and the account settings, and the stats worked out from your logs. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |

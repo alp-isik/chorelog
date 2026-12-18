@@ -60,15 +60,15 @@ function findRangeError({ from, to }) {
 }
 
 // values: the periods to offer, like ['all', 'month', 'week', 'range'].
-// Week is picked at the start. The pick is in the page's address, so Back
-// and a reload keep it. query is the part of the API address for the
+// start: the one picked when the page opens. The pick is in the page's
+// address, so Back and a reload keep it. query is the part of the API address for the
 // period, with the last range that has no mistake: its numbers stay on
 // screen while a date field is wrong.
-export function usePeriod(values, timeZone) {
+export function usePeriod(values, timeZone, start = 'week') {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const asked = params.get('period')
-  const period = values.includes(asked) ? asked : 'week'
+  const period = values.includes(asked) ? asked : start
   const [typedRange, setTypedRange] = useState(() => {
     const range = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
     return findRangeError(range) ? lastSevenDaysRange(timeZone) : range

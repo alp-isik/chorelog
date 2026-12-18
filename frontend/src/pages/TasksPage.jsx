@@ -1,4 +1,4 @@
-// The home page in a household: this week's points, a search over the
+// The home page in a household: this month's points, a search over the
 // chores, and the chores to log (with your usual ones on top). Admins also
 // set up the chores here: "Edit list" turns on edit mode (ChoreEditor), and
 // "Done" in its place turns it off. A search with no match offers to add the
@@ -57,7 +57,7 @@ export default function TasksPage() {
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
-  const points = useFetch('/group/points?period=week')
+  const points = useFetch('/group/points?period=month')
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
   const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
