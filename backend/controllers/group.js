@@ -39,6 +39,15 @@ async function renewInviteCode(req, res) {
   res.json({ inviteCode: group.inviteCode })
 }
 
+// GET /api/group/invite/:code
+// No login: an invite link shows whose household it is before someone makes an
+// account. Only the name, never an id, a person or a number.
+async function getInvite(req, res) {
+  const group = await groupService.findByInviteCode(req.params.code)
+
+  res.json({ household: { name: group.name } })
+}
+
 // POST /api/group/join
 async function joinGroup(req, res) {
   const group = await groupService.joinGroup(req.user, req.body.inviteCode)
@@ -98,6 +107,7 @@ module.exports = {
   createGroup,
   updateGroup,
   renewInviteCode,
+  getInvite,
   joinGroup,
   leaveGroup,
   removeMember,

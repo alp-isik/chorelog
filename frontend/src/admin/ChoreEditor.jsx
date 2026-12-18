@@ -8,13 +8,13 @@
 import { useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
-import StatusMessage from '../components/StatusMessage'
 import { ArchiveIcon, PencilIcon } from '../components/icons'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
 import { matchesSearch } from '../tasks/search'
 import { lastDoneText, lastLoggedTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
+import AddMissingChore from './AddMissingChore'
 import ArchivedChores from './ArchivedChores'
 import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
 import ChoreSheet from './ChoreSheet'
@@ -46,8 +46,10 @@ function byLastLog(tasks) {
 }
 
 // initialSheet: a sheet to open at the start, or null (see ChoreSheet).
-// onChanged loads the chores again. onFocusLost moves the focus on when the
-// focused button went away with its row or heading.
+// onChanged loads the chores again, and gets a message when one says what
+// was done. onMissingAdded gets the chore added from a search with no match.
+// onFocusLost moves the focus on when the focused button went away with its
+// row or heading.
 export default function ChoreEditor({
   tasks,
   search,
@@ -55,19 +57,18 @@ export default function ChoreEditor({
   isOwner,
   initialSheet,
   onChanged,
+  onMissingAdded,
   onFocusLost,
 }) {
   const categories = useFetch('/categories')
   const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
-  const [status, setStatus] = useState(null)
   const [error, setError] = useState(null)
 
   // A change can change the chores and the categories: a deleted category
   // moves its chores to "Other".
   function reloadAll(message) {
-    setStatus(message)
-    onChanged()
+    onChanged(message)
     categories.reload()
   }
 
@@ -75,7 +76,6 @@ export default function ChoreEditor({
   // Returns true when it worked.
   async function save(request, message) {
     setError(null)
-    setStatus(null)
     try {
       await request()
     } catch (saveError) {
@@ -120,16 +120,20 @@ export default function ChoreEditor({
     )
   }
 
-  // The last message is about another view: it goes.
+  // The last error is about another view: it goes.
   function pickView(id) {
     setView(id)
-    setStatus(null)
     setError(null)
   }
 
   function handleAdded(task) {
     setSheet(null)
     reloadAll(`Added ${task.name}.`)
+  }
+
+  function handleSaved(name) {
+    setSheet(null)
+    onChanged(`Saved ${name}.`)
   }
 
   function rowsOf(shownTasks, detail) {
@@ -158,7 +162,12 @@ export default function ChoreEditor({
       groups = groups.filter((group) => group.tasks.length > 0)
     }
     if (filtering && groups.length === 0) {
-      return <p className="mt-4 text-muted">No chores match.</p>
+      return (
+        <div className="mt-4">
+          <p className="text-lg text-muted">No chores match.</p>
+          {view === 'all' && <AddMissingChore name={search.trim()} onAdded={onMissingAdded} />}
+        </div>
+      )
     }
 
     return (
@@ -208,7 +217,7 @@ export default function ChoreEditor({
     if (view === 'stale') {
       const shownTasks = byLastLog(tasks.filter((task) => matchesSearch(task, search)))
       if (shownTasks.length === 0) {
-        return <p className="mt-4 text-muted">No chores match.</p>
+        return <p className="mt-4 text-lg text-muted">No chores match.</p>
       }
       return (
         <div className="mt-4">
@@ -238,7 +247,6 @@ export default function ChoreEditor({
           ))}
         </div>
       </fieldset>
-      <StatusMessage text={status} className="mt-3" />
       <ErrorMessage text={error} className="mt-3" />
       {content()}
       {sheet && (
@@ -247,7 +255,8 @@ export default function ChoreEditor({
           tasks={tasks}
           categories={categories}
           onAdded={handleAdded}
-          onSaved={onChanged}
+          onSaved={handleSaved}
+          onListChanged={() => onChanged()}
           onClose={() => setSheet(null)}
         />
       )}

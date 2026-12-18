@@ -56,6 +56,11 @@
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 
+  /* The search row of edit mode on Chores stays at the top of the screen. */
+  html:has(.edit-tools) {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+  }
+
   /* Headings and questions that take the focus by script show no ring. */
   [tabindex='-1'] {
     outline: none;

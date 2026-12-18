@@ -86,6 +86,23 @@ describe('login and guards', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/auth/register')).toHaveLength(0)
   })
 
+  it('keeps the name and the email, never the password, over a step to login and back', async () => {
+    mockApi({})
+    renderApp('/register')
+    const user = userEvent.setup()
+
+    await user.type(screen.getByLabelText('Your name'), 'Alp')
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')
+    await user.click(screen.getByRole('link', { name: 'Log in' }))
+    expect(screen.getByLabelText('Email')).toHaveValue('')
+    await user.click(screen.getByRole('link', { name: 'Make an account' }))
+
+    expect(screen.getByLabelText('Your name')).toHaveValue('Alp')
+    expect(screen.getByLabelText('Email')).toHaveValue('alp@test.com')
+    expect(screen.getByLabelText('Password (at least 8 characters)')).toHaveValue('')
+  })
+
   it('sends a logged-in user away from the login page', async () => {
     saveToken('tok')
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
@@ -189,6 +206,12 @@ describe('login and guards', () => {
 })
 
 describe('household start page', () => {
+  // Without a join link, the code field opens with a tap.
+  async function openJoin(user) {
+    await user.click(await screen.findByRole('button', { name: 'Join with a code' }))
+    return screen.getByLabelText('Invite code')
+  }
+
   it('sends a user without a household from home to the start page', async () => {
     saveToken('tok')
     mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
@@ -205,6 +228,58 @@ describe('household start page', () => {
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
+  it('leads with "Start a new household", and a tap switches to the code and back', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    expect(await screen.findByLabelText('Household name')).not.toHaveFocus()
+    expect(screen.queryByLabelText('Invite code')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Every chore gives points. More work, more points: you decide together.'),
+    ).toBeInTheDocument()
+
+    expect(await openJoin(user)).toHaveFocus()
+    expect(screen.queryByLabelText('Household name')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start a new household' }))
+    expect(screen.getByLabelText('Household name')).toHaveFocus()
+  })
+
+  it('leads with the named household for someone with a join link', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
+    })
+    renderApp('/start?code=ABCD2345')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Join Flat 4B' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start a new household' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Household name')).not.toBeInTheDocument()
+
+    // Another code is for another household.
+    await user.type(screen.getByLabelText('Invite code'), 'X')
+    expect(screen.getByRole('heading', { name: 'Join with a code' })).toBeInTheDocument()
+  })
+
+  it('says it when the code of a join link has stopped working', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'GET /api/group/invite/ABCD2345': {
+        status: 404,
+        body: { error: 'No household has this invite code.' },
+      },
+    })
+    renderApp('/start?code=ABCD2345')
+
+    expect(
+      await screen.findByText('This invite has stopped working. Ask for a new one.'),
+    ).toBeInTheDocument()
+  })
+
   it('joins with a code in capitals and opens the household', async () => {
     saveToken('tok')
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
@@ -216,7 +291,7 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Invite code'), 'abcd2345')
+    await user.type(await openJoin(user), 'abcd2345')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
@@ -235,7 +310,7 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Invite code'), 'ZZZZ9999')
+    await user.type(await openJoin(user), 'ZZZZ9999')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     expect(await findMessage('alert', 'No household has this invite code.')).toBeInTheDocument()
@@ -260,7 +335,7 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Invite code'), 'ABCD2345')
+    await user.type(await openJoin(user), 'ABCD2345')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     expect(await screen.findByRole('button', { name: 'Join household' })).toHaveAttribute(
@@ -282,7 +357,7 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByLabelText('Invite code'))
+    await user.click(await openJoin(user))
     await user.paste('  abcd2345 ')
     expect(screen.getByLabelText('Invite code')).toHaveValue('ABCD2345')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
@@ -337,8 +412,9 @@ describe('household start page', () => {
     renderApp('/start?code=ABCD2345')
     const user = userEvent.setup()
 
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(screen.getByText(/You have an invite to a household/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('link', { name: 'Log in' }))
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText('You have an invite to a household')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Email'), 'alp@test.com')
     await user.type(screen.getByLabelText('Password'), 'test1234')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
@@ -353,18 +429,55 @@ describe('household start page', () => {
         body: { token: 'tok', user: { id: 1, username: 'Alp' } },
       },
       'GET /api/auth/me': { body: { user: alp } },
+      'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
     })
     renderApp('/start?code=ABCD2345')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('link', { name: 'Make an account' }))
-    expect(screen.getByText(/You have an invite to a household/)).toBeInTheDocument()
+    // Someone with an invite is most often new: the form is there at once.
+    expect(await screen.findByRole('heading', { name: 'Make an account' })).toBeInTheDocument()
+    expect(await screen.findByText('Join Flat 4B')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Your name'), 'Alp')
     await user.type(screen.getByLabelText('Email'), 'alp@test.com')
     await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')
     await user.click(screen.getByRole('button', { name: 'Make an account' }))
 
     expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCD2345')
+  })
+
+  it('tells a visitor when the invite has stopped working', async () => {
+    mockApi({
+      'GET /api/group/invite/ABCD2345': {
+        status: 404,
+        body: { error: 'No household has this invite code.' },
+      },
+    })
+    renderApp('/start?code=ABCD2345')
+
+    expect(await screen.findByText('This invite has stopped working')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Make an account' })).toBeInTheDocument()
+  })
+
+  it('shares the join link from the page of a new household', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group': {
+        status: 201,
+        body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } },
+      },
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+
+    expect(await findMessage('status', 'Link copied')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe(
+      `${window.location.origin}/start?code=K7MQ4XP2`,
+    )
   })
 
   it('sends someone in a household who opens a join link to the home page', async () => {
@@ -381,7 +494,7 @@ describe('household start page', () => {
     renderApp('/start')
     const user = userEvent.setup()
 
-    const field = await screen.findByLabelText('Invite code')
+    const field = await openJoin(user)
     await user.type(field, 'ABCD23456')
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 

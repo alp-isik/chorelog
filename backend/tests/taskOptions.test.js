@@ -170,7 +170,7 @@ describe('option names', () => {
     const options = await optionsOf(admin, task.id)
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Each option needs its own name. "push" is used twice.')
+    expect(res.body.error).toBe('"push" is on the list already.')
     expect(options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
   })
 
@@ -188,7 +188,7 @@ describe('option names', () => {
     const tasks = await as(admin).get('/api/tasks')
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Each option needs its own name. "PUSH" is used twice.')
+    expect(res.body.error).toBe('"PUSH" is on the list already.')
     expect(tasks.body.tasks.some((t) => t.name === 'Twice')).toBe(false)
   })
 
@@ -201,7 +201,7 @@ describe('option names', () => {
     const ownCase = await rename(pull, 'PULL')
 
     expect(toOther.status).toBe(400)
-    expect(toOther.body.error).toBe('Each option needs its own name. "pull" is used twice.')
+    expect(toOther.body.error).toBe('"pull" is on the list already.')
     expect(ownCase.status).toBe(200)
     expect(ownCase.body.option.label).toBe('PULL')
   })
@@ -216,9 +216,7 @@ describe('option names', () => {
       .send({ label: 'legs', points: 5 })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe(
-      '"Legs" is an archived option of this chore. Bring it back instead.',
-    )
+    expect(res.body.error).toBe('"Legs" is archived. Bring it back instead.')
   })
 
   test('two adds of the same name at the same moment save one', async () => {
@@ -280,7 +278,7 @@ describe('removing an option', () => {
       .send({ selectedOptionId: legs.id })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('This option has been archived.')
+    expect(res.body.error).toBe('"Legs" is archived. Pick another one.')
   })
 
   test('an archived option can be brought back', async () => {
@@ -313,9 +311,7 @@ describe('removing an option', () => {
     const res = await as(admin).delete(`/api/tasks/${task.id}/options/${task.options[0].id}`)
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe(
-      'A chore with options needs at least one active option, unless members add options.',
-    )
+    expect(res.body.error).toBe('The list needs at least one name, unless everyone can add to it.')
   })
 
   test('two deletes at the same time still leave one active option', async () => {
@@ -405,7 +401,7 @@ describe('a member adding an option', () => {
     const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Core' })
 
     expect(res.status).toBe(403)
-    expect(res.body.error).toBe('Only an admin can add options to this chore.')
+    expect(res.body.error).toBe('Only an admin can add to this list.')
   })
 
   test('gets the same name check as an admin', async () => {
@@ -417,7 +413,7 @@ describe('a member adding an option', () => {
       .send({ label: ' pasta BOLOGNESE ' })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Each option needs its own name. "pasta BOLOGNESE" is used twice.')
+    expect(res.body.error).toBe('"pasta BOLOGNESE" is on the list already.')
   })
 
   test("can't change or remove options, also on a chore that allows adding", async () => {
@@ -482,14 +478,64 @@ describe('a chore where members add options, with none yet', () => {
     expect(res.body.task).toMatchObject({ hasOptions: true, membersAddOptions: true, options: [] })
   })
 
-  test("can't be logged before it has an option", async () => {
+  test('can be logged without an option, at the chore points, also when it has some', async () => {
     const member = await newMemberOf(admin)
     const task = (await createEmptyMealTask(admin)).body.task
+    const path = `/api/tasks/${task.id}/complete`
 
-    const res = await as(member).post(`/api/tasks/${task.id}/complete`).send({})
+    const first = await as(member).post(path).send({ quantity: 3 })
+    // A dish worth 5 does not change what a log without a dish is worth.
+    await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Lasagne', points: 5 })
+    const later = await as(member).post(path).send({ selectedOptionId: null })
 
-    expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Pick which one you did.')
+    // 2 points x medium (2) x 3, then x 1.
+    expect(first.status).toBe(201)
+    expect(first.body.completion).toMatchObject({ option: null, pointsEarned: 12 })
+    expect(later.status).toBe(201)
+    expect(later.body.completion).toMatchObject({ option: null, pointsEarned: 4 })
+  })
+
+  test('refuses a pick that is not on its list, like other chores', async () => {
+    const task = (await createEmptyMealTask(admin)).body.task
+    const other = await createGymTask(admin)
+    const path = `/api/tasks/${task.id}/complete`
+
+    for (const selectedOptionId of [other.legs.id, 999999, 'tacos']) {
+      const res = await as(admin).post(path).send({ selectedOptionId })
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('That one is not on the list of this chore.')
+    }
+    for (const selectedOptionId of ['', 0, false]) {
+      const res = await as(admin).post(path).send({ selectedOptionId })
+      expect(res.status).toBe(400)
+    }
+  })
+
+  test('its logs without an option count everywhere, also after adding is turned off', async () => {
+    const owner = await newUser('Mia')
+    const task = (await createEmptyMealTask(owner)).body.task
+    const path = `/api/tasks/${task.id}/complete`
+    const added = await as(owner)
+      .post(`/api/tasks/${task.id}/options`)
+      .send({ label: 'Tacos', points: 3 })
+    // Tacos once: 3 x medium (2) = 6. No dish, 2 times: 2 x 2 x 2 = 8.
+    await as(owner).post(path).send({ selectedOptionId: added.body.option.id })
+    await as(owner).post(path).send({ quantity: 2 })
+    await as(owner).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: false })
+
+    const points = await as(owner).get('/api/group/points')
+    const stats = await as(owner).get('/api/stats')
+    const chore = await as(owner).get(`/api/stats/chores/${task.id}`)
+    const logs = await as(owner).get(`/api/tasks/${task.id}/completions`)
+    const refused = await as(owner).post(path).send({})
+
+    expect(points.body.members[0].points).toBe(14)
+    expect(stats.body.chores).toEqual([expect.objectContaining({ name: 'Make dinner', times: 3 })])
+    expect(chore.body.times).toBe(3)
+    expect(chore.body.people).toEqual([expect.objectContaining({ username: 'Mia', times: 3 })])
+    expect(chore.body.options).toEqual([expect.objectContaining({ label: 'Tacos', times: 1 })])
+    expect(logs.body.completions.map((log) => log.pointsEarned).sort()).toEqual([6, 8])
+    expect(refused.body.error).toBe('Pick which one you did.')
   })
 
   test('a member adds the first option and logs it, at the chore points', async () => {
@@ -528,9 +574,7 @@ describe('a chore where members add options, with none yet', () => {
       .send({ membersAddOptions: false })
 
     expect(off.status).toBe(400)
-    expect(off.body.error).toBe(
-      'A chore with options needs at least one active option, unless members add options.',
-    )
+    expect(off.body.error).toBe('The list needs at least one name, unless everyone can add to it.')
     expect(offWithOne.status).toBe(200)
     expect(offWithOne.body.task.membersAddOptions).toBe(false)
   })

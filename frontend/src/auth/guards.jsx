@@ -1,30 +1,36 @@
 // Route guards. They wrap a group of routes in App.jsx and send the user
 // to the right place when they may not see those pages.
 
+import { useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { codeInSearch, joinPath, keepCode } from '../joinLink'
 import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 
-// The invite code of a join link stays in the address on the way to login.
+// Someone who comes by a join link is most often new, so they start at
+// "Make an account". The code stays in the address.
 export function RequireLogin() {
   const { user } = useAuth()
   const { search } = useLocation()
   if (!user) {
-    return <Navigate to={keepCode('/login', search)} replace />
+    const page = codeInSearch(search) ? '/register' : '/login'
+    return <Navigate to={keepCode(page, search)} replace />
   }
   return <Outlet />
 }
 
 // Login and register: someone who is logged in goes to the home page, or
-// to the join page when they came by a join link.
+// to the join page when they came by a join link. It holds the name and the
+// email typed on the register page (never the password), so they are still
+// there after a step to login and back.
 export function RequireGuest() {
   const { user } = useAuth()
+  const newAccount = useState({ username: '', email: '' })
   const code = codeInSearch(useLocation().search)
   if (user) {
     return <Navigate to={code ? joinPath(code) : '/'} replace />
   }
-  return <Outlet />
+  return <Outlet context={newAccount} />
 }
 
 // Pages inside a household. Use inside RequireLogin.

@@ -1,5 +1,5 @@
 // The sheet with the form of a chore with no options: the amount, a note,
-// and "now" or an earlier time. The "⋯" button of a chore opens it, and the
+// and today or an earlier day. The "⋯" button of a chore opens it, and the
 // Log button of a chore that needs a note. ChoreRow sends the log and closes
 // the sheet. A chore with options opens LogSheet instead.
 
@@ -12,7 +12,7 @@ import { earnedLabel, pointsFor } from './points'
 
 // error: the API's answer to the last log, from ChoreRow. onLog(body) sends
 // the log.
-export default function LogFormSheet({ task, sending, error, onLog, onClose }) {
+export default function LogFormSheet({ task, timeZone, sending, error, onLog, onClose }) {
   const [details, changeDetails] = useLogDetails()
   const [problem, setProblem] = useState(null)
   const errorId = useId()
@@ -30,10 +30,10 @@ export default function LogFormSheet({ task, sending, error, onLog, onClose }) {
     if (sending) {
       return
     }
-    const found = checkDetails(task, details)
+    const found = checkDetails(task, details, timeZone)
     setProblem(found)
     if (!found) {
-      onLog(detailsBody(details))
+      onLog(detailsBody(details, timeZone))
     }
   }
 
@@ -42,6 +42,7 @@ export default function LogFormSheet({ task, sending, error, onLog, onClose }) {
       <form onSubmit={handleSubmit} className="mt-4 space-y-5">
         <LogDetails
           task={task}
+          timeZone={timeZone}
           details={details}
           onChange={changeDetails}
           errorField={problem?.field}

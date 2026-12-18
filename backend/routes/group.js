@@ -5,6 +5,7 @@ const {
   createGroup,
   updateGroup,
   renewInviteCode,
+  getInvite,
   joinGroup,
   leaveGroup,
   removeMember,
@@ -14,7 +15,10 @@ const {
 } = require('../controllers/group')
 const { verifyToken, requireGroup, requireAdmin, requireOwner } = require('../middleware/auth')
 const checkId = require('../middleware/checkId')
-const { joinLimit } = require('../middleware/rateLimits')
+const { inviteLimit, joinLimit } = require('../middleware/rateLimits')
+
+// The one route here without a login.
+router.get('/invite/:code', inviteLimit, getInvite)
 
 router.use(verifyToken)
 router.param('id', checkId)

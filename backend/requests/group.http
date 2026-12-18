@@ -55,6 +55,9 @@ Content-Type: application/json
 # HOUSEHOLD
 ###############################################
 
+### Show whose household a code is for (no login; 429 after 10 wrong codes in 15 minutes)
+GET {{baseUrl}}/group/invite/{{inviteCode}}
+
 ### Member joins with the invite code
 POST {{baseUrl}}/group/join
 Authorization: Bearer {{memberToken}}

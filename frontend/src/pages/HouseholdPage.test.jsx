@@ -312,7 +312,14 @@ describe('points bar on the tasks page', () => {
       'GET /api/tasks': { body: { tasks: [dishes] } },
       'POST /api/tasks/10/complete': {
         status: 201,
-        body: { completion: { id: 99, task: dishes, pointsEarned: 4 } },
+        body: {
+          completion: {
+            id: 99,
+            task: dishes,
+            pointsEarned: 4,
+            completedAt: new Date().toISOString(),
+          },
+        },
       },
     })
     await screen.findByRole('link', { name: /Points this week/ })

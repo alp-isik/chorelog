@@ -1,15 +1,16 @@
 // The frame of the login and register pages: the name, one line on what
 // the app does, the chore chart with the page's picture by it, then the
-// form. Someone who came by a join link reads first that the invite waits
-// behind the login.
+// form. Someone who came by a join link sees the invite in place of the
+// chart: whose household it is, and what happens next.
 
 import { useLocation } from 'react-router'
 import { codeInSearch } from '../joinLink'
+import { useInvite } from '../useInvite'
 import ChoreChart from './ChoreChart'
 import ThemeToggle from './ThemeToggle'
 
 export default function AuthLayout({ art, children }) {
-  const hasInvite = Boolean(codeInSearch(useLocation().search))
+  const code = codeInSearch(useLocation().search)
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-10 pb-12">
@@ -23,19 +24,41 @@ export default function AuthLayout({ art, children }) {
         <p className="mt-2 text-lg text-muted">
           Log the chores you do. The whole household sees the points.
         </p>
-        <div className="mt-6">
-          <ChoreChart />
-          <div className="-mt-3 ml-auto w-44">{art}</div>
-        </div>
-      </header>
-      <section className="mt-10">
-        {hasInvite && (
-          <p className="mb-6 text-lg font-bold">
-            You have an invite to a household. Log in or make an account, then join with one tap.
-          </p>
+        {code ? (
+          <InviteNote code={code} />
+        ) : (
+          <div className="mt-6">
+            <ChoreChart />
+            <div className="-mt-3 ml-auto w-44">{art}</div>
+          </div>
         )}
-        {children}
-      </section>
+      </header>
+      <section className={code ? 'mt-8' : 'mt-10'}>{children}</section>
     </main>
+  )
+}
+
+// The room for the name is there from the start, so the form below does not
+// jump when the name comes.
+function InviteNote({ code }) {
+  const { name, stopped } = useInvite(code)
+
+  let title = 'You have an invite to a household'
+  let text = 'Make an account or log in, then join with one tap.'
+  if (name) {
+    title = `Join ${name}`
+  }
+  if (stopped) {
+    title = 'This invite has stopped working'
+    text = 'Ask for a new one. You can make your account now.'
+  }
+
+  return (
+    <div className="mt-6">
+      <p className="flex min-h-24 -rotate-1 items-center rounded-sm bg-sticky px-5 py-4 font-marker text-2xl leading-tight font-bold text-on-sticky">
+        <span className="min-w-0 break-words">{title}</span>
+      </p>
+      <p className="mt-4 text-lg font-bold">{text}</p>
+    </div>
   )
 }

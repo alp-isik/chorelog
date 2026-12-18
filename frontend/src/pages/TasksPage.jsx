@@ -1,11 +1,14 @@
 // The home page in a household: this week's points, a search over the
 // chores, and the chores to log (with your usual ones on top). Admins also
-// set up the chores here: "Edit list" turns on edit mode (ChoreEditor).
+// set up the chores here: "Edit list" turns on edit mode (ChoreEditor), and
+// "Done" in its place turns it off. A search with no match offers to add the
+// chore, or says who can.
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
+import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -13,11 +16,11 @@ import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import StatusMessage from '../components/StatusMessage'
+import Toast from '../components/Toast'
 import { PencilIcon } from '../components/icons'
 import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
-import LoggedToast from '../tasks/LoggedToast'
 import { loggedText, undoneText } from '../tasks/logMessages'
 import { matchesSearch } from '../tasks/search'
 import { useFetch } from '../useFetch'
@@ -38,6 +41,16 @@ function findUsualTasks(monthLogs, tasks, userId) {
     .slice(0, USUAL_COUNT)
 }
 
+// "Kim or Sam": who can add a chore, for a member. members: the people in
+// the household, or undefined when they did not load.
+function adminNames(members = []) {
+  const names = members.filter(isAdmin).map((member) => member.username)
+  if (names.length === 0) {
+    return 'an admin'
+  }
+  return new Intl.ListFormat('en', { type: 'disjunction' }).format(names)
+}
+
 export default function TasksPage() {
   const { user } = useAuth()
   const location = useLocation()
@@ -47,7 +60,7 @@ export default function TasksPage() {
   const points = useFetch('/group/points?period=week')
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
-  const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`)
+  const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
   const message = useStatusText()
   const [search, setSearch] = useState('')
   const [editOn, setEditOn] = useState(location.state?.editing === true)
@@ -58,13 +71,31 @@ export default function TasksPage() {
   const editSwitch = useRef(null)
 
   function handleLogged(completion) {
-    message.showBriefly(loggedText(completion))
+    message.showBriefly(loggedText(completion, user.group.timeZone))
     points.reload()
+    // For who did it last today, in the row.
+    tasks.refresh()
   }
 
   function handleUndone(completion) {
     message.showBriefly(undoneText(completion))
     points.reload()
+    tasks.refresh()
+  }
+
+  // text: what was done in edit mode, when it needs a message.
+  function handleEdited(text) {
+    if (text) {
+      message.showBriefly(text)
+    }
+    tasks.reload()
+  }
+
+  // The search now shows the new chore, with its Log button.
+  function handleMissingAdded(task) {
+    setSearch(task.name)
+    handleEdited(`Added ${task.name}.`)
+    heading.current.focus({ preventScroll: true })
   }
 
   function toggleEditing() {
@@ -79,7 +110,11 @@ export default function TasksPage() {
 
   function emptyMessage() {
     if (!canEdit) {
-      return <p className="mt-4 text-lg text-muted">No chores yet. Ask an admin to add some.</p>
+      return (
+        <p className="mt-4 text-lg break-words text-muted">
+          No chores yet. Ask {adminNames(points.data?.members)} to add some.
+        </p>
+      )
     }
     return (
       <div className="mt-4 text-lg text-muted">
@@ -123,7 +158,8 @@ export default function TasksPage() {
           timeZone={user.group.timeZone}
           isOwner={user.role === 'owner'}
           initialSheet={startSheet}
-          onChanged={tasks.reload}
+          onChanged={handleEdited}
+          onMissingAdded={handleMissingAdded}
           onFocusLost={() => editSwitch.current.focus({ preventScroll: true })}
         />
       )
@@ -133,13 +169,22 @@ export default function TasksPage() {
     }
     const shownTasks = allTasks.filter((task) => matchesSearch(task, search))
     if (shownTasks.length === 0) {
-      return <p className="mt-4 text-lg text-muted">No chores match.</p>
+      return (
+        <div className="mt-4">
+          <p className="text-lg break-words text-muted">
+            No chores match.
+            {!canEdit && ` Ask ${adminNames(points.data?.members)} to add it.`}
+          </p>
+          {canEdit && <AddMissingChore name={search.trim()} onAdded={handleMissingAdded} />}
+        </div>
+      )
     }
     // "Your usual" waits while a search shows: it would show the same chores twice.
     const searching = search.trim() !== ''
     return (
       <ChoreList
         tasks={shownTasks}
+        user={user}
         usualTasks={searching ? [] : findUsualTasks(monthLogs, allTasks, user.id)}
         onLogged={handleLogged}
         onUndone={handleUndone}
@@ -157,7 +202,14 @@ export default function TasksPage() {
     }
     return (
       <>
-        <div className="mt-4 flex items-center gap-2">
+        {/* In edit mode the row stays in view, so "Done" is never far. */}
+        <div
+          className={
+            editing
+              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
+              : 'mt-4 flex items-center gap-2'
+          }
+        >
           <input
             type="search"
             aria-label="Search chores"
@@ -171,11 +223,10 @@ export default function TasksPage() {
               ref={editSwitch}
               type="button"
               onClick={toggleEditing}
-              aria-pressed={editing}
-              className="button-outline flex h-12 shrink-0 items-center gap-1.5 aria-pressed:border-marker aria-pressed:bg-marker aria-pressed:text-on-marker"
+              className={`button-outline flex h-12 shrink-0 items-center gap-1.5 ${editing ? 'border-marker bg-marker px-6 text-on-marker' : ''}`}
             >
-              <PencilIcon />
-              Edit list
+              {!editing && <PencilIcon />}
+              {editing ? 'Done' : 'Edit list'}
             </button>
           )}
         </div>
@@ -208,7 +259,7 @@ export default function TasksPage() {
       {listTools()}
       {choresContent()}
 
-      <LoggedToast text={message.text} />
+      <Toast text={message.text} />
     </main>
   )
 }

@@ -70,6 +70,29 @@ describe('rate limits', () => {
     expect((await login(kid.email, kid.password)).status).toBe(200)
   })
 
+  test('one address gets 429 after 10 wrong codes without a login, and can still join', async () => {
+    const nameBehind = (code) => request(app).get(`/api/group/invite/${code}`)
+    const owner = await userInDatabase()
+    const created = await as(owner).post('/api/group').send({ name: 'Home' })
+    const { inviteCode } = created.body.group
+
+    for (let i = 0; i < 15; i++) {
+      expect((await nameBehind(inviteCode)).status).toBe(200)
+    }
+    for (let i = 0; i < 10; i++) {
+      expect((await nameBehind('ZZZZZZZZ')).status).toBe(404)
+    }
+
+    // Also the right code: a guess gets no answer any more.
+    const blocked = await nameBehind(inviteCode)
+    expect(blocked.status).toBe(429)
+    expect(blocked.body.error).toBe(TOO_MANY)
+    const join = await as(await userInDatabase())
+      .post('/api/group/join')
+      .send({ inviteCode })
+    expect(join.status).toBe(200)
+  })
+
   test("wrong current passwords lock only that person's password change", async () => {
     const kid = await userInDatabase()
     const parent = await userInDatabase()

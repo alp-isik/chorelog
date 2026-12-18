@@ -1,9 +1,9 @@
 // All logs through the whole app with a fake API: the days, the choice of a
 // person, "Show more", and Undo and Remove.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
@@ -167,6 +167,32 @@ describe('show more', () => {
     await waitFor(() => expect(rowTexts()).toHaveLength(3))
     expect(screen.getAllByRole('listitem')[2]).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
+  it('loads the list again when the app comes back, but not over an opened page', async () => {
+    const { fetchMock, user } = setUp({
+      logs: [makeLog(3, alp, 30), makeLog(2, mia, 31)],
+      next: NEXT,
+      routes: {
+        [NEXT_PAGE]: { body: { completions: [makeLog(1, mia, 80)], next: null } },
+      },
+    })
+    await screen.findByRole('button', { name: 'Show more' })
+    const loads = () => sentBodies(fetchMock, 'GET', PAGE).length
+    let now = Date.now()
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const comeBack = () => act(async () => void window.dispatchEvent(new Event('focus')))
+
+    now += 6000
+    await comeBack()
+    expect(loads()).toBe(2)
+
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(3))
+    now += 6000
+    await comeBack()
+    expect(loads()).toBe(2)
+    expect(rowTexts()).toHaveLength(3)
   })
 
   it('keeps the list and says what went wrong when the next page fails', async () => {

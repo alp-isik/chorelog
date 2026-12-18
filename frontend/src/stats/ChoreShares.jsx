@@ -1,6 +1,7 @@
 // "How often" on a chore's page, for the picked period: how often it was
-// done, each person's share of it, most first, and how often each option
-// was picked. The first 5 options show, and "Show all" the rest.
+// done, each person's share of it, most first, and what it was: how often
+// each option was picked, and the logs without a pick as "Not named". The
+// first 5 show, and "Show all" the rest.
 
 import { useState } from 'react'
 import ShowAllButton from '../components/ShowAllButton'
@@ -10,6 +11,15 @@ import ShareBar from '../people/ShareBar'
 import { EMPTY_TEXTS, percentText, timesText } from './words'
 
 const FIRST_OPTIONS = 5
+
+// [{ id, label, times }], or none when no log of the chore has a pick.
+function whatItWas(stats) {
+  const named = stats.options.reduce((sum, option) => sum + option.times, 0)
+  if (named === 0 || named === stats.times) {
+    return stats.options
+  }
+  return [...stats.options, { id: 'none', label: 'Not named', times: stats.times - named }]
+}
 
 // stats: the answer of GET /stats/chores/:id. userId: the person who looks.
 export default function ChoreShares({ stats, members, userId }) {
@@ -22,7 +32,8 @@ export default function ChoreShares({ stats, members, userId }) {
   const people = stats.people
     .filter((person) => person.times > 0)
     .sort((a, b) => b.times - a.times || a.username.localeCompare(b.username))
-  const options = showAll ? stats.options : stats.options.slice(0, FIRST_OPTIONS)
+  const allOptions = whatItWas(stats)
+  const options = showAll ? allOptions : allOptions.slice(0, FIRST_OPTIONS)
 
   return (
     <>
@@ -49,19 +60,19 @@ export default function ChoreShares({ stats, members, userId }) {
         ))}
       </ul>
 
-      {stats.options.length > 0 && (
+      {allOptions.length > 0 && (
         <>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-marker text-xl font-bold">Options</h3>
-            {stats.options.length > FIRST_OPTIONS && (
+            <h3 className="font-marker text-xl font-bold">What it was</h3>
+            {allOptions.length > FIRST_OPTIONS && (
               <ShowAllButton
-                count={stats.options.length}
+                count={allOptions.length}
                 open={showAll}
                 onToggle={() => setShowAll((open) => !open)}
               />
             )}
           </div>
-          <ul aria-label="Options" className="mt-1 divide-y-2 divide-ink/15">
+          <ul aria-label="What it was" className="mt-1 divide-y-2 divide-ink/15">
             {options.map((option) => (
               <li key={option.id} className="flex items-baseline justify-between gap-3 py-2.5">
                 <span className="min-w-0 font-marker font-bold break-words">{option.label}</span>

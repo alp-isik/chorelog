@@ -8,7 +8,8 @@ import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 
-export default function EmailForm() {
+// onSaved gets the new email.
+export default function EmailForm({ onSaved }) {
   const { user, refreshUser } = useAuth()
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
@@ -42,6 +43,7 @@ export default function EmailForm() {
       })
       await refreshUser()
       close()
+      onSaved(email.trim())
     } catch (saveError) {
       setError(saveError.message)
     }

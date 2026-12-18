@@ -17,11 +17,8 @@ const DAY_COUNT = 10
 
 // The period before, as long as this one: for this week so far, last week
 // up to the same day and time; for a range, the same number of days just
-// before it. All time has none.
+// before it. Not for all time, which has none.
 function previousPeriod(period, current, now, timeZone) {
-  if (period === 'all') {
-    return null
-  }
   if (period === 'range') {
     const length = current.until - current.since
     return { since: new Date(current.since - length), until: current.since }
@@ -55,14 +52,26 @@ function byTimesThenName(nameOf) {
   return (a, b) => b.times - a.times || nameOf(a).localeCompare(nameOf(b))
 }
 
+// A household with no log before the period has nothing to compare with.
+async function hasLogsBefore(groupId, since) {
+  const log = await TaskCompletion.findOne({
+    attributes: ['id'],
+    where: { completedAt: { [Op.lt]: since } },
+    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
+  })
+  return log !== null
+}
+
 // period: week, month, year, all or range (with from and to, both days
-// included). The days start in the household's time zone.
+// included). The days start in the household's time zone. previous is null
+// for all time, and when the household has no log before the period.
 async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to, STATS_PERIODS)
 
   const group = await Group.findByPk(groupId)
   const current = readPeriod(period, from, to, group.timeZone)
-  const previous = previousPeriod(period, current, new Date(), group.timeZone)
+  const canCompare = current.since !== null && (await hasLogsBefore(groupId, current.since))
+  const previous = canCompare ? previousPeriod(period, current, new Date(), group.timeZone) : null
 
   const [currentRows, previousRows] = await Promise.all([
     countTimes(groupId, completedAtWhere(current), ['taskId']),

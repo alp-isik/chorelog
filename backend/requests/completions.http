@@ -122,6 +122,24 @@ Content-Type: application/json
   "quantity": 2
 }
 
+### Create a task where members add options, with none yet
+# @name createMealTask
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Make dinner",
+  "basePoints": 2,
+  "hasOptions": true,
+  "membersAddOptions": true,
+  "options": []
+}
+
+### Complete it without an option (its basePoints count)
+POST {{baseUrl}}/tasks/{{createMealTask.response.body.$.task.id}}/complete
+Authorization: Bearer {{token}}
+
 ### List completions for one task, 30 at a time ("next" is the "after" of the next page)
 GET {{baseUrl}}/tasks/{{taskId}}/completions
 Authorization: Bearer {{token}}

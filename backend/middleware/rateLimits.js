@@ -11,8 +11,8 @@ const FIFTEEN_MINUTES = 15 * ONE_MINUTE
 const skip = () => process.env.RATE_LIMITS === 'off'
 
 // Stops password and invite code guessing: 10 failed tries in 15 minutes by
-// default. Only failed tries count. Each route has its own counter, and each
-// counter is per person, not per address: a household shares one address, so
+// default. Only failed tries count. Each route has its own counter. After a
+// login it is per person, not per address: a household shares one address, so
 // a kid who guesses invite codes must not lock out the rest of the home.
 function guessLimit(keyGenerator, limit = 10) {
   return rateLimit({
@@ -32,7 +32,7 @@ function perAddressAndEmail(req) {
   return `${ipKeyGenerator(req.ip)}:${email.trim().toLowerCase()}`
 }
 
-// The other guess routes need a login, so count per user.
+// The guess routes that need a login count per user.
 function perUser(req) {
   return `user:${req.user.id}`
 }
@@ -47,6 +47,9 @@ const loginLimit = guessLimit(perAddressAndEmail)
 // household's own typing mistakes don't reach it.
 const loginAddressLimit = guessLimit(perAddress, 50)
 const joinLimit = guessLimit(perUser)
+// The name behind an invite code needs no login, so it counts per address, with
+// the same 10 wrong codes as a join. A home that reaches it can still join.
+const inviteLimit = guessLimit(perAddress)
 const passwordLimit = guessLimit(perUser)
 const emailLimit = guessLimit(perUser)
 const deleteLimit = guessLimit(perUser)
@@ -72,6 +75,7 @@ module.exports = {
   loginLimit,
   loginAddressLimit,
   joinLimit,
+  inviteLimit,
   passwordLimit,
   emailLimit,
   deleteLimit,

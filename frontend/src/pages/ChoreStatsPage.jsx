@@ -3,7 +3,7 @@
 // and all its logs. Also for an archived chore.
 
 import { useRef } from 'react'
-import { useLocation, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
@@ -49,7 +49,22 @@ export default function ChoreStatsPage() {
     )
   }
 
+  const back = state?.back ?? '/stats'
+
   function content() {
+    // A chore that is gone for good: to try again can't help.
+    if (stats.error?.status === 404) {
+      return (
+        <div className="mt-4">
+          <p role="alert" className="font-bold text-danger">
+            {stats.error.message}
+          </p>
+          <Link to={back} className="button-outline mt-3 inline-block">
+            Back to Stats
+          </Link>
+        </div>
+      )
+    }
     if (stats.error) {
       return <LoadFailed error={stats.error} onRetry={stats.reload} />
     }
@@ -83,7 +98,7 @@ export default function ChoreStatsPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
-      <PageHeading heading={heading} back={state?.back ?? '/stats'} backLabel="Back to Stats">
+      <PageHeading heading={heading} back={back} backLabel="Back to Stats">
         {name}
       </PageHeading>
       {content()}

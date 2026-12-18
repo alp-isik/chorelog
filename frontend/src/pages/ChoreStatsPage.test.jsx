@@ -126,7 +126,10 @@ describe('the top of a chore page', () => {
     setUp({ routes: { [`GET ${STATS}`]: { status: 404, body: { error: 'Chore not found.' } } } })
 
     expect(await findMessage('alert', 'Chore not found.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Stats' })).toBeInTheDocument()
+    // The arrow at the top, and a button in place of "Try again".
+    const links = screen.getAllByRole('link', { name: 'Back to Stats' })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/stats', '/stats'])
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })
 
@@ -172,11 +175,22 @@ describe('how often', () => {
       'AAlp (you)1 time, 20%',
       'SSam1 time, 20%',
     ])
-    expect(texts(within(section).getByRole('list', { name: 'Options' }))).toEqual([
+    expect(texts(within(section).getByRole('list', { name: 'What it was' }))).toEqual([
       'Tacos4 times',
       'Pasta1 time',
     ])
     expect(within(section).queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('counts the logs without a pick as "Not named", after the named ones', async () => {
+    // 7 logs, 5 of them with a name.
+    setUp({ stats: dinnerStats({ times: 7 }) })
+
+    expect(texts(await screen.findByRole('list', { name: 'What it was' }))).toEqual([
+      'Tacos4 times',
+      'Pasta1 time',
+      'Not named2 times',
+    ])
   })
 
   it('shows 5 of 45 options first, then all', async () => {
@@ -185,9 +199,10 @@ describe('how often', () => {
       label: `Dish ${index + 1}`,
       times: 45 - index,
     }))
-    const { user } = setUp({ stats: dinnerStats({ options }) })
+    // Each log has a name: 45 + 44 + ... + 1 = 1035.
+    const { user } = setUp({ stats: dinnerStats({ options, times: 1035 }) })
 
-    const list = await screen.findByRole('list', { name: 'Options' })
+    const list = await screen.findByRole('list', { name: 'What it was' })
     expect(texts(list)).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Show all 45' }))
     expect(texts(list)).toHaveLength(45)
@@ -212,7 +227,7 @@ describe('how often', () => {
     expect(texts(screen.getByRole('list', { name: 'Who did it' }))).toEqual([
       'AAlp (you)1 time, 100%',
     ])
-    expect(screen.queryByRole('heading', { name: 'Options' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'What it was' })).not.toBeInTheDocument()
   })
 
   it('says so when nothing was logged', async () => {
@@ -243,6 +258,20 @@ describe('the logs of the chore', () => {
     const row = within(section).getByRole('listitem')
     expect(row.textContent).toMatch(/^MMia Tacos ×3.*, \+12\spts.*With salsa/)
     expect(row).not.toHaveTextContent('Make dinner')
+  })
+
+  it('shows no name for a log without a pick, and no time for a log of an earlier day', async () => {
+    const mia = { id: 2, username: 'Mia' }
+    // Noon in Oslo: only the day is known. The 2nd log has a real time.
+    const dayOnly = { option: null, completedAt: '2026-03-04T11:00:00.000Z' }
+    const withTime = { option: null, completedAt: '2026-03-04T10:30:00.000Z' }
+    setUp({ logs: [makeLog(2, mia, dayOnly), makeLog(1, mia, withTime)] })
+
+    const rows = within(await sectionOf('Logs')).findAllByRole('listitem')
+    expect((await rows).map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^MMia \+4\spts$/),
+      expect.stringMatching(/^MMia 11:30(\sAM)?, \+4\spts$/),
+    ])
   })
 
   it('an undo loads the numbers again', async () => {

@@ -99,7 +99,11 @@ function EditForm({ group, onCancel, onSaved }) {
     setSending(true)
     try {
       await apiRequest('/group', { method: 'PATCH', body: { name: trimmedName, timeZone } })
-      await onSaved({ changedMe: true, changedList: timeZone !== group.timeZone })
+      await onSaved({
+        changedMe: true,
+        changedList: timeZone !== group.timeZone,
+        message: `Saved ${trimmedName}.`,
+      })
     } catch (saveError) {
       setError({ text: saveError.message })
       setSending(false)

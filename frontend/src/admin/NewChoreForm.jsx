@@ -1,11 +1,12 @@
-// Admin: the form to add a chore, in the sheet on Chores. Fixed points, or
-// "pick one" with options. The API can't change that later, and it saves
-// the chore and its options at once.
+// Admin: the form to add a chore, in the sheet on Chores. The name comes
+// first. The last step, for the few chores that need it, is a list to pick
+// from when you log, like Push, Pull and Legs. The API can't add or take
+// away that list later, and it saves the chore and its list at once.
 
 import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
-import ChoreFields from './ChoreFields'
+import ChoreFields, { MembersAddField } from './ChoreFields'
 import {
   MAX_OPTION_LABEL,
   MAX_POINTS,
@@ -13,6 +14,7 @@ import {
   checkOptions,
   choreBody,
   emptyChoreValues,
+  totalText,
 } from './choreInput'
 
 let nextOptionKey = 1
@@ -21,17 +23,25 @@ function newOptionRow() {
   return { key: nextOptionKey++, label: '', points: '' }
 }
 
-// categoryId: the category picked at the start, as text ('' for none).
+// The rows with something in them. A row without points gets the chore's.
+function filledRows(options, basePoints) {
+  return options
+    .filter((option) => option.label.trim() !== '' || option.points !== '')
+    .map((option) => ({ ...option, points: option.points === '' ? basePoints : option.points }))
+}
+
+// name and categoryId: what the form starts with, as text ('' for none).
 // onAdded gets the new chore.
-export default function NewChoreForm({ categories, categoryId, onAdded }) {
-  const [values, setValues] = useState({ ...emptyChoreValues, categoryId })
-  const [kind, setKind] = useState('fixed')
+export default function NewChoreForm({ categories, categoryId, name, onAdded }) {
+  const [values, setValues] = useState({ ...emptyChoreValues, categoryId, name })
+  const [hasOptions, setHasOptions] = useState(false)
   const [options, setOptions] = useState(() => [newOptionRow(), newOptionRow()])
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const errorId = useId()
+  const listHelpId = useId()
   const addOptionButton = useRef(null)
-  const hasOptions = kind === 'pick'
+  const rows = filledRows(options, values.basePoints)
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -43,8 +53,7 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
     )
   }
 
-  // The row and its button go away: the focus moves to "Add an option". An
-  // error points at a row by its place, so it goes too.
+  // The row and its button go away: the focus moves to "Add a row".
   function removeOption(key) {
     setOptions((current) => current.filter((option) => option.key !== key))
     setError(null)
@@ -56,21 +65,18 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
     if (sending) {
       return
     }
-    let problem = checkChore(values, hasOptions)
+    let problem = checkChore(values, true)
     if (!problem && hasOptions) {
-      problem = checkOptions(options, values.membersAddOptions)
+      problem = checkOptions(rows, values.membersAddOptions)
     }
     if (problem) {
-      setError(problem)
+      setError({ ...problem, optionKey: rows[problem.optionIndex]?.key })
       return
     }
 
     const body = { ...choreBody(values, hasOptions), hasOptions }
     if (hasOptions) {
-      body.options = options.map((option) => ({
-        label: option.label.trim(),
-        points: Number(option.points),
-      }))
+      body.options = rows.map((row) => ({ label: row.label.trim(), points: Number(row.points) }))
     }
 
     setError(null)
@@ -86,57 +92,46 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 space-y-5">
-      <fieldset>
-        <legend className="font-bold">How points work</legend>
-        <p className="text-muted">You can't change this later.</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <label className="choice">
-            <input
-              type="radio"
-              name="kind"
-              className="sr-only"
-              checked={kind === 'fixed'}
-              onChange={() => setKind('fixed')}
-            />
-            Fixed points
-          </label>
-          <label className="choice">
-            <input
-              type="radio"
-              name="kind"
-              className="sr-only"
-              checked={kind === 'pick'}
-              onChange={() => setKind('pick')}
-            />
-            Pick one
-          </label>
-        </div>
-      </fieldset>
-
       <ChoreFields
         values={values}
         onChange={changeValue}
         categories={categories}
-        hasOptions={hasOptions}
+        total={totalText(values, hasOptions && rows.length > 0 ? rows : null)}
+        pointsHelp="More work, more points: 1 for a quick job, 5 for a big one."
         errorField={error?.field}
         errorId={errorId}
       />
 
+      <div>
+        <label className="flex items-center gap-3 font-bold">
+          <input
+            type="checkbox"
+            checked={hasOptions}
+            onChange={(event) => setHasOptions(event.target.checked)}
+            aria-describedby={listHelpId}
+            className="size-5 shrink-0 accent-marker"
+          />
+          Has a list to pick from
+        </label>
+        <p id={listHelpId} className="mt-1 text-muted">
+          For the gym: Push, Pull, Legs. Most chores need no list, and it can't be added later.
+        </p>
+      </div>
+
       {hasOptions && (
         <fieldset>
-          <legend className="font-bold">Options</legend>
-          <p className="text-muted">People pick one of these when they log the chore.</p>
+          <legend className="font-bold">The list</legend>
+          <p className="text-muted">Leave the points empty to use the chore's points.</p>
           <ul className="mt-2 space-y-3">
             {options.map((option, index) => {
-              const failedField = error?.optionIndex === index ? error.field : null
+              const failedField = error?.optionKey === option.key ? error.field : null
               const labelFailed = failedField === 'label'
               const pointsFailed = failedField === 'points'
               return (
                 <li key={option.key} className="flex items-end gap-2">
                   <label className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">Option {index + 1}</span>
+                    <span className="block text-sm font-bold">Name {index + 1}</span>
                     <input
-                      required
                       maxLength={MAX_OPTION_LABEL}
                       aria-invalid={labelFailed}
                       aria-describedby={labelFailed ? errorId : undefined}
@@ -145,15 +140,15 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
                       className="field-input mt-1"
                     />
                   </label>
-                  <label className="w-24">
-                    <span className="block text-sm font-bold">Points</span>
+                  <label className="w-20">
+                    <span className="block text-sm font-bold">Points {index + 1}</span>
                     <input
                       type="number"
                       inputMode="numeric"
                       min={0}
                       max={MAX_POINTS}
                       step={1}
-                      required
+                      placeholder={values.basePoints}
                       aria-invalid={pointsFailed}
                       aria-describedby={pointsFailed ? errorId : undefined}
                       value={option.points}
@@ -164,9 +159,7 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
                   <button
                     type="button"
                     onClick={() => removeOption(option.key)}
-                    // Only a chore where members add options may start with none.
-                    disabled={options.length === 1 && !values.membersAddOptions}
-                    aria-label={`Remove option ${index + 1}`}
+                    aria-label={`Remove row ${index + 1}`}
                     className="button-outline size-11 px-0 text-xl leading-none"
                   >
                     ×
@@ -179,10 +172,11 @@ export default function NewChoreForm({ categories, categoryId, onAdded }) {
             ref={addOptionButton}
             type="button"
             onClick={() => setOptions((current) => [...current, newOptionRow()])}
-            className="button-outline mt-3"
+            className="button-outline mt-3 mb-5"
           >
-            Add an option
+            Add a row
           </button>
+          <MembersAddField checked={values.membersAddOptions} onChange={changeValue} />
         </fieldset>
       )}
 

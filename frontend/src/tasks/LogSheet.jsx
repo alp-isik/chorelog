@@ -1,15 +1,14 @@
 // The sheet that "Log" opens on a chore with options. One tap on an option
 // logs it, and ChoreRow closes the sheet. "How many, when, note" opens the
-// fields for the amount, a note and an earlier time first. The options keep
+// fields for the amount, a note and an earlier day first. The options keep
 // the order they were made in. With more than 8, "Recent" on top shows the 3
-// logged last, then a search field, then all of them. On a chore where
-// members add options, "+ Add new" at the end adds one at the chore's points
-// and logs it. Such a chore may have no options yet: then the sheet shows
-// only "+ Add new".
+// logged last, then a field that searches, then all of them. On a chore
+// where members add options, a name field with "Log it" logs without a pick,
+// or adds the new name and logs it. With many options that field also
+// searches.
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { checkLabelIsFree, MAX_OPTION_LABEL } from '../admin/choreInput'
+import { isSameLabel, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
@@ -17,11 +16,11 @@ import Sheet from '../components/Sheet'
 import StatusMessage from '../components/StatusMessage'
 import LogDetails from './LogDetails'
 import { checkDetails, detailsBody, useLogDetails } from './logInput'
-import { activeOptions, pointsFor } from './points'
+import { activeOptions, earnedLabel, pointsFor } from './points'
 import { matchesText } from './search'
 import { lastLoggedTime } from './time'
 
-// With more options than this, "Recent" and a search field help to find one.
+// With more options than this, "Recent" and a search help to find one.
 const SEARCH_FROM = 8
 const RECENT_COUNT = 3
 
@@ -42,12 +41,20 @@ function resultText(count) {
 
 // error: the API's answer to the last log, from ChoreRow. onPick(body)
 // sends the log.
-export default function LogSheet({ task, sending, error, onPick, onOptionAdded, onClose }) {
+export default function LogSheet({
+  task,
+  timeZone,
+  sending,
+  error,
+  onPick,
+  onOptionAdded,
+  onClose,
+}) {
   const [details, changeDetails] = useLogDetails()
   // A chore that needs a note starts with the fields open.
   const [detailsOpen, setDetailsOpen] = useState(task.requiresComment)
   const [problem, setProblem] = useState(null)
-  const [search, setSearch] = useState('')
+  const [typed, setTyped] = useState('')
   const errorBox = useRef(null)
   const id = useId()
   const errorId = `${id}-error`
@@ -56,9 +63,9 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
   // In the order they were made, as the API sends them.
   const options = activeOptions(task)
   const isLong = options.length > SEARCH_FROM
-  const searching = search.trim() !== ''
+  const searching = isLong && typed.trim() !== ''
   const recent = isLong && !searching ? loggedLast(options, RECENT_COUNT) : []
-  const listed = options.filter((option) => matchesText(option.label, search))
+  const listed = searching ? options.filter((option) => matchesText(option.label, typed)) : options
 
   // The error line is near the top: a long list may hide it.
   useEffect(() => {
@@ -67,10 +74,10 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
     }
   }, [errorText])
 
-  // False when the amount, the note or the time has a problem: it shows,
+  // False when the amount, the note or the day has a problem: it shows,
   // with the fields open.
   function detailsAreFine() {
-    const found = checkDetails(task, details)
+    const found = checkDetails(task, details, timeZone)
     setProblem(found)
     if (found) {
       setDetailsOpen(true)
@@ -84,20 +91,39 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
       return
     }
     if (detailsAreFine()) {
-      onPick({ ...detailsBody(details), selectedOptionId: option.id })
+      onPick({ ...detailsBody(details, timeZone), selectedOptionId: option.id })
     }
   }
 
-  // The new option is added: log it, and load the list again.
-  function handleAdded(newOption) {
-    onOptionAdded()
-    setSearch('')
-    onPick({ ...detailsBody(details), selectedOptionId: newOption.id })
+  // option: the one the name field added or found, or null without a name.
+  function logNamed(option) {
+    const body = detailsBody(details, timeZone)
+    if (option) {
+      body.selectedOptionId = option.id
+    }
+    onPick(body)
   }
+
+  const nameForm = task.membersAddOptions && (
+    <NameForm
+      task={task}
+      quantity={details.quantity}
+      name={typed}
+      onNameChange={setTyped}
+      sending={sending}
+      detailsAreFine={detailsAreFine}
+      onAdded={onOptionAdded}
+      onLog={logNamed}
+    />
+  )
 
   return (
     <Sheet title={task.name} onClose={onClose} pauseTaps>
-      {options.length > 0 && <p className="mt-1 text-muted">Pick one to log.</p>}
+      {options.length > 0 && (
+        <p className="mt-1 text-muted">
+          {nameForm ? 'Pick one to log, or log it below.' : 'Pick one to log.'}
+        </p>
+      )}
 
       <button
         type="button"
@@ -122,6 +148,7 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
       >
         <LogDetails
           task={task}
+          timeZone={timeZone}
           details={details}
           onChange={changeDetails}
           errorField={problem?.field}
@@ -138,31 +165,25 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
           <OptionList task={task} options={recent} sending={sending} onPick={pick} />
         </section>
       )}
-      {isLong && (
+      {isLong && nameForm}
+      {isLong && !nameForm && (
         <input
           type="search"
-          aria-label="Search options"
-          placeholder="Search options"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          aria-label="Search the list"
+          placeholder="Search the list"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
           className="field-input mt-4"
         />
       )}
       <StatusMessage text={searching ? resultText(listed.length) : null} className="mt-2" />
-      <section className="mt-4">
-        {recent.length > 0 && <h3 className="font-marker text-xl font-bold">All</h3>}
-        <OptionList task={task} options={listed} sending={sending} onPick={pick} />
-      </section>
-
-      {task.membersAddOptions && (
-        <NewOptionForm
-          task={task}
-          startName={search}
-          sending={sending}
-          detailsAreFine={detailsAreFine}
-          onAdded={handleAdded}
-        />
+      {options.length > 0 && (
+        <section className="mt-4">
+          {recent.length > 0 && <h3 className="font-marker text-xl font-bold">All</h3>}
+          <OptionList task={task} options={listed} sending={sending} onPick={pick} />
+        </section>
       )}
+      {!isLong && nameForm}
     </Sheet>
   )
 }
@@ -197,41 +218,42 @@ function OptionList({ task, options, sending, onPick }) {
   )
 }
 
-// "+ Add new": a name field and "Add and log". The option gets the chore's
-// points, because only admins set points. detailsAreFine() is false when
-// the amount, the note or the time has a problem, which the sheet shows.
-function NewOptionForm({ task, startName, sending, detailsAreFine, onAdded }) {
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
+// "What was it?" with "Log it". Without a name it logs without a pick. The
+// name of an option in the list logs that one. A new name is added first, at
+// the chore's points, because only admins set points. detailsAreFine() is
+// false when the amount, the note or the day has a problem, which the sheet
+// shows.
+function NameForm({ task, quantity, name, onNameChange, sending, detailsAreFine, onAdded, onLog }) {
   const [error, setError] = useState(null)
   const [adding, setAdding] = useState(false)
-  const openButton = useRef(null)
-  const errorId = useId()
+  const id = useId()
+  const errorId = `${id}-error`
+  const helpId = `${id}-help`
+  const busy = adding || sending
+  const option = task.options.find((candidate) => isSameLabel(candidate.label, name)) ?? null
+  const isNew = name.trim() !== '' && !option
 
-  function openForm() {
-    setName(startName.trim())
-    setOpen(true)
+  const earned = earnedLabel(pointsFor(task, option, quantity))
+  let buttonText = [isNew ? 'Add and log' : 'Log it', earned].filter(Boolean).join(', ')
+  if (busy) {
+    buttonText = 'Logging…'
   }
 
-  // The field goes away: the focus goes back to the button that opened it.
-  function closeForm() {
-    flushSync(() => {
-      setOpen(false)
-      setError(null)
-    })
-    openButton.current.focus()
-  }
-
-  async function add(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    if (adding || sending) {
+    if (busy) {
       return
     }
-    const nameProblem = !name.trim()
-      ? 'Give the new option a name.'
-      : checkLabelIsFree(name, task.options)?.text
-    setError(nameProblem ?? null)
-    if (nameProblem || !detailsAreFine()) {
+    setError(null)
+    if (option && !option.isActive) {
+      setError(`"${option.label}" is archived. An admin can bring it back in "Edit list".`)
+      return
+    }
+    if (!detailsAreFine()) {
+      return
+    }
+    if (!isNew) {
+      onLog(option)
       return
     }
 
@@ -241,41 +263,32 @@ function NewOptionForm({ task, startName, sending, detailsAreFine, onAdded }) {
         method: 'POST',
         body: { label: name.trim() },
       })
-      setOpen(false)
-      onAdded(data.option)
+      onAdded()
+      onLog(data.option)
     } catch (addError) {
       setError(addError.message)
     }
     setAdding(false)
   }
 
-  if (!open) {
-    return (
-      <button ref={openButton} type="button" onClick={openForm} className="button-outline mt-4">
-        + Add new
-      </button>
-    )
-  }
-
   return (
-    <form onSubmit={add} className="mt-4">
+    <form onSubmit={handleSubmit} className="mt-4">
       <FormField
-        label="New option"
-        autoFocus
+        label="What was it? (optional)"
+        autoComplete="off"
         maxLength={MAX_OPTION_LABEL}
+        describedBy={helpId}
         errorId={error ? errorId : undefined}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => onNameChange(event.target.value)}
       />
+      <p id={helpId} className="mt-1 text-muted">
+        Type a name, and you can pick it next time.
+      </p>
       <ErrorMessage id={errorId} text={error} className="mt-1" />
-      <div className="mt-2 flex gap-2">
-        <button type="submit" aria-disabled={adding || sending} className="button-primary">
-          {adding ? 'Adding…' : 'Add and log'}
-        </button>
-        <button type="button" onClick={closeForm} className="button-outline shrink-0">
-          Cancel
-        </button>
-      </div>
+      <button type="submit" aria-disabled={busy} className="button-primary mt-3">
+        {buttonText}
+      </button>
     </form>
   )
 }

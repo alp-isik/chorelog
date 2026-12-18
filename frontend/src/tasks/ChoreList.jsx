@@ -4,11 +4,12 @@
 // more groups, category buttons on top, folded away under one row, show
 // one category at a time, or all of them. The pick is not saved. A tap on a
 // simple chore's row logs 1, now, and more taps in the next second are
-// ignored. Its "⋯" button opens LogFormSheet for an amount, an earlier time
+// ignored. Its "⋯" button opens LogFormSheet for an amount, an earlier day
 // or a note. A chore with a required note has no default, so a tap on its
 // row opens LogFormSheet. A tap on a chore with options opens LogSheet,
 // where one tap on an option logs it. After a log, Undo takes the place of
-// "⋯" in the row that was tapped, until its time is up.
+// "⋯" in the row that was tapped, until its time is up. A chore that was
+// done today shows who did it last, on the line of the points.
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -19,6 +20,7 @@ import { groupByCategory } from './groupByCategory'
 import LogFormSheet from './LogFormSheet'
 import LogSheet from './LogSheet'
 import { pointsLabel } from './points'
+import { dayKey, today } from './time'
 import UndoButton from './UndoButton'
 
 // After a log or an undo, taps on the row in this time are ignored, so quick
@@ -31,9 +33,9 @@ const TAP_PAUSE_MS = 1000
 const SIDE_PAUSE_MS = 500
 
 // usualTasks: your usual chores, most first. They show twice: on top, and in
-// their category. onOptionAdded runs after someone adds an option in the
-// log sheet, so the list loads again.
-export default function ChoreList({ tasks, usualTasks, onLogged, onUndone, onOptionAdded }) {
+// their category. user: the person who looks. onOptionAdded runs after
+// someone adds an option in the log sheet, so the list loads again.
+export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone, onOptionAdded }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
 
@@ -58,6 +60,7 @@ export default function ChoreList({ tasks, usualTasks, onLogged, onUndone, onOpt
               <ChoreRow
                 key={task.id}
                 task={task}
+                user={user}
                 onLogged={onLogged}
                 onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
@@ -75,6 +78,7 @@ export default function ChoreList({ tasks, usualTasks, onLogged, onUndone, onOpt
               <ChoreRow
                 key={task.id}
                 task={task}
+                user={user}
                 onLogged={onLogged}
                 onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
@@ -147,7 +151,19 @@ function CategoryPicker({ groups, picked, onPick }) {
   )
 }
 
-function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
+// "You" or a name when the chore was done today, or null.
+function doneTodayBy(task, user) {
+  if (!task.lastLoggedAt || !task.lastLoggedBy) {
+    return null
+  }
+  const { timeZone } = user.group
+  if (dayKey(new Date(task.lastLoggedAt), timeZone) !== today(timeZone)) {
+    return null
+  }
+  return task.lastLoggedBy.id === user.id ? 'You' : task.lastLoggedBy.username
+}
+
+function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
@@ -160,6 +176,7 @@ function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
   const busy = sending || undoing
   const opensSheet = task.hasOptions || task.requiresComment
   const pointsId = useId()
+  const doneBy = doneTodayBy(task, user)
   const rowButton = useRef(null)
   const sideBox = useRef(null)
   const errorBox = useRef(null)
@@ -281,8 +298,25 @@ function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
-            <span id={pointsId} className="block text-muted">
+            {/* One line, also with a long name: the row keeps its height when
+                the list loads again. */}
+            <span id={pointsId} className="relative flex gap-3 whitespace-nowrap text-muted">
               {pointsLabel(task)}
+              {doneBy && (
+                <>
+                  <span className="sr-only">, done by {doneBy} today</span>
+                  <span aria-hidden="true" className="flex min-w-0 items-center gap-1">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-4 shrink-0 fill-none stroke-tick stroke-[3.5] [stroke-linecap:round] [stroke-linejoin:round]"
+                    >
+                      <path d="M4 13 L9.5 18.5 L20 6" />
+                    </svg>
+                    <span className="truncate">{doneBy}</span>
+                    <span className="-ml-1">, today</span>
+                  </span>
+                </>
+              )}
             </span>
           </span>
           <span
@@ -324,6 +358,7 @@ function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
       {sheetOpen && task.hasOptions && (
         <LogSheet
           task={task}
+          timeZone={user.group.timeZone}
           sending={sending}
           error={error}
           onPick={handleSheetLog}
@@ -334,6 +369,7 @@ function ChoreRow({ task, onLogged, onUndone, onOptionAdded }) {
       {sheetOpen && !task.hasOptions && (
         <LogFormSheet
           task={task}
+          timeZone={user.group.timeZone}
           sending={sending}
           error={error}
           onLog={handleSheetLog}

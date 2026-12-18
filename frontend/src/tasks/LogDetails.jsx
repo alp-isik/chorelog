@@ -1,17 +1,23 @@
 // The fields for the parts of a log that one tap leaves at their defaults:
-// how many, a note, and "now" or an earlier time. LogFormSheet (a chore with
+// how many, a note, and today or an earlier day. LogFormSheet (a chore with
 // no options) and LogSheet (a chore with options) both use them, with the
 // values from useLogDetails (logInput.js).
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
 import { MAX_QUANTITY } from './logInput'
-import { toLocalInputValue } from './time'
+import { dayBefore, today } from './time'
 
-// errorField: 'note' or 'time' when that field has the problem that the
-// error line with errorId shows.
-export default function LogDetails({ task, details, onChange, errorField, errorId }) {
+// errorField: 'note' or 'day' when that field has the problem that the
+// error line with errorId shows. timeZone: the household's.
+export default function LogDetails({ task, timeZone, details, onChange, errorField, errorId }) {
   const id = useId()
+  const todayKey = today(timeZone)
+  const days = [
+    { when: 'today', label: 'Today', day: '' },
+    { when: 'yesterday', label: 'Yesterday', day: dayBefore(todayKey) },
+    { when: 'pick', label: 'Pick a day', day: '' },
+  ]
   const canLower = details.quantity > 1
   const canRaise = details.quantity < MAX_QUANTITY
 
@@ -27,12 +33,6 @@ export default function LogDetails({ task, details, onChange, errorField, errorI
       return
     }
     onChange({ quantity: details.quantity + 1 })
-  }
-
-  // The latest time the picker allows: the moment "Earlier" was picked.
-  function pickEarlier() {
-    const now = toLocalInputValue(new Date())
-    onChange({ when: 'earlier', latestTime: now, earlierTime: details.earlierTime || now })
   }
 
   return (
@@ -81,38 +81,30 @@ export default function LogDetails({ task, details, onChange, errorField, errorI
 
       <fieldset>
         <legend className="font-bold">When</legend>
-        <div className="mt-2 flex gap-2">
-          <label className="choice">
-            <input
-              type="radio"
-              name={`${id}-when`}
-              className="sr-only"
-              checked={details.when === 'now'}
-              onChange={() => onChange({ when: 'now' })}
-            />
-            Now
-          </label>
-          <label className="choice">
-            <input
-              type="radio"
-              name={`${id}-when`}
-              className="sr-only"
-              checked={details.when === 'earlier'}
-              onChange={pickEarlier}
-            />
-            Earlier
-          </label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {days.map(({ when, label, day }) => (
+            <label key={when} className="choice">
+              <input
+                type="radio"
+                name={`${id}-when`}
+                className="sr-only"
+                checked={details.when === when}
+                onChange={() => onChange({ when, day })}
+              />
+              {label}
+            </label>
+          ))}
         </div>
-        {details.when === 'earlier' && (
+        {details.when === 'pick' && (
           <div className="mt-3">
             <FormField
-              label="Date and time"
-              type="datetime-local"
-              min="2000-01-01T00:00"
-              max={details.latestTime}
-              errorId={errorField === 'time' ? errorId : undefined}
-              value={details.earlierTime}
-              onChange={(event) => onChange({ earlierTime: event.target.value })}
+              label="Day"
+              type="date"
+              min="2000-01-01"
+              max={todayKey}
+              errorId={errorField === 'day' ? errorId : undefined}
+              value={details.day}
+              onChange={(event) => onChange({ day: event.target.value })}
             />
           </div>
         )}

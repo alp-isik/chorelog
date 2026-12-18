@@ -1,31 +1,32 @@
-// Admin: the options of a "pick one" chore, in the edit sheet. Each change
+// Admin: the list to pick from of a chore, in the edit sheet. Each change
 // saves at once, then the page loads the chores again. Remove asks first,
 // then archives an option that was logged (its logs keep their points) and
-// deletes one that never was.
+// deletes one that never was. The sheet stays open for the next change, so
+// it draws its own message at the top.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
-import StatusMessage from '../components/StatusMessage'
+import Toast from '../components/Toast'
+import { useStatusText } from '../useStatusText'
 import { MAX_OPTION_LABEL, MAX_POINTS, checkLabelIsFree, checkOption } from './choreInput'
 
 export default function OptionsEditor({ task, onChanged }) {
-  const [message, setMessage] = useState(null)
+  const message = useStatusText()
   const [error, setError] = useState(null)
   const heading = useRef(null)
   const activeOptions = task.options.filter((option) => option.isActive)
   const archivedOptions = task.options.filter((option) => !option.isActive)
   const optionsPath = `/tasks/${task.id}/options`
 
-  // Runs one API call, then shows its message and loads the chore again.
-  async function save(request) {
-    setMessage(null)
+  // Runs one API call, then says what happened and loads the chore again.
+  async function save(request, text) {
     setError(null)
     try {
-      const data = await request()
-      setMessage(data?.message ?? 'Saved.')
+      await request()
+      message.showBriefly(text)
       onChanged()
       return true
     } catch (saveError) {
@@ -36,8 +37,8 @@ export default function OptionsEditor({ task, onChanged }) {
 
   // A change can build the row again or take it away, with the button that
   // had the focus: after a change that worked, the focus moves to the heading.
-  async function saveRow(request) {
-    if (await save(request)) {
+  async function saveRow(request, text) {
+    if (await save(request, text)) {
       heading.current.focus()
     }
   }
@@ -45,9 +46,9 @@ export default function OptionsEditor({ task, onChanged }) {
   return (
     <section className="mt-10">
       <h3 ref={heading} tabIndex={-1} className="font-marker text-2xl font-bold">
-        Options
+        The list
       </h3>
-      <p className="text-muted">Each change here saves at once.</p>
+      <p className="text-muted">People pick one when they log. Each change here saves at once.</p>
 
       <ul className="mt-4 space-y-4">
         {activeOptions.map((option) => (
@@ -59,12 +60,16 @@ export default function OptionsEditor({ task, onChanged }) {
             // A chore where members add options may have none.
             isLast={activeOptions.length === 1 && !task.membersAddOptions}
             onSave={(fields) =>
-              saveRow(() =>
-                apiRequest(`${optionsPath}/${option.id}`, { method: 'PATCH', body: fields }),
+              saveRow(
+                () => apiRequest(`${optionsPath}/${option.id}`, { method: 'PATCH', body: fields }),
+                `Saved ${fields.label}.`,
               )
             }
             onRemove={() =>
-              saveRow(() => apiRequest(`${optionsPath}/${option.id}`, { method: 'DELETE' }))
+              saveRow(
+                () => apiRequest(`${optionsPath}/${option.id}`, { method: 'DELETE' }),
+                `Removed ${option.label}.`,
+              )
             }
           />
         ))}
@@ -72,15 +77,19 @@ export default function OptionsEditor({ task, onChanged }) {
 
       <AddOptionForm
         options={task.options}
-        onAdd={(fields) => save(() => apiRequest(optionsPath, { method: 'POST', body: fields }))}
+        onAdd={(fields) =>
+          save(
+            () => apiRequest(optionsPath, { method: 'POST', body: fields }),
+            `Added ${fields.label}.`,
+          )
+        }
       />
 
-      <StatusMessage text={message} className="mt-4" />
       <ErrorMessage text={error} className="mt-4" />
 
       {archivedOptions.length > 0 && (
         <>
-          <h4 className="mt-8 font-marker text-xl font-bold">Archived options</h4>
+          <h4 className="mt-8 font-marker text-xl font-bold">Archived</h4>
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {archivedOptions.map((option) => (
               <li key={option.id} className="flex items-center gap-3 py-2">
@@ -90,11 +99,13 @@ export default function OptionsEditor({ task, onChanged }) {
                 <button
                   type="button"
                   onClick={() =>
-                    saveRow(() =>
-                      apiRequest(`${optionsPath}/${option.id}`, {
-                        method: 'PATCH',
-                        body: { isActive: true },
-                      }),
+                    saveRow(
+                      () =>
+                        apiRequest(`${optionsPath}/${option.id}`, {
+                          method: 'PATCH',
+                          body: { isActive: true },
+                        }),
+                      `Brought back ${option.label}.`,
                     )
                   }
                   aria-label={`Bring back ${option.label}`}
@@ -107,6 +118,7 @@ export default function OptionsEditor({ task, onChanged }) {
           </ul>
         </>
       )}
+      <Toast text={message.text} />
     </section>
   )
 }
@@ -193,7 +205,7 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
             onClick={() => setConfirming(true)}
             disabled={isLast}
             aria-label={`Remove ${option.label}`}
-            title={isLast ? 'A chore with options needs at least one.' : undefined}
+            title={isLast ? 'The list needs at least one.' : undefined}
             className="button-danger h-11"
           >
             Remove
@@ -232,7 +244,7 @@ function AddOptionForm({ options, onAdd }) {
     <form onSubmit={handleAdd} className="mt-6">
       <div className="flex items-end gap-2">
         <label className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">New option</span>
+          <span className="block text-sm font-bold">New name</span>
           <input
             required
             maxLength={MAX_OPTION_LABEL}
@@ -260,7 +272,7 @@ function AddOptionForm({ options, onAdd }) {
           />
         </label>
         <button type="submit" className="button-outline h-11">
-          Add option
+          Add
         </button>
       </div>
       <ErrorMessage id={errorId} text={error?.text} className="mt-1" />

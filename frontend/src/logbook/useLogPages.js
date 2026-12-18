@@ -8,10 +8,11 @@ import { apiRequest } from '../api'
 import { useFetch } from '../useFetch'
 
 export function useLogPages(path) {
-  const first = useFetch(path)
   // The pages after the first one. They belong to one answer for the first
   // page: after another path or a reload, the list starts over.
-  const [more, setMore] = useState({ first: null, logs: [], next: null })
+  const [more, setMore] = useState({ path: null, first: null, logs: [], next: null })
+  // A refresh would close the pages that "Show more" opened.
+  const first = useFetch(path, { refreshOnReturn: more.path !== path })
   const [removedIds, setRemovedIds] = useState([])
 
   let logs = first.data?.completions ?? []
@@ -29,6 +30,7 @@ export function useLogPages(path) {
     const page = await apiRequest(`${path}${join}after=${next}`)
     flushSync(() =>
       setMore((shown) => ({
+        path,
         first: first.data,
         logs: [...(shown.first === first.data ? shown.logs : []), ...page.completions],
         next: page.next,

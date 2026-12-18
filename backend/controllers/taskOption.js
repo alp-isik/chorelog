@@ -36,7 +36,7 @@ function checkMayAdd(user, task, points) {
     return
   }
   if (!task.membersAddOptions) {
-    throw new AppError(403, 'Only an admin can add options to this chore.')
+    throw new AppError(403, 'Only an admin can add to this list.')
   }
   if (points !== undefined) {
     throw new AppError(403, 'Only an admin can set the points of an option.')
@@ -139,10 +139,7 @@ async function deleteOption(req, res) {
 
     const otherActiveOptions = options.filter((opt) => opt.isActive && opt.id !== option.id)
     if (otherActiveOptions.length === 0 && !task.membersAddOptions) {
-      throw new AppError(
-        400,
-        'A chore with options needs at least one active option, unless members add options.',
-      )
+      throw new AppError(400, 'The list needs at least one name, unless everyone can add to it.')
     }
 
     const timesLogged = await TaskCompletion.count({

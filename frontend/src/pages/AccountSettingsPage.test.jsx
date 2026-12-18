@@ -77,6 +77,7 @@ describe('account settings', () => {
       expect(screen.getByRole('heading', { name: 'Account settings' })).toHaveFocus(),
     )
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/me')).toEqual([{ username: 'Alpi' }])
+    expect(await findMessage('status', 'Saved Alpi.')).toBeInTheDocument()
     await waitFor(() =>
       expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue('Alpi'),
     )
@@ -152,6 +153,7 @@ describe('account settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save email' }))
 
     expect(await screen.findByText('Email: new@test.com')).toBeInTheDocument()
+    expect(await findMessage('status', 'Saved new@test.com.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/email')).toEqual([
       { email: 'new@test.com', currentPassword: 'my-pass-12' },
     ])

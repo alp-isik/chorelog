@@ -10,11 +10,12 @@ const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
 const DAY_MS = 24 * 60 * 60 * 1000
 // The most times one log can count. More than that: log it again.
 const MAX_QUANTITY = 10
-const CHORE_GONE = 'This chore or option was just deleted. Reload and try again.'
+const CHORE_GONE = 'Someone just deleted this. Reload and try again.'
 
 // The only place where points are calculated. They are never stored.
+// option: null on a chore without options, and for a log with no pick.
 function calculatePoints(task, option, quantity) {
-  const base = task.hasOptions ? option.points : task.basePoints
+  const base = option ? option.points : task.basePoints
   return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
 }
 
@@ -47,9 +48,15 @@ function completionIncludes(groupId) {
   ]
 }
 
-// Required if the task has options, and it must be one of that task's own.
+// The picked option, one of the task's own. null on a task without options.
+// Where members add options, the pick is optional: null, at the task's points.
 function pickOption(task, selectedOptionId) {
   if (!task.hasOptions) {
+    return null
+  }
+
+  const nothingSent = selectedOptionId === undefined || selectedOptionId === null
+  if (nothingSent && task.membersAddOptions) {
     return null
   }
 
@@ -61,11 +68,11 @@ function pickOption(task, selectedOptionId) {
   const optionId = toWholeNumber(selectedOptionId)
   const option = task.options.find((opt) => opt.id === optionId)
   if (!option) {
-    throw new AppError(400, "Pick one of this chore's options.")
+    throw new AppError(400, 'That one is not on the list of this chore.')
   }
 
   if (!option.isActive) {
-    throw new AppError(400, 'This option has been archived.')
+    throw new AppError(400, `"${option.label}" is archived. Pick another one.`)
   }
 
   return option
@@ -93,7 +100,7 @@ const ISO_MOMENT =
   /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/
 // Older dates are typing mistakes, not chores logged late.
 const EARLIEST_DATE = new Date('2000-01-01T00:00:00Z')
-// A phone clock can run a little ahead of the server's, so "Earlier" at the current minute can be a
+// A phone clock can run a little ahead of the server's, so a time of now can be a
 // few seconds in the future here. A time up to this far ahead counts as now.
 const CLOCK_AHEAD_MS = 2 * 60 * 1000
 
@@ -122,8 +129,8 @@ function pickCompletedAt(completedAt) {
   if (date < EARLIEST_DATE) {
     throw new AppError(400, 'The time must be from the year 2000 up to now.')
   }
-  // The app never sends a time ahead of the phone's own clock, so this is a phone clock that runs
-  // more than 2 minutes fast.
+  // The app sends no time for today, so this is a client whose clock runs more than 2 minutes
+  // fast, or a day that has not started yet.
   if (date.getTime() > now.getTime() + CLOCK_AHEAD_MS) {
     throw new AppError(
       400,

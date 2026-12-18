@@ -9,11 +9,11 @@ import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import Toast from '../components/Toast'
 import PersonMark from '../people/PersonMark'
-import LoggedToast from '../tasks/LoggedToast'
 import { removedText, undoneText } from '../tasks/logMessages'
 import { earnedLabel } from '../tasks/points'
-import { dayHeading, dayKey, makeTimeFormat } from '../tasks/time'
+import { dayHeading, dayKey, hasRealTime, makeTimeFormat } from '../tasks/time'
 import { useStatusText } from '../useStatusText'
 
 const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -157,7 +157,9 @@ export default function LogBook({
               const isMine = log.user.id === user.id
               const canUndo = isMine && isRecent(log)
               const canRemove = !isMine && isAdmin(user) && isRecent(log)
-              const earned = earnedLabel(log.pointsEarned)
+              const doneAt = new Date(log.completedAt)
+              const time = hasRealTime(doneAt, timeZone) ? timeFormat.format(doneAt) : null
+              const timeAndPoints = [time, earnedLabel(log.pointsEarned)].filter(Boolean).join(', ')
               return (
                 <li
                   key={log.id}
@@ -174,10 +176,7 @@ export default function LogBook({
                         <span className="font-bold">{log.user.username}</span>{' '}
                         {whatText(log, showChore)}
                       </p>
-                      <p className="text-muted">
-                        {timeFormat.format(new Date(log.completedAt))}
-                        {earned && `, ${earned}`}
-                      </p>
+                      {timeAndPoints && <p className="text-muted">{timeAndPoints}</p>}
                       {log.comment && (
                         <p className="mt-1 break-words text-muted italic">{log.comment}</p>
                       )}
@@ -246,7 +245,7 @@ export default function LogBook({
           {loadingMore ? 'Loading…' : 'Show more'}
         </button>
       )}
-      <LoggedToast text={message.text} />
+      <Toast text={message.text} />
     </>
   )
 }

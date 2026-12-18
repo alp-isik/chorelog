@@ -7,25 +7,18 @@ import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import StatusMessage from '../components/StatusMessage'
 
 const MIN_PASSWORD = 8
 
-export default function PasswordForm() {
+export default function PasswordForm({ onSaved }) {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [again, setAgain] = useState('')
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
-  const [done, setDone] = useState(false)
   const openButton = useRef(null)
   const errorId = useId()
-
-  function handleOpen() {
-    setDone(false)
-    setOpen(true)
-  }
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -66,7 +59,7 @@ export default function PasswordForm() {
       })
       saveToken(data.token)
       close()
-      setDone(true)
+      onSaved()
     } catch (saveError) {
       setError({ text: saveError.message })
     }
@@ -124,14 +117,15 @@ export default function PasswordForm() {
           </div>
         </form>
       ) : (
-        <button ref={openButton} type="button" onClick={handleOpen} className="button-outline">
+        <button
+          ref={openButton}
+          type="button"
+          onClick={() => setOpen(true)}
+          className="button-outline"
+        >
           Change password
         </button>
       )}
-      <StatusMessage
-        text={done ? 'Password changed. Other phones are logged out.' : null}
-        className="mt-2"
-      />
     </div>
   )
 }

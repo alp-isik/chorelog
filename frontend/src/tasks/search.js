@@ -1,5 +1,5 @@
-// The search over the chore list: a chore matches when its name, or the
-// name of one of its active options, holds the search text. Letter case
+// The search over the chore list: a chore matches when its name, its
+// category or one of its active options holds the search text. Letter case
 // and spaces around the text don't count.
 
 import { activeOptions } from './points'
@@ -13,7 +13,7 @@ export function matchesText(text, search) {
 }
 
 export function matchesSearch(task, search) {
-  if (matchesText(task.name, search)) {
+  if (matchesText(task.name, search) || matchesText(task.category?.name ?? '', search)) {
     return true
   }
   return activeOptions(task).some((option) => matchesText(option.label, search))

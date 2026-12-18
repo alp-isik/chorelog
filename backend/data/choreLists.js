@@ -8,7 +8,8 @@
 // basePoints is the effort.
 
 // A meal chore starts with no dishes, because they differ per home. Members
-// add them in the log sheet, at the chore's basePoints.
+// add them in the log sheet, or log the meal without one, at the chore's
+// basePoints.
 const MEAL = { options: [], membersAddOptions: true }
 
 // A new household can start with this small, basic list. Demo Household uses it too.

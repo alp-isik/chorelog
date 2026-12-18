@@ -5,6 +5,7 @@
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import PageHeading from '../components/PageHeading'
+import Toast from '../components/Toast'
 import LeaveSection from '../household/LeaveSection'
 import DeleteAccountSection from '../profile/DeleteAccountSection'
 import EmailForm from '../profile/EmailForm'
@@ -13,12 +14,19 @@ import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+import { useStatusText } from '../useStatusText'
 
 export default function AccountSettingsPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Account settings')
   // Leave and delete need the people in the household.
   const household = useFetch('/group')
+  const message = useStatusText()
+
+  function handleNameSaved(name) {
+    heading.current.focus()
+    message.showBriefly(`Saved ${name}.`)
+  }
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
@@ -29,9 +37,11 @@ export default function AccountSettingsPage() {
 
       {/* A saved name starts the form fresh. The Save button goes away with
           it, so the focus moves to the heading. */}
-      <UsernameForm key={user.username} onSaved={() => heading.current.focus()} />
-      <EmailForm />
-      <PasswordForm />
+      <UsernameForm key={user.username} onSaved={handleNameSaved} />
+      <EmailForm onSaved={(email) => message.showBriefly(`Saved ${email}.`)} />
+      <PasswordForm
+        onSaved={() => message.showBriefly('Password changed. Other phones are logged out.')}
+      />
       <LogOutButtons />
 
       {household.data && (
@@ -40,6 +50,7 @@ export default function AccountSettingsPage() {
           <DeleteAccountSection group={household.data.group} />
         </>
       )}
+      <Toast text={message.text} />
     </main>
   )
 }
