@@ -1,16 +1,19 @@
-// How often each chore, and each option of a chore, was done in a period,
-// by whom, and in the period before. A log with an amount of 3 counts as 3.
-// MySQL adds up the amounts (GROUP BY), so a year of logs never leaves the
-// database.
+// How often each chore was done in a period and in the period before, and
+// the numbers of one chore: who did it last, who did it how often, and its
+// options. A log with an amount of 3 counts as 3. MySQL adds up the amounts
+// (GROUP BY), so a year of logs never leaves the database.
 
-const { fn, col } = require('sequelize')
+const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
+const { Task, TaskOption, TaskCompletion, Category, User, Group } = require('../models')
+const AppError = require('../utils/AppError')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const STATS_PERIODS = ['week', 'month', 'year', 'all', 'range']
 const STEPS = { week: { weeks: 1 }, month: { months: 1 }, year: { years: 1 } }
+// The days in a row on a chore's page, today included.
+const DAY_COUNT = 10
 
 // The period before, as long as this one: for this week so far, last week
 // up to the same day and time; for a range, the same number of days just
@@ -30,16 +33,12 @@ function previousPeriod(period, current, now, timeZone) {
   }
 }
 
-// How often each chore and option of the household was done in a period, and
-// per person when byUser: [{ taskId, selectedOptionId, userId, times }].
-async function countTimes(groupId, range, byUser) {
-  const keys = ['taskId', 'selectedOptionId']
-  if (byUser) {
-    keys.push('userId')
-  }
+// How often the household's chores were done, per key. With the key taskId:
+// [{ taskId, times }].
+async function countTimes(groupId, where, keys) {
   const rows = await TaskCompletion.findAll({
     attributes: [...keys, [fn('SUM', col('TaskCompletion.quantity')), 'times']],
-    where: completedAtWhere(range),
+    where,
     include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
     group: keys.map((key) => `TaskCompletion.${key}`),
     raw: true,
@@ -47,35 +46,13 @@ async function countTimes(groupId, range, byUser) {
   return rows.map((row) => ({ ...row, times: Number(row.times) }))
 }
 
+// The times of the rows that match, added up.
+function sumTimes(rows, matches = () => true) {
+  return rows.filter(matches).reduce((total, row) => total + row.times, 0)
+}
+
 function byTimesThenName(nameOf) {
   return (a, b) => b.times - a.times || nameOf(a).localeCompare(nameOf(b))
-}
-
-// The answer for one chore: its counts, its people and its options.
-function newChore(task, hasPrevious) {
-  return {
-    id: task.id,
-    name: task.name,
-    times: 0,
-    previousTimes: hasPrevious ? 0 : null,
-    people: new Map(),
-    options: new Map(),
-  }
-}
-
-function countOption(chore, task, optionId, field, times, hasPrevious) {
-  if (!task.hasOptions) {
-    return
-  }
-  const option = task.options.find((item) => item.id === optionId)
-  const entry = chore.options.get(optionId) ?? {
-    id: optionId,
-    label: option.label,
-    times: 0,
-    previousTimes: hasPrevious ? 0 : null,
-  }
-  entry[field] += times
-  chore.options.set(optionId, entry)
 }
 
 // period: week, month, year, all or range (with from and to, both days
@@ -84,71 +61,143 @@ async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to, STATS_PERIODS)
 
   const group = await Group.findByPk(groupId)
-  const now = new Date()
   const current = readPeriod(period, from, to, group.timeZone)
-  const previous = previousPeriod(period, current, now, group.timeZone)
-  const hasPrevious = previous !== null
+  const previous = previousPeriod(period, current, new Date(), group.timeZone)
 
   const [currentRows, previousRows] = await Promise.all([
-    countTimes(groupId, current, true),
-    hasPrevious ? countTimes(groupId, previous, false) : [],
+    countTimes(groupId, completedAtWhere(current), ['taskId']),
+    previous ? countTimes(groupId, completedAtWhere(previous), ['taskId']) : [],
   ])
-  const allRows = [...currentRows, ...previousRows]
-  const taskIds = [...new Set(allRows.map((row) => row.taskId))]
-  const userIds = [...new Set(currentRows.map((row) => row.userId))]
-  const [tasks, users] = await Promise.all([
-    Task.findAll({
-      where: { id: taskIds, groupId },
-      include: [{ model: TaskOption, as: 'options' }],
-    }),
-    User.findAll({ where: { id: userIds }, attributes: ['id', 'username', 'isActive'] }),
-  ])
+  const taskIds = [...currentRows, ...previousRows].map((row) => row.taskId)
+  const tasks = await Task.findAll({
+    where: { id: taskIds, groupId },
+    attributes: ['id', 'name'],
+  })
 
-  const chores = new Map()
-  function choreFor(taskId) {
-    const task = tasks.find((item) => item.id === taskId)
-    if (!chores.has(taskId)) {
-      chores.set(taskId, newChore(task, hasPrevious))
+  const chores = tasks.map(({ id, name }) => {
+    const isThisChore = (row) => row.taskId === id
+    return {
+      id,
+      name,
+      times: sumTimes(currentRows, isThisChore),
+      previousTimes: previous ? sumTimes(previousRows, isThisChore) : null,
     }
-    return { chore: chores.get(taskId), task }
-  }
-
-  for (const row of currentRows) {
-    const { chore, task } = choreFor(row.taskId)
-    chore.times += row.times
-    countOption(chore, task, row.selectedOptionId, 'times', row.times, hasPrevious)
-    const user = users.find((item) => item.id === row.userId)
-    const person = chore.people.get(user.id) ?? {
-      id: user.id,
-      // A deleted account keeps its logs, not its name.
-      username: user.isActive ? user.username : DELETED_MEMBER,
-      times: 0,
-    }
-    person.times += row.times
-    chore.people.set(user.id, person)
-  }
-  for (const row of previousRows) {
-    const { chore, task } = choreFor(row.taskId)
-    chore.previousTimes += row.times
-    countOption(chore, task, row.selectedOptionId, 'previousTimes', row.times, hasPrevious)
-  }
-
+  })
   // Most done first. A chore logged only in the period before has 0 now,
   // so it comes last, by name.
-  const list = [...chores.values()].map((chore) => ({
-    ...chore,
-    people: [...chore.people.values()].sort(byTimesThenName((person) => person.username)),
-    options: [...chore.options.values()].sort(byTimesThenName((option) => option.label)),
+  chores.sort(byTimesThenName((chore) => chore.name))
+
+  return { period, ...current, timeZone: group.timeZone, previous, chores }
+}
+
+// The last 10 days of a chore, today last, with how often each person did
+// it: [{ day: '2026-12-18', people: [{ id, times }] }]. The days are split
+// here, not in SQL: MySQL knows time zones by name only when its time zone
+// tables are loaded.
+async function lastDays(groupId, taskId, timeZone) {
+  const today = DateTime.now().setZone(timeZone).startOf('day')
+  const firstDay = today.minus({ days: DAY_COUNT - 1 })
+  const rows = await countTimes(
+    groupId,
+    { taskId, completedAt: { [Op.gte]: firstDay.toJSDate() } },
+    ['userId', 'completedAt'],
+  )
+
+  const days = []
+  for (let i = 0; i < DAY_COUNT; i += 1) {
+    const day = firstDay.plus({ days: i }).toISODate()
+    const rowsOfDay = rows.filter(
+      (row) => DateTime.fromJSDate(row.completedAt, { zone: timeZone }).toISODate() === day,
+    )
+    const userIds = [...new Set(rowsOfDay.map((row) => row.userId))].sort((a, b) => a - b)
+    const people = userIds.map((id) => ({
+      id,
+      times: sumTimes(rowsOfDay, (row) => row.userId === id),
+    }))
+    days.push({ day, people })
+  }
+  return days
+}
+
+// The last log of a chore per person: Map(userId -> time).
+async function lastLogs(groupId, taskId) {
+  const rows = await TaskCompletion.findAll({
+    attributes: ['userId', [fn('MAX', col('TaskCompletion.completedAt')), 'lastLoggedAt']],
+    where: { taskId },
+    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
+    group: ['TaskCompletion.userId'],
+    raw: true,
+  })
+  return new Map(rows.map((row) => [row.userId, new Date(row.lastLoggedAt)]))
+}
+
+// One chore, also an archived one: how often it was done in a period, by
+// whom and with which option, the last 10 days, and when each person last
+// did it. The people are everyone in the household, then those who logged
+// it and are not in the household any more.
+async function statsForTask(groupId, taskId, period = 'week', from = null, to = null) {
+  checkPeriod(period, from, to, STATS_PERIODS)
+
+  const [group, task] = await Promise.all([
+    Group.findByPk(groupId),
+    Task.findOne({
+      where: { id: taskId, groupId },
+      include: [
+        { model: TaskOption, as: 'options' },
+        { model: Category, as: 'category', attributes: ['id', 'name'] },
+      ],
+    }),
+  ])
+  if (!task) {
+    throw new AppError(404, 'Chore not found.')
+  }
+
+  const range = readPeriod(period, from, to, group.timeZone)
+  const [rows, days, lastLoggedAt] = await Promise.all([
+    countTimes(groupId, { taskId: task.id, ...completedAtWhere(range) }, [
+      'selectedOptionId',
+      'userId',
+    ]),
+    lastDays(groupId, task.id, group.timeZone),
+    lastLogs(groupId, task.id),
+  ])
+  const users = await User.findAll({
+    where: { [Op.or]: [{ groupId, isActive: true }, { id: [...lastLoggedAt.keys()] }] },
+    attributes: ['id', 'username', 'isActive', 'groupId'],
+    order: [['id', 'ASC']],
+  })
+
+  const people = users.map((user) => ({
+    id: user.id,
+    // A deleted account keeps its logs, not its name.
+    username: user.isActive ? user.username : DELETED_MEMBER,
+    isMember: user.isActive && user.groupId === groupId,
+    lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
+    times: sumTimes(rows, (row) => row.userId === user.id),
   }))
-  list.sort(byTimesThenName((chore) => chore.name))
+
+  const options = task.options
+    .map(({ id, label }) => ({
+      id,
+      label,
+      times: sumTimes(rows, (row) => row.selectedOptionId === id),
+    }))
+    .filter((option) => option.times > 0)
+  options.sort(byTimesThenName((option) => option.label))
 
   return {
+    chore: { id: task.id, name: task.name, isActive: task.isActive, category: task.category },
     period,
-    ...current,
+    ...range,
     timeZone: group.timeZone,
-    previous,
-    chores: list,
+    times: sumTimes(rows),
+    people: [
+      ...people.filter((person) => person.isMember),
+      ...people.filter((person) => !person.isMember),
+    ],
+    options,
+    days,
   }
 }
 
-module.exports = { statsForGroup }
+module.exports = { statsForGroup, statsForTask }

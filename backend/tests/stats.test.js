@@ -26,7 +26,7 @@ function aYearAgo() {
 }
 
 describe('stats: how often each chore was done', () => {
-  test('counts each chore, option and person in the period, and in the period before', async () => {
+  test('counts each chore in the period, most first, with no period before for all time', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
@@ -54,31 +54,8 @@ describe('stats: how often each chore was done', () => {
     expect(res.body.previous).toBeNull()
     expect(res.body.timeZone).toBe('Europe/Oslo')
     expect(res.body.chores).toEqual([
-      {
-        id: dishes.id,
-        name: 'Dishes',
-        times: 5,
-        previousTimes: null,
-        people: [
-          { id: member.id, username: 'Leo', times: 4 },
-          { id: owner.id, username: 'Mia', times: 1 },
-        ],
-        options: [],
-      },
-      {
-        id: dinner.id,
-        name: 'Make dinner',
-        times: 3,
-        previousTimes: null,
-        people: [
-          { id: owner.id, username: 'Mia', times: 2 },
-          { id: member.id, username: 'Leo', times: 1 },
-        ],
-        options: [
-          { id: pasta.id, label: 'Pasta', times: 2, previousTimes: null },
-          { id: tacos.id, label: 'Tacos', times: 1, previousTimes: null },
-        ],
-      },
+      { id: dishes.id, name: 'Dishes', times: 5, previousTimes: null },
+      { id: dinner.id, name: 'Make dinner', times: 3, previousTimes: null },
     ])
   })
 
@@ -110,56 +87,21 @@ describe('stats: how often each chore was done', () => {
     const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
 
     expect(res.body.chores).toEqual([
-      {
-        id: dinner.id,
-        name: 'Make dinner',
-        times: 4,
-        previousTimes: 2,
-        people: [
-          { id: owner.id, username: 'Mia', times: 3 },
-          { id: member.id, username: 'Leo', times: 1 },
-        ],
-        options: [
-          { id: pasta.id, label: 'Pasta', times: 3, previousTimes: 2 },
-          { id: tacos.id, label: 'Tacos', times: 1, previousTimes: 0 },
-        ],
-      },
-      {
-        id: dishes.id,
-        name: 'Dishes',
-        times: 3,
-        previousTimes: 10,
-        people: [{ id: member.id, username: 'Leo', times: 3 }],
-        options: [],
-      },
+      { id: dinner.id, name: 'Make dinner', times: 4, previousTimes: 2 },
+      { id: dishes.id, name: 'Dishes', times: 3, previousTimes: 10 },
     ])
   })
 
   test('this year compares with the year before up to the same moment', async () => {
     const owner = await newUser('Mia')
-    const dinner = await createTask(owner, {
-      name: 'Make dinner',
-      hasOptions: true,
-      options: [
-        { label: 'Pasta', points: 2 },
-        { label: 'Tacos', points: 2 },
-      ],
-    })
-    const [pasta, tacos] = dinner.options
-    await complete(owner, dinner, { selectedOptionId: pasta.id })
-    await complete(owner, dinner, { selectedOptionId: tacos.id, completedAt: aYearAgo() })
+    const dinner = await createTask(owner, { name: 'Make dinner', basePoints: 2 })
+    await complete(owner, dinner, { quantity: 2 })
+    await complete(owner, dinner, { completedAt: aYearAgo() })
 
     const res = await as(owner).get('/api/stats?period=year')
 
     expect(res.body.chores).toEqual([
-      expect.objectContaining({
-        times: 1,
-        previousTimes: 1,
-        options: [
-          { id: pasta.id, label: 'Pasta', times: 1, previousTimes: 0 },
-          { id: tacos.id, label: 'Tacos', times: 0, previousTimes: 1 },
-        ],
-      }),
+      { id: dinner.id, name: 'Make dinner', times: 2, previousTimes: 1 },
     ])
   })
 
@@ -227,7 +169,6 @@ describe('stats: how often each chore was done', () => {
       ['Dishes', 1, 0],
       ['Change the sheets', 0, 1],
     ])
-    expect(res.body.chores[1].people).toEqual([])
   })
 
   test("never counts another household's logs", async () => {
@@ -243,20 +184,6 @@ describe('stats: how often each chore was done', () => {
 
     expect(res.body.chores).toHaveLength(1)
     expect(res.body.chores[0]).toMatchObject({ id: ours.id, times: 1 })
-  })
-
-  test('keeps the logs of a deleted account, under "Deleted member"', async () => {
-    const owner = await newUser('Mia')
-    const member = await newMemberOf(owner, 'Leo')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(member, dishes, {})
-    await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
-
-    const res = await as(owner).get('/api/stats?period=all')
-
-    expect(res.body.chores[0].people).toEqual([
-      { id: member.id, username: 'Deleted member', times: 1 },
-    ])
   })
 
   test('says so when nothing was logged', async () => {

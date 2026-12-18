@@ -11,7 +11,8 @@
   --color-muted: #5b6472;
   --color-marker: #2457d6;
   --color-on-marker: #ffffff;
-  --color-tick: #1e8e5a;
+  --color-tick: #1a7f50;
+  --color-on-tick: #ffffff;
   --color-sticky: #ffe066;
   --color-on-sticky: #1b2430;
   --color-danger: #b42318;
@@ -36,6 +37,7 @@
   --color-marker: #a5b8ff;
   --color-on-marker: #17142e;
   --color-tick: #74e3ad;
+  --color-on-tick: #17142e;
   --color-sticky: #ffd966;
   --color-danger: #ffa3b5;
 }

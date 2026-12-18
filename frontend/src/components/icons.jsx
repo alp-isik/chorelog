@@ -4,7 +4,8 @@
 // in place, the gear opens settings, the arrow to the left goes back, two
 // pages copy, the box with a lid archives (it can come back), the trash can
 // deletes, the cross closes, the calendar picks days, the arrow that turns
-// back undoes.
+// back undoes. The arrow to the right has no circle: it says that a row,
+// a note or a button opens a page.
 
 function LineIcon({ children }) {
   return (
@@ -99,11 +100,18 @@ export function UndoIcon() {
   )
 }
 
-// The same arrow as the one on the points bar (PointsBar.jsx), turned to the left.
 export function BackIcon() {
   return (
     <LineIcon>
       <path d="M15 5 L8 12 L15 19" />
+    </LineIcon>
+  )
+}
+
+export function ForwardIcon() {
+  return (
+    <LineIcon>
+      <path d="M9 5 L16 12 L9 19" />
     </LineIcon>
   )
 }

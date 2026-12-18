@@ -1,4 +1,13 @@
-const { newUser, newMemberOf, as, createTask, complete } = require('./helpers')
+const {
+  request,
+  app,
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require('./helpers')
 const { Task, TaskOption, TaskCompletion } = require('../models')
 
 let admin
@@ -405,14 +414,27 @@ describe('listing completions', () => {
     expect(res.body.completions).toHaveLength(2)
   })
 
-  test("history for another group's task is empty", async () => {
+  test("history for another group's task is not found", async () => {
     const outsider = await newUser('outsider')
     const task = await createTask(admin, { name: 'Private', basePoints: 1 })
     await complete(admin, task)
 
     const res = await as(outsider).get(`/api/tasks/${task.id}/completions`)
 
-    expect(res.body.completions).toHaveLength(0)
+    expect(res.status).toBe(404)
+    expect(res.body).toEqual({ error: 'Chore not found.' })
+  })
+
+  test('history for an archived task still shows its logs', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Old chore', basePoints: 1 })
+    await complete(owner, task)
+    await as(owner).patch(`/api/tasks/${task.id}/archive`)
+
+    const res = await as(owner).get(`/api/tasks/${task.id}/completions`)
+
+    expect(res.status).toBe(200)
+    expect(res.body.completions).toHaveLength(1)
   })
 
   test("a log of someone who deleted their account shows 'Deleted member' and keeps its points", async () => {
@@ -486,6 +508,165 @@ describe('listing only recent logs with ?days', () => {
     const res = await as(admin).get('/api/completions?days=1&days=2')
 
     expect(res.status).toBe(400)
+  })
+})
+
+// 30 logs a page. Each test writes its logs straight to the table, because
+// 60 requests would be slow.
+describe('reading the logs page by page', () => {
+  // Log 1 is the oldest. Each is an hour after the one before, from noon UTC
+  // on 1 September 2026.
+  async function addLogs(user, task, count) {
+    const first = Date.UTC(2026, 8, 1, 12)
+    const rows = Array.from({ length: count }, (_, index) => ({
+      taskId: task.id,
+      userId: user.id,
+      comment: `log ${index + 1}`,
+      completedAt: new Date(first + index * 60 * 60 * 1000),
+    }))
+    await TaskCompletion.bulkCreate(rows)
+  }
+
+  function notes(res) {
+    return res.body.completions.map((completion) => completion.comment)
+  }
+
+  // ['log 40', 'log 39', ... 'log 11']
+  function notesFrom(newest, oldest) {
+    return Array.from({ length: newest - oldest + 1 }, (_, index) => `log ${newest - index}`)
+  }
+
+  test('sends 30 logs, newest first, and next until the last page', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, task, 65)
+
+    const first = await as(owner).get('/api/completions/page')
+    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
+    const third = await as(owner).get(`/api/completions/page?after=${second.body.next}`)
+
+    expect(notes(first)).toEqual(notesFrom(65, 36))
+    expect(notes(second)).toEqual(notesFrom(35, 6))
+    expect(notes(third)).toEqual(notesFrom(5, 1))
+    expect(third.body.next).toBeNull()
+    expect(first.body.completions[0]).toMatchObject({
+      task: { id: task.id, name: 'Dishes' },
+      user: { id: owner.id, username: 'owner' },
+      quantity: 1,
+      pointsEarned: 2,
+    })
+  })
+
+  test('says there is no next page when the logs fill exactly one page', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, task, 30)
+
+    const res = await as(owner).get('/api/completions/page')
+
+    expect(res.body.completions).toHaveLength(30)
+    expect(res.body.next).toBeNull()
+  })
+
+  test('no gap and no double when logs come and go between two pages', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, task, 40)
+
+    const first = await as(owner).get('/api/completions/page')
+    // A new one on top, a late one far down, and the last log of the page is undone.
+    await complete(owner, task, { comment: 'new' })
+    await complete(owner, task, { comment: 'late', completedAt: '2026-08-01T12:00:00Z' })
+    await as(owner).delete(`/api/completions/${first.body.completions.at(-1).id}`)
+    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
+
+    expect(notes(first)).toEqual(notesFrom(40, 11))
+    expect(notes(second)).toEqual([...notesFrom(10, 1), 'late'])
+  })
+
+  test('keeps logs of the same moment in one order over two pages', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const completedAt = new Date('2026-09-01T12:00:00Z')
+    const rows = Array.from({ length: 35 }, () => ({
+      taskId: task.id,
+      userId: owner.id,
+      completedAt,
+    }))
+    await TaskCompletion.bulkCreate(rows)
+
+    const first = await as(owner).get('/api/completions/page')
+    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
+
+    const ids = [...first.body.completions, ...second.body.completions].map((log) => log.id)
+    expect(new Set(ids).size).toBe(35)
+    expect(ids).toEqual([...ids].sort((a, b) => b - a))
+  })
+
+  test('with userId, sends only the logs of that person', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner, 'Mia')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(member, task, 33)
+    await complete(owner, task)
+
+    const first = await as(owner).get(`/api/completions/page?userId=${member.id}`)
+    const second = await as(owner).get(
+      `/api/completions/page?userId=${member.id}&after=${first.body.next}`,
+    )
+
+    expect(notes(first)).toEqual(notesFrom(33, 4))
+    expect(notes(second)).toEqual(notesFrom(3, 1))
+  })
+
+  test('the history of one chore has pages too, and no other chore', async () => {
+    const owner = await newUser('owner')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const bins = await createTask(owner, { name: 'Bins', basePoints: 1 })
+    await addLogs(owner, dishes, 31)
+    await complete(owner, bins, { comment: 'bins' })
+
+    const path = `/api/tasks/${dishes.id}/completions`
+    const first = await as(owner).get(path)
+    const second = await as(owner).get(`${path}?after=${first.body.next}`)
+
+    expect(notes(first)).toEqual(notesFrom(31, 2))
+    expect(notes(second)).toEqual(['log 1'])
+    expect(second.body.next).toBeNull()
+  })
+
+  test("never shows another household's logs, also when asked for a person in it", async () => {
+    const owner = await newUser('owner')
+    const stranger = await newUser('stranger')
+    const theirs = await createTask(stranger, { name: 'Theirs', basePoints: 2 })
+    await complete(stranger, theirs)
+
+    const all = await as(owner).get('/api/completions/page')
+    const ofStranger = await as(owner).get(`/api/completions/page?userId=${stranger.id}`)
+
+    expect(all.body).toEqual({ completions: [], next: null })
+    expect(ofStranger.body).toEqual({ completions: [], next: null })
+  })
+
+  test('refuses a wrong place or person', async () => {
+    const wrongPlaces = ['after=', 'after=5', 'after=2026-13-45T10:00:00.000Z_1', 'after=a&after=b']
+    for (const query of wrongPlaces) {
+      const res = await as(admin).get(`/api/completions/page?${query}`)
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('after must be the next value of the page before.')
+    }
+    const wrongPerson = await as(admin).get('/api/completions/page?userId=2abc')
+    expect(wrongPerson.status).toBe(400)
+  })
+
+  test('needs a login and a household', async () => {
+    const loner = await newAccount()
+
+    const noLogin = await request(app).get('/api/completions/page')
+    const noHousehold = await as(loner).get('/api/completions/page')
+
+    expect(noLogin.status).toBe(401)
+    expect(noHousehold.status).toBe(403)
   })
 })
 

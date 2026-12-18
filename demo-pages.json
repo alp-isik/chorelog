@@ -2,7 +2,12 @@
   { "name": "Log in", "path": "/login" },
   { "name": "Chores", "path": "/" },
   { "name": "Household", "path": "/household" },
-  { "name": "Stats", "path": "/stats" },
+  {
+    "name": "Stats",
+    "path": "/stats",
+    "note": "Tap a chore for its own page: who did it last, the last 10 days, and its options."
+  },
+  { "name": "All logs", "path": "/stats/logs" },
   {
     "name": "Edit list",
     "path": "/admin",

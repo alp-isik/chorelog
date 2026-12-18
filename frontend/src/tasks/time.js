@@ -1,49 +1,61 @@
-// Times on the tasks page, in the device's time zone.
+// Days and times in words. A day is a day in the household's time zone, so
+// everyone in it reads the same, also when one of them travels. Only the
+// field for an earlier time uses the device's time zone.
 
 // The time of a log in the style of the device's language. A 24-hour language gets a 2-digit hour
 // ("02:22"), a 12-hour one a plain hour ("2:22 AM"): '2-digit' there would give "02:22 AM".
-export function makeTimeFormat(locale) {
+export function makeTimeFormat(locale, timeZone) {
   const uses12Hours = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12
   const hour = uses12Hours ? 'numeric' : '2-digit'
-  return new Intl.DateTimeFormat(locale, { hour, minute: '2-digit' })
+  return new Intl.DateTimeFormat(locale, { hour, minute: '2-digit', timeZone })
 }
 
-const timeFormat = makeTimeFormat(undefined)
-const dayFormat = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
+// "2026-12-08": the calendar day a moment falls on in a time zone.
+export function dayKey(date, timeZone) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
 
-function isSameDay(a, b) {
-  if (a.toDateString() === b.toDateString()) {
-    return true
+// Noon UTC on a day like "2026-12-08", to count with days and to name them.
+// No clock change can move it to another day.
+function noonOf(key) {
+  return new Date(`${key}T12:00:00Z`)
+}
+
+// The day before, on the calendar. Not "24 hours earlier": a day with a
+// clock change has 23 or 25 hours.
+export function dayBefore(key) {
+  const date = noonOf(key)
+  date.setUTCDate(date.getUTCDate() - 1)
+  return date.toISOString().slice(0, 10)
+}
+
+// "Friday 4 December" for "2026-12-04", with the year when it is not the
+// year of todayKey.
+export function dayName(key, todayKey) {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: key.slice(0, 4) === todayKey.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  }).format(noonOf(key))
+}
+
+// "Today", "Yesterday" or the name of the day, as a heading over its logs.
+export function dayHeading(key, timeZone, now = new Date()) {
+  const todayKey = dayKey(now, timeZone)
+  if (key === todayKey) {
+    return 'Today'
   }
-  return false
-}
-
-// "Today 14:05", "Yesterday 09:10" or "Mon 3 Dec 18:00". In a 12-hour language: "Today 2:05 PM".
-export function formatLogTime(isoText, now = new Date()) {
-  const date = new Date(isoText)
-  const yesterday = new Date(now)
-  yesterday.setDate(now.getDate() - 1)
-
-  let day = dayFormat.format(date)
-  if (isSameDay(date, now)) {
-    day = 'Today'
-  } else if (isSameDay(date, yesterday)) {
-    day = 'Yesterday'
+  if (key === dayBefore(todayKey)) {
+    return 'Yesterday'
   }
-  return `${day} ${timeFormat.format(date)}`
-}
-
-// Whole days between two moments, by the days on the calendar: from 23:00
-// to 01:00 the next day is 1 day. Math.round, because a day with a clock
-// change has 23 or 25 hours.
-function calendarDaysBetween(earlier, later) {
-  const start = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate())
-  const end = new Date(later.getFullYear(), later.getMonth(), later.getDate())
-  return Math.round((end - start) / (24 * 60 * 60 * 1000))
+  return dayName(key, todayKey)
 }
 
 // The time of an item's last log (lastLoggedAt) in ms, for sorting. Never
@@ -56,8 +68,10 @@ export function lastLoggedTime(item) {
 }
 
 // "today", "yesterday" or "12 days ago", by the days on the calendar.
-export function daysAgoText(isoText, now = new Date()) {
-  const days = calendarDaysBetween(new Date(isoText), now)
+export function daysAgoText(isoText, timeZone, now = new Date()) {
+  const day = noonOf(dayKey(new Date(isoText), timeZone))
+  const today = noonOf(dayKey(now, timeZone))
+  const days = (today - day) / (24 * 60 * 60 * 1000)
   if (days <= 0) {
     return 'today'
   }
@@ -69,11 +83,11 @@ export function daysAgoText(isoText, now = new Date()) {
 
 // "Last done today", "Last done yesterday", "Last done 12 days ago", or
 // "Never logged" for null.
-export function lastDoneText(isoText, now = new Date()) {
+export function lastDoneText(isoText, timeZone, now = new Date()) {
   if (!isoText) {
     return 'Never logged'
   }
-  return `Last done ${daysAgoText(isoText, now)}`
+  return `Last done ${daysAgoText(isoText, timeZone, now)}`
 }
 
 // The value a datetime-local input wants: "2026-12-08T14:05", in local time.

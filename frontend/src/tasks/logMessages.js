@@ -1,4 +1,4 @@
-// The words of the message at the top after a log or an undo.
+// The words of the message at the top after a log, an undo or a remove.
 
 import { earnedLabel } from './points'
 
@@ -17,6 +17,10 @@ export function loggedText(completion) {
     return `Logged ${name}.`
   }
   return `Logged ${name}, ${earned}`
+}
+
+export function removedText(completion) {
+  return `Removed: ${loggedName(completion)}`
 }
 
 export function undoneText(completion) {

@@ -1,5 +1,5 @@
-// The profile page: your points and place, streak, usual chores, your own
-// logs, and the gear to the account settings. Through the whole app with a
+// The profile page: your points and place, streak, usual chores, the link to
+// your logs, and the gear to the account settings. Through the whole app with a
 // fake API. The account settings are in AccountSettingsPage.test.jsx.
 
 import { screen, within } from '@testing-library/react'
@@ -117,7 +117,7 @@ describe('profile page', () => {
     expect(week).not.toHaveTextContent('1st of 2')
   })
 
-  it('shows only your own logs, newest first, and your usual chores', async () => {
+  it('shows your usual chores: yours, logged twice or more', async () => {
     setUp({
       logs: [
         logOf(alp, dishes, 1),
@@ -127,16 +127,27 @@ describe('profile page', () => {
       ],
     })
 
-    const logs = await screen.findByRole('heading', { name: 'Your logs' })
-    const items = within(logs.closest('section')).getAllByRole('listitem')
-    expect(items.map((item) => item.querySelector('.font-bold').textContent)).toEqual([
-      'Dishes',
-      'Take out bins',
-      'Dishes',
-    ])
+    await screen.findByRole('heading', { name: 'Your usual' })
     const usual = within(section('Your usual')).getAllByRole('listitem')
     // Take out bins only once: not usual yet.
     expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
+  })
+
+  it('opens all logs with you picked, and the arrow there comes back', async () => {
+    const { user } = setUp({
+      routes: {
+        'GET /api/completions/page?userId=1': {
+          body: { completions: [logOf(alp, dishes, 1)], next: null },
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('link', { name: 'All your logs' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'All logs' })).toHaveFocus()
+    expect(await screen.findByRole('radio', { name: 'You' })).toBeChecked()
+
+    await user.click(screen.getByRole('link', { name: 'Back to profile' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alp' })).toHaveFocus()
   })
 
   it('leaves an archived chore out of your usual, like the chores page', async () => {
@@ -154,8 +165,9 @@ describe('profile page', () => {
     await screen.findByRole('heading', { name: 'Your usual' })
     const usual = within(section('Your usual')).getAllByRole('listitem')
     expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
-    // Its logs still count in your logs.
-    expect(within(section('Your logs')).getAllByRole('listitem')).toHaveLength(5)
+    // Its logs still count as chores done.
+    const total = within(section('Points this week')).getByText('Chores done').nextSibling
+    expect(total).toHaveTextContent(/^5$/)
   })
 
   it('counts a streak of today and yesterday', async () => {
@@ -168,7 +180,6 @@ describe('profile page', () => {
     setUp({ logs: [logOf(mia, dishes, 1)] })
 
     expect(await screen.findByText(/No streak yet/)).toBeInTheDocument()
-    expect(screen.getByText('Nothing logged yet.')).toBeInTheDocument()
     expect(
       screen.getByText('The chores you log twice or more in 30 days show up here.'),
     ).toBeInTheDocument()
@@ -185,7 +196,7 @@ describe('profile page', () => {
     routes['GET /api/completions'] = { body: { completions: [] } }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(await screen.findByText(/No streak yet/)).toBeInTheDocument()
   })
 
   it('opens the account settings from the gear by your name, with no account forms here', async () => {

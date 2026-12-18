@@ -1,6 +1,7 @@
 // The tab bar at the bottom of every page in a household: Chores (admins
 // also set up the chores there), Household (the points and the people),
-// Stats (the chores in numbers and the log book) and Profile (its account
+// Stats (the chores in numbers, and the pages of one chore and of all logs)
+// and Profile (its account
 // settings too). The open tab is filled in.
 
 import { NavLink } from 'react-router'

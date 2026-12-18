@@ -1,0 +1,258 @@
+// The page of one chore through the whole app with a fake API: who did it
+// last, the last 10 days, the shares and options in a period, and its logs.
+
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api'
+import { dayBefore, dayKey } from '../tasks/time'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+
+const OSLO = 'Europe/Oslo'
+const STATS = '/api/stats/chores/18?period=week'
+const LOGS = '/api/tasks/18/completions'
+
+// The last days in Oslo, today last: ['2026-12-17', '2026-12-18'].
+function lastDayKeys(count) {
+  const keys = [dayKey(new Date(), OSLO)]
+  while (keys.length < count) {
+    keys.unshift(dayBefore(keys[0]))
+  }
+  return keys
+}
+
+// A time on a day in Oslo some days ago: noon UTC, if no hour is given.
+function daysAgo(days, hour = 12) {
+  return `${lastDayKeys(days + 1)[0]}T${hour}:00:00.000Z`
+}
+
+function person(id, username, isMember, lastLoggedAt, times) {
+  return { id, username, isMember, lastLoggedAt, times }
+}
+
+// This week: Mia 3, Alp 1, Sam 1, Leo never. Yesterday both Alp and Mia. Sam
+// left the household: he did it 5 days ago. Ada left too, with no day here.
+function dinnerStats(changes = {}) {
+  const days = lastDayKeys(10).map((day) => ({ day, people: [] }))
+  days[8].people = [
+    { id: 1, times: 1 },
+    { id: 2, times: 2 },
+  ]
+  days[4].people = [{ id: 7, times: 1 }]
+  return {
+    chore: { id: 18, name: 'Make dinner', isActive: true, category: { id: 5, name: 'Kitchen' } },
+    period: 'week',
+    since: '2026-12-13T23:00:00.000Z',
+    until: null,
+    timeZone: OSLO,
+    times: 5,
+    people: [
+      person(1, 'Alp', true, daysAgo(1), 1),
+      person(2, 'Mia', true, daysAgo(1, 13), 3),
+      person(3, 'Leo', true, null, 0),
+      person(7, 'Sam', false, daysAgo(5), 1),
+      person(8, 'Ada', false, daysAgo(60), 0),
+    ],
+    options: [
+      { id: 41, label: 'Tacos', times: 4 },
+      { id: 40, label: 'Pasta', times: 1 },
+    ],
+    days,
+    ...changes,
+  }
+}
+
+function makeLog(id, user, changes = {}) {
+  return {
+    id,
+    task: { id: 18, name: 'Make dinner' },
+    option: { id: 41, label: 'Tacos' },
+    quantity: 1,
+    comment: null,
+    user,
+    pointsEarned: 4,
+    completedAt: daysAgo(1),
+    createdAt: new Date().toISOString(),
+    ...changes,
+  }
+}
+
+function setUp({ stats = dinnerStats(), logs = [], routes: extra = {} } = {}) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user: alpInFlat } },
+    [`GET ${STATS}`]: { body: stats },
+    [`GET ${LOGS}`]: { body: { completions: logs, next: null } },
+    ...extra,
+  }
+  const fetchMock = mockApi(routes)
+  renderApp('/stats/chores/18')
+  return { routes, fetchMock, user: userEvent.setup() }
+}
+
+async function sectionOf(name) {
+  return (await screen.findByRole('heading', { name })).closest('section')
+}
+
+function texts(list) {
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent)
+}
+
+describe('the top of a chore page', () => {
+  it('has the name, the category, the Stats tab open and a way back', async () => {
+    setUp()
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Make dinner' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Kitchen')).toBeInTheDocument()
+    expect(screen.queryByText('Archived')).not.toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Make dinner - ChoreLog'))
+    expect(screen.getByRole('link', { name: 'Back to Stats' })).toHaveAttribute('href', '/stats')
+    const bar = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(bar.getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('marks an archived chore', async () => {
+    const chore = { id: 18, name: 'Make dinner', isActive: false, category: null }
+    setUp({ stats: dinnerStats({ chore }) })
+
+    expect(await screen.findByText('Archived')).toBeInTheDocument()
+  })
+
+  it('says so when the chore is not there', async () => {
+    setUp({ routes: { [`GET ${STATS}`]: { status: 404, body: { error: 'Chore not found.' } } } })
+
+    expect(await findMessage('alert', 'Chore not found.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Stats' })).toBeInTheDocument()
+  })
+})
+
+describe('last done', () => {
+  it('lists each person, newest first, and who never did it', async () => {
+    setUp()
+
+    const [people] = within(await sectionOf('Last done')).getAllByRole('list')
+    // Sam left, but has a square below. Ada has none, so she is not here.
+    // The letters of the mark come first.
+    expect(texts(people)).toEqual([
+      'MMiayesterday',
+      'AAlp (you)yesterday',
+      'SSam5 days ago',
+      'LLeonever',
+    ])
+  })
+
+  it('shows the last 10 days with a square per person, and says them in words', async () => {
+    setUp()
+
+    const [, days] = within(await sectionOf('Last done')).getAllByRole('list')
+    const items = within(days).getAllByRole('listitem')
+    expect(items).toHaveLength(10)
+    const spoken = items.map((item) => item.querySelector('.sr-only').textContent)
+    expect(spoken[8]).toMatch(/: Alp 1 time, Mia 2 times$/)
+    expect(spoken[4]).toMatch(/: Sam 1 time$/)
+    expect(spoken[9]).toMatch(/: not done$/)
+    // Two people on one day: two squares, each with a letter, over the date.
+    const yesterday = Number(lastDayKeys(2)[0].slice(-2))
+    expect(items[8].textContent).toBe(`${spoken[8]}AM${yesterday}`)
+  })
+})
+
+describe('how often', () => {
+  it('shows the share of each person and the options, most first', async () => {
+    setUp()
+
+    const section = await sectionOf('How often')
+    expect(within(section).getByText(/^Since Monday.*14.* Done 5 times\.$/)).toBeInTheDocument()
+    expect(texts(within(section).getByRole('list', { name: 'Who did it' }))).toEqual([
+      'MMia3 times, 60%',
+      'AAlp (you)1 time, 20%',
+      'SSam1 time, 20%',
+    ])
+    expect(texts(within(section).getByRole('list', { name: 'Options' }))).toEqual([
+      'Tacos4 times',
+      'Pasta1 time',
+    ])
+    expect(within(section).queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('shows 5 of 45 options first, then all', async () => {
+    const options = Array.from({ length: 45 }, (_, index) => ({
+      id: index + 1,
+      label: `Dish ${index + 1}`,
+      times: 45 - index,
+    }))
+    const { user } = setUp({ stats: dinnerStats({ options }) })
+
+    const list = await screen.findByRole('list', { name: 'Options' })
+    expect(texts(list)).toHaveLength(5)
+    await user.click(screen.getByRole('button', { name: 'Show all 45' }))
+    expect(texts(list)).toHaveLength(45)
+    await user.click(screen.getByRole('button', { name: 'Show fewer' }))
+    expect(texts(list)).toHaveLength(5)
+  })
+
+  it('loads another period from the buttons', async () => {
+    const all = dinnerStats({
+      period: 'all',
+      since: null,
+      times: 1,
+      people: [person(1, 'Alp', true, daysAgo(41), 1), person(2, 'Mia', true, null, 0)],
+      options: [],
+      days: lastDayKeys(10).map((day) => ({ day, people: [] })),
+    })
+    const { user } = setUp({ routes: { 'GET /api/stats/chores/18?period=all': { body: all } } })
+
+    await user.click(await screen.findByRole('radio', { name: 'All' }))
+
+    expect(await screen.findByText('Every log so far. Done 1 time.')).toBeInTheDocument()
+    expect(texts(screen.getByRole('list', { name: 'Who did it' }))).toEqual([
+      'AAlp (you)1 time, 100%',
+    ])
+    expect(screen.queryByRole('heading', { name: 'Options' })).not.toBeInTheDocument()
+  })
+
+  it('says so when nothing was logged', async () => {
+    const stats = dinnerStats({
+      times: 0,
+      people: [person(1, 'Alp', true, null, 0), person(2, 'Mia', true, null, 0)],
+      options: [],
+      days: lastDayKeys(10).map((day) => ({ day, people: [] })),
+    })
+    setUp({ stats })
+
+    expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
+    expect(screen.getByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getAllByText('never')).toHaveLength(2)
+  })
+})
+
+describe('the logs of the chore', () => {
+  it('shows the day, person, option, amount, points and note, without the chore name', async () => {
+    const mia = { id: 2, username: 'Mia' }
+    const log = makeLog(1, mia, { quantity: 3, pointsEarned: 12, comment: 'With salsa' })
+    setUp({ logs: [log] })
+
+    const section = await sectionOf('Logs')
+    expect(
+      await within(section).findByRole('heading', { level: 3, name: 'Yesterday' }),
+    ).toBeInTheDocument()
+    const row = within(section).getByRole('listitem')
+    expect(row.textContent).toMatch(/^MMia Tacos ×3.*, \+12\spts.*With salsa/)
+    expect(row).not.toHaveTextContent('Make dinner')
+  })
+
+  it('an undo loads the numbers again', async () => {
+    const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, { id: 1, username: 'Alp' })] })
+    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Make dinner by Alp' }))
+
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    await waitFor(() => expect(sentBodies(fetchMock, 'GET', STATS)).toHaveLength(2))
+    expect(screen.getByRole('heading', { name: 'Logs' })).toHaveFocus()
+  })
+})

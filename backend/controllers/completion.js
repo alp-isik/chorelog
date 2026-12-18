@@ -7,18 +7,27 @@ async function completeTask(req, res) {
   res.status(201).json({ completion })
 }
 
-// GET /api/completions?days=7
+// GET /api/completions?days=30
 async function listCompletions(req, res) {
   const completions = await completionService.listForGroup(req.user.groupId, req.query.days)
 
   res.json({ completions })
 }
 
-// GET /api/tasks/:taskId/completions
-async function listCompletionsForTask(req, res) {
-  const completions = await completionService.listForTask(req.user.groupId, req.params.taskId)
+// GET /api/completions/page?userId=2&after=2026-12-18T10:30:00.000Z_57
+async function listCompletionsPage(req, res) {
+  const { userId, after } = req.query
+  const page = await completionService.pageForGroup(req.user.groupId, userId, after)
 
-  res.json({ completions })
+  res.json(page)
+}
+
+// GET /api/tasks/:taskId/completions?after=2026-12-18T10:30:00.000Z_57
+async function listCompletionsForTask(req, res) {
+  const { taskId } = req.params
+  const page = await completionService.pageForTask(req.user.groupId, taskId, req.query.after)
+
+  res.json(page)
 }
 
 // DELETE /api/completions/:id
@@ -31,6 +40,7 @@ async function deleteCompletion(req, res) {
 module.exports = {
   completeTask,
   listCompletions,
+  listCompletionsPage,
   listCompletionsForTask,
   deleteCompletion,
 }
