@@ -109,6 +109,24 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Top')).toHaveLength(2)
   })
 
+  it('lists the periods from big to small, with Week picked and Dates as a calendar with a tooltip', async () => {
+    setUp('/household')
+    await screen.findByRole('list', { name: 'Points' })
+
+    const group = screen.getByRole('group', { name: 'Show points for' })
+    const radios = within(group).getAllByRole('radio')
+    expect(radios.map((radio) => radio.labels[0].textContent)).toEqual([
+      'All',
+      'Month',
+      'Week',
+      'Dates',
+    ])
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked()
+    const dates = screen.getByRole('radio', { name: 'Dates' }).labels[0]
+    expect(dates).toHaveAttribute('title', 'Dates')
+    expect(dates.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('loads this month and all time from the tabs', async () => {
     const { fetchMock, user } = setUp('/household', {
       'GET /api/group/points?period=month': pointsAnswer('month', [
@@ -130,7 +148,7 @@ describe('points on the Household page', () => {
     expect(await screen.findByText('40 pts')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('A1st placeAlp (you)TopMember40 pts')
 
-    await user.click(screen.getByRole('radio', { name: 'All time' }))
+    await user.click(screen.getByRole('radio', { name: 'All' }))
     expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('M1st placeMiaTopOwner300 pts')
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
