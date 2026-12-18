@@ -240,7 +240,7 @@ step('a log adds its points, and Undo takes them back', async () => {
   await undo.click()
   await ownerPage
     .getByRole('status')
-    .filter({ hasText: `Undid ${CHORE}.` })
+    .filter({ hasText: `Undo: ${CHORE}` })
     .waitFor()
   assert.equal(await weekPoints(ownerPage, OWNER), CHORE_POINTS)
 })

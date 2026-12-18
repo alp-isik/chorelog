@@ -945,7 +945,7 @@ describe('Undo after a log', () => {
 
     await user.click(await logAndWait(user, clock, 'Dishes'))
 
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
     expect(pointsLoadCount(fetchMock)).toBe(3)
     expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
@@ -972,7 +972,7 @@ describe('Undo after a log', () => {
 
     clock.pass(UNDO_PAUSE_MS)
     await user.click(undoDishes)
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo Sweep' })).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(0)
   })
@@ -1006,7 +1006,7 @@ describe('Undo after a log', () => {
     clock.pass(UNDO_PAUSE_MS)
     await user.click(undo)
 
-    expect(await findMessage('status', 'Undid Gym.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Gym')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
   })
@@ -1070,7 +1070,7 @@ describe('Undo after a log', () => {
 
     clock.pass(UNDO_PAUSE_MS)
     await user.click(undo)
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
   })
 
   it('a double tap on Undo does not log the chore again or open the form', async () => {
@@ -1082,7 +1082,7 @@ describe('Undo after a log', () => {
     const undo = await logAndWait(user, clock, 'Dishes')
     clock.pass(5000)
     await user.click(undo)
-    await findMessage('status', 'Undid Dishes.')
+    await findMessage('status', 'Undo: Dishes')
     // Enter lands on Log, which has the focus now, and a tap on "⋯".
     await user.keyboard('{Enter}')
     await user.click(screen.getByRole('button', { name: 'More for Dishes' }))
@@ -1112,7 +1112,7 @@ describe('Undo after a log', () => {
 
     routes['DELETE /api/completions/99'] = deleted
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(2)
     expect(error).toBeEmptyDOMElement()
   })
@@ -1136,7 +1136,7 @@ describe('Undo after a log', () => {
 
     clock.pass(UNDO_PAUSE_MS)
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
-    expect(await findMessage('status', 'Undid Dishes.')).toBeInTheDocument()
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(1)
   })
 })
