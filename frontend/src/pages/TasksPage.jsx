@@ -1,4 +1,5 @@
-// The home page in a household: this month's points, a search over the
+// The home page in a household: the points (this month, or the period that this
+// person picked last on this phone), a search over the
 // chores, and the chores to log (with your usual ones on top). Admins also
 // set up the chores here: "Edit list" turns on edit mode (ChoreEditor), and
 // "Done" in its place turns it off. A search with no match offers to add the
@@ -16,18 +17,25 @@ import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
+import Reloading from '../components/Reloading'
 import StatusMessage from '../components/StatusMessage'
 import { PencilIcon } from '../components/icons'
 import { useKeptScroll, useKeptState } from '../keptPlace'
 import { useMessages } from '../messages'
+import { keepOnPhone, readFromPhone } from '../phoneMemory'
 import PointsBar from '../points/PointsBar'
+import { NOTE_HEADINGS } from '../points/words'
 import ChoreList from '../tasks/ChoreList'
 import { loggedText, undoneText } from '../tasks/logMessages'
 import { matchesSearch } from '../tasks/search'
 import { USUAL_COUNT, USUAL_DAYS, keepPlaces, usualChores } from '../tasks/usualChores'
-import { readUsualOrder, saveUsualOrder } from '../tasks/usualOrder'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
+
+// The order of "Your usual", as chore ids, so a chore has the same place on the
+// next visit.
+const USUAL_ORDER = 'chorelog.usual'
+const NOTE_PERIOD = 'chorelog.notePeriod'
 
 // The ids of "Your usual" (see usualChores and keepPlaces), in their order. A
 // chore archived since is left out, so it takes no place. While something
@@ -57,7 +65,11 @@ export default function TasksPage() {
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
-  const points = useFetch('/group/points?period=month')
+  const [notePeriod, setNotePeriod] = useState(() => {
+    const remembered = readFromPhone(NOTE_PERIOD, user.id)
+    return remembered in NOTE_HEADINGS ? remembered : 'month'
+  })
+  const points = useFetch(`/group/points?period=${notePeriod}`)
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
   const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
@@ -65,7 +77,7 @@ export default function TasksPage() {
   // found: the search before the last log. Its chores stay until the person
   // types again or taps "Show all chores".
   const [search, setSearch] = useKeptState('search', { text: '', found: '' })
-  const [lastUsualOrder] = useState(() => readUsualOrder(user.id))
+  const [lastUsualOrder] = useState(() => readFromPhone(USUAL_ORDER, user.id) ?? [])
   const usualIds = findUsualIds(monthLogs.data, tasks.data?.tasks, user.id, lastUsualOrder)
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
@@ -83,9 +95,14 @@ export default function TasksPage() {
   const usualOrder = JSON.stringify(usualIds)
   useEffect(() => {
     if (usualOrder !== '[]') {
-      saveUsualOrder(user.id, JSON.parse(usualOrder))
+      keepOnPhone(USUAL_ORDER, user.id, JSON.parse(usualOrder))
     }
   }, [user.id, usualOrder])
+
+  function pickNotePeriod(value) {
+    setNotePeriod(value)
+    keepOnPhone(NOTE_PERIOD, user.id, value)
+  }
 
   // The points, and who did it last today in the row.
   function reloadList() {
@@ -175,7 +192,18 @@ export default function TasksPage() {
     if (points.loading) {
       return null
     }
-    return <PointsBar members={points.data.members} userId={user.id} />
+    return (
+      <div className="mt-5">
+        <Reloading on={points.changing}>
+          <PointsBar
+            members={points.data.members}
+            userId={user.id}
+            period={notePeriod}
+            onPeriodChange={pickNotePeriod}
+          />
+        </Reloading>
+      </div>
+    )
   }
 
   function choresContent() {
@@ -252,8 +280,8 @@ export default function TasksPage() {
         <div
           className={
             editing
-              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
-              : 'mt-4 flex items-center gap-2'
+              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex flex-wrap items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
+              : 'mt-4 flex flex-wrap items-center gap-2'
           }
         >
           <input
@@ -263,7 +291,7 @@ export default function TasksPage() {
             placeholder="Search chores"
             value={search.text}
             onChange={(event) => setSearch({ text: event.target.value, found: '' })}
-            className="field-input min-w-0 flex-1"
+            className="field-input min-w-0 flex-1 basis-32"
           />
           {canEdit && (
             <button

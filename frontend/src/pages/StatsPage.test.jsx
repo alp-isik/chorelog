@@ -1,348 +1,396 @@
-// The Stats page through the whole app with a fake API: the "Done lately"
-// notes, how often each chore was done in a period, and the links to a
-// chore's page and to all logs.
+// The Stats page through the whole app with a fake API: the logs by day, the
+// choice of a person, "Show more", Undo and Remove, and the way to How often.
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000
+const DAY_HOURS = 24
+const PAGE = '/api/completions/page'
+const mia = { id: 2, username: 'Mia', role: 'owner' }
+const alp = { id: 1, username: 'Alp', role: 'member' }
 
-// Noon, some days ago on the calendar of this device.
-function daysAgo(days) {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString()
-}
-
-// An hour ago, or the start of today when that was yesterday.
-function earlierToday() {
-  const now = new Date()
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  return new Date(Math.max(now.getTime() - HOUR_MS, midnight)).toISOString()
-}
-
-function chore(id, name, lastLoggedAt, options = []) {
+function makeLog(id, user, createdHoursAgo, changes = {}) {
+  const createdAt = new Date(Date.now() - createdHoursAgo * HOUR_MS).toISOString()
   return {
     id,
-    name,
-    basePoints: 2,
-    priority: 'low',
-    hasOptions: options.length > 0,
-    requiresComment: false,
-    category: null,
-    lastLoggedAt,
-    options,
+    task: { id: 10, name: 'Dishes' },
+    option: null,
+    quantity: 1,
+    comment: null,
+    user: { id: user.id, username: user.username },
+    pointsEarned: 4,
+    completedAt: createdAt,
+    createdAt,
+    ...changes,
   }
 }
 
-const dinner = chore(18, 'Make dinner', daysAgo(1), [
-  { id: 40, label: 'Pasta', points: 2, isActive: true, lastLoggedAt: daysAgo(3) },
-  { id: 41, label: 'Tacos', points: 2, isActive: true, lastLoggedAt: daysAgo(1) },
-])
-const tasks = [
-  chore(10, 'Dishes', earlierToday()),
-  dinner,
-  chore(11, 'Clean the oven', daysAgo(41)),
-  chore(12, 'Vacuum', daysAgo(5)),
-  chore(13, 'Wash the windows', null),
-  chore(14, 'Water the plants', daysAgo(12)),
-  chore(15, 'Fold the clothes', new Date().toISOString()),
-]
-
-// This week so far: Dishes 5, 2 more than the same part of last week. Make
-// dinner 2, as many as before. Vacuum 0, 1 the week before.
-const weekStats = {
-  period: 'week',
-  since: '2026-12-13T23:00:00.000Z',
-  until: null,
-  timeZone: 'Europe/Oslo',
-  previous: { since: '2026-12-06T23:00:00.000Z', until: '2026-12-11T09:00:00.000Z' },
-  chores: [
-    { id: 10, name: 'Dishes', times: 5, previousTimes: 3 },
-    { id: 18, name: 'Make dinner', times: 2, previousTimes: 2 },
-    { id: 12, name: 'Vacuum', times: 0, previousTimes: 1 },
-  ],
-}
-
-function setUp({ routes = {} } = {}) {
+function setUp({
+  user = alpInFlat,
+  logs = [],
+  next = null,
+  path = '/stats',
+  routes: extra = {},
+} = {}) {
   saveToken('tok')
-  const allRoutes = {
-    'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks } },
-    'GET /api/stats?period=week': { body: weekStats },
-    ...routes,
+  const group = { ...alpInFlat.group, inviteCode: null, members: [alp, mia] }
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/group': { body: { group } },
+    [`GET ${PAGE}`]: { body: { completions: logs, next } },
+    ...extra,
   }
-  const fetchMock = mockApi(allRoutes)
-  renderApp('/stats')
-  return { routes: allRoutes, fetchMock, user: userEvent.setup() }
+  const fetchMock = mockApi(routes)
+  renderApp(path)
+  return { routes, fetchMock, user: userEvent.setup() }
 }
 
-function noteTexts() {
-  const notes = screen.getByRole('heading', { name: 'Done lately' }).closest('section')
-  return within(notes)
-    .getAllByRole('listitem')
-    .map((note) => note.textContent)
+function rowTexts() {
+  return screen.getAllByRole('listitem').map((row) => row.textContent)
 }
 
-function countRows() {
-  const section = screen.getByRole('heading', { name: 'How often' }).closest('section')
-  return within(section).getAllByRole('listitem')
-}
+describe('the list', () => {
+  it("groups the logs by the household's day, with all that was logged", async () => {
+    const dinner = {
+      task: { id: 18, name: 'Make dinner' },
+      option: { id: 41, label: 'Tacos' },
+      quantity: 2,
+      pointsEarned: 8,
+      comment: 'With salsa',
+      // 00:30 on Wednesday 4 March 2026 in Oslo.
+      completedAt: '2026-03-03T23:30:00.000Z',
+    }
+    const gym = {
+      task: { id: 19, name: 'Gym' },
+      // Typed in too long ago for a Remove button.
+      createdAt: '2026-03-03T22:30:00.000Z',
+      pointsEarned: 0,
+      // 23:30 on Tuesday 3 March in Oslo.
+      completedAt: '2026-03-03T22:30:00.000Z',
+    }
+    setUp({ logs: [makeLog(2, mia, 50, dinner), makeLog(1, alp, 50, gym)] })
 
-describe('done lately', () => {
-  it('shows a note per logged chore, newest first, with the option of its last log', async () => {
-    const { user } = setUp()
-
-    expect(await screen.findByText('Fold the clothes')).toBeInTheDocument()
-    // 4 notes first. Logged just now comes before an hour ago.
-    expect(noteTexts()).toEqual([
-      'Fold the clothestoday',
-      'Dishestoday',
-      'Make dinnerTacosyesterday',
-      'Vacuum5 days ago',
+    const days = await screen.findAllByRole('heading', { level: 2 })
+    // The order of the parts follows the device's language.
+    expect(days.map((day) => day.textContent)).toEqual([
+      expect.stringMatching(/^(?=.*Wednesday)(?=.*4)(?=.*March)/),
+      expect.stringMatching(/^(?=.*Tuesday)(?=.*3)(?=.*March)/),
     ])
-
-    const more = screen.getByRole('button', { name: 'Show all 6' })
-    expect(more).toHaveAttribute('aria-expanded', 'false')
-    await user.click(more)
-    // The chore never logged has no note.
-    expect(noteTexts()).toHaveLength(6)
-    expect(noteTexts().slice(4)).toEqual([
-      'Water the plants12 days ago',
-      'Clean the oven41 days ago',
-    ])
-    expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    )
+    const [first, second] = rowTexts()
+    expect(first).toMatch(/^MMia Make dinner: Tacos ×2(00:30|12:30\sAM), \+8\sptsWith salsa$/)
+    expect(second).toMatch(/^AAlp Gym(23:30|11:30\sPM)$/)
   })
 
-  it('says what shows there when nothing was logged yet', async () => {
-    setUp({ routes: { 'GET /api/tasks': { body: { tasks: [chore(13, 'Vacuum', null)] } } } })
-
-    expect(
-      await screen.findByText('When a chore is logged, the day it was last done shows here.'),
-    ).toBeInTheDocument()
-  })
-})
-
-describe('how often', () => {
-  it('has the h1 Stats, and the periods from big to small with Week picked', async () => {
+  it('says so when nothing was logged, and links to the chores', async () => {
     setUp()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toBeInTheDocument()
-    await waitFor(() => expect(document.title).toBe('Stats - ChoreLog'))
-    const group = screen.getByRole('group', { name: 'Show stats for' })
-    expect(
-      within(group)
-        .getAllByRole('radio')
-        .map((radio) => radio.labels[0].textContent),
-    ).toEqual(['All', 'Year', 'Month', 'Week', 'Last week', 'Dates'])
-    expect(within(group).getByRole('radio', { name: 'Week' })).toBeChecked()
-    expect(within(group).getByRole('radio', { name: 'Dates' }).labels[0]).toHaveAttribute(
-      'title',
-      'Dates',
-    )
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log a chore' })).toHaveAttribute('href', '/')
   })
 
-  it('lists each chore most first, with the change', async () => {
-    setUp()
+  it('shows the log of a deleted account as "Deleted member", with its points', async () => {
+    setUp({ logs: [makeLog(1, { id: 7, username: 'Deleted member' }, 30)] })
 
-    expect(
-      await screen.findByText(
-        /^Since Monday.*14.* 7 chores done, 1 more than the same part of last week\.$/,
-      ),
-    ).toBeInTheDocument()
-    expect(countRows().map((row) => row.textContent)).toEqual([
-      'Dishes5 times+2, 2 more than the same part of last week',
-      'Make dinner2 timessame, the same as the same part of last week',
-      'Vacuum0 times−1, 1 fewer than the same part of last week',
-    ])
-  })
-
-  it('loads another period from the buttons, with no change for All', async () => {
-    const allStats = {
-      ...weekStats,
-      period: 'all',
-      since: null,
-      previous: null,
-      chores: [{ ...weekStats.chores[0], times: 40, previousTimes: null }],
-    }
-    const { fetchMock, user } = setUp({
-      routes: { 'GET /api/stats?period=all': { body: allStats } },
-    })
-    await screen.findByText(/7 chores done/)
-
-    await user.click(screen.getByRole('radio', { name: 'All' }))
-
-    expect(await screen.findByText('Every log so far. 40 chores done.')).toBeInTheDocument()
-    expect(countRows().map((row) => row.textContent)).toEqual(['Dishes40 times'])
-    expect(sentBodies(fetchMock, 'GET', '/api/stats?period=all')).toHaveLength(1)
-  })
-
-  it('keeps the old numbers with a loading sign while another period loads', async () => {
-    let answer
-    const { user } = setUp({
-      routes: { 'GET /api/stats?period=month': () => new Promise((resolve) => (answer = resolve)) },
-    })
-    await screen.findByText(/7 chores done/)
-
-    await user.click(screen.getByRole('radio', { name: 'Month' }))
-
-    expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
-    expect(screen.getByText(/7 chores done/)).toBeInTheDocument()
-    answer({ body: { ...weekStats, period: 'month', chores: [weekStats.chores[0]] } })
-    expect(await screen.findByText(/5 chores done/)).toBeInTheDocument()
-    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
-  })
-
-  it('shows last week from its own button', async () => {
-    const { user } = setUp({
-      routes: {
-        'GET /api/stats?period=last-week': {
-          body: {
-            ...weekStats,
-            period: 'last-week',
-            since: '2026-12-06T23:00:00.000Z',
-            until: '2026-12-13T23:00:00.000Z',
-            chores: [{ id: 10, name: 'Dishes', times: 9, previousTimes: 4 }],
-          },
-        },
-      },
-    })
-
-    await user.click(await screen.findByRole('radio', { name: 'Last week' }))
-
-    expect(await screen.findByText(/9 chores done/)).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Last week' })).toBeChecked()
-  })
-
-  it('compares a range of days with as many days before it', async () => {
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
-    const [year, month, day] = today.split('-').map(Number)
-    const dayKey = (days) =>
-      new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10)
-    const path = `/api/stats?period=range&from=${dayKey(6)}&to=${dayKey(0)}`
-    const rangeStats = {
-      ...weekStats,
-      period: 'range',
-      since: '2026-12-11T23:00:00.000Z',
-      until: '2026-12-18T23:00:00.000Z',
-      chores: [weekStats.chores[2]],
-    }
-    const { user } = setUp({ routes: { [`GET ${path}`]: { body: rangeStats } } })
-    await screen.findByText(/7 chores done/)
-
-    await user.click(screen.getByRole('radio', { name: 'Dates' }))
-
-    expect(
-      await screen.findByText(
-        /^From Saturday.*12.*to Friday.*18.* 0 chores done, 1 fewer than the 7 days before\.$/,
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('says so when nothing was logged in the period, and links to the chores', async () => {
-    const { user } = setUp({
-      routes: { 'GET /api/stats?period=week': { body: { ...weekStats, chores: [] } } },
-    })
-
-    expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Log a chore' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chores' })).toBeInTheDocument()
+    const row = (await screen.findByText('Deleted member')).closest('li')
+    expect(row).toHaveTextContent('Deleted member Dishes')
+    expect(row).toHaveTextContent('+4 pts')
   })
 
   it('shows the error and loads again on "Try again"', async () => {
     const { routes, user } = setUp({
-      routes: {
-        'GET /api/stats?period=week': {
-          status: 503,
-          body: { error: 'The database is not available.' },
-        },
-      },
+      routes: { [`GET ${PAGE}`]: { status: 503, body: { error: 'The database is down.' } } },
     })
 
-    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    routes['GET /api/stats?period=week'] = { body: weekStats }
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    routes[`GET ${PAGE}`] = { body: { completions: [makeLog(1, mia, 30)], next: null } }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText(/7 chores done/)).toBeInTheDocument()
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
   })
 })
 
-describe('the ways out of Stats', () => {
-  const dishesStats = {
-    chore: { id: 10, name: 'Dishes', isActive: true, category: null },
-    period: 'month',
-    since: '2026-11-30T23:00:00.000Z',
-    until: null,
-    timeZone: 'Europe/Oslo',
-    times: 0,
-    people: [],
-    options: [],
-    days: [{ day: '2026-12-18', people: [] }],
-  }
-  const choreRoutes = {
-    'GET /api/stats?period=month': { body: { ...weekStats, period: 'month' } },
-    'GET /api/stats/chores/10?period=month': { body: dishesStats },
-    'GET /api/stats/chores/10?period=week': { body: { ...dishesStats, period: 'week' } },
-    'GET /api/tasks/10/completions': { body: { completions: [], next: null } },
+describe('the choice of a person', () => {
+  const miaPage = {
+    [`GET ${PAGE}?userId=2`]: { body: { completions: [makeLog(5, mia, 30)], next: null } },
   }
 
-  it('a row opens the page of the chore with the picked period, and back keeps it', async () => {
-    const { user } = setUp({ routes: choreRoutes })
-    await user.click(await screen.findByRole('radio', { name: 'Month' }))
+  it('offers everyone, you and the others, and one tap shows one person', async () => {
+    const { user } = setUp({
+      logs: [makeLog(6, alp, 30), makeLog(5, mia, 30)],
+      routes: miaPage,
+    })
 
-    await user.click(await screen.findByRole('link', { name: /^Dishes ?5 times/ }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dishes' })).toHaveFocus()
-    expect(await screen.findByRole('radio', { name: 'Month' })).toBeChecked()
+    const group = within(await screen.findByRole('group', { name: 'Show logs of' }))
+    expect(group.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
+      'Everyone',
+      'You',
+      'Mia',
+    ])
+    expect(group.getByRole('radio', { name: 'Everyone' })).toBeChecked()
+    expect(rowTexts()).toHaveLength(2)
 
+    await user.click(group.getByRole('radio', { name: 'Mia' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+    expect(group.getByRole('radio', { name: 'Mia' })).toBeChecked()
+    expect(group.getByRole('radio', { name: 'Mia' })).toHaveFocus()
+  })
+
+  it('reads the person from the address', async () => {
+    setUp({ path: '/stats?person=2', routes: miaPage })
+
+    expect(await screen.findByRole('radio', { name: 'Mia' })).toBeChecked()
+    expect(rowTexts()).toHaveLength(1)
+  })
+
+  it('reads the person from the old address of the logs too', async () => {
+    setUp({ path: '/stats/logs?person=2', routes: miaPage })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: 'Mia' })).toBeChecked()
+    expect(rowTexts()).toHaveLength(1)
+  })
+
+  it('keeps the person after a look at How often', async () => {
+    const allStats = {
+      period: 'all',
+      since: null,
+      until: null,
+      timeZone: 'Europe/Oslo',
+      previous: null,
+      chores: [],
+    }
+    const { user } = setUp({
+      routes: { ...miaPage, 'GET /api/stats?period=all': { body: allStats } },
+    })
+    await user.click(await screen.findByRole('radio', { name: 'Mia' }))
+
+    await user.click(screen.getByRole('link', { name: 'How often' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'How often' })).toHaveFocus()
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
+
     expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
-    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'Mia' })).toBeChecked()
   })
 
-  it('is as it was left after Back: the open list and the place on the page', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo')
-    const { user } = setUp({ routes: choreRoutes })
-    await user.click(await screen.findByRole('button', { name: /^Show all/ }))
-    const shown = noteTexts()
-    window.scrollY = 640
-    fireEvent.scroll(window)
+  it('shows everyone for a person who is not in the household', async () => {
+    setUp({
+      path: '/stats?person=99',
+      logs: [makeLog(6, alp, 30)],
+      routes: { [`GET ${PAGE}?userId=99`]: { body: { completions: [], next: null } } },
+    })
 
-    await user.click(screen.getByRole('link', { name: /^Dishes ?today$/ }))
-    await screen.findByRole('heading', { level: 1, name: 'Dishes' })
-    window.scrollY = 0
-    await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
+    expect(await screen.findByRole('radio', { name: 'Everyone' })).toBeChecked()
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Alp Dishes')
+  })
+})
 
-    await screen.findByRole('heading', { level: 1, name: 'Stats' })
-    expect(noteTexts()).toEqual(shown)
-    expect(scrollTo).toHaveBeenLastCalledWith(0, 640)
+describe('show more', () => {
+  const NEXT = '2026-12-01T10:00:00.000Z_2'
+  const NEXT_PAGE = `GET ${PAGE}?after=${NEXT}`
+
+  it('adds the next page under the list, and moves the focus to its first log', async () => {
+    const { user } = setUp({
+      logs: [makeLog(3, alp, 30), makeLog(2, mia, 31)],
+      next: NEXT,
+      routes: {
+        [NEXT_PAGE]: { body: { completions: [makeLog(1, mia, 80)], next: null } },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(3))
+    expect(screen.getAllByRole('listitem')[2]).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
   })
 
-  it('a note opens the page of the chore', async () => {
-    const { user } = setUp({ routes: choreRoutes })
+  it('loads the list again when the app comes back, but not over an opened page', async () => {
+    const { fetchMock, user } = setUp({
+      logs: [makeLog(3, alp, 30), makeLog(2, mia, 31)],
+      next: NEXT,
+      routes: {
+        [NEXT_PAGE]: { body: { completions: [makeLog(1, mia, 80)], next: null } },
+      },
+    })
+    await screen.findByRole('button', { name: 'Show more' })
+    const loads = () => sentBodies(fetchMock, 'GET', PAGE).length
+    let now = Date.now()
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    const comeBack = () => act(async () => void window.dispatchEvent(new Event('focus')))
 
-    await user.click(await screen.findByRole('link', { name: /^Dishes ?today$/ }))
+    now += 6000
+    await comeBack()
+    expect(loads()).toBe(2)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dishes' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(3))
+    now += 6000
+    await comeBack()
+    expect(loads()).toBe(2)
+    expect(rowTexts()).toHaveLength(3)
   })
 
-  it('keeps the focus on a picked period', async () => {
-    const { user } = setUp({ routes: choreRoutes })
+  it('keeps the list and says what went wrong when the next page fails', async () => {
+    const { routes, user } = setUp({
+      logs: [makeLog(3, alp, 30)],
+      next: NEXT,
+      routes: { [NEXT_PAGE]: { status: 503, body: { error: 'The database is down.' } } },
+    })
 
-    await user.click(await screen.findByRole('radio', { name: 'Month' }))
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    expect(rowTexts()).toHaveLength(1)
 
-    expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus()
+    routes[NEXT_PAGE] = { body: { completions: [makeLog(1, mia, 80)], next: null } }
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(2))
+  })
+})
+
+describe('undo and remove', () => {
+  // The names of the buttons in each row, newest log first.
+  function rowButtons() {
+    return screen
+      .getAllByRole('listitem')
+      .map((row) => within(row).queryByRole('button')?.getAttribute('aria-label') ?? null)
+  }
+
+  it('a member can take back only their own logs: Undo for 24 hours, then Remove up to 30 days', async () => {
+    setUp({
+      logs: [
+        makeLog(1, alp, 23),
+        makeLog(2, mia, 23),
+        makeLog(3, alp, 25),
+        makeLog(4, alp, 30 * DAY_HOURS - 1),
+        makeLog(5, alp, 30 * DAY_HOURS + 1),
+      ],
+    })
+    await screen.findAllByRole('listitem')
+
+    expect(rowButtons()).toEqual([
+      'Undo Dishes by Alp',
+      null,
+      'Remove Dishes by Alp',
+      'Remove Dishes by Alp',
+      null,
+    ])
   })
 
-  it('has a link to all logs', async () => {
-    setUp()
+  it('an admin can remove the logs of everyone up to 30 days', async () => {
+    setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      logs: [
+        makeLog(1, mia, 1),
+        makeLog(2, mia, 30 * DAY_HOURS - 1),
+        makeLog(3, mia, 30 * DAY_HOURS + 1),
+      ],
+    })
+    await screen.findAllByRole('listitem')
 
-    expect(await screen.findByRole('link', { name: 'All logs' })).toHaveAttribute(
-      'href',
-      '/stats/logs',
+    expect(rowButtons()).toEqual(['Remove Dishes by Mia', 'Remove Dishes by Mia', null])
+  })
+
+  it('an own log older than 24 hours asks first, with the chore and the day', async () => {
+    // Typed in 5 days ago, for Wednesday 4 March 2026.
+    const old = makeLog(3, alp, 5 * DAY_HOURS, { completedAt: '2026-03-04T11:00:00.000Z' })
+    const { routes, fetchMock, user } = setUp({ logs: [old] })
+    routes['DELETE /api/completions/3'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Dishes by Alp' }))
+
+    const question = screen.getByText(/^Remove your "Dishes" from/)
+    expect(question).toHaveTextContent(
+      /^Remove your "Dishes" from (?=.*Wednesday)(?=.*4)(?=.*March).*\? You lose 4 pts\.$/,
     )
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(1)
+  })
+
+  it('undo deletes the log, says so and moves the focus to the next log', async () => {
+    const { routes, fetchMock, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(rowTexts()).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveFocus()
+  })
+
+  it('after an undo of the only log, the focus goes to the heading', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(1, alp, 1)] })
+    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
+  })
+
+  it('a failed undo keeps the log and shows the error in its row', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = { status: 503, body: { error: 'The database is down.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    const error = await findMessage('alert', 'The database is down.')
+    expect(error.closest('li')).toBe(screen.getAllByRole('listitem')[0])
+    expect(rowTexts()).toHaveLength(2)
+  })
+
+  it('takes out a log that is gone already, and says so', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = {
+      status: 404,
+      body: { error: 'This log is gone already.' },
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
+    expect(rowTexts()).toHaveLength(1)
+  })
+
+  it("an admin removes someone else's log only after a confirm", async () => {
+    const yesterday = new Date(Date.now() - DAY_HOURS * HOUR_MS).toISOString()
+    const { routes, fetchMock, user } = setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      logs: [
+        makeLog(1, alp, 1),
+        makeLog(2, mia, 1, { completedAt: yesterday }),
+        makeLog(3, mia, 31 * DAY_HOURS),
+      ],
+    })
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+
+    // Your own log keeps one-tap Undo.
+    expect(await screen.findByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo Dishes by Mia' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
+
+    const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
+    await user.click(remove)
+    expect(
+      screen.getByText('Remove Mia\'s "Dishes" from yesterday? They lose 4 pts.'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(remove).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toEqual([])
+
+    await user.click(remove)
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(rowTexts()).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')[1]).toHaveFocus()
   })
 })

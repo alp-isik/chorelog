@@ -13,6 +13,7 @@ import { isSameLabel, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { FoldIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
 import StatusMessage from '../components/StatusMessage'
 import LogDetails from './LogDetails'
@@ -133,13 +134,7 @@ export default function LogSheet({
         className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
       >
         How many, when, note
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className={`size-6 shrink-0 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`}
-        >
-          <path d="M6 9 L12 15 L18 9" />
-        </svg>
+        <FoldIcon open={detailsOpen} />
       </button>
       <div
         id={`${id}-details`}

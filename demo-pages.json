@@ -5,9 +5,13 @@
   {
     "name": "Stats",
     "path": "/stats",
+    "note": "Everyone's logs, day by day. Pick a person for only their logs."
+  },
+  {
+    "name": "How often",
+    "path": "/stats/how-often",
     "note": "Tap a chore for its own page: who did it last, the last 10 days, and what it was."
   },
-  { "name": "All logs", "path": "/stats/logs" },
   {
     "name": "Edit list",
     "path": "/admin",

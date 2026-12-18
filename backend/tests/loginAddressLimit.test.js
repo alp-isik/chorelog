@@ -5,6 +5,10 @@ const { app, request, newAccount } = require('./helpers')
 // other tests. Jest gives each file its own copy of the app, so it starts at zero.
 process.env.RATE_LIMITS = 'on'
 
+// The test checks 54 passwords, one after the other, and bcrypt is slow on
+// purpose. On a busy CI machine that takes longer than Jest's limit of 5 s.
+jest.setTimeout(30 * 1000)
+
 const login = (email, password) => request(app).post('/api/auth/login').send({ email, password })
 
 test("one address gets 429 for every email after 50 failed logins; right tries and tries the email limit blocked don't count", async () => {

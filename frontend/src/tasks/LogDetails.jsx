@@ -5,6 +5,7 @@
 
 import { useId } from 'react'
 import FormField from '../components/FormField'
+import { MinusIcon, PlusIcon } from '../components/icons'
 import { MAX_QUANTITY } from './logInput'
 import { dayBefore, today } from './time'
 
@@ -45,12 +46,13 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
           {/* aria-disabled, not disabled: at 1 or 10 the button keeps the focus. */}
           <button
             type="button"
-            className="button-outline size-11 px-0"
+            className="button-icon size-11"
             aria-label="One less"
+            title="One less"
             aria-disabled={!canLower}
             onClick={lowerQuantity}
           >
-            −
+            <MinusIcon />
           </button>
           {/* Only the buttons change it, so a plain number, read out when it changes. */}
           <output
@@ -61,12 +63,13 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
           </output>
           <button
             type="button"
-            className="button-outline size-11 px-0"
+            className="button-icon size-11"
             aria-label="One more"
+            title="One more"
             aria-disabled={!canRaise}
             onClick={raiseQuantity}
           >
-            +
+            <PlusIcon />
           </button>
         </div>
       </div>

@@ -22,11 +22,20 @@ export const alpInFlat = {
   group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
 }
 
-// The home page and Stats load these. Tests that don't care about them get empty lists.
+// Chores, Household and Stats load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
   'GET /api/tasks': { body: { tasks: [] } },
-  'GET /api/stats?period=week': {
-    body: { period: 'week', since: null, until: null, timeZone: 'UTC', previous: null, chores: [] },
+  'GET /api/completions/page': { body: { completions: [], next: null } },
+  'GET /api/group': {
+    body: {
+      group: {
+        id: 3,
+        name: 'Flat 4B',
+        timeZone: 'Europe/Oslo',
+        inviteCode: null,
+        members: [{ id: 1, username: 'Alp', role: 'member' }],
+      },
+    },
   },
   'GET /api/completions?days=30': { body: { completions: [] } },
   'GET /api/group/points?period=all': {

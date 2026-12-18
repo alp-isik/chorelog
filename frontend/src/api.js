@@ -3,6 +3,10 @@
 
 const TOKEN_KEY = 'chorelog.token'
 
+// Longer than a slow answer on a bad connection. Then the person gets to try
+// again: nothing on the screen waits for good.
+const TIME_LIMIT_MS = 15 * 1000
+
 // A browser can refuse to save the token: site data is blocked, or the
 // storage is full. Then the token is kept here, and the login lasts until
 // the page closes.
@@ -42,7 +46,7 @@ export class ApiError extends Error {
   constructor(status, message) {
     super(message)
     this.name = 'ApiError'
-    // 0 when the server could not be reached at all.
+    // 0 when no answer came: the server was not reached, or it took too long.
     this.status = status
   }
 }
@@ -55,6 +59,22 @@ export function setAuthHandlers(handlers) {
   authHandlers = handlers
 }
 
+// The JSON of an answer, or null when it is not JSON: no body at all, or the
+// dev proxy that answers when the API is down. A body that stops halfway throws.
+async function readJson(response) {
+  try {
+    return await response.json()
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return null
+    }
+    throw error
+  }
+}
+
+// A change that got no answer may still be saved. A second try must not do it
+// twice: a new log or chore goes through postOnce, and for the others the API
+// sees that it is done already.
 export async function apiRequest(path, { method = 'GET', body } = {}) {
   const token = getToken()
   const headers = {}
@@ -65,19 +85,26 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), TIME_LIMIT_MS)
   let response
+  let data
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: stop.signal,
     })
+    data = await readJson(response)
   } catch {
+    if (stop.signal.aborted) {
+      throw new ApiError(0, 'ChoreLog did not answer in time. Try again.')
+    }
     throw new ApiError(0, "Can't reach ChoreLog. Check your connection.")
+  } finally {
+    clearTimeout(timer)
   }
-
-  // When the API is down, the dev proxy answers with a body that is not JSON.
-  const data = await response.json().catch(() => null)
 
   if (response.ok) {
     return data

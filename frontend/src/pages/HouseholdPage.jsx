@@ -2,8 +2,9 @@
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
-// all time (at the start), this month, this week, last week or a range of
-// days (highest first), their roles and the actions on them. Last, the invite code (admins).
+// all time, this month, this week, last week or a range of days (highest
+// first), their roles and the actions on them. The page opens on the period
+// that this person picked last on this phone. Last, the invite code (admins).
 // The days start in the household's time zone, so everyone sees the same
 // totals.
 
@@ -23,28 +24,19 @@ import { useMessages } from '../messages'
 import PeriodPicker from '../period/PeriodPicker'
 import { periodText, usePeriod } from '../period/period'
 import '../points/points-note.css'
+import { EMPTY_TEXTS } from '../points/words'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-
-// What the page says when nobody has points in the period.
-const EMPTY_TEXTS = {
-  all: 'No points yet.',
-  month: 'No points yet this month.',
-  week: 'No points yet this week.',
-  'last-week': 'No points last week.',
-  range: 'No points on these days.',
-}
 
 export default function HouseholdPage() {
   const { user, refreshUser } = useAuth()
   const heading = usePageTitle(`${user.group.name} - Household`)
   // After a change to a person, the focus goes here, by the list.
   const pointsHeading = useRef(null)
-  const period = usePeriod(
-    ['all', 'month', 'week', 'last-week', 'range'],
-    user.group.timeZone,
-    'all',
-  )
+  const period = usePeriod(['all', 'month', 'week', 'last-week', 'range'], user.group.timeZone, {
+    rememberAs: 'chorelog.period',
+    userId: user.id,
+  })
   const points = useFetch(`/group/points?${period.query}`)
   const { showBriefly } = useMessages()
 

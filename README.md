@@ -14,16 +14,16 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 - **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, a note, or yesterday or an earlier day. The button says the day when it is not today ("Log it for yesterday, +4 pts"). Undo shows in the row for 8 seconds after a log. A tap on the name of a chore opens its page.
 - **See what is done already.** A chore that was done today says who did it last, when, and how often ("You, 18:16 2× today"), so you know if the dog got its evening food. When two people log the same chore, the message says so ("Maya did it too, at 18:20"). An open page loads its data again when you come back to the app.
-- **Nothing twice, nothing lost.** A double tap logs once. After a lost connection, a second try does not log it twice. Two admins can edit one chore at the same time. A sheet with typed text asks before it closes, also with the phone's Back.
+- **Nothing twice, nothing lost.** A double tap logs once. After a lost connection, a second try does not log it twice. With no answer after 15 seconds, the app says so. Two admins can edit one chore at the same time. A sheet with typed text asks before it closes, also with the phone's Back.
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add to its list, like a new dish for "Make dinner": type a name to add and log it in one step, or log it with no name.
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores, their options and the categories. With no match, an admin adds the chore from there, and a member reads who can. **Your usual chores on top**: the 6 you log most often, each in the same place from visit to visit. **Not done in a while** puts the chore that waited longest first.
-- **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week, last week or any range of days, with the people and their roles, and last the invite code.
-- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore was done in all time, this year, month or week, last week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
-- **A page per chore:** tap the name of a chore on Chores or Stats. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
-- **All logs:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
-- **Profile:** your streak and a link to all your logs. The gear opens your account settings: name, email, password, log out, leave and delete.
-- **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
+- **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week, last week or any range of days, with the people and their roles, and last the invite code. The note on Chores shows the points of this week, this month or all time, as you pick. Each page opens on the period that you picked last on this phone.
+- **Stats:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
+- **How often**, one tap from Stats: how often each chore was done in all time, this year, month or week, last week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
+- **A page per chore:** tap the name of a chore on Chores or on How often. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
+- **Profile:** your streak. The gear opens your account settings: name, email, password, log out, leave and delete.
+- **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. Who opens the link sees whose household it is, and makes an account or logs in. The code is filled in then. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 - **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
@@ -210,15 +210,15 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/theme.js` | Light or dark: the system setting, also when it changes, or the choice made with the toggle. |
 | `src/useFetch.js`, `src/useInvite.js`, `src/useSave.js`, `src/usePageTitle.js` | Hooks: load data from the API (again when the app comes back to the front), the household behind an invite code, one save with its error, and set the page title. |
 | `src/postOnce.js`, `src/secondTap.js` | No double logs: the random id of a new log or chore, and the rule that stops the second tap of a double tap. |
-| `src/messages.js`, `src/keptPlace.js` | The message at the top of every page, and what a page looked like before you left it. |
+| `src/messages.js`, `src/keptPlace.js`, `src/phoneMemory.js` | The message at the top of every page, what a page looked like before you left it, and what a phone remembers for each person (the order of "Your usual", the last period of each page). |
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
-| `src/stats/` | The parts of the Stats page and of the page of one chore. |
+| `src/stats/` | The parts of How often and of the page of one chore. |
 | `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
 | `src/people/` | The color and letters of a person, and the bar with each person's share. |
-| `src/period/` | The period buttons that Stats and Household share. |
-| `src/points/` | The points bar on the tasks page (this month). |
+| `src/period/` | The period buttons that How often, the page of a chore and Household share. |
+| `src/points/` | The points note on the tasks page (this week, this month or all time). |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
 | `src/profile/` | The parts of the profile page and the account settings, and the streak worked out from your logs. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |

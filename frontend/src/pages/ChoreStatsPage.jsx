@@ -1,4 +1,4 @@
-// The page of one chore, opened from Chores or Stats: who did it last and the
+// The page of one chore, opened from Chores or How often: who did it last and the
 // last 10 days, how often it was done in a period, by whom and with which
 // option, and all its logs. Also for an archived chore.
 

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import {
   RequireAdmin,
   RequireGuest,
@@ -10,9 +10,9 @@ import { useAuth } from './auth/useAuth'
 import HouseholdLayout from './components/HouseholdLayout'
 import StatusScreen from './components/StatusScreen'
 import AccountSettingsPage from './pages/AccountSettingsPage'
-import AllLogsPage from './pages/AllLogsPage'
 import ChoreStatsPage from './pages/ChoreStatsPage'
 import HouseholdPage from './pages/HouseholdPage'
+import HowOftenPage from './pages/HowOftenPage'
 import ProfilePage from './pages/ProfilePage'
 import StatsPage from './pages/StatsPage'
 import TasksPage from './pages/TasksPage'
@@ -33,6 +33,13 @@ function OpenEditMode({ sheet }) {
     state.sheet = { mode: 'edit', taskId: Number(id) }
   }
   return <Navigate to="/" replace state={state} />
+}
+
+// The old address of the logs, which are on Stats now. The picked person
+// (?person=2) stays.
+function OpenStats() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/stats', search }} replace />
 }
 
 export default function App() {
@@ -67,7 +74,8 @@ export default function App() {
             <Route path="/household" element={<HouseholdPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/stats/chores/:id" element={<ChoreStatsPage />} />
-            <Route path="/stats/logs" element={<AllLogsPage />} />
+            <Route path="/stats/how-often" element={<HowOftenPage />} />
+            <Route path="/stats/logs" element={<OpenStats />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/settings" element={<AccountSettingsPage />} />
             <Route element={<RequireAdmin />}>

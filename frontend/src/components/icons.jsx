@@ -1,18 +1,28 @@
-// The line icons on the round icon buttons (.button-icon in index.css, and
-// UndoButton), in the pen of the tab bar icons (BottomNav.jsx): a 24 by 24
-// grid, a round line of 2, no fill. One icon per meaning: the pencil edits
-// in place, the gear opens settings, the arrow to the left goes back, two
-// pages copy, the box with a lid archives (it can come back), the trash can
-// deletes, the cross closes, the calendar picks days, the arrow that turns
-// back undoes. The arrow to the right has no circle: it says that a row,
-// a note or a button opens a page.
+// Every line icon of the app, in one pen: a 24 by 24 grid, a round line of 2 px
+// on the screen, in the color of the text. They are on the round icon buttons
+// (.button-icon in index.css), in the tab bar, and beside a word. One icon per
+// meaning: the pencil edits in place, the gear opens settings, the arrow to the
+// left goes back, two pages copy, the box with a lid archives (it can come
+// back), the trash can deletes or removes, the cross closes, the three dots open
+// more actions, plus and minus change an amount (plus also adds), the calendar
+// picks days, the arrow that turns back undoes, the tick says done. The arrow to
+// the right has no circle: it says that a row or a button opens a page. The arrow
+// down opens and closes a part of the page.
 
-function LineIcon({ children }) {
+// size and line: an icon that is not 24 px needs another line to get 2 px on the
+// screen.
+function LineIcon({
+  size = 'size-6',
+  line = 'stroke-2',
+  fill = 'fill-none',
+  className = '',
+  children,
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="size-6 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+      className={`shrink-0 stroke-current [stroke-linecap:round] [stroke-linejoin:round] ${size} ${line} ${fill} ${className}`}
     >
       {children}
     </svg>
@@ -112,6 +122,120 @@ export function ForwardIcon() {
   return (
     <LineIcon>
       <path d="M9 5 L16 12 L9 19" />
+    </LineIcon>
+  )
+}
+
+// An arrow down: closed. open turns it up.
+export function FoldIcon({ open }) {
+  return (
+    <LineIcon
+      className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+    >
+      <path d="M5 8.5 L12 15.5 L19 8.5" />
+    </LineIcon>
+  )
+}
+
+export function MoreIcon() {
+  return (
+    <LineIcon>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </LineIcon>
+  )
+}
+
+export function PlusIcon() {
+  return (
+    <LineIcon>
+      <path d="M12 5v14M5 12h14" />
+    </LineIcon>
+  )
+}
+
+export function MinusIcon() {
+  return (
+    <LineIcon>
+      <path d="M5 12h14" />
+    </LineIcon>
+  )
+}
+
+// Small, for a line of text.
+export function TickIcon() {
+  return (
+    <LineIcon size="size-4" line="stroke-3">
+      <path d="M4 13 L9.5 18.5 L20 6" />
+    </LineIcon>
+  )
+}
+
+export function MoonIcon() {
+  return (
+    <LineIcon fill="fill-sticky">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+    </LineIcon>
+  )
+}
+
+export function SunIcon() {
+  return (
+    <LineIcon fill="fill-sticky">
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+    </LineIcon>
+  )
+}
+
+// The icons of the tab bar (BottomNav). Their size is in px, so a big text
+// setting does not push the last tab off the screen.
+const TAB_SIZE = 'size-[24px]'
+
+// A clipboard with a checklist: the chores to tick off.
+export function ChoresIcon() {
+  return (
+    <LineIcon size={TAB_SIZE}>
+      <path d="M8.5 4.5 L5.5 4.5 L5.5 20.5 L18.5 20.5 L18.5 4.5 L15.5 4.5" />
+      <path d="M9 3 L15 3 L15 6 L9 6 Z" />
+      <path d="M8.5 11.5 L10 13 L12.5 10" />
+      <path d="M14.5 11.5 L16 11.5" />
+      <path d="M8.5 16.5 L16 16.5" />
+    </LineIcon>
+  )
+}
+
+// A podium: the Household page is where everyone's points are. Not a house,
+// because a house on a tab bar reads as "home", the main page.
+export function HouseholdIcon() {
+  return (
+    <LineIcon size={TAB_SIZE}>
+      <path d="M3 20.5 L21 20.5" />
+      <path d="M4 20.5 L4 13.5 L9 13.5" />
+      <path d="M9 20.5 L9 8.5 L15 8.5 L15 20.5" />
+      <path d="M15 15.5 L20 15.5 L20 20.5" />
+      <path d="M12 11.5 L12 16" />
+    </LineIcon>
+  )
+}
+
+// A line chart that goes up: what was done. Not bars, which would look like the
+// podium of Household.
+export function StatsIcon() {
+  return (
+    <LineIcon size={TAB_SIZE}>
+      <path d="M4 3.5 L4 20.5 L20.5 20.5" />
+      <path d="M7.5 16 L11 11.5 L14 14 L19.5 7" />
+    </LineIcon>
+  )
+}
+
+export function ProfileIcon() {
+  return (
+    <LineIcon size={TAB_SIZE}>
+      <circle cx="12" cy="8.5" r="3.8" />
+      <path d="M4.5 20 C 5.5 15.5, 18.5 15.5, 19.5 20" />
     </LineIcon>
   )
 }

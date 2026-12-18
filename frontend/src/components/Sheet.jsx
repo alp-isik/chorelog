@@ -99,7 +99,13 @@ export default function Sheet({ title, onClose, children }) {
           <h2 id={titleId} className="pt-1 font-marker text-3xl font-bold break-words">
             {title}
           </h2>
-          <button type="button" onClick={tryToClose} aria-label="Close" className="button-icon">
+          <button
+            type="button"
+            onClick={tryToClose}
+            aria-label="Close"
+            title="Close"
+            className="button-icon"
+          >
             <CloseIcon />
           </button>
         </div>

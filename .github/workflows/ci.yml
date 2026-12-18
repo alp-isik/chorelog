@@ -18,9 +18,11 @@ on:
 permissions:
   contents: read
 
+# timeout-minutes: a job that hangs ends after 10 minutes, not after GitHub's 6 hours.
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: backend
@@ -60,6 +62,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -82,7 +85,6 @@ jobs:
   # API on its own throwaway database. The runner has Chrome already.
   flows:
     runs-on: ubuntu-latest
-    # A test that waits on a page that never comes ends here, not after GitHub's 6 hours.
     timeout-minutes: 10
     services:
       mysql:

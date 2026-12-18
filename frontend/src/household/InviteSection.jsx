@@ -61,6 +61,8 @@ function Invite({ name, code, onChanged }) {
     } catch (codeError) {
       setError(codeError.message)
       tellIfGone('Could not make a new code.', codeError)
+      // The old code may have stopped, and only the answer got lost.
+      onChanged()
     }
   }
 

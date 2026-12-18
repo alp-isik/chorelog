@@ -7,10 +7,10 @@ export function chorePageFromList(chore) {
   return { to: `/stats/chores/${chore.id}`, state: { choreName: chore.name, back: '/' } }
 }
 
-// From Stats, with the same period. query: like 'period=week' (usePeriod).
+// From How often, with the same period. query: like 'period=week' (usePeriod).
 export function chorePage(chore, query) {
   return {
     to: `/stats/chores/${chore.id}?${query}`,
-    state: { choreName: chore.name, back: `/stats?${query}` },
+    state: { choreName: chore.name, back: `/stats/how-often?${query}` },
   }
 }

@@ -11,6 +11,7 @@ import { podiumPeople } from '../art/podiumPeople'
 import { ROLE_NAMES } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { MoreIcon } from '../components/icons'
 import { useTellIfGone } from '../messages'
 
 const ACTIONS = {
@@ -195,9 +196,10 @@ function MemberRow({
             onClick={() => (open ? close() : setOpen(true))}
             aria-label={`Actions for ${member.username}`}
             aria-expanded={open}
-            className="button-outline size-11 px-0 text-xl leading-none"
+            title="Actions"
+            className="button-icon size-11"
           >
-            ⋯
+            <MoreIcon />
           </button>
         ) : (
           keepActionsRoom && <span aria-hidden="true" className="w-11 shrink-0" />

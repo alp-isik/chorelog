@@ -77,7 +77,7 @@ export default function StartPage() {
         <>
           {form === 'start' && (
             <>
-              <StartForm focusFirst={switched} onCreated={handleCreated} />
+              <StartForm focusFirst={switched} onCreated={handleCreated} onRefused={refreshUser} />
               <OtherWay
                 question="Have a code?"
                 label="Join with a code"
@@ -139,6 +139,10 @@ function JoinForm({ linkCode, focusFirst, onJoined }) {
       // The guards open the household when the user is loaded again.
       await onJoined()
     } catch (joinError) {
+      if (joinError.status === 400) {
+        // In a household already: the answer of the first try got lost.
+        await onJoined()
+      }
       setError({ text: joinError.message })
     }
     setSending(false)
@@ -181,7 +185,9 @@ function JoinForm({ linkCode, focusFirst, onJoined }) {
   )
 }
 
-function StartForm({ focusFirst, onCreated }) {
+// onRefused loads the user again: when the answer of the first try got lost, they
+// are in the new household already, and the guards open it.
+function StartForm({ focusFirst, onCreated, onRefused }) {
   const [name, setName] = useState('')
   const [starterChores, setStarterChores] = useState(true)
   const [error, setError] = useState(null)
@@ -212,6 +218,9 @@ function StartForm({ focusFirst, onCreated }) {
       })
       onCreated({ name: data.group.name, inviteCode: data.group.inviteCode })
     } catch (createError) {
+      if (createError.status === 400) {
+        await onRefused()
+      }
       setError({ text: createError.message })
       setSending(false)
     }

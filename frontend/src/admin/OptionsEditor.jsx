@@ -10,6 +10,7 @@ import { apiRequest } from '../api'
 import { changedFields } from '../changedFields'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { TrashIcon } from '../components/icons'
 import Toast from '../components/Toast'
 import { useSave } from '../useSave'
 import { useStatusText } from '../useStatusText'
@@ -38,6 +39,19 @@ export default function OptionsEditor({ task, onChanged }) {
     }
     message.showBriefly(text)
     onChanged()
+  }
+
+  async function addOption(fields) {
+    try {
+      await save(
+        () => apiRequest(optionsPath, { method: 'POST', body: fields }),
+        `Added ${fields.label}.`,
+      )
+    } catch (error) {
+      // It may be saved, and only the answer got lost: then the list shows it.
+      onChanged()
+      throw error
+    }
   }
 
   // A change can build the row again or take it away, with the button that
@@ -79,15 +93,7 @@ export default function OptionsEditor({ task, onChanged }) {
         ))}
       </ul>
 
-      <AddOptionForm
-        options={task.options}
-        onAdd={(fields) =>
-          save(
-            () => apiRequest(optionsPath, { method: 'POST', body: fields }),
-            `Added ${fields.label}.`,
-          )
-        }
-      />
+      <AddOptionForm options={task.options} onAdd={addOption} />
 
       {archivedOptions.length > 0 && (
         <>
@@ -197,7 +203,7 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
             type="submit"
             aria-disabled={saving}
             aria-label={`Save ${option.label}`}
-            className="button-outline h-11"
+            className="button-outline h-12"
           >
             Save
           </button>
@@ -208,10 +214,10 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
             onClick={() => setConfirming(true)}
             disabled={isLast}
             aria-label={`Remove ${option.label}`}
-            title={isLast ? 'The list needs at least one.' : undefined}
-            className="button-danger h-11"
+            title={isLast ? 'The list needs at least one.' : 'Remove'}
+            className="button-icon mb-1 border-danger text-danger"
           >
-            Remove
+            <TrashIcon />
           </button>
         )}
       </form>
@@ -294,7 +300,7 @@ function AddOptionForm({ options, onAdd }) {
             className="field-input mt-1"
           />
         </label>
-        <button type="submit" aria-disabled={saving} className="button-outline h-11">
+        <button type="submit" aria-disabled={saving} className="button-outline h-12">
           Add
         </button>
       </div>

@@ -6,7 +6,14 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+import {
+  alpInFlat,
+  blockSiteData,
+  findMessage,
+  mockApi,
+  renderApp,
+  sentBodies,
+} from '../test/helpers'
 
 // Monday 7 December 2026, 00:00 in Oslo. In UTC it is still Sunday.
 const weekStart = '2026-12-06T23:00:00.000Z'
@@ -260,6 +267,73 @@ describe('points on the Household page', () => {
   })
 })
 
+describe('the period that was picked last', () => {
+  const picked = (name) => screen.getByRole('radio', { name })
+
+  // Away to the profile and back by the tabs, like on the next visit.
+  async function visitAgain(user) {
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    await screen.findByRole('heading', { level: 1, name: 'Alp' })
+    await user.click(screen.getByRole('link', { name: 'Household' }))
+    await screen.findByRole('list', { name: 'Points' })
+  }
+
+  it('is picked again on the next visit', async () => {
+    const { user } = setUp('/household')
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.click(picked('Month'))
+    await visitAgain(user)
+
+    expect(picked('Month')).toBeChecked()
+  })
+
+  it('is not a range of days: the period before it is picked again', async () => {
+    const { routes, user } = setUp('/household')
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
+    const from = new Date(Date.parse(today) - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    routes[`GET /api/group/points?period=range&from=${from}&to=${today}`] = pointsAnswer(
+      'range',
+      flatMembers,
+    )
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.click(picked('Week'))
+    await user.click(picked('Dates'))
+    expect(picked('Dates')).toBeChecked()
+    await visitAgain(user)
+
+    expect(picked('Week')).toBeChecked()
+  })
+
+  it('is only for the person who picked it', async () => {
+    localStorage.setItem('chorelog.period', JSON.stringify({ 2: 'week' }))
+    setUp('/household')
+    await screen.findByRole('list', { name: 'Points' })
+
+    expect(picked('All')).toBeChecked()
+  })
+
+  it('gives way to the period in the address', async () => {
+    localStorage.setItem('chorelog.period', JSON.stringify({ 1: 'week' }))
+    setUp('/household?period=month')
+    await screen.findByRole('list', { name: 'Points' })
+
+    expect(picked('Month')).toBeChecked()
+  })
+
+  it('still lets you pick a period when the browser blocks site data', async () => {
+    const { user } = setUp('/household')
+    await screen.findByRole('list', { name: 'Points' })
+    blockSiteData()
+
+    await user.click(picked('Month'))
+
+    expect(await screen.findByText(/^Since Tuesday.*1/)).toBeInTheDocument()
+    expect(picked('Month')).toBeChecked()
+  })
+})
+
 describe('a part of the Household page that fails to load', () => {
   const admin = { ...alpInFlat, role: 'admin' }
   const flatWithCode = {
@@ -307,16 +381,20 @@ describe('a part of the Household page that fails to load', () => {
   })
 })
 
-describe('points bar on the tasks page', () => {
+describe('the points note on the Chores page', () => {
+  const findNote = () => screen.findByRole('region', { name: 'Points of everyone' })
+  const periodChoice = () => screen.getByRole('combobox', { name: 'Points of which period' })
+
   it("shows this month's share of everyone with points, and opens the Household page", async () => {
     const { user } = setUp('/')
 
-    const bar = await screen.findByRole('link', { name: /Points this month/ })
-    expect(bar).toHaveTextContent('Mia 24')
-    expect(bar).toHaveTextContent('You 12')
-    expect(bar).not.toHaveTextContent('Sam')
+    const note = await findNote()
+    expect(periodChoice()).toHaveDisplayValue('Points this month')
+    expect(note).toHaveTextContent('Mia 24')
+    expect(note).toHaveTextContent('You 12')
+    expect(note).not.toHaveTextContent('Sam')
 
-    await user.click(bar)
+    await user.click(screen.getByRole('link', { name: 'See all points' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toHaveFocus()
     expect(screen.getByRole('heading', { level: 2, name: 'Points' })).toBeInTheDocument()
   })
@@ -328,9 +406,27 @@ describe('points bar on the tasks page', () => {
       ]),
     })
 
-    expect(await screen.findByRole('link', { name: /Points this month/ })).toHaveTextContent(
-      'No points yet this month.',
+    expect(await findNote()).toHaveTextContent('No points yet this month.')
+  })
+
+  it('shows another period, and opens on it the next time', async () => {
+    const { user } = setUp('/', {
+      'GET /api/group/points?period=week': pointsAnswer('week', [
+        { id: 1, username: 'Alp', role: 'member', points: 3 },
+      ]),
+    })
+    await findNote()
+
+    await user.selectOptions(periodChoice(), 'Points this week')
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Points of everyone' })).toHaveTextContent('You 3'),
     )
+
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    await screen.findByRole('heading', { level: 1, name: 'Alp' })
+    await user.click(screen.getByRole('link', { name: 'Chores' }))
+    expect(await findNote()).toHaveTextContent('You 3')
+    expect(periodChoice()).toHaveDisplayValue('Points this week')
   })
 
   it('loads the points again after a log', async () => {
@@ -348,7 +444,7 @@ describe('points bar on the tasks page', () => {
         },
       },
     })
-    await screen.findByRole('link', { name: /Points this month/ })
+    await findNote()
     const loadsBefore = sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))

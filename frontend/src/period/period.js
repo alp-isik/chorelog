@@ -1,9 +1,10 @@
 // The period a page counts logs in: all time, this year, month or week, last
-// week, or a range of days. The Household points, Stats and a chore's page
+// week, or a range of days. The Household points, How often and a chore's page
 // share it. The days start in the household's time zone, as the API counts them.
 
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
+import { keepOnPhone, readFromPhone } from '../phoneMemory'
 import { dayBefore, dayKey } from '../tasks/time'
 
 // From big to small, then the days picked by hand (a calendar button).
@@ -60,15 +61,18 @@ function findRangeError({ from, to }) {
 }
 
 // values: the periods to offer, like ['all', 'month', 'week', 'range'].
-// start: the one picked when the page opens. The pick is in the page's
-// address, so Back and a reload keep it. query is the part of the API address for the
-// period, with the last range that has no mistake: its numbers stay on
-// screen while a date field is wrong.
-export function usePeriod(values, timeZone, start = 'week') {
+// The page opens on All, or with rememberAs (a name in phoneMemory.js) on what
+// this person (userId) picked last on this phone. That is never a range of days:
+// next time, its old numbers would look wrong. The pick is in the page's address,
+// so Back and a reload keep it.
+// query is the part of the API address for the period, with the last range that
+// has no mistake: its numbers stay on screen while a date field is wrong.
+export function usePeriod(values, timeZone, { rememberAs, userId } = {}) {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const asked = params.get('period')
-  const period = values.includes(asked) ? asked : start
+  const remembered = rememberAs ? readFromPhone(rememberAs, userId) : undefined
+  const period = [asked, remembered].find((value) => values.includes(value)) ?? 'all'
   const [typedRange, setTypedRange] = useState(() => {
     const range = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
     return findRangeError(range) ? lastSevenDaysRange(timeZone) : range
@@ -80,6 +84,13 @@ export function usePeriod(values, timeZone, start = 'week') {
       replace: true,
       state,
     })
+  }
+
+  function setPeriod(value) {
+    if (rememberAs && value !== 'range') {
+      keepOnPhone(rememberAs, userId, value)
+    }
+    pick(value, lastValidRange)
   }
 
   function updateRange(name, value) {
@@ -99,7 +110,7 @@ export function usePeriod(values, timeZone, start = 'week') {
   return {
     choices: values.map((value) => ({ value, label: LABELS[value] })),
     period,
-    setPeriod: (value) => pick(value, lastValidRange),
+    setPeriod,
     typedRange,
     updateRange,
     rangeError: period === 'range' ? findRangeError(typedRange) : null,

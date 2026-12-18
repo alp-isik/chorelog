@@ -1,14 +1,13 @@
-// The profile page: your name, your streak, and the link to all your logs
-// (AllLogsPage). The gear by your name opens the account settings
-// (AccountSettingsPage). Your points are on Household, and your usual chores on
-// Chores: a number shows in one place.
+// The profile page: your name and your streak. The gear by your name opens the
+// account settings (AccountSettingsPage). Your points are on Household, your
+// logs on Stats, and your usual chores on Chores: a number shows in one place.
 
 import { Link } from 'react-router'
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
-import { ForwardIcon, GearIcon } from '../components/icons'
+import { GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
 import { lastSevenDays, streakDays } from '../profile/streak'
@@ -80,15 +79,6 @@ export default function ProfilePage() {
         <h2 className="font-marker text-2xl font-bold">Streak</h2>
         {streakContent()}
       </section>
-
-      <Link
-        to={`/stats/logs?person=${user.id}`}
-        state={{ back: '/profile' }}
-        className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
-      >
-        All your logs
-        <ForwardIcon />
-      </Link>
     </main>
   )
 }

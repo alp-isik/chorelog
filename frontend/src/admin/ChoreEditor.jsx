@@ -1,6 +1,6 @@
 // Admin: the chore list in edit mode on Chores. Each chore has an edit
 // pencil and an archive box. Each category has rename and delete, and ends
-// with "+ Add a chore" with that category picked. The chips show all
+// with "Add a chore" with that category picked. The chips show all
 // chores, the archived ones, the ones with no points, or the ones not done
 // in a while (the oldest last log first). The add and edit forms open in a
 // sheet over the list, so the place in the list stays.
@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
-import { ArchiveIcon, PencilIcon } from '../components/icons'
+import { ArchiveIcon, PencilIcon, PlusIcon } from '../components/icons'
 import CategoryHeading from '../tasks/CategoryHeading'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
@@ -107,11 +107,17 @@ export default function ChoreEditor({
     onFocusLost()
   }
 
-  function addCategory(name) {
-    return save(
-      () => apiRequest('/categories', { method: 'POST', body: { name } }),
-      `Added the category ${name}.`,
-    )
+  async function addCategory(name) {
+    try {
+      await save(
+        () => apiRequest('/categories', { method: 'POST', body: { name } }),
+        `Added the category ${name}.`,
+      )
+    } catch (error) {
+      // It may be saved, and only the answer got lost: then the list shows it.
+      categories.reload()
+      throw error
+    }
   }
 
   // A slow save closes only its own sheet: the person may have closed it, and
@@ -300,9 +306,10 @@ function AddChoreButton({ category, onClick }) {
       type="button"
       onClick={onClick}
       aria-label={category ? `Add a chore to ${category.name}` : 'Add a chore'}
-      className="button-outline mt-2 w-full border-dashed py-2 text-left"
+      className="button-outline mt-2 flex w-full items-center gap-1.5 border-dashed py-2"
     >
-      + Add a chore
+      <PlusIcon />
+      Add a chore
     </button>
   )
 }

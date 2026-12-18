@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest, saveToken, setAuthHandlers } from './api'
 
 function mockFetchAnswer(status, body) {
@@ -91,6 +91,15 @@ describe('apiRequest', () => {
     expect(error.message).toBe("Can't reach ChoreLog. Check your connection.")
   })
 
+  it('gives null for an answer with no body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 204 })),
+    )
+
+    expect(await apiRequest('/auth/me', { method: 'DELETE' })).toBeNull()
+  })
+
   it('logs out on a 401 when a token was sent', async () => {
     saveToken('old')
     const handlers = mockAuthHandlers()
@@ -141,5 +150,51 @@ describe('apiRequest', () => {
 
     expect(handlers.onForbidden).toHaveBeenCalledOnce()
     expect(handlers.onUnauthorized).not.toHaveBeenCalled()
+  })
+})
+
+describe('the time limit', () => {
+  // Like the browser: an answer that never comes, until the request is stopped.
+  const neverAnswers = (url, { signal }) =>
+    new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason))
+    })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('stops a request with no answer after 15 seconds, and says so', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn(neverAnswers))
+
+    const failed = vi.fn()
+    apiRequest('/tasks').catch(failed)
+    await vi.advanceTimersByTimeAsync(14 * 1000)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const [error] = failed.mock.calls[0]
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.message).toBe('ChoreLog did not answer in time. Try again.')
+  })
+
+  it('stops an answer that starts and never ends', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options) => ({
+        ok: true,
+        status: 200,
+        json: () => neverAnswers(url, options),
+      })),
+    )
+
+    const failed = vi.fn()
+    apiRequest('/tasks').catch(failed)
+    await vi.advanceTimersByTimeAsync(15 * 1000)
+
+    expect(failed.mock.calls[0][0].message).toBe('ChoreLog did not answer in time. Try again.')
   })
 })

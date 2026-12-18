@@ -4,7 +4,6 @@
 // first 5 show, and "Show all" the rest.
 
 import { useState } from 'react'
-import ShowAllButton from '../components/ShowAllButton'
 import { periodText } from '../period/period'
 import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
@@ -65,11 +64,14 @@ export default function ChoreShares({ stats, members, userId }) {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-marker text-xl font-bold">What it was</h3>
             {allOptions.length > FIRST_OPTIONS && (
-              <ShowAllButton
-                count={allOptions.length}
-                open={showAll}
-                onToggle={() => setShowAll((open) => !open)}
-              />
+              <button
+                type="button"
+                onClick={() => setShowAll((open) => !open)}
+                aria-expanded={showAll}
+                className="button-outline shrink-0"
+              >
+                {showAll ? 'Show fewer' : `Show all ${allOptions.length}`}
+              </button>
             )}
           </div>
           <ul aria-label="What it was" className="mt-1 divide-y-2 divide-ink/15">

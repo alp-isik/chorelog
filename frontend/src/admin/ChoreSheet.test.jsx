@@ -576,6 +576,29 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
   })
 
+  it('shows a new name on the list when only its answer got lost', async () => {
+    const { routes, user } = setUp('/admin/chores/11')
+    routes['POST /api/tasks/11/options'] = () => {
+      const cardio = { id: 8, label: 'Cardio', points: 3, isActive: true }
+      const { tasks } = routes['GET /api/tasks'].body
+      routes['GET /api/tasks'] = {
+        body: {
+          tasks: tasks.map((task) =>
+            task.id === 11 ? { ...task, options: [...task.options, cardio] } : task,
+          ),
+        },
+      }
+      throw new TypeError('Failed to fetch')
+    }
+
+    await user.type(await screen.findByLabelText('New name'), 'Cardio')
+    await user.type(screen.getByLabelText('New points'), '3')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' }))
+
+    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
+    expect(await screen.findByLabelText('Name of Cardio')).toBeInTheDocument()
+  })
+
   it('removes an option only after a second tap, and says so', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/11')
     routes['DELETE /api/tasks/11/options/6'] = {
@@ -583,7 +606,8 @@ describe('editing options', () => {
     }
 
     const removeButton = await screen.findByRole('button', { name: 'Remove Pull' })
-    expect(removeButton).toHaveClass('button-danger')
+    // The trash can says it without a word, so the tooltip has the word.
+    expect(removeButton).toHaveAttribute('title', 'Remove')
     await user.click(removeButton)
     expect(screen.getByText(/Its past logs keep their points\.$/)).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)

@@ -103,8 +103,8 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(
       within(row('Sam'))
         .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['⋯', 'Remove'])
+        .map((b) => b.textContent || b.title),
+    ).toEqual(['Actions', 'Remove'])
     await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
     expect(row('Sam')).toHaveTextContent('Remove Sam from the household?')
     const pointsLoads = loads(fetchMock, '/api/group/points?period=all')
@@ -153,8 +153,8 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(
       within(row('Kim'))
         .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['⋯', 'Make member', 'Make owner', 'Remove'])
+        .map((b) => b.textContent || b.title),
+    ).toEqual(['Actions', 'Make member', 'Make owner', 'Remove'])
 
     await user.click(screen.getByRole('button', { name: 'Actions for Sam' }))
     await user.click(within(row('Sam')).getByRole('button', { name: 'Make admin' }))
@@ -230,6 +230,22 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Make a new code' })).toHaveFocus()
     expect(await findMessage('status', 'Made a new code.')).toBeInTheDocument()
+  })
+
+  it('shows the new code when the answer of the change got lost', async () => {
+    const { routes, user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
+    })
+    routes['POST /api/group/invite-code'] = () => {
+      routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
+      throw new TypeError('Failed to fetch')
+    }
+    await user.click(await screen.findByRole('button', { name: 'Make a new code' }))
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+
+    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
+    expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
   })
 
   it('copies the code with the copy button and says "Copied"', async () => {
