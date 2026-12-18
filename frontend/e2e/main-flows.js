@@ -28,7 +28,7 @@ const HOUSEHOLD_NAME = `Flow check ${RUN % 100000}`
 // (backend/data/choreLists.js).
 const CHORE = 'Tidy the kitchen'
 const CHORE_POINTS = 4
-// 8 capital letters and digits (CODE_LENGTH and CODE_LETTERS in backend/services/group.js).
+// 8 capital letters and digits (CODE_LENGTH and CODE_LETTERS in backend/utils/inviteCode.js).
 const INVITE_CODE = /^[A-Z0-9]{8}$/
 
 // The tests run in order and share these: each one goes on from where the one before stopped.
@@ -163,21 +163,27 @@ step('an owner registers, starts a household and gets an invite code', async () 
 
 step('a new invite link replaces the old one and still waits for Join', async () => {
   await openTab(ownerPage, 'Household')
-  await ownerPage.getByRole('button', { name: 'Show QR code' }).click()
-  const qr = ownerPage.getByRole('img', { name: 'QR code for the invite link' })
-  await qr.waitFor()
   const oldCode = inviteCode
   const oldLink = `${baseURL}/start?code=${oldCode}`
-  await ownerPage.getByText(oldLink, { exact: true }).waitFor()
+  await ownerPage.getByText(oldCode, { exact: true }).waitFor()
 
   const renew = ownerPage.getByRole('button', { name: 'Make a new code' })
   await renew.click()
   await renew.click()
-  await ownerPage.getByText(oldLink, { exact: true }).waitFor({ state: 'detached' })
+  await ownerPage.getByText(oldCode, { exact: true }).waitFor({ state: 'detached' })
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
   assert.notEqual(inviteCode, oldCode)
   const newLink = `${baseURL}/start?code=${inviteCode}`
-  await ownerPage.getByText(newLink, { exact: true }).waitFor()
+
+  // A stand-in for the phone's share menu keeps what "Share invite" sends.
+  await ownerPage.evaluate(() => {
+    navigator.share = async (data) => {
+      window.sharedInvite = data
+    }
+  })
+  await ownerPage.getByRole('button', { name: 'Share invite' }).click()
+  const shared = await ownerPage.waitForFunction(() => window.sharedInvite)
+  assert.equal((await shared.jsonValue()).url, newLink)
   await openTab(ownerPage, 'Chores')
 
   await register(memberPage, MEMBER)
@@ -213,8 +219,8 @@ step('a second person joins the household with the invite code', async () => {
   await pointsRow(memberPage, MEMBER).waitFor()
   await memberPage.getByRole('heading', { level: 1, name: HOUSEHOLD_NAME }).waitFor()
   assert.equal(await memberPage.getByRole('button', { name: 'Edit household' }).count(), 0)
-  assert.equal(await memberPage.getByRole('button', { name: 'Show QR code' }).count(), 0)
-  assert.equal(await memberPage.getByText(/\/start\?code=/).count(), 0)
+  assert.equal(await memberPage.getByRole('button', { name: 'Share invite' }).count(), 0)
+  assert.equal(await memberPage.getByText(INVITE_CODE).count(), 0)
 })
 
 step('a log adds its points, and Undo takes them back', async () => {

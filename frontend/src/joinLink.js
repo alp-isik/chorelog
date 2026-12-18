@@ -1,5 +1,5 @@
 // The join link: the join page with an invite code in its address
-// (/start?code=ABCD2345). The QR code on the Household page holds it. The
+// (/start?code=ABCD2345). "Share invite" on the Household page sends it. The
 // code stays in the address through login and register, so the join page can
 // put it in its field. It is only text there: the person still taps "Join".
 
