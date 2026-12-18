@@ -356,12 +356,12 @@ describe('removing an option', () => {
 })
 
 describe('a member adding an option', () => {
-  // "Cook a meal", where anyone may add a dish. A new dish is worth 2.
+  // "Make dinner", where anyone may add a dish. A new dish is worth 2.
   async function createMealTask(user) {
     const res = await as(user)
       .post('/api/tasks')
       .send({
-        name: 'Cook a meal',
+        name: 'Make dinner',
         hasOptions: true,
         membersAddOptions: true,
         basePoints: 2,

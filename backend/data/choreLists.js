@@ -19,15 +19,9 @@ const STARTER_CHORES = [
         priority: 'medium',
       },
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
-      {
-        name: 'Cook a meal',
-        priority: 'medium',
-        options: [
-          { label: 'Breakfast', points: 1 },
-          { label: 'Lunch', points: 1 },
-          { label: 'Dinner', points: 2 },
-        ],
-      },
+      { name: 'Make breakfast', basePoints: 1, priority: 'medium' },
+      { name: 'Make lunch', basePoints: 1, priority: 'medium' },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium' },
       { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
     ],
   },
@@ -88,15 +82,9 @@ const HOME_CHORES = [
         priority: 'medium',
       },
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
-      {
-        name: 'Cook a meal',
-        priority: 'medium',
-        options: [
-          { label: 'Breakfast', points: 1 },
-          { label: 'Lunch', points: 1 },
-          { label: 'Dinner', points: 2 },
-        ],
-      },
+      { name: 'Make breakfast', basePoints: 1, priority: 'medium' },
+      { name: 'Make lunch', basePoints: 1, priority: 'medium' },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium' },
       { name: 'Bake bread or a cake', basePoints: 3, priority: 'low' },
       {
         name: 'Kitchen deep clean',
