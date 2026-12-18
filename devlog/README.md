@@ -2,6 +2,14 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, one Log button and the log sheet
+
+- Every chore row has one "Log" button. The option buttons on the row and the "Which one?" picker are gone.
+- "Log" on a chore with options opens a sheet with the chore's name: the options logged last first, and with more than 8, "Recent" (the last 3), a search with a "3 found" status line, and the rest. One tap on an option logs it, closes the sheet and shows the message with Undo. "How many, when, note" opens the amount, a note and an earlier time first. Taps in the sheet's first half second are ignored, so a double tap on "Log" logs nothing.
+- "+ Add new" at the end of the sheet, the same words on every chore, adds an option at the chore's points and logs it.
+- Meals are three chores in both ready-made lists: "Make breakfast", "Make lunch" and "Make dinner", with no options. The starter list has 18 chores, our own list 54.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, as an admin and a member.
+
 ## 2026-12-18, one Chores page
 
 - Admins set up the chores on Chores: "Edit list" turns each chore into a pencil and an archive box, and each category gets rename, delete and "+ Add a chore" with that category picked. The toolbox takes the cat's place while it is on. The Manage tab and its pages are gone; their old addresses open edit mode, with the sheet for a chore.
