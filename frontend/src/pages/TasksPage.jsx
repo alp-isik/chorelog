@@ -1,12 +1,11 @@
 // The home page in a household: this week's points, a search over the
-// chores, the chores to log (with your usual ones on top), and what the
-// household logged in the last 7 days (closed until opened). Admins also
+// chores, and the chores to log (with your usual ones on top). What the
+// household logged in the last 7 days is on Stats. Admins also
 // set up the chores here: "Edit list" turns on edit mode (ChoreEditor).
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 
-import { useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { apiRequest } from '../api'
 import ChoreEditor from '../admin/ChoreEditor'
@@ -21,7 +20,6 @@ import PointsBar from '../points/PointsBar'
 import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
 import ChoreList from '../tasks/ChoreList'
 import LoggedToast from '../tasks/LoggedToast'
-import RecentLogs from '../tasks/RecentLogs'
 import { matchesSearch } from '../tasks/search'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
@@ -46,7 +44,6 @@ export default function TasksPage() {
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
-  const logs = useFetch('/completions?days=7')
   const points = useFetch('/group/points?period=week')
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
@@ -54,9 +51,6 @@ export default function TasksPage() {
   // The message after a log: { completion, undone, undoing, error }.
   // LoggedToast closes it after 8 seconds, unless it is kept open.
   const [message, setMessage] = useState(null)
-  const [logsOpen, setLogsOpen] = useState(false)
-  const logsToggle = useRef(null)
-  const logsId = useId()
   const [search, setSearch] = useState('')
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
@@ -64,20 +58,6 @@ export default function TasksPage() {
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
   const [startSheet, setStartSheet] = useState(location.state?.sheet ?? null)
   const editSwitch = useRef(null)
-
-  // A log or an undo changes both the list and the points.
-  function reloadLogs() {
-    logs.reload()
-    points.reload()
-  }
-
-  // Opens the logs first (flushSync), so the scroll can put the heading at
-  // the top with the logs under it.
-  function showLogs() {
-    flushSync(() => setLogsOpen(true))
-    logsToggle.current.scrollIntoView({ block: 'start' })
-    logsToggle.current.focus({ preventScroll: true })
-  }
 
   // Changes the message only if it still shows that log: a new log may
   // have replaced it while the undo ran.
@@ -92,7 +72,7 @@ export default function TasksPage() {
 
   function handleLogged(completion) {
     setMessage({ completion, undone: false, undoing: false, error: null })
-    reloadLogs()
+    points.reload()
   }
 
   // Returns true when the log was undone.
@@ -102,7 +82,7 @@ export default function TasksPage() {
     try {
       await apiRequest(`/completions/${id}`, { method: 'DELETE' })
       updateMessage(id, { undone: true, undoing: false })
-      reloadLogs()
+      points.reload()
       return true
     } catch (undoError) {
       updateMessage(id, { undoing: false, error: undoError.message })
@@ -115,14 +95,6 @@ export default function TasksPage() {
   function closeMessage() {
     setMessage(null)
     heading.current.focus({ preventScroll: true })
-  }
-
-  // A log undone or removed in "Last 7 days". Its row goes away, so the
-  // focus moves to the "Last 7 days" button.
-  function handleListUndone(log) {
-    updateMessage(log.id, { undone: true, error: null })
-    reloadLogs()
-    logsToggle.current.focus({ preventScroll: true })
   }
 
   function toggleEditing() {
@@ -240,16 +212,6 @@ export default function TasksPage() {
     )
   }
 
-  function logsContent() {
-    if (logs.error) {
-      return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
-    if (logs.loading) {
-      return <p className="mt-4 text-muted">Loading…</p>
-    }
-    return <RecentLogs logs={logs.data.completions} user={user} onUndone={handleListUndone} />
-  }
-
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
@@ -267,45 +229,12 @@ export default function TasksPage() {
         </div>
       </AppHeader>
       <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
-          Chores
-        </h1>
-        <button
-          type="button"
-          onClick={showLogs}
-          aria-label="Show the last 7 days"
-          className="button-outline shrink-0"
-        >
-          Last 7 days
-        </button>
-      </div>
+      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
+        Chores
+      </h1>
       {pointsContent()}
       {listTools()}
       {choresContent()}
-
-      <h2 className="mt-12 font-marker text-2xl font-bold">
-        <button
-          ref={logsToggle}
-          type="button"
-          onClick={() => setLogsOpen((open) => !open)}
-          aria-expanded={logsOpen}
-          aria-controls={logsId}
-          className="flex w-full scroll-mt-6 items-center justify-between gap-3 rounded-lg text-left focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
-        >
-          Last 7 days
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className={`size-7 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${logsOpen ? 'rotate-180' : ''}`}
-          >
-            <path d="M6 9 L12 15 L18 9" />
-          </svg>
-        </button>
-      </h2>
-      <div id={logsId} hidden={!logsOpen}>
-        {logsContent()}
-      </div>
 
       <LoggedToast
         message={message}

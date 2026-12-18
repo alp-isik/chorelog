@@ -12,6 +12,7 @@ import StatusScreen from './components/StatusScreen'
 import AccountSettingsPage from './pages/AccountSettingsPage'
 import HouseholdPage from './pages/HouseholdPage'
 import ProfilePage from './pages/ProfilePage'
+import StatsPage from './pages/StatsPage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -61,6 +62,7 @@ export default function App() {
         <Route element={<RequireHousehold />}>
           <Route element={<HouseholdLayout />}>
             <Route path="/" element={<TasksPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/settings" element={<AccountSettingsPage />} />

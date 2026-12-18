@@ -1,7 +1,7 @@
 const { Op, ForeignKeyConstraintError } = require('sequelize')
-const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
+const { isRealDay, checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
@@ -96,17 +96,6 @@ const EARLIEST_DATE = new Date('2000-01-01T00:00:00Z')
 // A phone clock can run a little ahead of the server's, so "Earlier" at the current minute can be a
 // few seconds in the future here. A time up to this far ahead counts as now.
 const CLOCK_AHEAD_MS = 2 * 60 * 1000
-
-// new Date() turns a day that does not exist, like 2026-02-31, into
-// one in the next month. This checks that the day exists.
-function isRealDay(text) {
-  const day = text.slice(0, 10) // "YYYY-MM-DD"
-  const parsed = new Date(`${day}T00:00:00Z`)
-  if (parsed.toISOString().slice(0, 10) === day) {
-    return true
-  }
-  return false
-}
 
 // Optional: set the time for a chore that is being logged late.
 // Not sent means now. An empty text or false is refused below.
@@ -262,64 +251,14 @@ async function deleteCompletion(currentUser, completionId) {
   await completion.destroy()
 }
 
-const PERIODS = ['week', 'month', 'all', 'range']
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-// Older days are typing mistakes, like older logs. Later ones would run past the
-// dates the database can store (year 9999).
-const FIRST_RANGE_DAY = '2000-01-01'
-const LAST_RANGE_DAY = '2999-12-31'
-
-// A day like "2026-12-01" that exists in the calendar (not "2026-02-30"), from 2000 to 2999.
-function isDateText(text) {
-  if (typeof text !== 'string' || !DATE_PATTERN.test(text)) {
-    return false
-  }
-  if (text < FIRST_RANGE_DAY || text > LAST_RANGE_DAY) {
-    return false
-  }
-  return isRealDay(text)
-}
-
-// Refuse a period the points cannot be counted for, before any query runs.
-// A range needs from and to as days ("2026-12-01"), from not after to. Two texts in the
-// same YYYY-MM-DD form sort like their dates.
-function checkPeriod(period, from, to) {
-  if (!PERIODS.includes(period)) {
-    throw new AppError(400, 'period must be week, month, all or range.')
-  }
-  if (period !== 'range') {
-    return
-  }
-  if (!isDateText(from) || !isDateText(to) || from > to) {
-    throw new AppError(
-      400,
-      'from and to must be dates like 2026-12-01 from the years 2000 to 2999, and from must not be after to.',
-    )
-  }
-}
-
-// The logs a period counts, as completedAt >= since and < until. null: no limit on that side.
-// week and month start now in the time zone; a range runs from the start of from to the
-// start of the day after to, so both days count in full.
-function readPeriod(period, from, to, timeZone) {
-  if (period === 'all') {
-    return { since: null, until: null }
-  }
-  if (period === 'range') {
-    const since = DateTime.fromISO(from, { zone: timeZone })
-    const until = DateTime.fromISO(to, { zone: timeZone }).plus({ days: 1 })
-    return { since: since.toJSDate(), until: until.toJSDate() }
-  }
-  const since = DateTime.now().setZone(timeZone).startOf(period)
-  return { since: since.toJSDate(), until: null }
-}
+const POINTS_PERIODS = ['week', 'month', 'all', 'range']
 
 // Points per current member, with their role, since the start of this week
 // (from Monday), this month, all time, or in a range of days (from and to, both included).
 // The days start in the household's time zone, so everyone in it sees the same totals,
 // wherever they are.
 async function pointsPerMember(groupId, period = 'week', from = null, to = null) {
-  checkPeriod(period, from, to)
+  checkPeriod(period, from, to, POINTS_PERIODS)
 
   const [group, members] = await Promise.all([
     Group.findByPk(groupId),
@@ -328,21 +267,11 @@ async function pointsPerMember(groupId, period = 'week', from = null, to = null)
       attributes: ['id', 'username', 'role'],
     }),
   ])
-  const { since, until } = readPeriod(period, from, to, group.timeZone)
+  const range = readPeriod(period, from, to, group.timeZone)
 
   // Only the current members' logs, and only in the period.
   // Only the task and the option are joined: they are all the points need.
-  const where = { userId: members.map((member) => member.id) }
-  const completedAt = {}
-  if (since) {
-    completedAt[Op.gte] = since
-  }
-  if (until) {
-    completedAt[Op.lt] = until
-  }
-  if (since || until) {
-    where.completedAt = completedAt
-  }
+  const where = { userId: members.map((member) => member.id), ...completedAtWhere(range) }
   const completions = await TaskCompletion.findAll({
     where,
     include: [
@@ -366,7 +295,7 @@ async function pointsPerMember(groupId, period = 'week', from = null, to = null)
   // Highest first. Equal points by name, so a tie keeps a fixed order.
   totals.sort((a, b) => b.points - a.points || a.username.localeCompare(b.username))
 
-  return { period, since, until, timeZone: group.timeZone, members: totals }
+  return { period, ...range, timeZone: group.timeZone, members: totals }
 }
 
 module.exports = {

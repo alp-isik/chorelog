@@ -1,0 +1,244 @@
+const {
+  request,
+  app,
+  newAccount,
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+} = require('./helpers')
+
+const DAY = 24 * 60 * 60 * 1000
+
+const MINUTE = 60 * 1000
+
+function daysAgo(days) {
+  return new Date(Date.now() - days * DAY).toISOString()
+}
+
+// The same moment a year ago, a minute earlier: in the year before, up to
+// the same moment (not in the first minute of a year).
+function aYearAgo() {
+  const date = new Date(Date.now() - MINUTE)
+  date.setFullYear(date.getFullYear() - 1)
+  return date.toISOString()
+}
+
+describe('stats: how often each chore was logged', () => {
+  test('counts each chore, option and person in the period, and in the period before', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dinner = await createTask(owner, {
+      name: 'Make dinner',
+      hasOptions: true,
+      options: [
+        { label: 'Pasta', points: 2 },
+        { label: 'Tacos', points: 2 },
+      ],
+    })
+    const [pasta, tacos] = dinner.options
+
+    // All time: Dishes 3 logs (Leo 2, Mia 1), dinner 3 logs (Pasta 2, Tacos 1).
+    await complete(member, dishes, {})
+    await complete(member, dishes, { quantity: 3 })
+    await complete(owner, dishes, { completedAt: daysAgo(400) })
+    await complete(owner, dinner, { selectedOptionId: pasta.id })
+    await complete(member, dinner, { selectedOptionId: pasta.id, completedAt: daysAgo(400) })
+    await complete(owner, dinner, { selectedOptionId: tacos.id, completedAt: daysAgo(400) })
+
+    const res = await as(owner).get('/api/stats?period=all')
+
+    expect(res.status).toBe(200)
+    expect(res.body.previous).toBeNull()
+    expect(res.body.timeZone).toBe('Europe/Oslo')
+    // A log with an amount of 3 is still one log. A tie goes by name.
+    expect(res.body.chores).toEqual([
+      {
+        id: dishes.id,
+        name: 'Dishes',
+        times: 3,
+        previousTimes: null,
+        people: [
+          { id: member.id, username: 'Leo', times: 2 },
+          { id: owner.id, username: 'Mia', times: 1 },
+        ],
+        options: [],
+      },
+      {
+        id: dinner.id,
+        name: 'Make dinner',
+        times: 3,
+        previousTimes: null,
+        people: [
+          { id: owner.id, username: 'Mia', times: 2 },
+          { id: member.id, username: 'Leo', times: 1 },
+        ],
+        options: [
+          { id: pasta.id, label: 'Pasta', times: 2, previousTimes: null },
+          { id: tacos.id, label: 'Tacos', times: 1, previousTimes: null },
+        ],
+      },
+    ])
+  })
+
+  test('this year compares with the year before up to the same moment', async () => {
+    const owner = await newUser('Mia')
+    const dinner = await createTask(owner, {
+      name: 'Make dinner',
+      hasOptions: true,
+      options: [
+        { label: 'Pasta', points: 2 },
+        { label: 'Tacos', points: 2 },
+      ],
+    })
+    const [pasta, tacos] = dinner.options
+    await complete(owner, dinner, { selectedOptionId: pasta.id })
+    await complete(owner, dinner, { selectedOptionId: tacos.id, completedAt: aYearAgo() })
+
+    const res = await as(owner).get('/api/stats?period=year')
+
+    expect(res.body.chores).toEqual([
+      expect.objectContaining({
+        times: 1,
+        previousTimes: 1,
+        options: [
+          { id: pasta.id, label: 'Pasta', times: 1, previousTimes: 0 },
+          { id: tacos.id, label: 'Tacos', times: 0, previousTimes: 1 },
+        ],
+      }),
+    ])
+  })
+
+  test('a range of days compares with as many days just before it', async () => {
+    const owner = await newUser('Mia')
+    const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 2 })
+    // The household is in Oslo (UTC+1 in November).
+    await complete(owner, vacuum, { completedAt: '2026-11-01T12:00:00+01:00' }) // before, out
+    await complete(owner, vacuum, { completedAt: '2026-11-02T12:00:00+01:00' }) // before: in
+    await complete(owner, vacuum, { completedAt: '2026-11-03T00:30:00+01:00' }) // in
+    await complete(owner, vacuum, { completedAt: '2026-11-04T23:59:00+01:00' }) // in
+    await complete(owner, vacuum, { completedAt: '2026-11-05T00:00:00+01:00' }) // after, out
+
+    // 3 to 4 November: the 2 days before are 1 and 2 November.
+    const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
+
+    expect(res.status).toBe(200)
+    expect(res.body.since).toBe('2026-11-02T23:00:00.000Z')
+    expect(res.body.until).toBe('2026-11-04T23:00:00.000Z')
+    expect(res.body.previous).toEqual({
+      since: '2026-10-31T23:00:00.000Z',
+      until: '2026-11-02T23:00:00.000Z',
+    })
+    expect(res.body.chores).toEqual([
+      expect.objectContaining({ name: 'Vacuum', times: 2, previousTimes: 2 }),
+    ])
+  })
+
+  test('this week compares with last week up to the same moment', async () => {
+    const owner = await newUser('Mia')
+    const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })
+    await complete(owner, trash, {})
+    // 2 minutes before the same moment last week: counted (not in the first
+    // 2 minutes of a Monday). 2 minutes after it: not counted.
+    await complete(owner, trash, {
+      completedAt: new Date(Date.now() - 7 * DAY - 2 * MINUTE).toISOString(),
+    })
+    await complete(owner, trash, {
+      completedAt: new Date(Date.now() - 7 * DAY + 2 * MINUTE).toISOString(),
+    })
+
+    const res = await as(owner).get('/api/stats')
+
+    expect(res.body.period).toBe('week')
+    const sevenDaysAgo = new Date(Date.now() - 7 * DAY).getTime()
+    // The same time of day: a clock change in between makes it 1 hour off.
+    expect(Math.abs(new Date(res.body.previous.until).getTime() - sevenDaysAgo)).toBeLessThan(
+      61 * MINUTE,
+    )
+    expect(res.body.chores).toEqual([
+      expect.objectContaining({ name: 'Take out the trash', times: 1, previousTimes: 1 }),
+    ])
+  })
+
+  test('shows a chore logged only in the period before with 0, after the others', async () => {
+    const owner = await newUser('Mia')
+    const sheets = await createTask(owner, { name: 'Change the sheets', basePoints: 3 })
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(owner, dishes, {})
+    await complete(owner, sheets, { completedAt: daysAgo(400) })
+
+    const res = await as(owner).get('/api/stats?period=year')
+
+    expect(res.body.chores.map((chore) => [chore.name, chore.times, chore.previousTimes])).toEqual([
+      ['Dishes', 1, 0],
+      ['Change the sheets', 0, 1],
+    ])
+    expect(res.body.chores[1].people).toEqual([])
+  })
+
+  test("never counts another household's logs", async () => {
+    const owner = await newUser('Mia')
+    const stranger = await newUser('Stranger')
+    const ours = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
+    await complete(owner, ours, {})
+    await complete(stranger, theirs, {})
+    await complete(stranger, theirs, {})
+
+    const res = await as(owner).get('/api/stats?period=all')
+
+    expect(res.body.chores).toHaveLength(1)
+    expect(res.body.chores[0]).toMatchObject({ id: ours.id, times: 1 })
+  })
+
+  test('keeps the logs of a deleted account, under "Deleted member"', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(member, dishes, {})
+    await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
+
+    const res = await as(owner).get('/api/stats?period=all')
+
+    expect(res.body.chores[0].people).toEqual([
+      { id: member.id, username: 'Deleted member', times: 1 },
+    ])
+  })
+
+  test('says so when nothing was logged', async () => {
+    const owner = await newUser()
+
+    const res = await as(owner).get('/api/stats?period=month')
+
+    expect(res.status).toBe(200)
+    expect(res.body.chores).toEqual([])
+  })
+
+  test('refuses an unknown period and a wrong range', async () => {
+    const owner = await newUser()
+
+    const paths = [
+      '/api/stats?period=day',
+      '/api/stats?period=range&from=2026-11-05&to=2026-11-03',
+      '/api/stats?period=range&from=2026-02-30&to=2026-03-01',
+    ]
+    for (const path of paths) {
+      const res = await as(owner).get(path)
+      expect(res.status).toBe(400)
+    }
+    const wrong = await as(owner).get('/api/stats?period=day')
+    expect(wrong.body.error).toBe('period must be week, month, year, all or range.')
+  })
+
+  test('needs a login and a household', async () => {
+    const loner = await newAccount()
+
+    const noLogin = await request(app).get('/api/stats')
+    const noHousehold = await as(loner).get('/api/stats')
+
+    expect(noLogin.status).toBe(401)
+    expect(noHousehold.status).toBe(403)
+  })
+})

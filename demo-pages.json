@@ -1,6 +1,7 @@
 [
   { "name": "Log in", "path": "/login" },
   { "name": "Chores", "path": "/" },
+  { "name": "Stats", "path": "/stats" },
   { "name": "Household", "path": "/household" },
   {
     "name": "Edit list",
