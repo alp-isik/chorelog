@@ -210,7 +210,7 @@ describe('how often', () => {
     expect(texts(list)).toHaveLength(5)
   })
 
-  it('loads another period from the buttons', async () => {
+  it('loads another period from the list', async () => {
     const all = dinnerStats({
       period: 'all',
       since: null,
@@ -221,7 +221,9 @@ describe('how often', () => {
     })
     const { user } = setUp({ routes: { 'GET /api/stats/chores/18?period=all': { body: all } } })
 
-    await user.click(await screen.findByRole('radio', { name: 'All' }))
+    const period = await screen.findByRole('combobox', { name: 'Show stats for' })
+    expect(period).toHaveDisplayValue('This week')
+    await user.selectOptions(period, 'All time')
 
     expect(await screen.findByText('Every log so far. Done 1 time.')).toBeInTheDocument()
     expect(texts(screen.getByRole('list', { name: 'Who did it' }))).toEqual([

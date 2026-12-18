@@ -45,13 +45,14 @@ export default function ChoreShares({ stats, members, userId }) {
       />
       <ul aria-label="Who did it" className="mt-1 divide-y-2 divide-ink/15">
         {people.map((person) => (
-          <li key={person.id} className="flex items-center gap-3 py-2.5">
+          // With large text, the numbers go on a line of their own.
+          <li key={person.id} className="flex flex-wrap items-center gap-x-3 py-2.5">
             <PersonMark person={person} members={members} />
-            <span className="min-w-0 flex-1 font-marker text-lg leading-snug font-bold break-words">
+            <span className="min-w-[30%] flex-1 font-marker text-lg leading-snug font-bold break-words">
               {person.username}
               {person.id === userId && <span className="font-normal text-muted"> (you)</span>}
             </span>
-            <span className="shrink-0">
+            <span className="ml-auto">
               <span className="font-bold">{timesText(person.times)}</span>,{' '}
               {percentText(person.times, stats.times)}
             </span>

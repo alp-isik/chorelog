@@ -10,7 +10,7 @@
   {
     "name": "How often",
     "path": "/stats/how-often",
-    "note": "Tap a chore for its own page: who did it last, the last 10 days, and what it was."
+    "note": "Pick a person, or another period in the heading. Tap a chore for its own page: who did it last, the last 10 days, and what it was."
   },
   {
     "name": "Edit list",

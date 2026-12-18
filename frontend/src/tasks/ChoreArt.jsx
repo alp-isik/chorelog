@@ -1,16 +1,17 @@
 // The small picture right after the name of a chore category: a painted picture
-// for the categories of the ready-made chore lists, and the cat's paw prints,
-// drawn in code, for a pet category (Cats, or one a household made, like
-// "Dog walks"). Any other category (Home, Other) gets an empty box. The box
-// has the same height for every category, so the headings line up and the
-// list does not jump while a picture loads.
+// for "Your usual" and the categories of the ready-made chore lists, and the
+// cat's paw prints, drawn in code, for a pet category (Cats, or one a household
+// made, like "Dog walks"). Any other category (Home, Other) gets an empty box.
+// The box has the same height for every category, so the headings line up and
+// the list does not jump while a picture loads.
 
 import '../art/drawings.css'
 import PageArt from '../art/PageArt'
 import PawPrints from '../art/PawPrints'
 
-// The category name in lower case, and its picture in src/assets/art/.
+// The heading in lower case, and its picture in src/assets/art/.
 const PICTURES = {
+  'your usual': 'usual-calendar',
   cleaning: 'category-cleaning',
   kitchen: 'category-kitchen',
   bathroom: 'category-bathroom',

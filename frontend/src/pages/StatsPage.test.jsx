@@ -154,7 +154,7 @@ describe('the choice of a person', () => {
     expect(rowTexts()).toHaveLength(1)
   })
 
-  it('keeps the person after a look at How often', async () => {
+  it('shows How often for the same person, and keeps them on the way back', async () => {
     const allStats = {
       period: 'all',
       since: null,
@@ -170,6 +170,7 @@ describe('the choice of a person', () => {
 
     await user.click(screen.getByRole('link', { name: 'How often' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'How often' })).toHaveFocus()
+    expect(await screen.findByText('Mia has no chores yet.')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()

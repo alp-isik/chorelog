@@ -4,9 +4,10 @@
 // Household page: its link covers the whole note.
 
 import { Link } from 'react-router'
-import { FoldIcon, ForwardIcon } from '../components/icons'
-import { markOf } from '../people/markOf'
+import { ForwardIcon } from '../components/icons'
+import PersonDot from '../people/PersonDot'
 import ShareBar from '../people/ShareBar'
+import PeriodSelect from '../period/PeriodSelect'
 import './points-note.css'
 import { EMPTY_TEXTS, NOTE_HEADINGS } from './words'
 
@@ -21,23 +22,14 @@ export default function PointsBar({ members, userId, period, onPeriodChange }) {
     >
       <span aria-hidden="true" className="note-pins" />
       <div className="flex items-center justify-between gap-3 px-2">
-        {/* The select lies over its own text, so the arrow stands right after the words. */}
-        <span className="relative z-1 flex min-h-11 min-w-0 items-center gap-1 rounded-lg font-bold has-focus-visible:outline-3 has-focus-visible:outline-marker">
-          <span aria-hidden="true">{NOTE_HEADINGS[period]}</span>
-          <FoldIcon open={false} />
-          <select
-            aria-label="Points of which period"
-            value={period}
-            onChange={(event) => onPeriodChange(event.target.value)}
-            className="absolute inset-0 w-full cursor-pointer text-base opacity-0"
-          >
-            {Object.entries(NOTE_HEADINGS).map(([value, heading]) => (
-              <option key={value} value={value}>
-                {heading}
-              </option>
-            ))}
-          </select>
-        </span>
+        {/* z-1: over the link that covers the note. */}
+        <PeriodSelect
+          label="Points of which period"
+          choices={NOTE_HEADINGS}
+          period={period}
+          onPick={onPeriodChange}
+          className="z-1"
+        />
         <Link
           to="/household"
           aria-label="See all points"
@@ -54,10 +46,7 @@ export default function PointsBar({ members, userId, period, onPeriodChange }) {
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member) => (
             <span key={member.id} className="flex max-w-full min-w-0 items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={`size-3 shrink-0 rounded-full border-2 border-current ${markOf(member, members).fill}`}
-              />
+              <PersonDot person={member} members={members} />
               <span className="min-w-0 break-words">
                 {member.id === userId ? 'You' : member.username} {member.points}
               </span>

@@ -1,7 +1,7 @@
-// How often each chore was done in a period and in the period before, and
-// the numbers of one chore: who did it last, who did it how often, and its
-// options. A log with an amount of 3 counts as 3. MySQL adds up the amounts
-// (GROUP BY), so a year of logs never leaves the database.
+// How often each chore was done in a period and by whom, the total of the
+// period before, and the numbers of one chore: who did it last, who did it how
+// often, and its options. A log with an amount of 3 counts as 3. MySQL adds up
+// the amounts (GROUP BY), so a year of logs never leaves the database.
 
 const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
@@ -38,8 +38,8 @@ function previousPeriod(period, current, now, timeZone) {
   }
 }
 
-// How often the household's chores were done, per key. With the key taskId:
-// [{ taskId, times }].
+// How often the household's chores were done, per key. With the keys taskId and
+// userId: [{ taskId, userId, times }].
 async function countTimes(groupId, where, keys) {
   const rows = await TaskCompletion.findAll({
     attributes: [...keys, [fn('SUM', col('TaskCompletion.quantity')), 'times']],
@@ -71,8 +71,9 @@ async function hasLogsBefore(groupId, since) {
 }
 
 // period: week, last-week, month, year, all or range (with from and to, both
-// days included). The days start in the household's time zone. previous is null
-// for all time, and when the household has no log before the period.
+// days included). The days start in the household's time zone. chores: the ones
+// done in the period, with how often each person did them. previous is null for
+// all time, and when the household has no log before the period.
 async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to, STATS_PERIODS)
 
@@ -81,30 +82,30 @@ async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   const canCompare = current.since !== null && (await hasLogsBefore(groupId, current.since))
   const previous = canCompare ? previousPeriod(period, current, new Date(), group.timeZone) : null
 
-  const [currentRows, previousRows] = await Promise.all([
-    countTimes(groupId, completedAtWhere(current), ['taskId']),
+  const [rows, previousRows] = await Promise.all([
+    countTimes(groupId, completedAtWhere(current), ['taskId', 'userId']),
     previous ? countTimes(groupId, completedAtWhere(previous), ['taskId']) : [],
   ])
-  const taskIds = [...currentRows, ...previousRows].map((row) => row.taskId)
   const tasks = await Task.findAll({
-    where: { id: taskIds, groupId },
+    where: { id: rows.map((row) => row.taskId), groupId },
     attributes: ['id', 'name'],
   })
 
   const chores = tasks.map(({ id, name }) => {
-    const isThisChore = (row) => row.taskId === id
-    return {
-      id,
-      name,
-      times: sumTimes(currentRows, isThisChore),
-      previousTimes: previous ? sumTimes(previousRows, isThisChore) : null,
-    }
+    const rowsOfChore = rows.filter((row) => row.taskId === id)
+    const people = rowsOfChore.map((row) => ({ id: row.userId, times: row.times }))
+    people.sort((a, b) => a.id - b.id)
+    return { id, name, times: sumTimes(rowsOfChore), people }
   })
-  // Most done first. A chore logged only in the period before has 0 now,
-  // so it comes last, by name.
   chores.sort(byTimesThenName((chore) => chore.name))
 
-  return { period, ...current, timeZone: group.timeZone, previous, chores }
+  return {
+    period,
+    ...current,
+    timeZone: group.timeZone,
+    previous: previous && { ...previous, times: sumTimes(previousRows) },
+    chores,
+  }
 }
 
 // The last 10 days of a chore, today last, with how often each person did

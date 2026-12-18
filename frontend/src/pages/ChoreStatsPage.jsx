@@ -12,8 +12,8 @@ import PageHeading from '../components/PageHeading'
 import Reloading from '../components/Reloading'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
-import PeriodPicker from '../period/PeriodPicker'
-import { usePeriod } from '../period/period'
+import PeriodHeading from '../period/PeriodHeading'
+import { PERIOD_HEADINGS, usePeriod } from '../period/period'
 import ChoreShares from '../stats/ChoreShares'
 import ChoreLastDone from '../stats/ChoreLastDone'
 import { CategoryArt } from '../tasks/ChoreArt'
@@ -24,10 +24,7 @@ export default function ChoreStatsPage() {
   const { user } = useAuth()
   const { id } = useParams()
   const { state } = useLocation()
-  const period = usePeriod(
-    ['all', 'year', 'month', 'week', 'last-week', 'range'],
-    user.group.timeZone,
-  )
+  const period = usePeriod(PERIOD_HEADINGS, user.group.timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
@@ -85,8 +82,9 @@ export default function ChoreStatsPage() {
         <ChoreLastDone stats={stats.data} members={members} userId={user.id} />
 
         <section className="mt-10">
-          <h2 className="font-marker text-2xl font-bold">How often</h2>
-          <PeriodPicker state={period} legend="Show stats for" />
+          {/* The period is the heading on screen, as on How often. */}
+          <h2 className="sr-only">How often</h2>
+          <PeriodHeading state={period} label="Show stats for" />
           <Reloading on={stats.changing}>
             <ChoreShares stats={stats.data} members={members} userId={user.id} />
           </Reloading>

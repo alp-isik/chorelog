@@ -36,6 +36,10 @@ describe('CategoryArt', () => {
     expect(kitchen.hasPaws).toBe(false)
   })
 
+  test('shows the calendar for "Your usual"', () => {
+    expect(renderArt('Your usual').picture).toMatch(/usual-calendar.*\.webp/)
+  })
+
   test('keeps an empty box, hidden from screen readers, for a category with no picture', () => {
     const { box, hasPaws, picture } = renderArt('Home')
 

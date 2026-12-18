@@ -20,7 +20,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Search** the chores, their options and the categories. With no match, an admin adds the chore from there, and a member reads who can. **Your usual chores on top**: the 6 you log most often, each in the same place from visit to visit. **Not done in a while** puts the chore that waited longest first.
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week, last week or any range of days, with the people and their roles, and last the invite code. The note on Chores shows the points of this week, this month or all time, as you pick. Each page opens on the period that you picked last on this phone.
 - **Stats:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
-- **How often**, one tap from Stats: how often each chore was done in all time, this year, month or week, last week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
+- **How often**, one tap from Stats: how often each chore was done, by everyone or by one person, in all time, this year, month or week, last week or any range of days. Each bar is split in the colors of the people who did the chore. A line compares the total with the period before, once there are logs before it. A log with an amount of 3 counts as 3.
 - **A page per chore:** tap the name of a chore on Chores or on How often. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
 - **Profile:** your streak. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
@@ -172,7 +172,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | GET | `/tasks/:taskId/completions` | member | The logs of one task, 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
 | GET | `/completions/page` | member | The logs of the group, paged like those of one task. `userId=2` gives one person's logs |
-| GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment; `null` when the household has no log before the period). `period` is `week` (default), `last-week`, `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
+| GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with `people`: how often each person did it (`id` and `times`), also one who left. `previous` has the total of the period before (`times`; as long, up to the same moment), or is `null` when the household has no log before the period. `period` is `week` (default), `last-week`, `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
 | GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days |
 | DELETE | `/completions/:id` | member | Remove a log within 30 days after it was typed in (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
@@ -216,8 +216,8 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/tasks/` | The parts of the tasks page. |
 | `src/stats/` | The parts of How often and of the page of one chore. |
 | `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
-| `src/people/` | The color and letters of a person, and the bar with each person's share. |
-| `src/period/` | The period buttons that How often, the page of a chore and Household share. |
+| `src/people/` | The color and letters of a person, the bar with each person's share, and the buttons that pick a person on Stats and How often. |
+| `src/period/` | The choice of a period: a heading with a list on How often, the page of a chore and the points note, and buttons on Household. |
 | `src/points/` | The points note on the tasks page (this week, this month or all time). |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
 | `src/profile/` | The parts of the profile page and the account settings, and the streak worked out from your logs. |

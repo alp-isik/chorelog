@@ -27,7 +27,7 @@ function aYearAgo() {
 }
 
 describe('stats: how often each chore was done', () => {
-  test('counts each chore in the period, most first, with no period before for all time', async () => {
+  test('counts each chore and who did it, most first, with no period before for all time', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
@@ -55,8 +55,24 @@ describe('stats: how often each chore was done', () => {
     expect(res.body.previous).toBeNull()
     expect(res.body.timeZone).toBe('Europe/Oslo')
     expect(res.body.chores).toEqual([
-      { id: dishes.id, name: 'Dishes', times: 5, previousTimes: null },
-      { id: dinner.id, name: 'Make dinner', times: 3, previousTimes: null },
+      {
+        id: dishes.id,
+        name: 'Dishes',
+        times: 5,
+        people: [
+          { id: owner.id, times: 1 },
+          { id: member.id, times: 4 },
+        ],
+      },
+      {
+        id: dinner.id,
+        name: 'Make dinner',
+        times: 3,
+        people: [
+          { id: owner.id, times: 2 },
+          { id: member.id, times: 1 },
+        ],
+      },
     ])
   })
 
@@ -88,9 +104,18 @@ describe('stats: how often each chore was done', () => {
     const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
 
     expect(res.body.chores).toEqual([
-      { id: dinner.id, name: 'Make dinner', times: 4, previousTimes: 2 },
-      { id: dishes.id, name: 'Dishes', times: 3, previousTimes: 10 },
+      {
+        id: dinner.id,
+        name: 'Make dinner',
+        times: 4,
+        people: [
+          { id: owner.id, times: 3 },
+          { id: member.id, times: 1 },
+        ],
+      },
+      { id: dishes.id, name: 'Dishes', times: 3, people: [{ id: member.id, times: 3 }] },
     ])
+    expect(res.body.previous.times).toBe(12)
   })
 
   test('this year compares with the year before up to the same moment', async () => {
@@ -101,9 +126,8 @@ describe('stats: how often each chore was done', () => {
 
     const res = await as(owner).get('/api/stats?period=year')
 
-    expect(res.body.chores).toEqual([
-      { id: dinner.id, name: 'Make dinner', times: 2, previousTimes: 1 },
-    ])
+    expect(res.body.chores).toEqual([expect.objectContaining({ name: 'Make dinner', times: 2 })])
+    expect(res.body.previous.times).toBe(1)
   })
 
   test('a range of days compares with as many days just before it', async () => {
@@ -125,10 +149,9 @@ describe('stats: how often each chore was done', () => {
     expect(res.body.previous).toEqual({
       since: '2026-10-31T23:00:00.000Z',
       until: '2026-11-02T23:00:00.000Z',
+      times: 2,
     })
-    expect(res.body.chores).toEqual([
-      expect.objectContaining({ name: 'Vacuum', times: 2, previousTimes: 2 }),
-    ])
+    expect(res.body.chores).toEqual([expect.objectContaining({ name: 'Vacuum', times: 2 })])
   })
 
   test('compares nothing while the household has no log before the period', async () => {
@@ -146,13 +169,9 @@ describe('stats: how often each chore was done', () => {
     const later = await as(owner).get(path)
 
     expect(first.body.previous).toBeNull()
-    expect(first.body.chores).toEqual([
-      { id: dishes.id, name: 'Dishes', times: 1, previousTimes: null },
-    ])
-    expect(later.body.previous).not.toBeNull()
-    expect(later.body.chores).toEqual([
-      { id: dishes.id, name: 'Dishes', times: 1, previousTimes: 0 },
-    ])
+    expect(first.body.chores).toEqual([expect.objectContaining({ name: 'Dishes', times: 1 })])
+    expect(later.body.previous.times).toBe(0)
+    expect(later.body.chores).toEqual([expect.objectContaining({ name: 'Dishes', times: 1 })])
   })
 
   test('this week compares with last week up to the same moment', async () => {
@@ -176,8 +195,9 @@ describe('stats: how often each chore was done', () => {
     expect(Math.abs(new Date(res.body.previous.until).getTime() - sevenDaysAgo)).toBeLessThan(
       61 * MINUTE,
     )
+    expect(res.body.previous.times).toBe(1)
     expect(res.body.chores).toEqual([
-      expect.objectContaining({ name: 'Take out the trash', times: 1, previousTimes: 1 }),
+      expect.objectContaining({ name: 'Take out the trash', times: 1 }),
     ])
   })
 
@@ -202,13 +222,14 @@ describe('stats: how often each chore was done', () => {
     expect(res.body.since).toBe(lastMonday.toUTC().toISO())
     expect(res.body.until).toBe(monday.toUTC().toISO())
     expect(res.body.previous.until).toBe(lastMonday.toUTC().toISO())
+    expect(res.body.previous.times).toBe(1)
     expect(res.body.chores).toEqual([
-      expect.objectContaining({ name: 'Take out the trash', times: 2, previousTimes: 1 }),
+      expect.objectContaining({ name: 'Take out the trash', times: 2 }),
     ])
     expect(points.body.members[0].points).toBe(2)
   })
 
-  test('shows a chore logged only in the period before with 0, after the others', async () => {
+  test('counts a chore logged only in the period before in its total, not in the list', async () => {
     const owner = await newUser('Mia')
     const sheets = await createTask(owner, { name: 'Change the sheets', basePoints: 3 })
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
@@ -217,10 +238,27 @@ describe('stats: how often each chore was done', () => {
 
     const res = await as(owner).get('/api/stats?period=year')
 
-    expect(res.body.chores.map((chore) => [chore.name, chore.times, chore.previousTimes])).toEqual([
-      ['Dishes', 1, 0],
-      ['Change the sheets', 0, 1],
-    ])
+    expect(res.body.chores).toEqual([expect.objectContaining({ name: 'Dishes', times: 1 })])
+    expect(res.body.previous.times).toBe(1)
+  })
+
+  test('still counts a person who left and a deleted account', async () => {
+    const owner = await newUser('Mia')
+    const leaver = await newMemberOf(owner, 'Leo')
+    const deleted = await newMemberOf(owner, 'Sam')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(leaver, dishes, { quantity: 2 })
+    await complete(deleted, dishes, {})
+    await as(leaver).post('/api/group/leave')
+    await as(deleted).delete('/api/auth/me').send({ currentPassword: deleted.password })
+
+    const res = await as(owner).get('/api/stats?period=all')
+
+    const people = [
+      { id: leaver.id, times: 2 },
+      { id: deleted.id, times: 1 },
+    ]
+    expect(res.body.chores).toEqual([{ id: dishes.id, name: 'Dishes', times: 3, people }])
   })
 
   test("never counts another household's logs", async () => {
