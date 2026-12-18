@@ -55,20 +55,25 @@ export function lastLoggedTime(item) {
   return new Date(item.lastLoggedAt).getTime()
 }
 
+// "today", "yesterday" or "12 days ago", by the days on the calendar.
+export function daysAgoText(isoText, now = new Date()) {
+  const days = calendarDaysBetween(new Date(isoText), now)
+  if (days <= 0) {
+    return 'today'
+  }
+  if (days === 1) {
+    return 'yesterday'
+  }
+  return `${days} days ago`
+}
+
 // "Last done today", "Last done yesterday", "Last done 12 days ago", or
 // "Never logged" for null.
 export function lastDoneText(isoText, now = new Date()) {
   if (!isoText) {
     return 'Never logged'
   }
-  const days = calendarDaysBetween(new Date(isoText), now)
-  if (days <= 0) {
-    return 'Last done today'
-  }
-  if (days === 1) {
-    return 'Last done yesterday'
-  }
-  return `Last done ${days} days ago`
+  return `Last done ${daysAgoText(isoText, now)}`
 }
 
 // The value a datetime-local input wants: "2026-12-08T14:05", in local time.
