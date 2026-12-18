@@ -95,11 +95,12 @@
     @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
-  /* A round button or link with only an icon: the theme toggle, edit,
-     settings, back and copy. It needs an aria-label. */
+  /* A round button or link with only an icon (icons.jsx). It needs an
+     aria-label, and a title as the tooltip. */
   .button-icon {
     @apply grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
   /* An outline button for a remove, a leave or a delete. */

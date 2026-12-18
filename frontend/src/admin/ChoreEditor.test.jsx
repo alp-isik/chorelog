@@ -268,6 +268,24 @@ describe('categories', () => {
     expect(screen.getByLabelText('New category')).toHaveValue('kitchen')
   })
 
+  it('shows a new category when only its answer got lost', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/categories'] = () => {
+      const { categories } = routes['GET /api/categories'].body
+      routes['GET /api/categories'] = {
+        body: { categories: [...categories, { id: 3, name: 'Pets' }] },
+      }
+      throw new TypeError('Failed to fetch')
+    }
+    await startEditing(user)
+
+    await user.type(await screen.findByLabelText('New category'), 'Pets')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pets' })).toBeInTheDocument()
+  })
+
   it('renames a category from its heading', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['PATCH /api/categories/1'] = { body: { category: { id: 1, name: 'Kitchen stuff' } } }

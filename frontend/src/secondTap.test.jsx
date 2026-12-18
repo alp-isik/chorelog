@@ -188,10 +188,10 @@ describe('Undo after a log', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('a double tap on Undo in all logs takes back one log, not the next one too', async () => {
+  it('a double tap on Undo on Stats takes back one log, not the next one too', async () => {
     const logs = [logOf(dishes, 2), logOf(dishes, 1)]
     const { fetchMock } = setUp({
-      path: '/stats/logs',
+      path: '/stats',
       routes: {
         'GET /api/completions/page': { body: { completions: logs, next: null } },
         'GET /api/group': { body: { group: { ...alpInFlat.group, members: [] } } },

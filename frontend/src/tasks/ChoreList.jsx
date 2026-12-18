@@ -16,7 +16,7 @@ import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
-import { ForwardIcon } from '../components/icons'
+import { FoldIcon, ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
 import { useKeptState } from '../keptPlace'
 import { useMessages, useTellIfGone } from '../messages'
 import { postOnce } from '../postOnce'
@@ -128,13 +128,7 @@ function ViewPicker({ views, picked, onPick }) {
         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
       >
         <span className="min-w-0 break-words">Show: {picked.name}</span>
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className={`size-7 shrink-0 fill-none stroke-current stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round] transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
-        >
-          <path d="M6 9 L12 15 L18 9" />
-        </svg>
+        <FoldIcon open={open} />
       </button>
       <fieldset id={buttonsId} hidden={!open} className="mt-2">
         <legend className="sr-only">Show chores</legend>
@@ -356,9 +350,10 @@ function ChoreRow({ task, showLastDone, user, todayKey, onLogged, onUndone, onLi
               onClick={openSheet}
               aria-label={`More for ${task.name}`}
               aria-haspopup="dialog"
-              className="button-outline size-11 px-0 text-xl leading-none"
+              title="More"
+              className="button-icon size-11"
             >
-              ⋯
+              <MoreIcon />
             </button>
           )}
         </div>
@@ -390,12 +385,9 @@ function DoneToday({ name, time, times }) {
         className="flex h-lh min-w-0 flex-1 basis-32 flex-wrap gap-x-1 overflow-hidden"
       >
         <span className="flex max-w-full items-center gap-1">
-          <svg
-            viewBox="0 0 24 24"
-            className="size-4 shrink-0 fill-none stroke-tick stroke-[3.5] [stroke-linecap:round] [stroke-linejoin:round]"
-          >
-            <path d="M4 13 L9.5 18.5 L20 6" />
-          </svg>
+          <span className="text-tick">
+            <TickIcon />
+          </span>
           <span className="truncate">{name}</span>
           <span className="-ml-1">, {time}</span>
           {times > 1 && <span className="ml-1 font-bold text-ink">{times}×</span>}

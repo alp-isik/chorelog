@@ -11,7 +11,7 @@ const USUAL_MIN_LOGS = 2
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // How often the chores in these logs were done: a log with an amount of 3
-// counts as 3, like on Stats.
+// counts as 3, like on How often.
 function timesDone(logs) {
   return logs.reduce((total, log) => total + log.quantity, 0)
 }

@@ -86,7 +86,7 @@ function setUp({ stats = dinnerStats(), logs = [], routes: extra = {} } = {}) {
     ...extra,
   }
   const fetchMock = mockApi(routes)
-  renderApp('/stats/chores/18')
+  renderApp('/stats/chores/18?period=week')
   return { routes, fetchMock, user: userEvent.setup() }
 }
 

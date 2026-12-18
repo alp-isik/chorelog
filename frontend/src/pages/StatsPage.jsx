@@ -1,12 +1,11 @@
-// The Stats page, tab 3: the household's chores in numbers. On top a sticky
-// note per chore with the day it was last done, newest first. Then the
-// period buttons (All, Year, Month, Week, Last week, Dates) and how often each
-// chore was done in it, with the change from the period before. A tap on a
-// chore opens its page (ChoreStatsPage). Last the link to every log
-// (AllLogsPage). The API counts the chores (GET /stats), with the days in the
-// household's time zone.
+// The Stats page, tab 3: every log of the household, day by day, newest first,
+// for everyone or for one person. The picked person is in the address
+// (?person=2), so a reload keeps the pick. The button by the heading opens how
+// often each chore was done (HowOftenPage): that counts everyone, so it stands
+// over the choice of a person.
 
-import { Link } from 'react-router'
+import { useId } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -14,54 +13,68 @@ import { ForwardIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
 import { useKeptScroll } from '../keptPlace'
-import PeriodPicker from '../period/PeriodPicker'
-import { periodText, usePeriod } from '../period/period'
-import ChoreCounts from '../stats/ChoreCounts'
-import DoneLately from '../stats/DoneLately'
-import { EMPTY_TEXTS, totalText } from '../stats/words'
+import LogBook from '../logbook/LogBook'
+import { useLogPages } from '../logbook/useLogPages'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
 export default function StatsPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Stats')
-  const period = usePeriod(
-    ['all', 'year', 'month', 'week', 'last-week', 'range'],
-    user.group.timeZone,
-  )
-  const tasks = useFetch('/tasks')
-  const stats = useFetch(`/stats?${period.query}`)
-  useKeptScroll(!tasks.loading && !stats.loading)
+  const { search } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const household = useFetch('/group')
+  const members = household.data?.group.members
 
-  function countsContent() {
-    if (stats.error) {
-      return <LoadFailed error={stats.error} onRetry={stats.reload} />
+  // Someone who is not in the household any more has no button, so the page
+  // shows everyone.
+  const asked = Number(params.get('person'))
+  const isKnown = !members || members.some((member) => member.id === asked)
+  const person = asked && isKnown ? asked : null
+  const logs = useLogPages(person ? `/completions/page?userId=${person}` : '/completions/page')
+  const loads = [household, logs]
+  useKeptScroll(!loads.some((load) => load.loading))
+
+  function pickPerson(id) {
+    setParams(id ? { person: id } : {}, { replace: true })
+  }
+
+  function retry() {
+    for (const load of loads) {
+      load.reload()
     }
-    if (stats.loading) {
-      return <p className="mt-4 text-muted">Loading…</p>
+  }
+
+  function content() {
+    const failed = loads.find((load) => load.error)
+    if (failed) {
+      return <LoadFailed error={failed.error} onRetry={retry} />
     }
-    // The old numbers stay on screen while a new period loads, so the texts
-    // follow the data, not the picked button.
-    const data = stats.data
-    if (data.chores.length === 0) {
-      return (
-        <Reloading on={stats.changing}>
-          <div className="mt-4">
-            <p className="text-lg text-muted">{EMPTY_TEXTS[data.period]}</p>
-            <Link to="/" className="button-outline mt-3 inline-block">
-              Log a chore
-            </Link>
-          </div>
-        </Reloading>
-      )
+    if (loads.some((load) => load.loading)) {
+      return <p className="mt-6 text-muted">Loading…</p>
     }
     return (
-      <Reloading on={stats.changing}>
-        <p className="mt-4 text-muted">
-          {periodText(data)} {totalText(data)}
-        </p>
-        <ChoreCounts stats={data} query={period.query} />
-      </Reloading>
+      <>
+        <PersonPicker members={members} userId={user.id} picked={person} onPick={pickPerson} />
+        <Reloading on={logs.changing}>
+          <LogBook
+            pages={logs}
+            user={user}
+            members={members}
+            heading={heading}
+            DayHeading="h2"
+            showChore
+            empty={
+              <div className="mt-6">
+                <p className="text-lg text-muted">Nothing logged yet.</p>
+                <Link to="/" className="button-outline mt-3 inline-block">
+                  Log a chore
+                </Link>
+              </div>
+            }
+          />
+        </Reloading>
+      </>
     )
   }
 
@@ -73,26 +86,51 @@ export default function StatsPage() {
         </div>
       </AppHeader>
       <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
-        Stats
-      </h1>
-
-      <DoneLately tasks={tasks} query={period.query} timeZone={user.group.timeZone} />
-
-      <section className="mt-10">
-        <h2 className="font-marker text-2xl font-bold">How often</h2>
-        <PeriodPicker state={period} legend="Show stats for" />
-        {countsContent()}
-      </section>
-
-      <Link
-        to="/stats/logs"
-        state={{ back: `/stats?${period.query}` }}
-        className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
-      >
-        All logs
-        <ForwardIcon />
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
+          Stats
+        </h1>
+        <Link
+          to="/stats/how-often"
+          state={{ back: `/stats${search}` }}
+          className="button-outline flex items-center gap-1 pr-1.5"
+        >
+          How often
+          <ForwardIcon />
+        </Link>
+      </div>
+      {content()}
     </main>
+  )
+}
+
+// Everyone, you, then the others. picked: an id, or null for everyone.
+function PersonPicker({ members, userId, picked, onPick }) {
+  const name = useId()
+  const others = members.filter((member) => member.id !== userId)
+  const choices = [
+    { id: null, label: 'Everyone' },
+    { id: userId, label: 'You' },
+    ...others.map((member) => ({ id: member.id, label: member.username })),
+  ]
+
+  return (
+    <fieldset className="mt-4">
+      <legend className="sr-only">Show logs of</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {choices.map((choice) => (
+          <label key={choice.id ?? 'everyone'} className="choice max-w-full break-words">
+            <input
+              type="radio"
+              name={name}
+              checked={picked === choice.id}
+              onChange={() => onPick(choice.id)}
+              className="sr-only"
+            />
+            {choice.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

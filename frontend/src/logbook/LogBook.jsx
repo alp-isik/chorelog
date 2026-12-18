@@ -11,6 +11,7 @@ import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { TrashIcon, UndoIcon } from '../components/icons'
 import { useMessages, useTellIfGone } from '../messages'
 import PersonMark from '../people/PersonMark'
 import { dayInText, removedText, undoneText } from '../tasks/logMessages'
@@ -194,9 +195,10 @@ export default function LogBook({
                         onClick={() => deleteLog(log, undoneText(log))}
                         aria-disabled={deletingId !== null}
                         aria-label={`Undo ${log.task.name} by ${log.user.username}`}
-                        className="button-outline"
+                        title="Undo"
+                        className="button-icon"
                       >
-                        Undo
+                        <UndoIcon />
                       </button>
                     )}
                     {canRemove && (
@@ -208,9 +210,10 @@ export default function LogBook({
                         onClick={() => openConfirm(log)}
                         aria-expanded={confirmId === log.id}
                         aria-label={`Remove ${log.task.name} by ${log.user.username}`}
-                        className="button-danger"
+                        title="Remove"
+                        className="button-icon border-danger text-danger"
                       >
-                        Remove
+                        <TrashIcon />
                       </button>
                     )}
                   </div>

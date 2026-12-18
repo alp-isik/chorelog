@@ -145,7 +145,7 @@ describe('login and guards', () => {
 
     const ended = { status: 401, body: { error: 'Invalid or expired token.' } }
     routes['GET /api/tasks'] = ended
-    routes['GET /api/stats?period=week'] = ended
+    routes['GET /api/completions/page'] = ended
     await userEvent.setup().click(screen.getByRole('link', { name: 'Stats' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
@@ -377,6 +377,37 @@ describe('household start page', () => {
       'false',
     )
   })
+
+  // The first try worked, but its answer got lost: the API refuses the second one.
+  it.each([
+    ['join', 'Invite code', 'ABCD2345', 'Join household', '/api/group/join'],
+    ['start', 'Household name', 'Flat 4B', 'Start household', '/api/group'],
+  ])(
+    'opens the household on a second try to %s it after a lost answer',
+    async (form, label, text, button, url) => {
+      saveToken('tok')
+      const routes = { 'GET /api/auth/me': { body: { user: alp } } }
+      mockApi(routes)
+      renderApp('/start')
+      const user = userEvent.setup()
+      await screen.findByRole('heading', { level: 2, name: 'Start a new household' })
+      if (form === 'join') {
+        await openJoin(user)
+      }
+      routes[`POST ${url}`] = () => {
+        routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
+        routes[`POST ${url}`] = { status: 400, body: { error: 'You are in a household.' } }
+        throw new TypeError('Failed to fetch')
+      }
+
+      await user.type(screen.getByLabelText(label), text)
+      await user.click(screen.getByRole('button', { name: button }))
+      await findMessage('alert', "Can't reach ChoreLog.")
+      await user.click(screen.getByRole('button', { name: button }))
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Chores' })).toBeInTheDocument()
+    },
+  )
 
   it('trims a pasted code with spaces around it before it counts the 8 characters', async () => {
     saveToken('tok')

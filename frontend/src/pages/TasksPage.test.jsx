@@ -749,7 +749,7 @@ describe('the name of a chore', () => {
   it('opens the page of the chore, logs nothing, and the arrow there comes back', async () => {
     const stats = {
       chore: { id: 11, name: 'Gym', isActive: true, category: null },
-      period: 'week',
+      period: 'all',
       since: null,
       until: null,
       timeZone: 'Europe/Oslo',
@@ -760,7 +760,7 @@ describe('the name of a chore', () => {
     }
     const { fetchMock, user } = setUp({
       routes: {
-        'GET /api/stats/chores/11?period=week': { body: stats },
+        'GET /api/stats/chores/11?period=all': { body: stats },
         'GET /api/tasks/11/completions': { body: { completions: [], next: null } },
       },
     })
@@ -1336,7 +1336,8 @@ describe('the message after a log', () => {
     const { routes } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
     const logDishes = await screen.findByRole('button', { name: 'Log Dishes' })
-    const status = screen.getByRole('status')
+    // The points note has a status line of its own, for "Loading…".
+    const [status] = screen.getAllByRole('status').filter((line) => !line.closest('[aria-busy]'))
     expect(status).toBeEmptyDOMElement()
 
     vi.useFakeTimers()

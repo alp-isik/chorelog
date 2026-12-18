@@ -1,4 +1,4 @@
-// The words on Stats and on a chore's page: the counts, and the change from
+// The words on How often and on a chore's page: the counts, and the change from
 // the period before.
 
 // What a page says when nothing was logged in the period.

@@ -5,6 +5,7 @@
 
 import { useId, useRef, useState } from 'react'
 import ErrorMessage from '../components/ErrorMessage'
+import { TrashIcon } from '../components/icons'
 import { useTellIfGone } from '../messages'
 import { postOnce } from '../postOnce'
 import ChoreFields, { MembersAddField } from './ChoreFields'
@@ -158,9 +159,10 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
                     type="button"
                     onClick={() => removeOption(option.key)}
                     aria-label={`Remove row ${index + 1}`}
-                    className="button-outline size-11 px-0 text-xl leading-none"
+                    title="Remove"
+                    className="button-icon mb-1 border-danger text-danger"
                   >
-                    ×
+                    <TrashIcon />
                   </button>
                 </li>
               )

@@ -38,6 +38,7 @@ export default function Toast({ text, problem = null, onCloseProblem }) {
             type="button"
             onClick={onCloseProblem}
             aria-label="Close the message"
+            title="Close"
             className="button-icon pointer-events-auto text-ink"
           >
             <CloseIcon />

@@ -1,8 +1,8 @@
-// The profile page: your name, your streak, the link to your logs, and the gear
-// to the account settings. Through the whole app with a fake API. The account
-// settings are in AccountSettingsPage.test.jsx.
+// The profile page: your name, your streak and the gear to the account
+// settings. Through the whole app with a fake API. The account settings are in
+// AccountSettingsPage.test.jsx.
 
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -34,17 +34,6 @@ function setUp({ logs = [], routes: extra = {} } = {}) {
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/completions': { body: { completions: logs } },
-    'GET /api/group': {
-      body: {
-        group: {
-          id: 3,
-          name: 'Flat 4B',
-          timeZone: 'Europe/Oslo',
-          inviteCode: null,
-          members: [mia, alp],
-        },
-      },
-    },
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -60,23 +49,9 @@ describe('profile page', () => {
     expect(screen.getByText('Member in Flat 4B')).toBeInTheDocument()
     expect(await screen.findByText('1 day in a row')).toBeInTheDocument()
     expect(screen.queryByText(/pts|points/i)).not.toBeInTheDocument()
-  })
-
-  it('opens all logs with you picked, and the arrow there comes back', async () => {
-    const { user } = setUp({
-      routes: {
-        'GET /api/completions/page?userId=1': {
-          body: { completions: [logOf(alp, dishes, 1)], next: null },
-        },
-      },
-    })
-
-    await user.click(await screen.findByRole('link', { name: 'All your logs' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'All logs' })).toHaveFocus()
-    expect(await screen.findByRole('radio', { name: 'You' })).toBeChecked()
-
-    await user.click(screen.getByRole('link', { name: 'Back to profile' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alp' })).toHaveFocus()
+    // The logs are on Stats.
+    const links = within(screen.getByRole('main')).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/profile/settings'])
   })
 
   it('counts a streak of today and yesterday', async () => {

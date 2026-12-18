@@ -1,6 +1,20 @@
 # Devlog
 
-One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
+One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
+
+## 2026-12-18, Stats opens on the logs
+
+- Stats shows what everyone did, day by day, with a button for each person. The old address `/stats/logs` still works.
+- "How often" by the heading opens the counts per chore on their own page. The "Done lately" notes are gone: the logs say the same.
+- You pick the period of the points note on Chores too: tap "Points this month". The note, Household and How often each open on your last pick on this phone. How often and the page of a chore start on All, not on this week.
+- One style of drawn icons in the whole app. Undo and Remove in the logs, Remove in a list, "⋯", − and + are round icon buttons, with the word as a tooltip.
+- A request with no answer stops after 15 seconds and says so. A second try of each save is safe: joining or starting a household opens it when only the first answer was lost.
+- A wide invite code (WMWMWMWM) fits on one line from 320 px.
+- With very large text (200%) on a small phone, "Edit list" goes under the search field, so Chores no longer scrolls sideways.
+- CI: a stuck job stops after 10 minutes. The test with 50 failed logins has 30 seconds: 54 password checks one after the other took 2.4 s of its 2.6 s here, and more than 5 s on a slow CI machine.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark: Back, Forward, a reload, the old address, an empty household and an API that never answers.
+
+![Stats by day and by night: the logs of everyone, with a button for each person](images/2026-12-18-stats.webp)
 
 ## 2026-12-18, pictures that stay and the long view
 
