@@ -39,10 +39,12 @@ async function addChoreList(list, { groupId, userId }, transaction) {
         {
           name: chore.name,
           categoryId,
-          basePoints: hasOptions ? 0 : chore.basePoints,
+          // On a chore with options: the points of an option a member adds.
+          basePoints: chore.basePoints ?? 0,
           priority: chore.priority,
           hasOptions,
           requiresComment: chore.requiresComment === true,
+          membersAddOptions: chore.membersAddOptions === true,
           groupId,
           createdByUserId: userId,
         },

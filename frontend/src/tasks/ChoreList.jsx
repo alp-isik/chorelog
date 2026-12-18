@@ -5,8 +5,9 @@
 // one category at a time, or all of them. The pick is not saved. A tap on a
 // simple chore's row logs 1, now, and more taps in the next second are
 // ignored. Its side button opens the log panel for an amount, an earlier
-// time or a note. A chore with options or a required note has no default,
-// so a tap on its row opens the panel.
+// time or a note. A chore with a required note has no default, so a tap on
+// its row opens the panel. A tap on a chore with options opens LogSheet,
+// where one tap on an option logs it.
 
 import { useId, useRef, useState } from 'react'
 import { apiRequest } from '../api'
@@ -14,6 +15,7 @@ import ErrorMessage from '../components/ErrorMessage'
 import { CategoryArt } from './ChoreArt'
 import { groupByCategory } from './groupByCategory'
 import LogPanel from './LogPanel'
+import LogSheet from './LogSheet'
 import { pointsLabel } from './points'
 
 // After a one-tap log, more taps on the row in this time are ignored, so
@@ -21,15 +23,11 @@ import { pointsLabel } from './points'
 const TAP_PAUSE_MS = 1000
 
 // usualTasks: your usual chores, most first. They show twice: on top, and in
-// their category. emptyMessage: what to show when there are no chores, text
-// or a link.
-export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged }) {
+// their category. onOptionAdded runs after someone adds an option in the
+// log sheet, so the list loads again.
+export default function ChoreList({ tasks, usualTasks, onLogged, onOptionAdded }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
-
-  if (tasks.length === 0) {
-    return <div className="mt-4 text-lg text-muted">{emptyMessage}</div>
-  }
 
   const groups = groupByCategory(tasks)
   // A picked category that is gone after a reload shows all of them again.
@@ -49,7 +47,12 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
           <CategoryHeading name="Your usual" />
           <ul className="divide-y-2 divide-ink/15">
             {usualTasks.map((task) => (
-              <ChoreRow key={task.id} task={task} onLogged={onLogged} />
+              <ChoreRow
+                key={task.id}
+                task={task}
+                onLogged={onLogged}
+                onOptionAdded={onOptionAdded}
+              />
             ))}
           </ul>
         </section>
@@ -60,7 +63,12 @@ export default function ChoreList({ tasks, usualTasks, emptyMessage, onLogged })
           {!hasCategories && showUsual && <CategoryHeading name="All chores" />}
           <ul className="divide-y-2 divide-ink/15">
             {group.tasks.map((task) => (
-              <ChoreRow key={task.id} task={task} onLogged={onLogged} />
+              <ChoreRow
+                key={task.id}
+                task={task}
+                onLogged={onLogged}
+                onOptionAdded={onOptionAdded}
+              />
             ))}
           </ul>
         </section>
@@ -129,41 +137,69 @@ function CategoryPicker({ groups, picked, onPick }) {
   )
 }
 
-function ChoreRow({ task, onLogged }) {
+function ChoreRow({ task, onLogged, onOptionAdded }) {
   const [panelOpen, setPanelOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
-  const needsPanel = task.hasOptions || task.requiresComment
+  const opensSheet = task.hasOptions
+  const needsPanel = task.requiresComment && !opensSheet
   const tapTogglesPanel = needsPanel || panelOpen
   const pointsId = useId()
   const rowButton = useRef(null)
   // The time of the last one-tap log that worked.
   const loggedAt = useRef(0)
 
-  // While the panel is open, its amount, time and note are not sent yet, so a
-  // tap on the row closes it instead of logging 1 now.
-  async function handleRowTap() {
-    if (tapTogglesPanel) {
-      setPanelOpen((open) => !open)
-      return
-    }
+  // One tap: logs 1, now, or what the sheet sends. More taps in the next
+  // second are ignored. Returns true when the log worked.
+  async function logNow(body) {
     if (sending || Date.now() - loggedAt.current < TAP_PAUSE_MS) {
-      return
+      return false
     }
 
     setError(null)
     setSending(true)
     try {
-      const data = await apiRequest(`/tasks/${task.id}/complete`, { method: 'POST', body: {} })
+      const data = await apiRequest(`/tasks/${task.id}/complete`, { method: 'POST', body })
       loggedAt.current = Date.now()
+      setSending(false)
       onLogged(data.completion)
+      return true
     } catch (logError) {
       setError(logError.message)
+      setSending(false)
+      return false
     }
-    setSending(false)
   }
 
-  // The panel and its button go away: the focus goes to the row's Log button.
+  // While the panel is open, its amount, time and note are not sent yet, so a
+  // tap on the row closes it instead of logging 1 now.
+  function handleRowTap() {
+    if (opensSheet) {
+      setError(null)
+      setSheetOpen(true)
+      return
+    }
+    if (tapTogglesPanel) {
+      setPanelOpen((open) => !open)
+      return
+    }
+    logNow({})
+  }
+
+  // The sheet closes after a log, and gives the focus back to the row.
+  async function handleSheetPick(body) {
+    if (await logNow(body)) {
+      setSheetOpen(false)
+    }
+  }
+
+  function closeSheet() {
+    setSheetOpen(false)
+    setError(null)
+  }
+
+  // The panel goes away: the focus goes to the row's Log button.
   function handlePanelLogged(completion) {
     setPanelOpen(false)
     rowButton.current.focus()
@@ -182,6 +218,7 @@ function ChoreRow({ task, onLogged }) {
           aria-disabled={sending}
           aria-label={`Log ${task.name}`}
           aria-describedby={pointsId}
+          aria-haspopup={opensSheet ? 'dialog' : undefined}
           aria-expanded={tapTogglesPanel ? panelOpen : undefined}
           className="-ml-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pr-2 pl-3 text-left hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10 aria-disabled:opacity-60"
         >
@@ -198,7 +235,7 @@ function ChoreRow({ task, onLogged }) {
             Log
           </span>
         </button>
-        {needsPanel ? (
+        {needsPanel || opensSheet ? (
           // The same width as the "⋯" button, so every Log button lines up.
           <span aria-hidden="true" className="w-11 shrink-0" />
         ) : (
@@ -207,14 +244,24 @@ function ChoreRow({ task, onLogged }) {
             onClick={() => setPanelOpen((open) => !open)}
             aria-label={`More for ${task.name}`}
             aria-expanded={panelOpen}
-            className="button-outline size-11 px-0 text-xl leading-none"
+            className="button-outline size-11 shrink-0 px-0 text-xl leading-none"
           >
             ⋯
           </button>
         )}
       </div>
-      <ErrorMessage text={error} className="mt-2" />
+      <ErrorMessage text={sheetOpen ? null : error} className="mt-2" />
       {panelOpen && <LogPanel task={task} onLogged={handlePanelLogged} />}
+      {sheetOpen && (
+        <LogSheet
+          task={task}
+          sending={sending}
+          error={error}
+          onPick={handleSheetPick}
+          onOptionAdded={onOptionAdded}
+          onClose={closeSheet}
+        />
+      )}
     </li>
   )
 }

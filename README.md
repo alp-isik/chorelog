@@ -13,10 +13,12 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 ## In the app
 
 - **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
-- **Your usual chores on top**: the ones you log most often.
+- **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. The ones logged last come first, and a long list has "Recent" and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
+- **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
+- **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for this week, this month, all time or any range of days, with the people and their roles, and last the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores. The gear opens your account settings: name, email, password, log out, leave and delete.
-- **Manage (admins):** set up chores, their points and priority, "pick one" options (Push, Pull or Legs) and categories. A new household can start with 16 common chores.
+- **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. The link fills the code after login or registration. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
 - **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
@@ -33,7 +35,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Safe at the same moment.** Joins, leaves, removals and role changes on one household run one after the other, so a household never ends up without an owner.
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
-- **Starter chores.** A new household can start with 16 common chores in 5 categories. A script loads a ready-made list into a household that exists.
+- **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Points totals.** Points per member for this week, this month, all time or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
@@ -147,14 +149,14 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/categories` | admin | Add a category |
 | PATCH | `/categories/:id` | admin | Rename a category |
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
-| GET | `/tasks` | member | List the active tasks with their options |
+| GET | `/tasks` | member | List the active tasks with their options, and when each was last logged |
 | GET | `/tasks/archived` | admin | List the archived tasks |
 | POST | `/tasks` | admin | Add a task |
 | PATCH | `/tasks/:id` | admin | Change a task |
 | PATCH | `/tasks/:id/archive` | admin | Archive a task |
 | PATCH | `/tasks/:id/reactivate` | admin | Bring an archived task back |
 | DELETE | `/tasks/:id` | owner | Delete an archived task for good |
-| POST | `/tasks/:id/options` | admin | Add an option to a task |
+| POST | `/tasks/:id/options` | admin, or member if the task allows it | Add an option to a task. A member sends no points: it gets the task's points |
 | PATCH | `/tasks/:id/options/:optionId` | admin | Change an option |
 | DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged |
 | POST | `/tasks/:taskId/complete` | member | Log a chore |
@@ -201,7 +203,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/points/` | The points bar on the tasks page. |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
 | `src/profile/` | The parts of the profile page and the account settings, and the stats worked out from your logs. |
-| `src/admin/` | The parts of the admin pages, and the form checks. |
+| `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |
 | `e2e/` | The main flows in Chrome (`npm run test:flows`), and the browser steps they share with the speed check. |

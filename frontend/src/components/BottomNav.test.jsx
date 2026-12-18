@@ -10,8 +10,6 @@ function setUp(user, path = '/') {
   saveToken('tok')
   mockApi({
     'GET /api/auth/me': { body: { user } },
-    'GET /api/tasks/archived': { body: { tasks: [] } },
-    'GET /api/categories': { body: { categories: [] } },
   })
   renderApp(path)
   return userEvent.setup()
@@ -36,15 +34,14 @@ describe('tab bar', () => {
     expect(bar.getByRole('link', { name: 'Household' })).not.toHaveAttribute('aria-current')
   })
 
-  it('shows an admin Manage too, and moves the open tab on a tap', async () => {
+  it('shows an admin the same tabs, and moves the open tab on a tap', async () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Household', 'Manage', 'Profile'])
+    expectTabs(bar, ['Chores', 'Household', 'Profile'])
 
-    await user.click(bar.getByRole('link', { name: 'Manage' }))
-    expect(await screen.findByRole('heading', { name: 'Manage' })).toBeInTheDocument()
-    expect(bar.getByRole('link', { name: 'Manage' })).toHaveAttribute('aria-current', 'page')
+    await user.click(bar.getByRole('link', { name: 'Household' }))
+    expect(bar.getByRole('link', { name: 'Household' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Chores' })).not.toHaveAttribute('aria-current')
   })
 

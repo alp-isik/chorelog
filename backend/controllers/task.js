@@ -1,4 +1,5 @@
-const { sequelize, Task, TaskOption, Category } = require('../models')
+const { fn, col } = require('sequelize')
+const { sequelize, Task, TaskOption, TaskCompletion, Category } = require('../models')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkLabelIsFree } = require('../utils/optionLabels')
 const AppError = require('../utils/AppError')
@@ -25,16 +26,36 @@ function isBooleanOrMissing(value) {
   return false
 }
 
-// A list with at least one option, and each option an object like
-// { label, points }. The model checks the label and the points.
-function isListOfOptions(options) {
-  if (!Array.isArray(options) || options.length === 0) {
+// flags: { name: value }. The name of the first value that is not true,
+// false or missing, or null.
+function findBadFlag(flags) {
+  const bad = Object.entries(flags).find(([, value]) => !isBooleanOrMissing(value))
+  return bad ? bad[0] : null
+}
+
+// A list of options, each an object like { label, points }. The model
+// checks the label and the points. Only a chore where members add options
+// may start with none: they add the first one.
+function isListOfOptions(options, mayBeEmpty) {
+  if (!Array.isArray(options)) {
+    return false
+  }
+  if (options.length === 0 && !mayBeEmpty) {
     return false
   }
   if (options.some((opt) => typeof opt !== 'object' || opt === null)) {
     return false
   }
   return true
+}
+
+const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
+const NEEDS_AN_OPTION =
+  'A chore with options needs at least one active option, unless members add options.'
+
+async function hasActiveOption(taskId) {
+  const count = await TaskOption.count({ where: { taskId, isActive: true } })
+  return count > 0
 }
 
 function findInGroup(id, groupId, options = {}) {
@@ -46,8 +67,45 @@ const optionsInclude = { model: TaskOption, as: 'options' }
 const optionsOrder = [{ model: TaskOption, as: 'options' }, 'id', 'ASC']
 const categoryInclude = { model: Category, as: 'category' }
 
+// The tasks as JSON, each task and option with lastLoggedAt: the time of
+// its last log in the household, or null. The app sorts by it for "Not
+// done in a while" and for the recent options first. The query gives one
+// row per task and option: the task's time is the latest of its rows.
+async function withLastLogs(tasks) {
+  if (tasks.length === 0) {
+    return []
+  }
+  const lastLogs = await TaskCompletion.findAll({
+    attributes: ['taskId', 'selectedOptionId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
+    where: { taskId: tasks.map((task) => task.id) },
+    group: ['taskId', 'selectedOptionId'],
+    raw: true,
+  })
+  const taskTimes = new Map()
+  const optionTimes = new Map()
+  for (const log of lastLogs) {
+    const time = new Date(log.lastLoggedAt)
+    if (!taskTimes.has(log.taskId) || time > taskTimes.get(log.taskId)) {
+      taskTimes.set(log.taskId, time)
+    }
+    if (log.selectedOptionId !== null) {
+      optionTimes.set(log.selectedOptionId, time)
+    }
+  }
+
+  return tasks.map((task) => {
+    const json = task.toJSON()
+    json.lastLoggedAt = taskTimes.get(task.id) ?? null
+    json.options = json.options.map((option) => ({
+      ...option,
+      lastLoggedAt: optionTimes.get(option.id) ?? null,
+    }))
+    return json
+  })
+}
+
 // Every task answer has the same shape: the task with its options and its
-// category, like the list. Read again after the change: a task deleted at
+// category, like the list (which also says when each was last logged). Read again after the change: a task deleted at
 // the same moment is gone, so 404.
 async function sendTask(res, id, groupId, status = 200) {
   const task = await findInGroup(id, groupId, {
@@ -62,7 +120,8 @@ async function sendTask(res, id, groupId, status = 200) {
 }
 
 // POST /api/tasks
-// Admin only. If hasOptions is true, expects an `options` array in the body.
+// Admin only. If hasOptions is true, expects an `options` array in the body,
+// which may be empty only when membersAddOptions is true.
 async function createTask(req, res) {
   const {
     name,
@@ -72,20 +131,24 @@ async function createTask(req, res) {
     priority,
     hasOptions,
     requiresComment,
+    membersAddOptions,
     options,
   } = req.body
 
-  if (!isBooleanOrMissing(hasOptions)) {
-    return res.status(400).json({ error: 'hasOptions must be true or false.' })
+  const badFlag = findBadFlag({ hasOptions, requiresComment, membersAddOptions })
+  if (badFlag) {
+    return res.status(400).json({ error: `${badFlag} must be true or false.` })
   }
 
-  if (!isBooleanOrMissing(requiresComment)) {
-    return res.status(400).json({ error: 'requiresComment must be true or false.' })
+  if (membersAddOptions && !hasOptions) {
+    return res.status(400).json({ error: OPTIONS_ONLY })
   }
 
-  if (hasOptions && !isListOfOptions(options)) {
+  if (hasOptions && !isListOfOptions(options, membersAddOptions)) {
     return res.status(400).json({
-      error: 'hasOptions is true, so options must be a list of at least one { label, points }.',
+      error: membersAddOptions
+        ? 'options must be a list of { label, points }.'
+        : 'hasOptions is true, so options must be a list of at least one { label, points }.',
     })
   }
 
@@ -117,10 +180,12 @@ async function createTask(req, res) {
         name,
         description,
         categoryId,
-        basePoints: hasOptions ? 0 : basePoints,
+        // On a chore with options: the points of an option a member adds.
+        basePoints: hasOptions ? (basePoints ?? 0) : basePoints,
         priority,
         hasOptions: !!hasOptions,
         requiresComment: !!requiresComment,
+        membersAddOptions: !!membersAddOptions,
         groupId: req.user.groupId,
         createdByUserId: req.user.id,
       },
@@ -152,7 +217,7 @@ async function listTasks(req, res) {
     order: [[categoryInclude, 'name', 'ASC'], ['name', 'ASC'], optionsOrder],
   })
 
-  res.json({ tasks })
+  res.json({ tasks: await withLastLogs(tasks) })
 }
 
 // GET /api/tasks/archived
@@ -185,9 +250,10 @@ async function updateTask(req, res) {
     'basePoints',
     'priority',
     'requiresComment',
+    'membersAddOptions',
   ]
 
-  const { categoryId, requiresComment } = req.body
+  const { categoryId, requiresComment, membersAddOptions } = req.body
 
   // null removes the category. Every other value is checked, also 0, false and "".
   const categorySent = categoryId !== undefined && categoryId !== null
@@ -195,8 +261,17 @@ async function updateTask(req, res) {
     return res.status(400).json({ error: 'Category not found.' })
   }
 
-  if (!isBooleanOrMissing(requiresComment)) {
-    return res.status(400).json({ error: 'requiresComment must be true or false.' })
+  const badFlag = findBadFlag({ requiresComment, membersAddOptions })
+  if (badFlag) {
+    return res.status(400).json({ error: `${badFlag} must be true or false.` })
+  }
+
+  if (membersAddOptions && !task.hasOptions) {
+    return res.status(400).json({ error: OPTIONS_ONLY })
+  }
+
+  if (membersAddOptions === false && task.hasOptions && !(await hasActiveOption(task.id))) {
+    return res.status(400).json({ error: NEEDS_AN_OPTION })
   }
 
   allowedFields.forEach((field) => {

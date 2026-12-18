@@ -7,6 +7,10 @@
 // - low: now and then, or deep cleaning
 // basePoints is the effort.
 
+// A meal chore starts with no dishes, because they differ per home. Members
+// add them in the log sheet, at the chore's basePoints.
+const MEAL = { options: [], membersAddOptions: true }
+
 // A new household can start with this small, basic list. Demo Household uses it too.
 const STARTER_CHORES = [
   {
@@ -19,15 +23,9 @@ const STARTER_CHORES = [
         priority: 'medium',
       },
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
-      {
-        name: 'Cook a meal',
-        priority: 'medium',
-        options: [
-          { label: 'Breakfast', points: 1 },
-          { label: 'Lunch', points: 1 },
-          { label: 'Dinner', points: 2 },
-        ],
-      },
+      { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
+      { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...MEAL },
       { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
     ],
   },
@@ -76,7 +74,7 @@ const STARTER_CHORES = [
 
 // Our own household: the chores from the older PHP app (78 chores),
 // cleaned up. Chores done every day stay one tap. Rare steps of the same job
-// are one chore with options (a tap opens the picker).
+// are one chore with options (Log opens the log sheet).
 const HOME_CHORES = [
   {
     category: 'Kitchen',
@@ -88,15 +86,9 @@ const HOME_CHORES = [
         priority: 'medium',
       },
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
-      {
-        name: 'Cook a meal',
-        priority: 'medium',
-        options: [
-          { label: 'Breakfast', points: 1 },
-          { label: 'Lunch', points: 1 },
-          { label: 'Dinner', points: 2 },
-        ],
-      },
+      { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
+      { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...MEAL },
       { name: 'Bake bread or a cake', basePoints: 3, priority: 'low' },
       {
         name: 'Kitchen deep clean',

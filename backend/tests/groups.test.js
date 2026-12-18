@@ -54,16 +54,16 @@ describe('creating a household', () => {
     expect((await me(user)).groupId).toBe(null)
   })
 
-  test('with starterChores, it starts with the 16 basic chores', async () => {
+  test('with starterChores, it starts with the 18 basic chores', async () => {
     const user = await newAccount()
 
     await as(user).post('/api/group').send({ name: 'Home', starterChores: true })
     const tasks = (await as(user).get('/api/tasks')).body.tasks
     const categories = (await as(user).get('/api/categories')).body.categories
-    const cook = tasks.find((task) => task.name === 'Cook a meal')
+    const meals = tasks.filter((task) => task.name.startsWith('Make '))
     const fix = tasks.find((task) => task.name === 'Fix something')
 
-    expect(tasks).toHaveLength(16)
+    expect(tasks).toHaveLength(18)
     expect(categories.map((c) => c.name).sort()).toEqual([
       'Bathroom',
       'Cleaning',
@@ -71,11 +71,21 @@ describe('creating a household', () => {
       'Laundry',
       'Trash',
     ])
-    expect(cook.category.name).toBe('Kitchen')
-    expect(cook.options.map((o) => [o.label, o.points])).toEqual([
-      ['Breakfast', 1],
-      ['Lunch', 1],
-      ['Dinner', 2],
+    // Three meal chores, as the API sorts them, with options but no dishes
+    // yet: the dishes differ per home, so members add them.
+    expect(
+      meals.map((m) => [
+        m.name,
+        m.basePoints,
+        m.hasOptions,
+        m.membersAddOptions,
+        m.options.length,
+        m.category.name,
+      ]),
+    ).toEqual([
+      ['Make breakfast', 1, true, true, 0, 'Kitchen'],
+      ['Make dinner', 2, true, true, 0, 'Kitchen'],
+      ['Make lunch', 1, true, true, 0, 'Kitchen'],
     ])
     expect(fix).toMatchObject({ category: null, requiresComment: true })
   })

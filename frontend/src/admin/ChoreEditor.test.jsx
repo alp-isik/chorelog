@@ -1,0 +1,398 @@
+// Edit mode on Chores: who sees it, the edit rows, categories, the chips
+// and the archived chores, through the whole app with a fake API.
+
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+
+const admin = { ...alpInFlat, role: 'admin' }
+const owner = { ...alpInFlat, role: 'owner' }
+const kitchen = { id: 1, name: 'Kitchen' }
+const garden = { id: 2, name: 'Garden' }
+
+const dishes = {
+  id: 10,
+  name: 'Dishes',
+  basePoints: 2,
+  priority: 'medium',
+  hasOptions: false,
+  requiresComment: false,
+  membersAddOptions: false,
+  category: kitchen,
+  options: [],
+  lastLoggedAt: '2026-12-01T10:00:00.000Z',
+}
+
+const walk = {
+  ...dishes,
+  id: 11,
+  name: 'Walk',
+  basePoints: 0,
+  category: null,
+  lastLoggedAt: null,
+}
+
+const vacuum = {
+  ...dishes,
+  id: 12,
+  name: 'Vacuum',
+  basePoints: 3,
+  category: null,
+  lastLoggedAt: '2026-12-10T10:00:00.000Z',
+}
+
+const oldChore = {
+  id: 20,
+  name: 'Wash the Car',
+  basePoints: 10,
+  priority: 'low',
+  hasOptions: false,
+  requiresComment: false,
+  options: [],
+}
+
+function setUp({ user = admin, path = '/', tasks = [dishes], archived = [oldChore] } = {}) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/tasks': { body: { tasks } },
+    'GET /api/tasks/archived': { body: { tasks: archived } },
+    'GET /api/categories': { body: { categories: [garden, kitchen] } },
+  }
+  const fetchMock = mockApi(routes)
+  renderApp(path)
+  return { routes, fetchMock, user: userEvent.setup() }
+}
+
+async function startEditing(user) {
+  await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+}
+
+describe('who can edit the list', () => {
+  it('gives a member no "Edit list" switch, no Manage tab and no archived list', async () => {
+    const { fetchMock } = setUp({ user: alpInFlat })
+
+    expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit list' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks/archived')).toHaveLength(0)
+  })
+
+  it('sends a member who opens an old Manage address to the chores', async () => {
+    setUp({ user: alpInFlat, path: '/admin/chores/10' })
+
+    expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('turns edit mode on and off with a switch, and says when it is on', async () => {
+    const { user } = setUp()
+
+    const toggle = await screen.findByRole('button', { name: 'Edit list' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Archive Dishes' })).toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+  })
+
+  it('opens edit mode from the old Manage address', async () => {
+    setUp({ path: '/admin' })
+
+    expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit list' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})
+
+describe('the list in edit mode', () => {
+  it('shows every category, also an empty one, each with "Add a chore"', async () => {
+    const { user } = setUp({ tasks: [dishes, walk] })
+    await startEditing(user)
+
+    const headings = await screen.findAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Garden',
+      'Kitchen',
+      'Other',
+      'Last 7 days',
+    ])
+    expect(screen.getByRole('button', { name: 'Add a chore to Garden' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a chore to Kitchen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a chore' })).toBeInTheDocument()
+  })
+
+  it('archives a chore at once and says where it went', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Archive Dishes' }))
+
+    expect(
+      await findMessage('status', 'Archived Dishes. It is under Archived.'),
+    ).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+    // The row and its button go away: the focus moves to the switch.
+    expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus()
+  })
+
+  it('searches chores in edit mode too', async () => {
+    const { user } = setUp({ tasks: [dishes, walk] })
+    await startEditing(user)
+
+    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'wal')
+
+    expect(screen.getByRole('button', { name: 'Edit Walk' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
+    // While a search shows, empty categories and the add buttons step aside.
+    expect(screen.queryByRole('heading', { name: 'Garden' })).not.toBeInTheDocument()
+  })
+})
+
+describe('chips', () => {
+  it('"No points" shows only the chores that are just counted', async () => {
+    const { user } = setUp({ tasks: [dishes, walk] })
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('radio', { name: 'No points' }))
+
+    expect(screen.getByRole('button', { name: 'Edit Walk' })).toBeInTheDocument()
+    expect(screen.getByText('Just counted')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
+  })
+
+  it('"Not done in a while" puts never logged first, then the oldest last log', async () => {
+    const { user } = setUp({ tasks: [dishes, vacuum, walk] })
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('radio', { name: 'Not done in a while' }))
+
+    const editButtons = screen.getAllByRole('button', { name: /^Edit (?!list)/ })
+    expect(editButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Edit Walk',
+      'Edit Dishes',
+      'Edit Vacuum',
+    ])
+    expect(screen.getByText('Never logged')).toBeInTheDocument()
+  })
+})
+
+describe('categories', () => {
+  it('adds a category and loads the lists again', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/categories'] = { status: 201, body: { category: { id: 3, name: 'Pets' } } }
+    await startEditing(user)
+
+    await user.type(await screen.findByLabelText('New category'), '  Pets ')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([{ name: 'Pets' }])
+    expect(await findMessage('status', 'Added the category Pets.')).toBeInTheDocument()
+    expect(screen.getByLabelText('New category')).toHaveValue('')
+    expect(sentBodies(fetchMock, 'GET', '/api/categories')).toHaveLength(2)
+  })
+
+  it('shows the API text for a name that is taken, and keeps what was typed', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/categories'] = {
+      status: 409,
+      body: { error: 'A category with that name already exists.' },
+    }
+    await startEditing(user)
+
+    await user.type(await screen.findByLabelText('New category'), 'kitchen')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(
+      await findMessage('alert', 'A category with that name already exists.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('New category')).toHaveValue('kitchen')
+  })
+
+  it('renames a category from its heading', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['PATCH /api/categories/1'] = { body: { category: { id: 1, name: 'Kitchen stuff' } } }
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Rename Kitchen' }))
+    const field = screen.getByLabelText('New name for Kitchen')
+    expect(field).toHaveFocus()
+    await user.type(field, ' stuff')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([{ name: 'Kitchen stuff' }])
+    expect(await findMessage('status', 'Renamed Kitchen to Kitchen stuff.')).toBeInTheDocument()
+  })
+
+  it('goes back to the pencil when a rename is cancelled', async () => {
+    const { user } = setUp()
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Rename Kitchen' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('button', { name: 'Rename Kitchen' })).toHaveFocus()
+  })
+
+  it('deletes a category only after a second tap that says where its chores go', async () => {
+    const { routes, fetchMock, user } = setUp()
+    let answerDelete
+    routes['DELETE /api/categories/1'] = () =>
+      new Promise((resolve) => {
+        answerDelete = resolve
+      })
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Kitchen' }))
+    expect(screen.getByText(/Its chores move to Other/)).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(0)
+    const confirm = screen.getByRole('button', { name: 'Delete' })
+    await user.click(confirm)
+    // Busy while the request runs: a second tap sends nothing.
+    expect(confirm).toHaveAttribute('aria-disabled', 'true')
+    await user.click(confirm)
+    answerDelete({ body: { message: 'Category deleted.' } })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus())
+    expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(1)
+  })
+
+  it('goes back to the trash can when the delete is cancelled', async () => {
+    const { user } = setUp()
+    await startEditing(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Kitchen' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('button', { name: 'Delete Kitchen' })).toHaveFocus()
+  })
+})
+
+describe('delete buttons', () => {
+  it('shows "Delete category" and "Delete for good" in red, like the other deletes', async () => {
+    const { user } = setUp({ user: owner })
+    await startEditing(user)
+
+    expect(await screen.findByRole('button', { name: 'Delete Kitchen' })).toHaveClass('text-danger')
+    await user.click(screen.getByRole('radio', { name: 'Archived' }))
+    expect(await screen.findByRole('button', { name: 'Delete Wash the Car for good' })).toHaveClass(
+      'text-danger',
+    )
+  })
+})
+
+describe('archived chores', () => {
+  async function openArchived(user) {
+    await startEditing(user)
+    await user.click(await screen.findByRole('radio', { name: 'Archived' }))
+  }
+
+  it('brings a chore back and says so', async () => {
+    const { routes, fetchMock, user } = setUp()
+    routes['PATCH /api/tasks/20/reactivate'] = { body: { task: oldChore } }
+    await openArchived(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Bring back Wash the Car' }))
+
+    expect(await findMessage('status', 'Brought back Wash the Car.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/20/reactivate')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks/archived')).toHaveLength(2)
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+  })
+
+  it('follows the search', async () => {
+    const { user } = setUp()
+    await openArchived(user)
+    await screen.findByRole('button', { name: 'Bring back Wash the Car' })
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dust')
+
+    expect(screen.getByText('No archived chores.')).toBeInTheDocument()
+  })
+
+  it('does not offer "delete for good" to an admin', async () => {
+    const { user } = setUp()
+    await openArchived(user)
+
+    await screen.findByRole('button', { name: 'Bring back Wash the Car' })
+    expect(
+      screen.queryByRole('button', { name: 'Delete Wash the Car for good' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('lets the owner delete for good only after typing the exact name', async () => {
+    const { routes, fetchMock, user } = setUp({ user: owner })
+    routes['DELETE /api/tasks/20'] = { body: { message: 'Task deleted.' } }
+    await openArchived(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
+    const field = screen.getByLabelText(/Type its name to confirm/)
+    const deleteButton = screen.getByRole('button', { name: 'Delete for good' })
+    expect(field).toHaveAttribute('autocapitalize', 'off')
+    expect(field).toHaveFocus()
+
+    await user.type(field, 'wash the car')
+    expect(deleteButton).toBeDisabled()
+    await user.clear(field)
+    // A space at the end, as a phone keyboard may add, is fine.
+    await user.type(field, 'Wash the Car ')
+    expect(deleteButton).toBeEnabled()
+    await user.click(deleteButton)
+
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/20')).toEqual([
+      { confirmName: 'Wash the Car' },
+    ])
+  })
+
+  it('keeps "Delete for good" busy while the delete runs', async () => {
+    const { routes, fetchMock, user } = setUp({ user: owner })
+    let answerDelete
+    routes['DELETE /api/tasks/20'] = () =>
+      new Promise((resolve) => {
+        answerDelete = resolve
+      })
+    await openArchived(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
+    await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
+
+    const busyButton = screen.getByRole('button', { name: 'Deleting…' })
+    expect(busyButton).toHaveAttribute('aria-disabled', 'true')
+    await user.click(busyButton)
+    answerDelete({ body: { message: 'Task deleted.' } })
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Archived chores' })).toHaveFocus(),
+    )
+    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/20')).toHaveLength(1)
+  })
+
+  it('shows the API error when the delete fails', async () => {
+    const { routes, user } = setUp({ user: owner })
+    routes['DELETE /api/tasks/20'] = {
+      status: 400,
+      body: { error: 'Archive the task before deleting it.' },
+    }
+    await openArchived(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
+    await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
+    await user.click(screen.getByRole('button', { name: 'Delete for good' }))
+
+    expect(await findMessage('alert', 'Archive the task before deleting it.')).toBeInTheDocument()
+  })
+})
