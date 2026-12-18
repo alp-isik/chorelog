@@ -16,9 +16,9 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.
-- **Stats:** sticky notes for the chores done longest ago ("Clean the oven, 41 days ago"), then how often each chore and option was logged in all time, this year, month or week or any range of days, by whom, and the change from the period before. Last the log book of the last 7 days, where you undo your own logs and an admin removes others, for 24 hours.
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week or any range of days, with the people and their roles, and last the invite code.
-- **Profile:** your points, your place, your streak and your most logged chores. The gear opens your account settings: name, email, password, log out, leave and delete.
+- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore and option was done in all time, this year, month or week or any range of days, by whom, and the change from the period before. A log with an amount of 3 counts as 3. Last the log book of the last 7 days, where you undo your own logs and an admin removes others, for 24 hours.
+- **Profile:** your points, your place, your streak and the chores you do most. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. The link fills the code after login or registration. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
@@ -37,7 +37,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
-- **Stats in SQL.** MySQL counts the logs per chore, option and person (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: this week so far is compared with last week up to the same day and time.
+- **Stats in SQL.** MySQL adds up how often each chore was done, per option and person (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: this week so far is compared with last week up to the same day and time.
 - **Points totals.** Points per member for all time, this month, this week or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
@@ -164,7 +164,7 @@ All routes start with `/api`. All of them except register, login and health need
 | POST | `/tasks/:taskId/complete` | member | Log a chore |
 | GET | `/tasks/:taskId/completions` | member | List the logs of one task |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
-| GET | `/stats?period=week` | member | How often each chore and option was logged, and by whom, most first, with the counts of the period before (as long, up to the same moment). `period` is `week` (default), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
+| GET | `/stats?period=week` | member | How often each chore and option was done, and by whom, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment). `period` is `week` (default), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
 | DELETE | `/completions/:id` | member | Undo a log within 24 hours (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
 

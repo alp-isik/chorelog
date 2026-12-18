@@ -86,7 +86,23 @@ describe('profile page', () => {
     expect(week).toHaveTextContent('2nd of 2 in Flat 4B')
     expect(within(week).getByText('This month').nextSibling).toHaveTextContent('40')
     expect(within(week).getByText('All time').nextSibling).toHaveTextContent('200')
-    expect(within(week).getByText('Logs').nextSibling).toHaveTextContent('2')
+    expect(within(week).getByText('Chores done').nextSibling).toHaveTextContent('2')
+  })
+
+  it('counts an amount of 3 as 3 chores done, in the total and in your usual', async () => {
+    setUp({
+      logs: [
+        { ...logOf(alp, bins, 1, 12), quantity: 3 },
+        logOf(alp, bins, 30),
+        { ...logOf(mia, bins, 31, 20), quantity: 5 },
+      ],
+    })
+
+    await screen.findByRole('heading', { name: 'Your usual' })
+    const total = within(section('Points this week')).getByText('Chores done').nextSibling
+    expect(total).toHaveTextContent(/^4$/)
+    const usual = within(section('Your usual')).getAllByRole('listitem')
+    expect(usual.map((item) => item.textContent)).toEqual(['Take out bins4 times'])
   })
 
   it('says "No points yet" instead of a place when you have no points', async () => {

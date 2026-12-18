@@ -1,4 +1,4 @@
-// The Household page, tab 3: the fridge at the top, then the house card (the
+// The Household page, tab 2: the fridge at the top, then the house card (the
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for

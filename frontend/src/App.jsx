@@ -62,8 +62,8 @@ export default function App() {
         <Route element={<RequireHousehold />}>
           <Route element={<HouseholdLayout />}>
             <Route path="/" element={<TasksPage />} />
-            <Route path="/stats" element={<StatsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/settings" element={<AccountSettingsPage />} />
             <Route element={<RequireAdmin />}>

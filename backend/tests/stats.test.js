@@ -25,7 +25,7 @@ function aYearAgo() {
   return date.toISOString()
 }
 
-describe('stats: how often each chore was logged', () => {
+describe('stats: how often each chore was done', () => {
   test('counts each chore, option and person in the period, and in the period before', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
@@ -40,7 +40,7 @@ describe('stats: how often each chore was logged', () => {
     })
     const [pasta, tacos] = dinner.options
 
-    // All time: Dishes 3 logs (Leo 2, Mia 1), dinner 3 logs (Pasta 2, Tacos 1).
+    // All time: Dishes 5 times (Leo 1 + 3, Mia 1), dinner 3 times (Pasta 2, Tacos 1).
     await complete(member, dishes, {})
     await complete(member, dishes, { quantity: 3 })
     await complete(owner, dishes, { completedAt: daysAgo(400) })
@@ -53,15 +53,14 @@ describe('stats: how often each chore was logged', () => {
     expect(res.status).toBe(200)
     expect(res.body.previous).toBeNull()
     expect(res.body.timeZone).toBe('Europe/Oslo')
-    // A log with an amount of 3 is still one log. A tie goes by name.
     expect(res.body.chores).toEqual([
       {
         id: dishes.id,
         name: 'Dishes',
-        times: 3,
+        times: 5,
         previousTimes: null,
         people: [
-          { id: member.id, username: 'Leo', times: 2 },
+          { id: member.id, username: 'Leo', times: 4 },
           { id: owner.id, username: 'Mia', times: 1 },
         ],
         options: [],
@@ -79,6 +78,59 @@ describe('stats: how often each chore was logged', () => {
           { id: pasta.id, label: 'Pasta', times: 2, previousTimes: null },
           { id: tacos.id, label: 'Tacos', times: 1, previousTimes: null },
         ],
+      },
+    ])
+  })
+
+  test('a log with an amount of 3 counts as 3, also in the period before', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dinner = await createTask(owner, {
+      name: 'Make dinner',
+      hasOptions: true,
+      options: [
+        { label: 'Tacos', points: 2 },
+        { label: 'Pasta', points: 2 },
+      ],
+    })
+    const [tacos, pasta] = dinner.options
+    const before = '2026-11-02T12:00:00+01:00'
+    const during = '2026-11-03T12:00:00+01:00'
+    // Dinner in 2 logs: Pasta 3 by Mia, Tacos 1 by Leo. Before: Pasta 2.
+    await complete(owner, dinner, { selectedOptionId: pasta.id, quantity: 3, completedAt: during })
+    await complete(member, dinner, { selectedOptionId: tacos.id, completedAt: during })
+    await complete(owner, dinner, { selectedOptionId: pasta.id, quantity: 2, completedAt: before })
+    // Dishes in 3 logs of 1. Before: 10.
+    await complete(member, dishes, { completedAt: during })
+    await complete(member, dishes, { completedAt: during })
+    await complete(member, dishes, { completedAt: during })
+    await complete(member, dishes, { quantity: 10, completedAt: before })
+
+    const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
+
+    expect(res.body.chores).toEqual([
+      {
+        id: dinner.id,
+        name: 'Make dinner',
+        times: 4,
+        previousTimes: 2,
+        people: [
+          { id: owner.id, username: 'Mia', times: 3 },
+          { id: member.id, username: 'Leo', times: 1 },
+        ],
+        options: [
+          { id: pasta.id, label: 'Pasta', times: 3, previousTimes: 2 },
+          { id: tacos.id, label: 'Tacos', times: 1, previousTimes: 0 },
+        ],
+      },
+      {
+        id: dishes.id,
+        name: 'Dishes',
+        times: 3,
+        previousTimes: 10,
+        people: [{ id: member.id, username: 'Leo', times: 3 }],
+        options: [],
       },
     ])
   })

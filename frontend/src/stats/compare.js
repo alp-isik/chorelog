@@ -16,21 +16,21 @@ function sum(chores, field) {
   return chores.reduce((total, chore) => total + chore[field], 0)
 }
 
-// "23 logs, 4 more than the same part of last week." All time has no period
-// before: "23 logs."
+// "23 chores done, 4 more than the same part of last week." All time has no
+// period before: "23 chores done."
 export function totalText(stats) {
   const total = sum(stats.chores, 'times')
-  const logs = total === 1 ? '1 log' : `${total} logs`
+  const done = total === 1 ? '1 chore done' : `${total} chores done`
   if (!stats.previous) {
-    return `${logs}.`
+    return `${done}.`
   }
   const difference = total - sum(stats.chores, 'previousTimes')
   const before = previousName(stats)
   if (difference > 0) {
-    return `${logs}, ${difference} more than ${before}.`
+    return `${done}, ${difference} more than ${before}.`
   }
   if (difference < 0) {
-    return `${logs}, ${-difference} fewer than ${before}.`
+    return `${done}, ${-difference} fewer than ${before}.`
   }
-  return `${logs}, the same as ${before}.`
+  return `${done}, the same as ${before}.`
 }
