@@ -1,10 +1,11 @@
 // The sheet that "Log" opens on a chore with options. One tap on an option
 // logs it, and ChoreRow closes the sheet. "How many, when, note" opens the
-// fields for the amount, a note and an earlier time first. The options
-// logged last come first. With more than 8, "Recent" shows the last 3 and a
-// search field finds the others. On a chore where members add options,
-// "+ Add new" at the end adds one at the chore's points and logs it. Such a
-// chore may have no options yet: then the sheet shows only "+ Add new".
+// fields for the amount, a note and an earlier time first. The options keep
+// the order they were made in. With more than 8, "Recent" on top shows the 3
+// logged last, then a search field, then all of them. On a chore where
+// members add options, "+ Add new" at the end adds one at the chore's points
+// and logs it. Such a chore may have no options yet: then the sheet shows
+// only "+ Add new".
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -24,10 +25,12 @@ import { lastLoggedTime } from './time'
 const SEARCH_FROM = 8
 const RECENT_COUNT = 3
 
-// The options logged last come first, then the ones never logged, in the
-// order they were made.
-function recentFirst(options) {
-  return [...options].sort((a, b) => lastLoggedTime(b) - lastLoggedTime(a))
+// The options logged last, newest first.
+function loggedLast(options, count) {
+  return options
+    .filter((option) => option.lastLoggedAt)
+    .sort((a, b) => lastLoggedTime(b) - lastLoggedTime(a))
+    .slice(0, count)
 }
 
 function resultText(count) {
@@ -50,16 +53,12 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
   const errorId = `${id}-error`
   const errorText = problem?.text ?? error
 
-  const options = recentFirst(activeOptions(task))
+  // In the order they were made, as the API sends them.
+  const options = activeOptions(task)
   const isLong = options.length > SEARCH_FROM
   const searching = search.trim() !== ''
-  const recent =
-    isLong && !searching
-      ? options.filter((option) => option.lastLoggedAt).slice(0, RECENT_COUNT)
-      : []
-  const listed = options.filter(
-    (option) => !recent.includes(option) && matchesText(option.label, search),
-  )
+  const recent = isLong && !searching ? loggedLast(options, RECENT_COUNT) : []
+  const listed = options.filter((option) => matchesText(option.label, search))
 
   // The error line is near the top: a long list may hide it.
   useEffect(() => {
@@ -98,7 +97,7 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
 
   return (
     <Sheet title={task.name} onClose={onClose} pauseTaps>
-      {options.length > 0 && <p className="mt-1 text-muted">Tap the one you did.</p>}
+      {options.length > 0 && <p className="mt-1 text-muted">Pick one to log.</p>}
 
       <button
         type="button"
@@ -151,7 +150,7 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
       )}
       <StatusMessage text={searching ? resultText(listed.length) : null} className="mt-2" />
       <section className="mt-4">
-        {recent.length > 0 && <h3 className="font-marker text-xl font-bold">More</h3>}
+        {recent.length > 0 && <h3 className="font-marker text-xl font-bold">All</h3>}
         <OptionList task={task} options={listed} sending={sending} onPick={pick} />
       </section>
 

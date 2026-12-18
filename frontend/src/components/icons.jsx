@@ -3,7 +3,7 @@
 // line of 2, no fill. One icon per meaning: the pencil edits in place, the
 // gear opens settings, the arrow to the left goes back, two pages copy, the
 // box with a lid archives (it can come back), the trash can deletes, the
-// cross closes.
+// cross closes, the calendar picks days.
 
 function LineIcon({ children }) {
   return (
@@ -72,6 +72,18 @@ export function CloseIcon() {
   return (
     <LineIcon>
       <path d="M6 6l12 12M18 6L6 18" />
+    </LineIcon>
+  )
+}
+
+// A page of a wall calendar with its two rings and a row of days.
+export function CalendarIcon() {
+  return (
+    <LineIcon>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17" />
+      <path d="M8 3v4M16 3v4" />
+      <path d="M8 14.5h.01M12 14.5h.01M16 14.5h.01" />
     </LineIcon>
   )
 }

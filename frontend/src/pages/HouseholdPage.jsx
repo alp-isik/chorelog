@@ -16,6 +16,7 @@ import AppHeader from '../components/AppHeader'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import LoadFailed from '../components/LoadFailed'
+import { CalendarIcon } from '../components/icons'
 import HouseCard from '../household/HouseCard'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
@@ -24,11 +25,12 @@ import { useFetch } from '../useFetch'
 import { dayBefore, dayKey } from '../profile/stats'
 import { usePageTitle } from '../usePageTitle'
 
+// From big to small, then the days picked by hand, which show as a calendar.
 const PERIODS = [
-  { value: 'week', label: 'Week', empty: 'No points yet this week.' },
+  { value: 'all', label: 'All', empty: 'No points yet.' },
   { value: 'month', label: 'Month', empty: 'No points yet this month.' },
-  { value: 'all', label: 'All time', empty: 'No points yet.' },
-  { value: 'range', label: 'Dates', empty: 'No points on these days.' },
+  { value: 'week', label: 'Week', empty: 'No points yet this week.' },
+  { value: 'range', label: 'Dates', empty: 'No points on these days.', Icon: CalendarIcon },
 ]
 
 // The days the Dates choice opens on: the last 7 days in the household's
@@ -206,7 +208,11 @@ export default function HouseholdPage() {
         <legend className="sr-only">Show points for</legend>
         <div className="flex flex-wrap gap-2">
           {PERIODS.map((item) => (
-            <label key={item.value} className="choice">
+            <label
+              key={item.value}
+              title={item.Icon ? item.label : undefined}
+              className={item.Icon ? 'choice grid place-items-center' : 'choice'}
+            >
               <input
                 type="radio"
                 name="period"
@@ -215,7 +221,14 @@ export default function HouseholdPage() {
                 onChange={() => setPeriod(item.value)}
                 className="sr-only"
               />
-              {item.label}
+              {item.Icon ? (
+                <>
+                  <item.Icon />
+                  <span className="sr-only">{item.label}</span>
+                </>
+              ) : (
+                item.label
+              )}
             </label>
           ))}
         </div>

@@ -687,43 +687,49 @@ describe('the log sheet', () => {
       .map((button) => button.getAttribute('aria-label'))
   }
 
-  it('shows the options logged last first, then the others in their order', async () => {
+  it('shows the options in the order they were made, also when others were logged last', async () => {
     const clock = fakeClock()
+    const loggedAt = {
+      Back: '2026-12-11T18:00:00.000Z',
+      Arms: '2026-12-10T18:00:00.000Z',
+      Pull: '2026-12-09T18:00:00.000Z',
+    }
     const recentGym = {
       ...gym,
-      options: gym.options.map((option) =>
-        option.label === 'Arms' ? { ...option, lastLoggedAt: '2026-12-10T18:00:00.000Z' } : option,
-      ),
+      options: gym.options.map((option) => ({ ...option, lastLoggedAt: loggedAt[option.label] })),
     }
     const { user } = setUp({ tasks: [recentGym] })
 
     const sheet = await openSheet(user, clock, 'Gym')
 
     // 5 options: one list, with no "Recent" and no search.
+    expect(within(sheet).getByText('Pick one to log.')).toBeInTheDocument()
     expect(optionNames(sheet)).toEqual([
-      'Arms, 5 pts',
       'Push, 4 pts',
       'Pull, 6 pts',
       'Core, 5 pts',
+      'Arms, 5 pts',
       'Back, 5 pts',
     ])
     expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
     expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
-  it('with more than 8 options, shows "Recent" first, then the rest', async () => {
+  it('with more than 8 options, shows "Recent" first, then all of them in the order they were made', async () => {
     const clock = fakeClock()
     const { user } = setUp({ tasks: [meal] })
 
     const sheet = await openSheet(user, clock, 'Make dinner')
 
     const recent = within(sheet).getByRole('heading', { name: 'Recent' }).closest('section')
-    const more = within(sheet).getByRole('heading', { name: 'More' }).closest('section')
+    const all = within(sheet).getByRole('heading', { name: 'All' }).closest('section')
     expect(optionNames(recent)).toEqual(['Soup, 2 pts', 'Pasta, 2 pts'])
-    expect(optionNames(more)).toEqual([
+    expect(optionNames(all)).toEqual([
       'Curry, 2 pts',
+      'Pasta, 2 pts',
       'Pizza, 2 pts',
       'Salad, 2 pts',
+      'Soup, 2 pts',
       'Stew, 2 pts',
       'Sushi, 2 pts',
       'Tacos, 2 pts',
@@ -822,7 +828,7 @@ describe('the log sheet', () => {
       '4 pts',
     )
     const sheet = await openSheet(user, clock, 'Make dinner')
-    expect(within(sheet).queryByText('Tap the one you did.')).not.toBeInTheDocument()
+    expect(within(sheet).queryByText('Pick one to log.')).not.toBeInTheDocument()
     expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
     expect(within(sheet).queryAllByRole('button', { name: /pts$/ })).toEqual([])
 

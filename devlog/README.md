@@ -2,6 +2,12 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, period buttons and the option order
+
+- The Household points pick the period from big to small: "All", "Month", "Week", then a calendar button for a range of days ("Dates" for screen readers and as a tooltip). Week is still picked at the start.
+- The log sheet shows the options in the order they were made (Breakfast, Lunch, Dinner), also after other logs. With more than 8, "Recent" on top shows the 3 logged last, and "All" below lists every option in that order.
+- The log sheet says "Pick one to log." on every chore.
+
 ## 2026-12-18, meal chores start with no dishes
 
 - "Make breakfast", "Make lunch" and "Make dinner" in both ready-made lists are chores with options where members add them, with no options at the start. "Log" opens a sheet with only "+ Add new": the first dish is added at the chore's points and logged. The row shows those points.

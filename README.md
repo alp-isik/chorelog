@@ -13,10 +13,10 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 ## In the app
 
 - **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
-- **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. The ones logged last come first, and a long list has "Recent" and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
+- **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.
-- **Household page:** the household's name and time zone (admins edit both), then everyone's points for this week, this month, all time or any range of days, with the people and their roles, and last the invite code.
+- **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week or any range of days, with the people and their roles, and last the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. The link fills the code after login or registration. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
@@ -36,7 +36,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
-- **Points totals.** Points per member for this week, this month, all time or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
+- **Points totals.** Points per member for all time, this month, this week or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
