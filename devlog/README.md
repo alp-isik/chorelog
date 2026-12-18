@@ -2,6 +2,16 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, a page per chore, and all logs
+
+- A tap on a chore on Stats opens its page: who did it last and who never did, the last 10 days as squares, each person's share, the options picked most, and every log.
+- "All logs" shows what everyone did, day by day, or one person's logs. "Last 7 days" on Stats and "Your logs" on Profile are gone, and links to this page took their place. The rows of "How often" are shorter.
+- Two new API routes, `GET /stats/chores/:taskId` and `GET /completions/page`. The logs of one chore are paged now too, 30 at a time.
+- A person has the same color everywhere. The green of the light mode is a little darker, so white letters on it are easy to read.
+- The picked period is in the address, on Stats and on Household, so back and a reload keep it. Days and times of logs follow the household's time zone.
+- After an undo the focus goes to the next log, and a double tap on Undo takes back one log, not two.
+- Tried in Chrome at 390 x 844, 320 x 568 and 1280 wide, light and dark, with 2 and 6 people, 45 options, and 0, 1 and 200 logs.
+
 ## 2026-12-18, Stats: newest first, and amounts count
 
 - The tabs are now Chores, Household, Stats, Profile.

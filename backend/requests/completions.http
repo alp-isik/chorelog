@@ -122,12 +122,20 @@ Content-Type: application/json
   "quantity": 2
 }
 
-### List completions for one task
+### List completions for one task, 30 at a time ("next" is the "after" of the next page)
 GET {{baseUrl}}/tasks/{{taskId}}/completions
+Authorization: Bearer {{token}}
+
+### Show the stats of one task: who, which options, the last 10 days
+GET {{baseUrl}}/stats/chores/{{taskId}}?period=month
 Authorization: Bearer {{token}}
 
 ### List all completions in group
 GET {{baseUrl}}/completions
+Authorization: Bearer {{token}}
+
+### List the completions in group, 30 at a time (add userId=1 for one person)
+GET {{baseUrl}}/completions/page
 Authorization: Bearer {{token}}
 
 ### List only the completions typed in during the last 7 days

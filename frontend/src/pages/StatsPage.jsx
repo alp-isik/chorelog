@@ -1,52 +1,31 @@
 // The Stats page, tab 3: the household's chores in numbers. On top a sticky
 // note per chore with the day it was last done, newest first. Then the
-// period buttons (All, Year, Month, Week, Dates) and how often each chore and
-// option was done in it, by whom, and the change from the period before.
-// Last the log book: what the household logged in the last 7 days, with Undo
-// for your own logs and Remove for an admin, for 24 hours. The API counts
-// the chores (GET /stats), with the days in the household's time zone.
+// period buttons (All, Year, Month, Week, Dates) and how often each chore was
+// done in it, with the change from the period before. A tap on a chore opens
+// its page (ChoreStatsPage). Last the link to every log (AllLogsPage). The
+// API counts the chores (GET /stats), with the days in the household's time
+// zone.
 
-import { useRef } from 'react'
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import { ForwardIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import PeriodPicker from '../period/PeriodPicker'
 import { periodText, usePeriod } from '../period/period'
 import ChoreCounts from '../stats/ChoreCounts'
-import { totalText } from '../stats/compare'
 import DoneLately from '../stats/DoneLately'
-import RecentLogs from '../tasks/RecentLogs'
+import { EMPTY_TEXTS, totalText } from '../stats/words'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-
-// What the page says when nothing was logged in the period.
-const EMPTY_TEXTS = {
-  all: 'Nothing logged yet.',
-  year: 'Nothing logged yet this year.',
-  month: 'Nothing logged yet this month.',
-  week: 'Nothing logged yet this week.',
-  range: 'Nothing logged on these days.',
-}
 
 export default function StatsPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Stats')
-  // After an undo in the log book, the row goes away: the focus goes here.
-  const logsHeading = useRef(null)
   const period = usePeriod(['all', 'year', 'month', 'week', 'range'], user.group.timeZone)
   const tasks = useFetch('/tasks')
   const stats = useFetch(`/stats?${period.query}`)
-  const logs = useFetch('/completions?days=7')
-
-  // An undo changes the log book, the counts and the last done days.
-  function handleUndone() {
-    logs.reload()
-    stats.reload()
-    tasks.reload()
-    logsHeading.current.focus({ preventScroll: true })
-  }
 
   function countsContent() {
     if (stats.error) {
@@ -73,19 +52,9 @@ export default function StatsPage() {
         <p className="mt-4 text-muted">
           {periodText(data)} {totalText(data)}
         </p>
-        <ChoreCounts stats={data} />
+        <ChoreCounts stats={data} query={period.query} />
       </>
     )
-  }
-
-  function logsContent() {
-    if (logs.error) {
-      return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
-    if (logs.loading) {
-      return <p className="mt-4 text-muted">Loading…</p>
-    }
-    return <RecentLogs logs={logs.data.completions} user={user} onUndone={handleUndone} />
   }
 
   return (
@@ -100,7 +69,7 @@ export default function StatsPage() {
         Stats
       </h1>
 
-      <DoneLately tasks={tasks} />
+      <DoneLately tasks={tasks} query={period.query} timeZone={user.group.timeZone} />
 
       <section className="mt-10">
         <h2 className="font-marker text-2xl font-bold">How often</h2>
@@ -108,12 +77,14 @@ export default function StatsPage() {
         {countsContent()}
       </section>
 
-      <section className="mt-10">
-        <h2 ref={logsHeading} tabIndex={-1} className="font-marker text-2xl font-bold">
-          Last 7 days
-        </h2>
-        {logsContent()}
-      </section>
+      <Link
+        to="/stats/logs"
+        state={{ back: `/stats?${period.query}` }}
+        className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
+      >
+        All logs
+        <ForwardIcon />
+      </Link>
     </main>
   )
 }

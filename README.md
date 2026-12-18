@@ -12,13 +12,15 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 ## In the app
 
-- **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, an earlier time or a note. Undo shows in the row for 8 seconds after a log, and on Stats a log can be undone for 24 hours.
+- **Log a chore with one tap.** The "⋯" button next to a chore opens a sheet for an amount, an earlier time or a note. Undo shows in the row for 8 seconds after a log, and on "All logs" a log can be undone for 24 hours.
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. They keep the order they were made in, and a long list has "Recent" on top and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
 - **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for all time, this month, this week or any range of days, with the people and their roles, and last the invite code.
-- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore and option was done in all time, this year, month or week or any range of days, by whom, and the change from the period before. A log with an amount of 3 counts as 3. Last the log book of the last 7 days, where you undo your own logs and an admin removes others, for 24 hours.
-- **Profile:** your points, your place, your streak and the chores you do most. The gear opens your account settings: name, email, password, log out, leave and delete.
+- **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore was done in all time, this year, month or week or any range of days, and the change from the period before. A log with an amount of 3 counts as 3.
+- **A page per chore:** tap a chore on Stats. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
+- **All logs:** what everyone did, day by day, or one person's logs. You undo your own logs and an admin removes others, for 24 hours.
+- **Profile:** your points, your place, your streak, the chores you do most and a link to all your logs. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. The link fills the code after login or registration. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
@@ -37,7 +39,8 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be undone for 24 hours.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
-- **Stats in SQL.** MySQL adds up how often each chore was done, per option and person (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: this week so far is compared with last week up to the same day and time.
+- **Stats in SQL.** MySQL adds up how often each chore was done, and on the page of a chore per person and option (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: this week so far is compared with last week up to the same day and time.
+- **Logs page by page.** 30 logs at a time, newest first. The next page starts after the last log you have, not at a number, so a new log or an undo in between never skips or repeats one.
 - **Points totals.** Points per member for all time, this month, this week or a range of days. The week starts on Monday in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
@@ -162,9 +165,11 @@ All routes start with `/api`. All of them except register, login and health need
 | PATCH | `/tasks/:id/options/:optionId` | admin | Change an option |
 | DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged |
 | POST | `/tasks/:taskId/complete` | member | Log a chore |
-| GET | `/tasks/:taskId/completions` | member | List the logs of one task |
+| GET | `/tasks/:taskId/completions` | member | The logs of one task, 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
-| GET | `/stats?period=week` | member | How often each chore and option was done, and by whom, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment). `period` is `week` (default), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
+| GET | `/completions/page` | member | The logs of the group, paged like those of one task. `userId=2` gives one person's logs |
+| GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with the counts of the period before (as long, up to the same moment). `period` is `week` (default), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
+| GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days |
 | DELETE | `/completions/:id` | member | Undo a log within 24 hours (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |
 
@@ -203,6 +208,10 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`) and the route guards. |
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
+| `src/stats/` | The parts of the Stats page and of the page of one chore. |
+| `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
+| `src/people/` | The color and letters of a person, and the bar with each person's share. |
+| `src/period/` | The period buttons that Stats and Household share. |
 | `src/points/` | The points bar on the tasks page. |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
 | `src/profile/` | The parts of the profile page and the account settings, and the stats worked out from your logs. |

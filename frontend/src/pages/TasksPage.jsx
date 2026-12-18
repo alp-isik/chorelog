@@ -1,6 +1,5 @@
 // The home page in a household: this week's points, a search over the
-// chores, and the chores to log (with your usual ones on top). What the
-// household logged in the last 7 days is on Stats. Admins also
+// chores, and the chores to log (with your usual ones on top). Admins also
 // set up the chores here: "Edit list" turns on edit mode (ChoreEditor).
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
@@ -121,6 +120,7 @@ export default function TasksPage() {
         <ChoreEditor
           tasks={allTasks}
           search={search}
+          timeZone={user.group.timeZone}
           isOwner={user.role === 'owner'}
           initialSheet={startSheet}
           onChanged={tasks.reload}

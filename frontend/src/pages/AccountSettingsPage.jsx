@@ -2,10 +2,9 @@
 // email and password, log out and log out everywhere, leave the household
 // and delete the account. The arrow goes back to the profile.
 
-import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
-import { BackIcon } from '../components/icons'
+import PageHeading from '../components/PageHeading'
 import LeaveSection from '../household/LeaveSection'
 import DeleteAccountSection from '../profile/DeleteAccountSection'
 import EmailForm from '../profile/EmailForm'
@@ -24,19 +23,9 @@ export default function AccountSettingsPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
-      <div className="mt-4 flex items-center gap-3">
-        <Link
-          to="/profile"
-          aria-label="Back to profile"
-          title="Back to profile"
-          className="button-icon"
-        >
-          <BackIcon />
-        </Link>
-        <h1 ref={heading} tabIndex={-1} className="min-w-0 font-marker text-4xl font-bold">
-          Account settings
-        </h1>
-      </div>
+      <PageHeading heading={heading} back="/profile" backLabel="Back to profile">
+        Account settings
+      </PageHeading>
 
       {/* A saved name starts the form fresh. The Save button goes away with
           it, so the focus moves to the heading. */}

@@ -51,6 +51,7 @@ function byLastLog(tasks) {
 export default function ChoreEditor({
   tasks,
   search,
+  timeZone,
   isOwner,
   initialSheet,
   onChanged,
@@ -210,7 +211,9 @@ export default function ChoreEditor({
         return <p className="mt-4 text-muted">No chores match.</p>
       }
       return (
-        <div className="mt-4">{rowsOf(shownTasks, (task) => lastDoneText(task.lastLoggedAt))}</div>
+        <div className="mt-4">
+          {rowsOf(shownTasks, (task) => lastDoneText(task.lastLoggedAt, timeZone))}
+        </div>
       )
     }
     return groupedList()

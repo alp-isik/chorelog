@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError')
 const { isRealDay, checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { isAdminRole } = require('../utils/roles')
-const { toWholeNumber } = require('../utils/wholeNumber')
+const { toWholeNumber, parseId } = require('../utils/wholeNumber')
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -210,14 +210,68 @@ async function listForGroup(groupId, days) {
   return completions.map(toResponse)
 }
 
-async function listForTask(groupId, taskId) {
-  const completions = await TaskCompletion.findAll({
-    where: { taskId },
-    include: completionIncludes(groupId),
-    order: [['completedAt', 'DESC']],
-  })
+const PAGE_SIZE = 30
+// The time and the id of a log, like "2026-12-18T10:30:00.000Z_57".
+const LOG_PLACE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)_(\d+)$/
 
-  return completions.map(toResponse)
+function placeOf(completion) {
+  return `${completion.completedAt.toISOString()}_${completion.id}`
+}
+
+// The where for the logs after a place in the list: older, or logged for
+// the same time with a lower id. Not sent: from the start of the list.
+function afterPlace(place) {
+  if (place === undefined) {
+    return {}
+  }
+  const [, time, id] = LOG_PLACE.exec(typeof place === 'string' ? place : '') ?? []
+  const completedAt = new Date(time)
+  if (isNaN(completedAt)) {
+    throw new AppError(400, 'after must be the next value of the page before.')
+  }
+  return {
+    [Op.or]: [
+      { completedAt: { [Op.lt]: completedAt } },
+      { completedAt, id: { [Op.lt]: parseId(id) } },
+    ],
+  }
+}
+
+// One page of the logs that match, newest first. next is the place of its
+// last log: send it as after for the next page, null on the last page. A
+// place, not a page number: a new log in between moves nothing, so no log
+// shows twice or goes missing.
+async function listPage(groupId, where, after) {
+  const completions = await TaskCompletion.findAll({
+    where: { ...where, ...afterPlace(after) },
+    include: completionIncludes(groupId),
+    order: [
+      ['completedAt', 'DESC'],
+      ['id', 'DESC'],
+    ],
+    // One more than a page, to see if there is a next one.
+    limit: PAGE_SIZE + 1,
+  })
+  const page = completions.slice(0, PAGE_SIZE)
+  return {
+    completions: page.map(toResponse),
+    next: completions.length > PAGE_SIZE ? placeOf(page.at(-1)) : null,
+  }
+}
+
+// The household's logs, or with userId only those of one person.
+async function pageForGroup(groupId, userId, after) {
+  const where = userId === undefined ? {} : { userId: parseId(userId) }
+  return listPage(groupId, where, after)
+}
+
+// The logs of one chore, also of an archived one.
+async function pageForTask(groupId, taskId, after) {
+  const task = await Task.findOne({ where: { id: taskId, groupId }, attributes: ['id'] })
+  if (!task) {
+    throw new AppError(404, 'Chore not found.')
+  }
+  return listPage(groupId, { taskId: task.id }, after)
 }
 
 const UNDO_WINDOW_MS = DAY_MS
@@ -302,6 +356,7 @@ module.exports = {
   pointsPerMember,
   logCompletion,
   listForGroup,
-  listForTask,
+  pageForGroup,
+  pageForTask,
   deleteCompletion,
 }

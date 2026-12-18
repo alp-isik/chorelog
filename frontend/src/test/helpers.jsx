@@ -25,7 +25,6 @@ export const alpInFlat = {
 // The home page and Stats load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
   'GET /api/tasks': { body: { tasks: [] } },
-  'GET /api/completions?days=7': { body: { completions: [] } },
   'GET /api/stats?period=week': {
     body: { period: 'week', since: null, until: null, timeZone: 'UTC', previous: null, chores: [] },
   },

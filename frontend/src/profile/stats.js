@@ -2,22 +2,7 @@
 // usualChores also gives "Your usual" on the chores page.
 // A "day" is a day in the household's time zone, like the points week.
 
-// "2026-12-08": the calendar day a moment falls on in a time zone.
-export function dayKey(date, timeZone) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date)
-}
-
-// The day before, on the calendar. Not "24 hours earlier": a day with a
-// clock change has 23 or 25 hours.
-export function dayBefore(key) {
-  const [year, month, day] = key.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10)
-}
+import { dayBefore, dayKey } from '../tasks/time'
 
 function loggedDays(logs, timeZone) {
   return new Set(logs.map((log) => dayKey(new Date(log.completedAt), timeZone)))

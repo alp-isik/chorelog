@@ -1,13 +1,13 @@
 // The profile page: your points and place, your streak, the chores you
-// do most and your last logs. The gear by your name opens the account
-// settings (AccountSettingsPage).
+// do most, and the link to all your logs (AllLogsPage). The gear by your name
+// opens the account settings (AccountSettingsPage).
 
 import { Link } from 'react-router'
 import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
-import { GearIcon } from '../components/icons'
+import { ForwardIcon, GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
 import {
@@ -18,11 +18,8 @@ import {
   timesDone,
   usualChores,
 } from '../profile/stats'
-import { formatLogTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-
-const RECENT_COUNT = 10
 
 function pointsOf(data, userId) {
   return data.members.find((member) => member.id === userId)?.points ?? 0
@@ -116,27 +113,14 @@ export default function ProfilePage() {
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="font-marker text-2xl font-bold">Your logs</h2>
-          {myLogs.length === 0 ? (
-            <p className="mt-1 text-muted">Nothing logged yet.</p>
-          ) : (
-            <ul className="mt-2 divide-y-2 divide-ink/15">
-              {myLogs.slice(0, RECENT_COUNT).map((log) => (
-                <li key={log.id} className="py-2.5">
-                  <p className="font-marker font-bold break-words">
-                    {log.task.name}
-                    {log.option && `: ${log.option.label}`}
-                    {log.quantity > 1 && ` ×${log.quantity}`}
-                  </p>
-                  <p className="text-muted">
-                    {formatLogTime(log.completedAt)}, +{log.pointsEarned} pts
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Link
+          to={`/stats/logs?person=${user.id}`}
+          state={{ back: '/profile' }}
+          className="button-outline mt-10 flex items-center justify-between gap-3 pr-[5px]"
+        >
+          All your logs
+          <ForwardIcon />
+        </Link>
       </>
     )
   }

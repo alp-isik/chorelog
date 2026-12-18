@@ -1,0 +1,252 @@
+// Logs, newest first, with a heading for each day (in the household's time
+// zone) and "Show more" for older ones. For 24 hours after a log was typed
+// in, its maker can undo it in one tap, and an admin can remove someone
+// else's log after a confirm. The API checks the same rules.
+
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { apiRequest } from '../api'
+import { isAdmin } from '../auth/roles'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
+import PersonMark from '../people/PersonMark'
+import LoggedToast from '../tasks/LoggedToast'
+import { removedText, undoneText } from '../tasks/logMessages'
+import { earnedLabel } from '../tasks/points'
+import { dayHeading, dayKey, makeTimeFormat } from '../tasks/time'
+import { useStatusText } from '../useStatusText'
+
+const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
+// After an undo the next log moves up, and its Undo can land under the
+// finger: the second tap of a double tap is ignored.
+const TAP_PAUSE_MS = 500
+
+function isRecent(log) {
+  return Date.now() - new Date(log.createdAt).getTime() < UNDO_WINDOW_MS
+}
+
+// [{ day: '2026-12-18', logs }], in the order of the logs.
+function groupByDay(logs, timeZone) {
+  const groups = []
+  for (const log of logs) {
+    const day = dayKey(new Date(log.completedAt), timeZone)
+    if (groups.at(-1)?.day !== day) {
+      groups.push({ day, logs: [] })
+    }
+    groups.at(-1).logs.push(log)
+  }
+  return groups
+}
+
+// What was done: "Dishes", "Make dinner: Tacos ×3". On a chore's own page
+// its name says nothing new: "Tacos ×3".
+function whatText(log, showChore) {
+  const names = [showChore && log.task.name, log.option?.label].filter(Boolean)
+  const amount = log.quantity > 1 ? ` ×${log.quantity}` : ''
+  return `${names.join(': ')}${amount}`
+}
+
+function removeQuestion(log) {
+  const question = `Remove ${log.user.username}'s ${log.task.name}?`
+  if (log.pointsEarned === 0) {
+    return question
+  }
+  return `${question} They lose ${log.pointsEarned} pts.`
+}
+
+// pages: what useLogPages returns, loaded. members: the people in the
+// household, for their colors. heading: the ref of the heading over the
+// list. DayHeading: 'h2' or 'h3', one level under that heading. empty: what
+// shows when there are no logs. onRemoved runs after an undo or a remove.
+export default function LogBook({
+  pages,
+  user,
+  members,
+  heading,
+  DayHeading,
+  showChore = false,
+  empty,
+  onRemoved,
+}) {
+  const { logs, hasMore } = pages
+  const { timeZone } = user.group
+  const [error, setError] = useState(null)
+  const [moreError, setMoreError] = useState(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [deletingId, setDeletingId] = useState(null)
+  const [confirmId, setConfirmId] = useState(null)
+  const message = useStatusText()
+  const rows = useRef({})
+  const removeButtons = useRef({})
+  const removedAt = useRef(0)
+
+  const timeFormat = makeTimeFormat(undefined, timeZone)
+
+  // The focus goes to a log when the button that had it is gone, so the
+  // keyboard goes on from that place in the list.
+  function focusLog(log) {
+    const row = rows.current[log?.id] ?? heading.current
+    row?.focus({ preventScroll: true })
+  }
+
+  async function deleteLog(log, text) {
+    if (deletingId !== null) {
+      return
+    }
+    setError(null)
+    setDeletingId(log.id)
+    try {
+      await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
+      const index = logs.indexOf(log)
+      removedAt.current = Date.now()
+      flushSync(() => {
+        setConfirmId(null)
+        pages.remove(log)
+      })
+      focusLog(logs[index + 1] ?? logs[index - 1])
+      message.showBriefly(text)
+      onRemoved?.()
+    } catch (deleteError) {
+      setError({ logId: log.id, text: deleteError.message })
+    }
+    setDeletingId(null)
+  }
+
+  function handleUndo(log) {
+    if (Date.now() - removedAt.current < TAP_PAUSE_MS) {
+      return
+    }
+    deleteLog(log, undoneText(log))
+  }
+
+  function openConfirm(log) {
+    setError(null)
+    setConfirmId(log.id)
+  }
+
+  // Back to the Remove button that opened the confirm.
+  function cancelRemove(log) {
+    setConfirmId(null)
+    removeButtons.current[log.id].focus()
+  }
+
+  async function showMore() {
+    if (loadingMore) {
+      return
+    }
+    setMoreError(null)
+    setLoadingMore(true)
+    try {
+      focusLog(await pages.loadMore())
+    } catch (loadError) {
+      setMoreError(loadError.message)
+    }
+    setLoadingMore(false)
+  }
+
+  return (
+    <>
+      {logs.length === 0 && !hasMore && empty}
+      {groupByDay(logs, timeZone).map((group) => (
+        <section key={group.day} className="mt-6">
+          <DayHeading className="font-marker text-xl font-bold">
+            {dayHeading(group.day, timeZone)}
+          </DayHeading>
+          <ul className="divide-y-2 divide-ink/15">
+            {group.logs.map((log) => {
+              const isMine = log.user.id === user.id
+              const canUndo = isMine && isRecent(log)
+              const canRemove = !isMine && isAdmin(user) && isRecent(log)
+              const earned = earnedLabel(log.pointsEarned)
+              return (
+                <li
+                  key={log.id}
+                  ref={(row) => {
+                    rows.current[log.id] = row
+                  }}
+                  tabIndex={-1}
+                  className="py-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <PersonMark person={log.user} members={members} className="-mt-0.5 size-7" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-marker break-words">
+                        <span className="font-bold">{log.user.username}</span>{' '}
+                        {whatText(log, showChore)}
+                      </p>
+                      <p className="text-muted">
+                        {timeFormat.format(new Date(log.completedAt))}
+                        {earned && `, ${earned}`}
+                      </p>
+                      {log.comment && (
+                        <p className="mt-1 break-words text-muted italic">{log.comment}</p>
+                      )}
+                    </div>
+                    {canUndo && (
+                      <button
+                        type="button"
+                        onClick={() => handleUndo(log)}
+                        aria-disabled={deletingId !== null}
+                        aria-label={`Undo ${log.task.name} by ${log.user.username}`}
+                        className="button-outline"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    {canRemove && (
+                      <button
+                        ref={(button) => {
+                          removeButtons.current[log.id] = button
+                        }}
+                        type="button"
+                        onClick={() => openConfirm(log)}
+                        aria-expanded={confirmId === log.id}
+                        aria-label={`Remove ${log.task.name} by ${log.user.username}`}
+                        className="button-danger"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {confirmId === log.id && (
+                    <ConfirmStep
+                      confirmLabel="Remove"
+                      danger
+                      onConfirm={() => deleteLog(log, removedText(log))}
+                      onCancel={() => cancelRemove(log)}
+                    >
+                      {removeQuestion(log)}
+                    </ConfirmStep>
+                  )}
+                  {(canUndo || canRemove) && (
+                    <div className="relative">
+                      <ErrorMessage
+                        text={error?.logId === log.id ? error.text : null}
+                        className="mt-2"
+                      />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+
+      <div className="relative">
+        <ErrorMessage text={moreError} className="mt-4" />
+      </div>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={showMore}
+          aria-disabled={loadingMore}
+          className="button-outline mt-4 w-full"
+        >
+          {loadingMore ? 'Loading…' : 'Show more'}
+        </button>
+      )}
+      <LoggedToast text={message.text} />
+    </>
+  )
+}

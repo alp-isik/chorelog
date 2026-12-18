@@ -1,4 +1,30 @@
-// The words for the change from the period before, on Stats.
+// The words on Stats and on a chore's page: the counts, and the change from
+// the period before.
+
+// What a page says when nothing was logged in the period.
+export const EMPTY_TEXTS = {
+  all: 'Nothing logged yet.',
+  year: 'Nothing logged yet this year.',
+  month: 'Nothing logged yet this month.',
+  week: 'Nothing logged yet this week.',
+  range: 'Nothing logged on these days.',
+}
+
+export function timesText(count) {
+  return count === 1 ? '1 time' : `${count} times`
+}
+
+// "60%". A small part is never 0%, and only all of it is 100%.
+export function percentText(part, total) {
+  const percent = Math.round((part / total) * 100)
+  if (percent === 0) {
+    return 'under 1%'
+  }
+  if (percent === 100 && part < total) {
+    return 'over 99%'
+  }
+  return `${percent}%`
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

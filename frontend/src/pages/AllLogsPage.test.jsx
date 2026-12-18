@@ -1,0 +1,271 @@
+// All logs through the whole app with a fake API: the days, the choice of a
+// person, "Show more", and Undo and Remove.
+
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+
+const HOUR_MS = 60 * 60 * 1000
+const PAGE = '/api/completions/page'
+const mia = { id: 2, username: 'Mia', role: 'owner' }
+const alp = { id: 1, username: 'Alp', role: 'member' }
+
+function makeLog(id, user, createdHoursAgo, changes = {}) {
+  const createdAt = new Date(Date.now() - createdHoursAgo * HOUR_MS).toISOString()
+  return {
+    id,
+    task: { id: 10, name: 'Dishes' },
+    option: null,
+    quantity: 1,
+    comment: null,
+    user: { id: user.id, username: user.username },
+    pointsEarned: 4,
+    completedAt: createdAt,
+    createdAt,
+    ...changes,
+  }
+}
+
+function setUp({ user = alpInFlat, logs = [], next = null, path = '', routes: extra = {} } = {}) {
+  saveToken('tok')
+  const group = { ...alpInFlat.group, inviteCode: null, members: [alp, mia] }
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/group': { body: { group } },
+    [`GET ${PAGE}`]: { body: { completions: logs, next } },
+    ...extra,
+  }
+  const fetchMock = mockApi(routes)
+  renderApp(`/stats/logs${path}`)
+  return { routes, fetchMock, user: userEvent.setup() }
+}
+
+function rowTexts() {
+  return screen.getAllByRole('listitem').map((row) => row.textContent)
+}
+
+describe('the list', () => {
+  it("groups the logs by the household's day, with all that was logged", async () => {
+    const dinner = {
+      task: { id: 18, name: 'Make dinner' },
+      option: { id: 41, label: 'Tacos' },
+      quantity: 2,
+      pointsEarned: 8,
+      comment: 'With salsa',
+      // 00:30 on Wednesday 4 March 2026 in Oslo.
+      completedAt: '2026-03-03T23:30:00.000Z',
+    }
+    const gym = {
+      task: { id: 19, name: 'Gym' },
+      pointsEarned: 0,
+      // 23:30 on Tuesday 3 March in Oslo.
+      completedAt: '2026-03-03T22:30:00.000Z',
+    }
+    setUp({ logs: [makeLog(2, mia, 50, dinner), makeLog(1, alp, 50, gym)] })
+
+    const days = await screen.findAllByRole('heading', { level: 2 })
+    // The order of the parts follows the device's language.
+    expect(days.map((day) => day.textContent)).toEqual([
+      expect.stringMatching(/^(?=.*Wednesday)(?=.*4)(?=.*March)/),
+      expect.stringMatching(/^(?=.*Tuesday)(?=.*3)(?=.*March)/),
+    ])
+    const [first, second] = rowTexts()
+    expect(first).toMatch(/^MMia Make dinner: Tacos ×2(00:30|12:30\sAM), \+8\sptsWith salsa$/)
+    expect(second).toMatch(/^AAlp Gym(23:30|11:30\sPM)$/)
+  })
+
+  it('says so when nothing was logged, and links to the chores', async () => {
+    setUp()
+
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log a chore' })).toHaveAttribute('href', '/')
+  })
+
+  it('shows the log of a deleted account as "Deleted member", with its points', async () => {
+    setUp({ logs: [makeLog(1, { id: 7, username: 'Deleted member' }, 30)] })
+
+    const row = (await screen.findByText('Deleted member')).closest('li')
+    expect(row).toHaveTextContent('Deleted member Dishes')
+    expect(row).toHaveTextContent('+4 pts')
+  })
+
+  it('shows the error and loads again on "Try again"', async () => {
+    const { routes, user } = setUp({
+      routes: { [`GET ${PAGE}`]: { status: 503, body: { error: 'The database is down.' } } },
+    })
+
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    routes[`GET ${PAGE}`] = { body: { completions: [makeLog(1, mia, 30)], next: null } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+  })
+})
+
+describe('the choice of a person', () => {
+  const miaPage = {
+    [`GET ${PAGE}?userId=2`]: { body: { completions: [makeLog(5, mia, 30)], next: null } },
+  }
+
+  it('offers everyone, you and the others, and one tap shows one person', async () => {
+    const { user } = setUp({
+      logs: [makeLog(6, alp, 30), makeLog(5, mia, 30)],
+      routes: miaPage,
+    })
+
+    const group = within(await screen.findByRole('group', { name: 'Show logs of' }))
+    expect(group.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
+      'Everyone',
+      'You',
+      'Mia',
+    ])
+    expect(group.getByRole('radio', { name: 'Everyone' })).toBeChecked()
+    expect(rowTexts()).toHaveLength(2)
+
+    await user.click(group.getByRole('radio', { name: 'Mia' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+    expect(group.getByRole('radio', { name: 'Mia' })).toBeChecked()
+    expect(group.getByRole('radio', { name: 'Mia' })).toHaveFocus()
+  })
+
+  it('reads the person from the address', async () => {
+    setUp({ path: '?person=2', routes: miaPage })
+
+    expect(await screen.findByRole('radio', { name: 'Mia' })).toBeChecked()
+    expect(rowTexts()).toHaveLength(1)
+  })
+
+  it('shows everyone for a person who is not in the household', async () => {
+    setUp({
+      path: '?person=99',
+      logs: [makeLog(6, alp, 30)],
+      routes: { [`GET ${PAGE}?userId=99`]: { body: { completions: [], next: null } } },
+    })
+
+    expect(await screen.findByRole('radio', { name: 'Everyone' })).toBeChecked()
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Alp Dishes')
+  })
+})
+
+describe('show more', () => {
+  const NEXT = '2026-12-01T10:00:00.000Z_2'
+  const NEXT_PAGE = `GET ${PAGE}?after=${NEXT}`
+
+  it('adds the next page under the list, and moves the focus to its first log', async () => {
+    const { user } = setUp({
+      logs: [makeLog(3, alp, 30), makeLog(2, mia, 31)],
+      next: NEXT,
+      routes: {
+        [NEXT_PAGE]: { body: { completions: [makeLog(1, mia, 80)], next: null } },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(3))
+    expect(screen.getAllByRole('listitem')[2]).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the list and says what went wrong when the next page fails', async () => {
+    const { routes, user } = setUp({
+      logs: [makeLog(3, alp, 30)],
+      next: NEXT,
+      routes: { [NEXT_PAGE]: { status: 503, body: { error: 'The database is down.' } } },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    expect(rowTexts()).toHaveLength(1)
+
+    routes[NEXT_PAGE] = { body: { completions: [makeLog(1, mia, 80)], next: null } }
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(2))
+  })
+})
+
+describe('undo and remove', () => {
+  it('a member can undo only their own logs from the last 24 hours', async () => {
+    setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 1), makeLog(3, alp, 25)] })
+
+    expect(await screen.findAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+  })
+
+  it('undo deletes the log, says so and moves the focus to the next log', async () => {
+    const { routes, fetchMock, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(rowTexts()).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveFocus()
+  })
+
+  it('after an undo of the only log, the focus goes to the heading', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(1, alp, 1)] })
+    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'All logs' })).toHaveFocus()
+  })
+
+  it('a double tap on Undo takes back one log, not the next one too', async () => {
+    const { routes, fetchMock, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, alp, 2)] })
+    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click((await screen.findAllByRole('button', { name: /^Undo/ }))[0])
+    await findMessage('status', 'Undo: Dishes')
+    await user.click(screen.getByRole('button', { name: /^Undo/ }))
+
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(0)
+  })
+
+  it('a failed undo keeps the log and shows the error in its row', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = { status: 503, body: { error: 'The database is down.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    const error = await findMessage('alert', 'The database is down.')
+    expect(error.closest('li')).toBe(screen.getAllByRole('listitem')[0])
+    expect(rowTexts()).toHaveLength(2)
+  })
+
+  it("an admin removes someone else's log only after a confirm", async () => {
+    const { routes, fetchMock, user } = setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      logs: [makeLog(1, alp, 1), makeLog(2, mia, 1), makeLog(3, mia, 25)],
+    })
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+
+    // Your own log keeps one-tap Undo.
+    expect(await screen.findByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo Dishes by Mia' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
+
+    const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
+    await user.click(remove)
+    expect(screen.getByText("Remove Mia's Dishes? They lose 4 pts.")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(remove).toHaveFocus()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toEqual([])
+
+    await user.click(remove)
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(rowTexts()).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')[1]).toHaveFocus()
+  })
+})

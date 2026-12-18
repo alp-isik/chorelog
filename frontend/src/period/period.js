@@ -1,9 +1,10 @@
 // The period a page counts logs in: all time, this year, month or week,
-// or a range of days. The Household points and Stats share it. The days
+// or a range of days. The Household points, Stats and a chore's page share it. The days
 // start in the household's time zone, as the API counts them.
 
 import { useState } from 'react'
-import { dayBefore, dayKey } from '../profile/stats'
+import { useLocation, useSearchParams } from 'react-router'
+import { dayBefore, dayKey } from '../tasks/time'
 
 // From big to small, then the days picked by hand (a calendar button).
 const LABELS = { all: 'All', year: 'Year', month: 'Month', week: 'Week', range: 'Dates' }
@@ -52,19 +53,34 @@ function findRangeError({ from, to }) {
 }
 
 // values: the periods to offer, like ['all', 'month', 'week', 'range'].
-// Week is picked at the start. query is the part of the API address for
-// the period, with the last range that has no mistake: its numbers stay on
+// Week is picked at the start. The pick is in the page's address, so Back
+// and a reload keep it. query is the part of the API address for the
+// period, with the last range that has no mistake: its numbers stay on
 // screen while a date field is wrong.
 export function usePeriod(values, timeZone) {
-  const [period, setPeriod] = useState('week')
-  const [typedRange, setTypedRange] = useState(() => lastWeekRange(timeZone))
+  const { state } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('period')
+  const period = values.includes(asked) ? asked : 'week'
+  const [typedRange, setTypedRange] = useState(() => {
+    const range = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
+    return findRangeError(range) ? lastWeekRange(timeZone) : range
+  })
   const [lastValidRange, setLastValidRange] = useState(typedRange)
+
+  function pick(value, range) {
+    setParams(value === 'range' ? { period: value, ...range } : { period: value }, {
+      replace: true,
+      state,
+    })
+  }
 
   function updateRange(name, value) {
     const next = { ...typedRange, [name]: value }
     setTypedRange(next)
     if (!findRangeError(next)) {
       setLastValidRange(next)
+      pick('range', next)
     }
   }
 
@@ -76,7 +92,7 @@ export function usePeriod(values, timeZone) {
   return {
     choices: values.map((value) => ({ value, label: LABELS[value] })),
     period,
-    setPeriod,
+    setPeriod: (value) => pick(value, lastValidRange),
     typedRange,
     updateRange,
     rangeError: period === 'range' ? findRangeError(typedRange) : null,
