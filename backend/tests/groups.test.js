@@ -1,5 +1,5 @@
 const { newAccount, newUser, newMemberOf, as, createTask, complete } = require('./helpers')
-const { User, TaskCompletion } = require('../models')
+const { User, Group, TaskCompletion } = require('../models')
 
 async function me(user) {
   return (await as(user).get('/api/auth/me')).body.user
@@ -27,7 +27,8 @@ describe('creating a household', () => {
       name: 'Home',
       timeZone: 'Europe/Oslo',
     })
-    expect(res.body.group.inviteCode).toMatch(/^[A-Z2-9]{8}$/)
+    // Consonants and the digits 2 and 5 to 9: no vowels, no Y, no 0, 1, 3 or 4.
+    expect(res.body.group.inviteCode).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ256789]{8}$/)
     expect(after).toMatchObject({ groupId: res.body.group.id, role: 'owner' })
   })
 
@@ -228,6 +229,20 @@ describe('joining a household', () => {
 
     // Typed in lower case with spaces around it.
     const res = await join(joiner, ` ${owner.inviteCode.toLowerCase()} `)
+    const after = await me(joiner)
+
+    expect(res.status).toBe(200)
+    expect(after).toMatchObject({ groupId: owner.groupId, role: 'member' })
+  })
+
+  test('an older code with vowels and 0, 1, 3 or 4 still works', async () => {
+    const owner = await newUser()
+    const joiner = await newAccount()
+    // Codes made before the vowels and those digits were dropped.
+    const oldCode = `AE${String(owner.groupId).padStart(6, '0')}`
+    await Group.update({ inviteCode: oldCode }, { where: { id: owner.groupId } })
+
+    const res = await join(joiner, oldCode.toLowerCase())
     const after = await me(joiner)
 
     expect(res.status).toBe(200)
