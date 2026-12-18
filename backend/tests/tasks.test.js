@@ -233,6 +233,89 @@ describe('who logged a chore last', () => {
   })
 })
 
+describe('how often a chore was done today', () => {
+  // 00:05 on Saturday 16 January in Oslo, where it is UTC+1. In UTC it is
+  // still the 15th. Only the clock is fake: the database needs real timers.
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date('2027-01-15T23:05:00Z'),
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    })
+  })
+  afterEach(() => jest.useRealTimers())
+
+  async function firstTask(user) {
+    return (await as(user).get('/api/tasks')).body.tasks[0]
+  }
+
+  test("starts again at midnight in the household's time zone", async () => {
+    const owner = await newUser('Mia')
+    const dog = await createTask(owner, { name: 'Feed the dog', basePoints: 1 })
+    // 23:50 on Friday in Oslo.
+    await complete(owner, dog, { completedAt: '2027-01-15T22:50:00Z' })
+
+    const afterMidnight = await firstTask(owner)
+    expect(afterMidnight.timesToday).toBe(0)
+    expect(afterMidnight.lastLoggedAt).toBe('2027-01-15T22:50:00.000Z')
+
+    // Midnight sharp is today.
+    await complete(owner, dog, { completedAt: '2027-01-15T23:00:00Z' })
+    expect((await firstTask(owner)).timesToday).toBe(1)
+
+    // In UTC both were on the 15th, which is still today there.
+    await as(owner).patch('/api/group').send({ timeZone: 'UTC' })
+    expect((await firstTask(owner)).timesToday).toBe(2)
+  })
+
+  test('counts the logs of everyone, an amount of 3 as 3, with any option', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const dinner = await createTask(owner, {
+      name: 'Make dinner',
+      hasOptions: true,
+      options: [
+        { label: 'Tacos', points: 2 },
+        { label: 'Soup', points: 2 },
+      ],
+    })
+    const [tacos, soup] = dinner.options
+    await complete(member, dinner, { selectedOptionId: tacos.id, quantity: 3 })
+    await complete(owner, dinner, { selectedOptionId: soup.id })
+    // Leo, at 23:30 the evening before.
+    await complete(member, dinner, {
+      selectedOptionId: soup.id,
+      quantity: 2,
+      completedAt: '2027-01-15T22:30:00Z',
+    })
+
+    const task = await firstTask(member)
+
+    expect(task.timesToday).toBe(4)
+    expect(task.lastLoggedBy).toEqual({ id: owner.id, username: 'Mia' })
+  })
+
+  test('a chore that was never logged has 0, and the answer has no household in it', async () => {
+    const owner = await newUser('Mia')
+    await createTask(owner, { name: 'Dust', basePoints: 1 })
+
+    const task = await firstTask(owner)
+
+    expect(task.timesToday).toBe(0)
+    expect(task).not.toHaveProperty('group')
+  })
+})
+
 describe('every task answer has the same shape', () => {
   // Like GET /api/tasks: the task with its category and its options, so the
   // app can show an answer without loading the list again.

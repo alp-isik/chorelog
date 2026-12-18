@@ -7,22 +7,22 @@ import { useId, useState } from 'react'
 import ErrorMessage from '../components/ErrorMessage'
 import Sheet from '../components/Sheet'
 import LogDetails from './LogDetails'
-import { checkDetails, detailsBody, useLogDetails } from './logInput'
+import { checkDetails, detailsBody, pickedDayText, useLogDetails } from './logInput'
 import { earnedLabel, pointsFor } from './points'
 
 // error: the API's answer to the last log, from ChoreRow. onLog(body) sends
-// the log.
-export default function LogFormSheet({ task, timeZone, sending, error, onLog, onClose }) {
+// the log. openTap: see Sheet.
+export default function LogFormSheet({ task, timeZone, sending, error, openTap, onLog, onClose }) {
   const [details, changeDetails] = useLogDetails()
   const [problem, setProblem] = useState(null)
   const errorId = useId()
 
-  let submitLabel = 'Log it'
+  // The button says the day when it is not today, so a tap on "Yesterday"
+  // that missed shows before the log.
   const earned = earnedLabel(pointsFor(task, null, details.quantity))
+  let submitLabel = [`Log it${pickedDayText(details, timeZone)}`, earned].filter(Boolean).join(', ')
   if (sending) {
     submitLabel = 'Logging…'
-  } else if (earned) {
-    submitLabel = `Log it, ${earned}`
   }
 
   function handleSubmit(event) {
@@ -38,7 +38,7 @@ export default function LogFormSheet({ task, timeZone, sending, error, onLog, on
   }
 
   return (
-    <Sheet title={task.name} onClose={onClose} pauseTaps>
+    <Sheet title={task.name} onClose={onClose} openTap={openTap}>
       <form onSubmit={handleSubmit} className="mt-4 space-y-5">
         <LogDetails
           task={task}

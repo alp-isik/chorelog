@@ -3,7 +3,7 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { OPEN_PAUSE_MS } from '../components/Sheet'
 import { dayBefore, dayKey } from '../tasks/time'
@@ -117,8 +117,9 @@ function fakeClock() {
   return { pass: (ms) => (now += ms) }
 }
 
-// Opens a chore's log sheet, and lets the time pass in which a tap in it
-// is taken as the second tap of a double tap.
+// Opens a chore's log sheet, and lets the time pass in which a tap on the
+// same spot is the second tap of a double tap. In jsdom, every tap without a
+// place is on the same spot.
 async function openSheet(user, clock, name) {
   await user.click(await screen.findByRole('button', { name: `Log ${name}` }))
   clock.pass(OPEN_PAUSE_MS)
@@ -130,6 +131,11 @@ async function openForm(user, clock, name) {
   await user.click(await screen.findByRole('button', { name: `More for ${name}` }))
   clock.pass(OPEN_PAUSE_MS)
   return screen.getByRole('dialog', { name })
+}
+
+// A tap on a place of the screen.
+function tapAt(user, target, x, y) {
+  return user.pointer({ keys: '[MouseLeft]', target, coords: { clientX: x, clientY: y } })
 }
 
 function pointsLoadCount(fetchMock) {
@@ -464,22 +470,57 @@ describe('logging a chore', () => {
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
   })
 
-  it('ignores a tap in the sheet just after it opens: the second tap of a double tap', async () => {
+  it('ignores the second tap of a double tap on Log: it never logs or closes the sheet', async () => {
     const clock = fakeClock()
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
 
-    await user.click(await screen.findByRole('button', { name: 'Log Gym' }))
+    await tapAt(user, await screen.findByRole('button', { name: 'Log Gym' }), 300, 600)
+    const sheet = screen.getByRole('dialog', { name: 'Gym' })
     const push = screen.getByRole('button', { name: 'Push, 4 pts' })
-    const detailsToggle = screen.getByRole('button', { name: 'How many, when, note' })
-    await user.click(push)
-    await user.click(detailsToggle)
+    clock.pass(OPEN_PAUSE_MS - 1)
+    // A finger does not land on exactly the same spot. The sheet itself is
+    // the backdrop.
+    for (const target of [push, screen.getByRole('button', { name: 'Close' }), sheet]) {
+      await tapAt(user, target, 320, 570)
+    }
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
-    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('dialog', { name: 'Gym' })).toBe(sheet)
 
-    clock.pass(OPEN_PAUSE_MS)
-    await user.click(push)
+    clock.pass(1)
+    await tapAt(user, push, 300, 600)
     expect(await findMessage('status', 'Logged Gym, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 5 },
+    ])
+  })
+
+  it('counts a quick tap somewhere else in the sheet, so the log has the day that was tapped', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+
+    await tapAt(user, await screen.findByRole('button', { name: 'More for Dishes' }), 345, 600)
+    clock.pass(200)
+    await tapAt(user, screen.getByRole('radio', { name: 'Yesterday' }), 150, 690)
+    expect(screen.getByRole('radio', { name: 'Yesterday' })).toBeChecked()
+    clock.pass(100)
+    await tapAt(user, screen.getByRole('button', { name: /^Log it for yesterday/ }), 190, 770)
+
+    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')
+    const yesterday = dayBefore(dayKey(new Date(), 'Europe/Oslo'))
+    expect(body.completedAt).toMatch(new RegExp(`^${yesterday}T1[01]:00`))
+  })
+
+  it('logs an option with a quick tap too', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
+
+    await tapAt(user, await screen.findByRole('button', { name: 'Log Gym' }), 300, 600)
+    clock.pass(200)
+    await tapAt(user, screen.getByRole('button', { name: 'Push, 4 pts' }), 60, 640)
+
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
       { quantity: 1, selectedOptionId: 5 },
     ])
@@ -577,7 +618,7 @@ describe('logging a chore', () => {
     const form = await openForm(user, clock, 'Dishes')
     expect(within(form).getByRole('radio', { name: 'Today' })).toBeChecked()
     await user.click(within(form).getByRole('radio', { name: 'Yesterday' }))
-    await user.click(within(form).getByRole('button', { name: /^Log it, \+4\spts$/ }))
+    await user.click(within(form).getByRole('button', { name: /^Log it for yesterday, \+4\spts$/ }))
 
     expect(await findMessage('status', 'Logged Dishes for yesterday, +4 pts')).toBeInTheDocument()
     expect(sent.quantity).toBe(1)
@@ -604,11 +645,13 @@ describe('logging a chore', () => {
 
     // The browser blocks a day after the field's max (today) and sends nothing.
     fireEvent.change(day, { target: { value: '2099-01-01' } })
+    expect(logIt).toHaveTextContent(/^Log it, \+4/)
     await user.click(logIt)
     expect(day).toBeInvalid()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
 
     fireEvent.change(day, { target: { value: '2026-03-04' } })
+    expect(logIt).toHaveTextContent(/^Log it for (?=.*Wednesday)(?=.*4)(?=.*March).*, \+4\spts$/)
     await user.click(logIt)
 
     const message = await findMessage('status', 'Logged Dishes for ')
@@ -807,28 +850,76 @@ describe('search', () => {
 })
 
 describe('who did it today', () => {
-  const doneNow = { lastLoggedAt: new Date().toISOString() }
+  const doneNow = { lastLoggedAt: new Date().toISOString(), timesToday: 1 }
 
-  it('shows the last person of today on the line of the points, and nobody of an earlier day', async () => {
-    const twoDaysAgo = new Date(Date.now() - 48 * HOUR_MS).toISOString()
+  // Only the clock and the timers of the page are fake. It is 18 December.
+  function fakeTimeInOslo(time) {
+    vi.useFakeTimers({
+      now: new Date(`2026-12-18T${time}:00+01:00`),
+      toFake: ['Date', 'setInterval', 'clearInterval'],
+    })
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('shows the last person of today, when, and how often, and nothing of an earlier day', async () => {
+    fakeTimeInOslo('20:00')
+    // 18:16 in Oslo.
+    const evening = { lastLoggedAt: '2026-12-18T17:16:00.000Z' }
     setUp({
       tasks: [
-        { ...dishes, ...doneNow, lastLoggedBy: mia },
-        { ...dishes, ...doneNow, id: 13, name: 'Sweep', lastLoggedBy: { id: 1, username: 'Alp' } },
-        { ...fixSomething, lastLoggedAt: twoDaysAgo, lastLoggedBy: mia },
-        { ...gym, lastLoggedAt: null, lastLoggedBy: null },
+        { ...dishes, ...evening, timesToday: 1, lastLoggedBy: mia },
+        {
+          ...dishes,
+          ...evening,
+          id: 13,
+          name: 'Feed the dog',
+          timesToday: 2,
+          lastLoggedBy: { id: 1, username: 'Alp' },
+        },
+        // 23:59 the evening before.
+        {
+          ...fixSomething,
+          lastLoggedAt: '2026-12-17T22:59:00.000Z',
+          timesToday: 0,
+          lastLoggedBy: mia,
+        },
+        { ...gym, lastLoggedAt: null, timesToday: 0, lastLoggedBy: null },
       ],
     })
 
     const row = await screen.findByRole('button', { name: 'Log Dishes' })
-    expect(row).toHaveAccessibleDescription('4 pts, done by Mia today')
-    expect(screen.getByRole('button', { name: 'Log Sweep' })).toHaveAccessibleDescription(
-      '4 pts, done by You today',
+    expect(row).toHaveAccessibleDescription(/^4 pts ?, done today by Mia at (18:16|6:16\sPM)$/)
+    expect(row).toHaveTextContent(/Mia, (18:16|6:16\sPM)Log$/)
+    const dogRow = screen.getByRole('button', { name: 'Log Feed the dog' })
+    expect(dogRow).toHaveAccessibleDescription(
+      /^4 pts ?, done 2 times today, last by You at (18:16|6:16\sPM)$/,
     )
+    expect(dogRow).toHaveTextContent(/You, (18:16|6:16\sPM)2×todayLog$/)
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveAccessibleDescription(
       '15 pts',
     )
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveAccessibleDescription('4–6 pts')
+  })
+
+  it('shows nothing of yesterday on a page that stays open past midnight', async () => {
+    fakeTimeInOslo('23:50')
+    const { fetchMock } = setUp({
+      tasks: [
+        {
+          ...dishes,
+          lastLoggedAt: '2026-12-18T22:40:00.000Z',
+          timesToday: 2,
+          lastLoggedBy: mia,
+        },
+      ],
+    })
+    const row = await screen.findByRole('button', { name: 'Log Dishes' })
+    expect(row).toHaveAccessibleDescription(/done 2 times today/)
+
+    act(() => void vi.advanceTimersByTime(11 * 60 * 1000))
+
+    expect(row).toHaveAccessibleDescription('4 pts')
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(1)
   })
 
   it('follows a log, and a failed load of the list changes nothing', async () => {
@@ -851,7 +942,7 @@ describe('who did it today', () => {
     const clock = fakeClock()
     clock.pass(1000)
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
-    await waitFor(() => expect(row).toHaveAccessibleDescription('4 pts, done by You today'))
+    await waitFor(() => expect(row).toHaveAccessibleDescription(/done today by You at/))
   })
 })
 
@@ -1023,6 +1114,44 @@ describe('the log sheet', () => {
     expect(await findMessage('status', 'Logged Make dinner, +12 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([{ quantity: 3 }])
+  })
+
+  it('says the picked day right over the names, where one tap logs', async () => {
+    const clock = fakeClock()
+    const { routes, fetchMock, user } = setUp()
+    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
+
+    const sheet = await openSheet(user, clock, 'Gym')
+    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
+    await user.click(within(sheet).getByRole('radio', { name: 'Yesterday' }))
+
+    const dayLine = within(sheet).getByText('Pick one to log for yesterday.')
+    // Under the fields, over the names.
+    const { DOCUMENT_POSITION_PRECEDING, DOCUMENT_POSITION_FOLLOWING } = Node
+    const dayField = within(sheet).getByRole('radio', { name: 'Yesterday' })
+    const push = within(sheet).getByRole('button', { name: 'Push, 4 pts' })
+    expect(dayLine.compareDocumentPosition(dayField)).toBe(DOCUMENT_POSITION_PRECEDING)
+    expect(dayLine.compareDocumentPosition(push)).toBe(DOCUMENT_POSITION_FOLLOWING)
+    await user.click(push)
+    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')
+    expect(body).toMatchObject({ selectedOptionId: 5, completedAt: expect.any(String) })
+  })
+
+  it('says the picked day on the button of a chore with a name field', async () => {
+    const clock = fakeClock()
+    const { user } = setUp({ tasks: [meal] })
+
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
+    await user.click(within(sheet).getByRole('radio', { name: 'Yesterday' }))
+
+    expect(
+      within(sheet).getByRole('button', { name: /^Log it for yesterday, \+2\spts$/ }),
+    ).toBeInTheDocument()
+    await user.type(within(sheet).getByLabelText('What was it? (optional)'), 'Kebab plate')
+    expect(
+      within(sheet).getByRole('button', { name: /^Add and log for yesterday, \+2\spts$/ }),
+    ).toBeInTheDocument()
   })
 
   it('a chore that has names can still be logged without one', async () => {

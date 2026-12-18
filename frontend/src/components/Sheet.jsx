@@ -5,14 +5,20 @@
 // The focus goes back to the button that opened it, if that is still on
 // the page; else the part that draws it moves the focus on.
 // The second tap of a double tap on that button lands in the sheet, or on
-// the backdrop. With pauseTaps, taps this soon after it opens are ignored.
+// the backdrop. With openTap, a tap this soon after it opens and this close
+// to the tap that opened it is ignored. A tap anywhere else counts at once:
+// a person who knows the sheet aims at a button in it within half a second.
 
 import { useEffect, useId, useRef } from 'react'
 import { CloseIcon } from './icons'
 
 export const OPEN_PAUSE_MS = 500
+// About the width of a thumb.
+const SAME_SPOT_PX = 48
 
-export default function Sheet({ title, onClose, pauseTaps = false, children }) {
+// openTap: the tap that opened the sheet, as { x, y } on the screen, where a
+// double tap must do nothing more.
+export default function Sheet({ title, onClose, openTap = null, children }) {
   const dialog = useRef(null)
   const openedAt = useRef(0)
   const titleId = useId()
@@ -36,9 +42,17 @@ export default function Sheet({ title, onClose, pauseTaps = false, children }) {
     onClose()
   }
 
+  function isSecondTap(event) {
+    if (!openTap || Date.now() - openedAt.current >= OPEN_PAUSE_MS) {
+      return false
+    }
+    const distance = Math.hypot(event.clientX - openTap.x, event.clientY - openTap.y)
+    return distance <= SAME_SPOT_PX
+  }
+
   // Runs before every click in the sheet, so it can stop one.
   function handleClickCapture(event) {
-    if (pauseTaps && Date.now() - openedAt.current < OPEN_PAUSE_MS) {
+    if (isSecondTap(event)) {
       event.preventDefault()
       event.stopPropagation()
     }

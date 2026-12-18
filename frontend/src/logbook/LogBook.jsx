@@ -1,7 +1,9 @@
 // Logs, newest first, with a heading for each day (in the household's time
-// zone) and "Show more" for older ones. For 24 hours after a log was typed
-// in, its maker can undo it in one tap, and an admin can remove someone
-// else's log after a confirm. The API checks the same rules.
+// zone) and "Show more" for older ones. For 30 days after a log was typed
+// in, its maker and an admin can take it back: to fix a wrong log, remove it
+// and log it again. Your own log of the last 24 hours has Undo, one tap. The
+// others have Remove, which asks first: an old log is rarely a misclick. The
+// API checks the same rules, but knows no confirm.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -11,18 +13,21 @@ import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import Toast from '../components/Toast'
 import PersonMark from '../people/PersonMark'
-import { removedText, undoneText } from '../tasks/logMessages'
+import { dayInText, removedText, undoneText } from '../tasks/logMessages'
 import { earnedLabel } from '../tasks/points'
 import { dayHeading, dayKey, hasRealTime, makeTimeFormat } from '../tasks/time'
 import { useStatusText } from '../useStatusText'
 
-const UNDO_WINDOW_MS = 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const UNDO_WINDOW_MS = DAY_MS
+// The same as REMOVE_DAYS in the API (backend/services/completion.js).
+const REMOVE_WINDOW_MS = 30 * DAY_MS
 // After an undo the next log moves up, and its Undo can land under the
 // finger: the second tap of a double tap is ignored.
 const TAP_PAUSE_MS = 500
 
-function isRecent(log) {
-  return Date.now() - new Date(log.createdAt).getTime() < UNDO_WINDOW_MS
+function isYoungerThan(log, windowMs) {
+  return Date.now() - new Date(log.createdAt).getTime() < windowMs
 }
 
 // [{ day: '2026-12-18', logs }], in the order of the logs.
@@ -46,12 +51,15 @@ function whatText(log, showChore) {
   return `${names.join(': ')}${amount}`
 }
 
-function removeQuestion(log) {
-  const question = `Remove ${log.user.username}'s ${log.task.name}?`
+// 'Remove Mia's "Dishes" from yesterday? They lose 4 pts.'
+function removeQuestion(log, isMine, timeZone) {
+  const day = dayInText(dayKey(new Date(log.completedAt), timeZone), timeZone)
+  const whose = isMine ? 'your' : `${log.user.username}'s`
+  const question = `Remove ${whose} "${log.task.name}" from ${day}?`
   if (log.pointsEarned === 0) {
     return question
   }
-  return `${question} They lose ${log.pointsEarned} pts.`
+  return `${question} ${isMine ? 'You' : 'They'} lose ${log.pointsEarned} pts.`
 }
 
 // pages: what useLogPages returns, loaded. members: the people in the
@@ -155,8 +163,9 @@ export default function LogBook({
           <ul className="divide-y-2 divide-ink/15">
             {group.logs.map((log) => {
               const isMine = log.user.id === user.id
-              const canUndo = isMine && isRecent(log)
-              const canRemove = !isMine && isAdmin(user) && isRecent(log)
+              const canUndo = isMine && isYoungerThan(log, UNDO_WINDOW_MS)
+              const canRemove =
+                !canUndo && (isMine || isAdmin(user)) && isYoungerThan(log, REMOVE_WINDOW_MS)
               const doneAt = new Date(log.completedAt)
               const time = hasRealTime(doneAt, timeZone) ? timeFormat.format(doneAt) : null
               const timeAndPoints = [time, earnedLabel(log.pointsEarned)].filter(Boolean).join(', ')
@@ -214,7 +223,7 @@ export default function LogBook({
                       onConfirm={() => deleteLog(log, removedText(log))}
                       onCancel={() => cancelRemove(log)}
                     >
-                      {removeQuestion(log)}
+                      {removeQuestion(log, isMine, timeZone)}
                     </ConfirmStep>
                   )}
                   {(canUndo || canRemove) && (

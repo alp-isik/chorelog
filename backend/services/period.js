@@ -58,8 +58,8 @@ function checkPeriod(period, from, to, allowed) {
 }
 
 // The logs a period counts, as completedAt >= since and < until. null: no limit on that side.
-// week, month and year start now in the time zone; a range runs from the start of from to the
-// start of the day after to, so both days count in full.
+// week, month, year and day (today) start now in the time zone; a range runs from the start of
+// from to the start of the day after to, so both days count in full.
 function readPeriod(period, from, to, timeZone) {
   if (period === 'all') {
     return { since: null, until: null }

@@ -2,6 +2,15 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, logs you can trust
+
+- A quick tap in a log sheet counts at once. Only the second tap of a double tap is ignored: one on about the same spot in the first half second.
+- The log button says the day when it is not today: "Log it for yesterday, +4 pts". On a chore with a list, the day is right over the names and stays in view.
+- A chore that was done today shows the time and the count: "You, 18:16 2× today". The API counts it (`timesToday` in `GET /tasks`) with as many queries as before.
+- A page that stays open past midnight no longer shows the logs of yesterday as today.
+- A log can be removed for 30 days after it was typed in, by its maker or an admin. Undo stays one tap for 24 hours. After that, Remove asks first, with the chore and the day.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark: double taps at 3 heights of the screen, "Yesterday" after 0.2 s, two people on one chore, logs of 5 and 31 days ago.
+
 ## 2026-12-18, easier for a new person
 
 - "Make dinner" can be logged without naming the dish: "Log it, +4 pts". A name in the field adds the dish and logs it in one step.

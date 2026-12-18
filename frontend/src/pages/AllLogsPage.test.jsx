@@ -8,6 +8,7 @@ import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000
+const DAY_HOURS = 24
 const PAGE = '/api/completions/page'
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const alp = { id: 1, username: 'Alp', role: 'member' }
@@ -59,6 +60,8 @@ describe('the list', () => {
     }
     const gym = {
       task: { id: 19, name: 'Gym' },
+      // Typed in too long ago for a Remove button.
+      createdAt: '2026-03-03T22:30:00.000Z',
       pointsEarned: 0,
       // 23:30 on Tuesday 3 March in Oslo.
       completedAt: '2026-03-03T22:30:00.000Z',
@@ -213,12 +216,65 @@ describe('show more', () => {
 })
 
 describe('undo and remove', () => {
-  it('a member can undo only their own logs from the last 24 hours', async () => {
-    setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 1), makeLog(3, alp, 25)] })
+  // The names of the buttons in each row, newest log first.
+  function rowButtons() {
+    return screen
+      .getAllByRole('listitem')
+      .map((row) => within(row).queryByRole('button')?.getAttribute('aria-label') ?? null)
+  }
 
-    expect(await screen.findAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+  it('a member can take back only their own logs: Undo for 24 hours, then Remove up to 30 days', async () => {
+    setUp({
+      logs: [
+        makeLog(1, alp, 23),
+        makeLog(2, mia, 23),
+        makeLog(3, alp, 25),
+        makeLog(4, alp, 30 * DAY_HOURS - 1),
+        makeLog(5, alp, 30 * DAY_HOURS + 1),
+      ],
+    })
+    await screen.findAllByRole('listitem')
+
+    expect(rowButtons()).toEqual([
+      'Undo Dishes by Alp',
+      null,
+      'Remove Dishes by Alp',
+      'Remove Dishes by Alp',
+      null,
+    ])
+  })
+
+  it('an admin can remove the logs of everyone up to 30 days', async () => {
+    setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      logs: [
+        makeLog(1, mia, 1),
+        makeLog(2, mia, 30 * DAY_HOURS - 1),
+        makeLog(3, mia, 30 * DAY_HOURS + 1),
+      ],
+    })
+    await screen.findAllByRole('listitem')
+
+    expect(rowButtons()).toEqual(['Remove Dishes by Mia', 'Remove Dishes by Mia', null])
+  })
+
+  it('an own log older than 24 hours asks first, with the chore and the day', async () => {
+    // Typed in 5 days ago, for Wednesday 4 March 2026.
+    const old = makeLog(3, alp, 5 * DAY_HOURS, { completedAt: '2026-03-04T11:00:00.000Z' })
+    const { routes, fetchMock, user } = setUp({ logs: [old] })
+    routes['DELETE /api/completions/3'] = { body: { message: 'Completion deleted.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Dishes by Alp' }))
+
+    const question = screen.getByText(/^Remove your "Dishes" from/)
+    expect(question).toHaveTextContent(
+      /^Remove your "Dishes" from (?=.*Wednesday)(?=.*4)(?=.*March).*\? You lose 4 pts\.$/,
+    )
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(1)
   })
 
   it('undo deletes the log, says so and moves the focus to the next log', async () => {
@@ -268,9 +324,14 @@ describe('undo and remove', () => {
   })
 
   it("an admin removes someone else's log only after a confirm", async () => {
+    const yesterday = new Date(Date.now() - DAY_HOURS * HOUR_MS).toISOString()
     const { routes, fetchMock, user } = setUp({
       user: { ...alpInFlat, role: 'admin' },
-      logs: [makeLog(1, alp, 1), makeLog(2, mia, 1), makeLog(3, mia, 25)],
+      logs: [
+        makeLog(1, alp, 1),
+        makeLog(2, mia, 1, { completedAt: yesterday }),
+        makeLog(3, mia, 31 * DAY_HOURS),
+      ],
     })
     routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
 
@@ -281,7 +342,9 @@ describe('undo and remove', () => {
 
     const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
     await user.click(remove)
-    expect(screen.getByText("Remove Mia's Dishes? They lose 4 pts.")).toBeInTheDocument()
+    expect(
+      screen.getByText('Remove Mia\'s "Dishes" from yesterday? They lose 4 pts.'),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(remove).toHaveFocus()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toEqual([])

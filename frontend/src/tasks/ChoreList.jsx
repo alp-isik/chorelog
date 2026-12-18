@@ -9,7 +9,8 @@
 // row opens LogFormSheet. A tap on a chore with options opens LogSheet,
 // where one tap on an option logs it. After a log, Undo takes the place of
 // "⋯" in the row that was tapped, until its time is up. A chore that was
-// done today shows who did it last, on the line of the points.
+// done today shows who did it last, when, and how often, on the line of the
+// points.
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -20,8 +21,9 @@ import { groupByCategory } from './groupByCategory'
 import LogFormSheet from './LogFormSheet'
 import LogSheet from './LogSheet'
 import { pointsLabel } from './points'
-import { dayKey, today } from './time'
+import { dayKey, makeTimeFormat } from './time'
 import UndoButton from './UndoButton'
+import { useToday } from './useToday'
 
 // After a log or an undo, taps on the row in this time are ignored, so quick
 // taps send one log. Undo is there for a tap that was not meant.
@@ -38,6 +40,7 @@ const SIDE_PAUSE_MS = 500
 export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone, onOptionAdded }) {
   // The id of the picked group, or 'all'.
   const [category, setCategory] = useState('all')
+  const todayKey = useToday(user.group.timeZone)
 
   const groups = groupByCategory(tasks)
   // A picked category that is gone after a reload shows all of them again.
@@ -61,6 +64,7 @@ export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone,
                 key={task.id}
                 task={task}
                 user={user}
+                todayKey={todayKey}
                 onLogged={onLogged}
                 onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
@@ -79,6 +83,7 @@ export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone,
                 key={task.id}
                 task={task}
                 user={user}
+                todayKey={todayKey}
                 onLogged={onLogged}
                 onUndone={onUndone}
                 onOptionAdded={onOptionAdded}
@@ -151,20 +156,28 @@ function CategoryPicker({ groups, picked, onPick }) {
   )
 }
 
-// "You" or a name when the chore was done today, or null.
-function doneTodayBy(task, user) {
+// The last log of the chore, when it was today: { name, time, times }, with
+// "You" or a name, the time ("18:16") and how often it was done today by
+// everyone. Else null.
+function lastDoneToday(task, user, todayKey) {
   if (!task.lastLoggedAt || !task.lastLoggedBy) {
     return null
   }
   const { timeZone } = user.group
-  if (dayKey(new Date(task.lastLoggedAt), timeZone) !== today(timeZone)) {
+  const loggedAt = new Date(task.lastLoggedAt)
+  if (dayKey(loggedAt, timeZone) !== todayKey) {
     return null
   }
-  return task.lastLoggedBy.id === user.id ? 'You' : task.lastLoggedBy.username
+  return {
+    name: task.lastLoggedBy.id === user.id ? 'You' : task.lastLoggedBy.username,
+    time: makeTimeFormat(undefined, timeZone).format(loggedAt),
+    times: task.timesToday,
+  }
 }
 
-function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
-  const [sheetOpen, setSheetOpen] = useState(false)
+function ChoreRow({ task, user, todayKey, onLogged, onUndone, onOptionAdded }) {
+  // The tap that opened the sheet, as { x, y }, or null while it is closed.
+  const [openTap, setOpenTap] = useState(null)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   // The log that Undo takes back, or null when its time is up.
@@ -173,10 +186,11 @@ function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
   // Each undo that fails starts the countdown again, so there is time to
   // read the error and try once more.
   const [failedUndos, setFailedUndos] = useState(0)
+  const sheetOpen = openTap !== null
   const busy = sending || undoing
   const opensSheet = task.hasOptions || task.requiresComment
   const pointsId = useId()
-  const doneBy = doneTodayBy(task, user)
+  const doneToday = lastDoneToday(task, user, todayKey)
   const rowButton = useRef(null)
   const sideBox = useRef(null)
   const errorBox = useRef(null)
@@ -244,40 +258,40 @@ function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
     setUndoing(false)
   }
 
-  function openSheet() {
+  function openSheet(event) {
     setError(null)
-    setSheetOpen(true)
+    setOpenTap({ x: event.clientX, y: event.clientY })
   }
 
-  function handleRowTap() {
+  function handleRowTap(event) {
     if (busy) {
       return
     }
     if (opensSheet) {
-      openSheet()
+      openSheet(event)
       return
     }
     logNow({})
   }
 
-  function handleMoreTap() {
+  function handleMoreTap(event) {
     if (busy || Date.now() - changedAt.current < SIDE_PAUSE_MS) {
       return
     }
-    openSheet()
+    openSheet(event)
   }
 
   // The sheet closes after a log. It gives the focus back to the button that
   // opened it, but Undo takes the place of "⋯": the focus goes to Log.
   async function handleSheetLog(body) {
     if (await logNow(body)) {
-      flushSync(() => setSheetOpen(false))
+      flushSync(() => setOpenTap(null))
       rowButton.current.focus({ preventScroll: true })
     }
   }
 
   function closeSheet() {
-    setSheetOpen(false)
+    setOpenTap(null)
     setError(null)
   }
 
@@ -298,25 +312,15 @@ function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
-            {/* One line, also with a long name: the row keeps its height when
-                the list loads again. */}
-            <span id={pointsId} className="relative flex gap-3 whitespace-nowrap text-muted">
-              {pointsLabel(task)}
-              {doneBy && (
-                <>
-                  <span className="sr-only">, done by {doneBy} today</span>
-                  <span aria-hidden="true" className="flex min-w-0 items-center gap-1">
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="size-4 shrink-0 fill-none stroke-tick stroke-[3.5] [stroke-linecap:round] [stroke-linejoin:round]"
-                    >
-                      <path d="M4 13 L9.5 18.5 L20 6" />
-                    </svg>
-                    <span className="truncate">{doneBy}</span>
-                    <span className="-ml-1">, today</span>
-                  </span>
-                </>
-              )}
+            {/* One line of fixed height, so the row keeps its height when the
+                list loads again. With under 8rem left for who and when, that
+                part wraps onto the line and the points go out of view. */}
+            <span
+              id={pointsId}
+              className="relative flex h-lh flex-wrap-reverse content-end gap-x-3 overflow-hidden whitespace-nowrap text-muted"
+            >
+              <span>{pointsLabel(task)}</span>
+              {doneToday && <DoneToday {...doneToday} />}
             </span>
           </span>
           <span
@@ -361,6 +365,7 @@ function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
           timeZone={user.group.timeZone}
           sending={sending}
           error={error}
+          openTap={openTap}
           onPick={handleSheetLog}
           onOptionAdded={onOptionAdded}
           onClose={closeSheet}
@@ -372,10 +377,42 @@ function ChoreRow({ task, user, onLogged, onUndone, onOptionAdded }) {
           timeZone={user.group.timeZone}
           sending={sending}
           error={error}
+          openTap={openTap}
           onLog={handleSheetLog}
           onClose={closeSheet}
         />
       )}
     </li>
+  )
+}
+
+// "✓ You, 18:16", and "2× today" when it was done more than once today. The
+// word "today" goes out of view when the line is full. Then a long name is
+// cut, never the time or the count.
+function DoneToday({ name, time, times }) {
+  const done = times > 1 ? `done ${times} times today, last by` : 'done today by'
+  return (
+    <>
+      <span className="sr-only">
+        , {done} {name} at {time}
+      </span>
+      <span
+        aria-hidden="true"
+        className="flex h-lh min-w-0 flex-1 basis-32 flex-wrap gap-x-1 overflow-hidden"
+      >
+        <span className="flex max-w-full items-center gap-1">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4 shrink-0 fill-none stroke-tick stroke-[3.5] [stroke-linecap:round] [stroke-linejoin:round]"
+          >
+            <path d="M4 13 L9.5 18.5 L20 6" />
+          </svg>
+          <span className="truncate">{name}</span>
+          <span className="-ml-1">, {time}</span>
+          {times > 1 && <span className="ml-1 font-bold text-ink">{times}×</span>}
+        </span>
+        {times > 1 && <span className="font-bold text-ink">today</span>}
+      </span>
+    </>
   )
 }
