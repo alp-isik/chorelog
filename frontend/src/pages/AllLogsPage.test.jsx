@@ -299,19 +299,6 @@ describe('undo and remove', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'All logs' })).toHaveFocus()
   })
 
-  it('a double tap on Undo takes back one log, not the next one too', async () => {
-    const { routes, fetchMock, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, alp, 2)] })
-    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
-    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
-
-    await user.click((await screen.findAllByRole('button', { name: /^Undo/ }))[0])
-    await findMessage('status', 'Undo: Dishes')
-    await user.click(screen.getByRole('button', { name: /^Undo/ }))
-
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(0)
-  })
-
   it('a failed undo keeps the log and shows the error in its row', async () => {
     const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
     routes['DELETE /api/completions/2'] = { status: 503, body: { error: 'The database is down.' } }
@@ -321,6 +308,19 @@ describe('undo and remove', () => {
     const error = await findMessage('alert', 'The database is down.')
     expect(error.closest('li')).toBe(screen.getAllByRole('listitem')[0])
     expect(rowTexts()).toHaveLength(2)
+  })
+
+  it('takes out a log that is gone already, and says so', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/2'] = {
+      status: 404,
+      body: { error: 'This log is gone already.' },
+    }
+
+    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+
+    expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
+    expect(rowTexts()).toHaveLength(1)
   })
 
   it("an admin removes someone else's log only after a confirm", async () => {

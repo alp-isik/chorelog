@@ -10,9 +10,8 @@ import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
 import LoadFailed from '../components/LoadFailed'
 import ShareInvite from '../components/ShareInvite'
-import Toast from '../components/Toast'
+import { useMessages, useTellIfGone } from '../messages'
 import { useFetch } from '../useFetch'
-import { useStatusText } from '../useStatusText'
 
 export default function InviteSection() {
   const household = useFetch('/group')
@@ -42,13 +41,14 @@ export default function InviteSection() {
 function Invite({ name, code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
-  const message = useStatusText()
+  const { showBriefly } = useMessages()
+  const tellIfGone = useTellIfGone()
   const newCodeButton = useRef(null)
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function closeConfirm() {
     flushSync(() => setConfirming(false))
-    newCodeButton.current.focus()
+    newCodeButton.current?.focus()
   }
 
   async function handleNewCode() {
@@ -56,10 +56,11 @@ function Invite({ name, code, onChanged }) {
     try {
       await apiRequest('/group/invite-code', { method: 'POST' })
       closeConfirm()
-      message.showBriefly('Made a new code.')
+      showBriefly('Made a new code.')
       onChanged()
     } catch (codeError) {
       setError(codeError.message)
+      tellIfGone('Could not make a new code.', codeError)
     }
   }
 
@@ -93,7 +94,6 @@ function Invite({ name, code, onChanged }) {
         </ConfirmStep>
       )}
       <ErrorMessage text={error} className="mt-3" />
-      <Toast text={message.text} />
     </section>
   )
 }

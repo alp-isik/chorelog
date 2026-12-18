@@ -9,6 +9,7 @@ import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import PageHeading from '../components/PageHeading'
+import Reloading from '../components/Reloading'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import { useFetch } from '../useFetch'
@@ -53,22 +54,24 @@ export default function AllLogsPage() {
     return (
       <>
         <PersonPicker members={members} userId={user.id} picked={person} onPick={pickPerson} />
-        <LogBook
-          pages={logs}
-          user={user}
-          members={members}
-          heading={heading}
-          DayHeading="h2"
-          showChore
-          empty={
-            <div className="mt-6">
-              <p className="text-lg text-muted">Nothing logged yet.</p>
-              <Link to="/" className="button-outline mt-3 inline-block">
-                Log a chore
-              </Link>
-            </div>
-          }
-        />
+        <Reloading on={logs.changing}>
+          <LogBook
+            pages={logs}
+            user={user}
+            members={members}
+            heading={heading}
+            DayHeading="h2"
+            showChore
+            empty={
+              <div className="mt-6">
+                <p className="text-lg text-muted">Nothing logged yet.</p>
+                <Link to="/" className="button-outline mt-3 inline-block">
+                  Log a chore
+                </Link>
+              </div>
+            }
+          />
+        </Reloading>
       </>
     )
   }
@@ -76,11 +79,7 @@ export default function AllLogsPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
-      <PageHeading
-        heading={heading}
-        back={back}
-        backLabel={back === '/profile' ? 'Back to profile' : 'Back to Stats'}
-      >
+      <PageHeading heading={heading} back={back}>
         All logs
       </PageHeading>
       {content()}

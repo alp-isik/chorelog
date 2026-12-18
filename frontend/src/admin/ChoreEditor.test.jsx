@@ -140,6 +140,36 @@ describe('the list in edit mode', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
   })
 
+  it('shows the error of a failed archive in the row of the chore', async () => {
+    const { routes, user } = setUp({ tasks: [dishes, walk] })
+    routes['PATCH /api/tasks/11/archive'] = {
+      status: 503,
+      body: { error: 'The database is down.' },
+    }
+    await startEditing(user)
+
+    const archive = await screen.findByRole('button', { name: 'Archive Walk' })
+    await user.click(archive)
+
+    const error = await findMessage('alert', 'The database is down.')
+    expect(error.closest('li')).toContainElement(archive)
+  })
+
+  it('says it when the chore is gone already, and loads the list again', async () => {
+    const { routes, user } = setUp({ tasks: [dishes, walk] })
+    routes['PATCH /api/tasks/11/archive'] = () => {
+      routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+      return { status: 404, body: { error: 'This chore is gone already.' } }
+    }
+    await startEditing(user)
+
+    const archive = await screen.findByRole('button', { name: 'Archive Walk' })
+    await user.click(archive)
+
+    expect(await findMessage('status', 'This chore is gone already.')).toBeInTheDocument()
+    await waitFor(() => expect(archive).not.toBeInTheDocument())
+  })
+
   it('searches chores in edit mode too', async () => {
     const { user } = setUp({ tasks: [dishes, walk] })
     await startEditing(user)

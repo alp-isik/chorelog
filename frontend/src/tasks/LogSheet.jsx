@@ -8,7 +8,7 @@
 // or adds the new name and logs it. With many options that field also
 // searches.
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { isSameLabel, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
@@ -41,13 +41,12 @@ function resultText(count) {
 }
 
 // error: the API's answer to the last log, from ChoreRow. onPick(body)
-// sends the log. openTap: see Sheet.
+// sends the log.
 export default function LogSheet({
   task,
   timeZone,
   sending,
   error,
-  openTap,
   onPick,
   onOptionAdded,
   onClose,
@@ -57,7 +56,6 @@ export default function LogSheet({
   const [detailsOpen, setDetailsOpen] = useState(task.requiresComment)
   const [problem, setProblem] = useState(null)
   const [typed, setTyped] = useState('')
-  const errorBox = useRef(null)
   const id = useId()
   const errorId = `${id}-error`
   const errorText = problem?.text ?? error
@@ -69,13 +67,6 @@ export default function LogSheet({
   const searching = isLong && typed.trim() !== ''
   const recent = isLong && !searching ? loggedLast(options, RECENT_COUNT) : []
   const listed = searching ? options.filter((option) => matchesText(option.label, typed)) : options
-
-  // The error line is near the top: a long list may hide it.
-  useEffect(() => {
-    if (errorText) {
-      errorBox.current.scrollIntoView({ block: 'nearest' })
-    }
-  }, [errorText])
 
   // False when the amount, the note or the day has a problem: it shows,
   // with the fields open.
@@ -133,7 +124,7 @@ export default function LogSheet({
   )
 
   return (
-    <Sheet title={task.name} onClose={onClose} openTap={openTap}>
+    <Sheet title={task.name} onClose={onClose}>
       <button
         type="button"
         onClick={() => setDetailsOpen((open) => !open)}
@@ -164,7 +155,7 @@ export default function LogSheet({
           errorId={errorId}
         />
       </div>
-      <div ref={errorBox} className="relative">
+      <div className="relative">
         <ErrorMessage id={errorId} text={errorText} className="mt-3" />
       </div>
 
@@ -290,17 +281,23 @@ function NameForm({
     }
 
     setAdding(true)
+    let added = null
     try {
       const data = await apiRequest(`/tasks/${task.id}/options`, {
         method: 'POST',
         body: { label: name.trim() },
       })
-      onAdded()
-      onLog(data.option)
+      added = data.option
     } catch (addError) {
       setError(addError.message)
     }
     setAdding(false)
+    // Also after an error: the name may be saved, and only the answer got
+    // lost. Then the next try finds it on the list.
+    onAdded()
+    if (added) {
+      onLog(added)
+    }
   }
 
   return (

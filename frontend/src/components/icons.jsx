@@ -12,7 +12,7 @@ function LineIcon({ children }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="size-6 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+      className="size-6 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
     >
       {children}
     </svg>

@@ -11,8 +11,8 @@ import { checkDetails, detailsBody, pickedDayText, useLogDetails } from './logIn
 import { earnedLabel, pointsFor } from './points'
 
 // error: the API's answer to the last log, from ChoreRow. onLog(body) sends
-// the log. openTap: see Sheet.
-export default function LogFormSheet({ task, timeZone, sending, error, openTap, onLog, onClose }) {
+// the log.
+export default function LogFormSheet({ task, timeZone, sending, error, onLog, onClose }) {
   const [details, changeDetails] = useLogDetails()
   const [problem, setProblem] = useState(null)
   const errorId = useId()
@@ -38,7 +38,7 @@ export default function LogFormSheet({ task, timeZone, sending, error, openTap, 
   }
 
   return (
-    <Sheet title={task.name} onClose={onClose} openTap={openTap}>
+    <Sheet title={task.name} onClose={onClose}>
       <form onSubmit={handleSubmit} className="mt-4 space-y-5">
         <LogDetails
           task={task}

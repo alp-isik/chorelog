@@ -2,9 +2,9 @@
 // notes, how often each chore was done in a period, and the links to a
 // chore's page and to all logs.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
@@ -139,7 +139,7 @@ describe('how often', () => {
       within(group)
         .getAllByRole('radio')
         .map((radio) => radio.labels[0].textContent),
-    ).toEqual(['All', 'Year', 'Month', 'Week', 'Dates'])
+    ).toEqual(['All', 'Year', 'Month', 'Week', 'Last week', 'Dates'])
     expect(within(group).getByRole('radio', { name: 'Week' })).toBeChecked()
     expect(within(group).getByRole('radio', { name: 'Dates' }).labels[0]).toHaveAttribute(
       'title',
@@ -180,6 +180,43 @@ describe('how often', () => {
     expect(await screen.findByText('Every log so far. 40 chores done.')).toBeInTheDocument()
     expect(countRows().map((row) => row.textContent)).toEqual(['Dishes40 times'])
     expect(sentBodies(fetchMock, 'GET', '/api/stats?period=all')).toHaveLength(1)
+  })
+
+  it('keeps the old numbers with a loading sign while another period loads', async () => {
+    let answer
+    const { user } = setUp({
+      routes: { 'GET /api/stats?period=month': () => new Promise((resolve) => (answer = resolve)) },
+    })
+    await screen.findByText(/7 chores done/)
+
+    await user.click(screen.getByRole('radio', { name: 'Month' }))
+
+    expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
+    expect(screen.getByText(/7 chores done/)).toBeInTheDocument()
+    answer({ body: { ...weekStats, period: 'month', chores: [weekStats.chores[0]] } })
+    expect(await screen.findByText(/5 chores done/)).toBeInTheDocument()
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+  })
+
+  it('shows last week from its own button', async () => {
+    const { user } = setUp({
+      routes: {
+        'GET /api/stats?period=last-week': {
+          body: {
+            ...weekStats,
+            period: 'last-week',
+            since: '2026-12-06T23:00:00.000Z',
+            until: '2026-12-13T23:00:00.000Z',
+            chores: [{ id: 10, name: 'Dishes', times: 9, previousTimes: 4 }],
+          },
+        },
+      },
+    })
+
+    await user.click(await screen.findByRole('radio', { name: 'Last week' }))
+
+    expect(await screen.findByText(/9 chores done/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Last week' })).toBeChecked()
   })
 
   it('compares a range of days with as many days before it', async () => {
@@ -264,6 +301,24 @@ describe('the ways out of Stats', () => {
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
     expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+  })
+
+  it('is as it was left after Back: the open list and the place on the page', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    const { user } = setUp({ routes: choreRoutes })
+    await user.click(await screen.findByRole('button', { name: /^Show all/ }))
+    const shown = noteTexts()
+    window.scrollY = 640
+    fireEvent.scroll(window)
+
+    await user.click(screen.getByRole('link', { name: /^Dishes ?today$/ }))
+    await screen.findByRole('heading', { level: 1, name: 'Dishes' })
+    window.scrollY = 0
+    await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
+
+    await screen.findByRole('heading', { level: 1, name: 'Stats' })
+    expect(noteTexts()).toEqual(shown)
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 640)
   })
 
   it('a note opens the page of the chore', async () => {

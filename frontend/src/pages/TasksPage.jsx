@@ -2,11 +2,12 @@
 // chores, and the chores to log (with your usual ones on top). Admins also
 // set up the chores here: "Edit list" turns on edit mode (ChoreEditor), and
 // "Done" in its place turns it off. A search with no match offers to add the
-// chore, or says who can.
+// chore, or says who can. After a log the search field is empty again, and the
+// found chores stay, so Undo stays in view.
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
@@ -16,29 +17,28 @@ import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import StatusMessage from '../components/StatusMessage'
-import Toast from '../components/Toast'
 import { PencilIcon } from '../components/icons'
+import { useKeptScroll, useKeptState } from '../keptPlace'
+import { useMessages } from '../messages'
 import PointsBar from '../points/PointsBar'
-import { USUAL_COUNT, USUAL_DAYS, usualChores } from '../profile/stats'
+import { USUAL_COUNT, USUAL_DAYS, keepPlaces, usualChores } from '../profile/stats'
+import { readUsualOrder, saveUsualOrder } from '../profile/usualOrder'
 import ChoreList from '../tasks/ChoreList'
 import { loggedText, undoneText } from '../tasks/logMessages'
 import { matchesSearch } from '../tasks/search'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-import { useStatusText } from '../useStatusText'
 
-// "Your usual" (see usualChores): your top chores that are still in use. A
-// chore archived since is left out, so it takes no place. Without the logs
-// (they failed to load), there is no "Your usual".
-function findUsualTasks(monthLogs, tasks, userId) {
-  if (monthLogs.error) {
+// The ids of "Your usual" (see usualChores and keepPlaces), in their order. A
+// chore archived since is left out, so it takes no place. While something
+// loads, or without the logs (they failed to load), there is no "Your usual".
+function findUsualIds(monthLogs, tasks, userId, lastOrder) {
+  if (!monthLogs || !tasks) {
     return []
   }
-  const myLogs = monthLogs.data.completions.filter((log) => log.user.id === userId)
-  return usualChores(myLogs)
-    .map((chore) => tasks.find((task) => task.id === chore.id))
-    .filter((task) => task !== undefined)
-    .slice(0, USUAL_COUNT)
+  const myLogs = monthLogs.completions.filter((log) => log.user.id === userId)
+  const usual = usualChores(myLogs).filter((chore) => tasks.some((task) => task.id === chore.id))
+  return keepPlaces(usual, lastOrder).map((chore) => chore.id)
 }
 
 // "Kim or Sam": who can add a chore, for a member. members: the people in
@@ -61,44 +61,82 @@ export default function TasksPage() {
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
   const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
-  const message = useStatusText()
-  const [search, setSearch] = useState('')
+  const { showBriefly } = useMessages()
+  // found: the search before the last log. Its chores stay until the person
+  // types again or taps "Show all chores".
+  const [search, setSearch] = useKeptState('search', { text: '', found: '' })
+  const [lastUsualOrder] = useState(() => readUsualOrder(user.id))
+  const usualIds = findUsualIds(monthLogs.data, tasks.data?.tasks, user.id, lastUsualOrder)
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
   const editing = editOn && canEdit
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
   const [startSheet, setStartSheet] = useState(location.state?.sheet ?? null)
   const editSwitch = useRef(null)
+  const searchField = useRef(null)
+  // The list waits for "Your usual" and the points bar above it, so no row
+  // moves under a finger after it shows.
+  const loading = tasks.loading || monthLogs.loading || points.loading
+  useKeptScroll(!loading)
 
-  function handleLogged(completion) {
-    message.showBriefly(loggedText(completion, user.group.timeZone))
+  // For the next visit. As a text, so it runs only when the order changes.
+  const usualOrder = JSON.stringify(usualIds)
+  useEffect(() => {
+    if (usualOrder !== '[]') {
+      saveUsualOrder(user.id, JSON.parse(usualOrder))
+    }
+  }, [user.id, usualOrder])
+
+  // The points, and who did it last today in the row.
+  function reloadList() {
     points.reload()
-    // For who did it last today, in the row.
-    tasks.refresh()
+    tasks.reload()
+  }
+
+  function handleLogged(answer) {
+    showBriefly(loggedText(answer, user))
+    reloadList()
+    // Only the search of this log: the person may have typed the next one.
+    if (search.text.trim() !== '') {
+      setSearch((current) =>
+        current.text === search.text ? { text: '', found: search.text } : current,
+      )
+    }
   }
 
   function handleUndone(completion) {
-    message.showBriefly(undoneText(completion))
-    points.reload()
-    tasks.refresh()
+    showBriefly(undoneText(completion))
+    reloadList()
   }
 
   // text: what was done in edit mode, when it needs a message.
   function handleEdited(text) {
     if (text) {
-      message.showBriefly(text)
+      showBriefly(text)
     }
     tasks.reload()
   }
 
-  // The search now shows the new chore, with its Log button.
+  // The search now shows the new chore, with its Log button. After a slow
+  // save, a person who searches for something else is left alone.
   function handleMissingAdded(task) {
-    setSearch(task.name)
     handleEdited(`Added ${task.name}.`)
-    heading.current.focus({ preventScroll: true })
+    setSearch((current) =>
+      current.text === search.text ? { text: task.name, found: '' } : current,
+    )
+    if (document.activeElement !== searchField.current) {
+      heading.current?.focus({ preventScroll: true })
+    }
+  }
+
+  // The button goes away: the focus goes to the search field.
+  function showAllChores() {
+    setSearch({ text: '', found: '' })
+    searchField.current.focus({ preventScroll: true })
   }
 
   function toggleEditing() {
+    setSearch((current) => ({ ...current, found: '' }))
     setStartSheet(null)
     setEditOn((on) => !on)
   }
@@ -144,9 +182,7 @@ export default function TasksPage() {
     if (tasks.error) {
       return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
     }
-    // The list waits for "Your usual" and the points bar above it, so no row
-    // moves under a finger after it shows.
-    if (tasks.loading || monthLogs.loading || points.loading) {
+    if (loading) {
       return <p className="mt-4 text-muted">Loading chores…</p>
     }
     const allTasks = tasks.data.tasks
@@ -154,7 +190,7 @@ export default function TasksPage() {
       return (
         <ChoreEditor
           tasks={allTasks}
-          search={search}
+          search={search.text}
           timeZone={user.group.timeZone}
           isOwner={user.role === 'owner'}
           initialSheet={startSheet}
@@ -167,7 +203,8 @@ export default function TasksPage() {
     if (allTasks.length === 0) {
       return emptyMessage()
     }
-    const shownTasks = allTasks.filter((task) => matchesSearch(task, search))
+    const filter = search.text.trim() || search.found
+    const shownTasks = allTasks.filter((task) => matchesSearch(task, filter))
     if (shownTasks.length === 0) {
       return (
         <div className="mt-4">
@@ -175,21 +212,30 @@ export default function TasksPage() {
             No chores match.
             {!canEdit && ` Ask ${adminNames(points.data?.members)} to add it.`}
           </p>
-          {canEdit && <AddMissingChore name={search.trim()} onAdded={handleMissingAdded} />}
+          {canEdit && <AddMissingChore name={filter.trim()} onAdded={handleMissingAdded} />}
         </div>
       )
     }
     // "Your usual" waits while a search shows: it would show the same chores twice.
-    const searching = search.trim() !== ''
+    const usualTasks = usualIds
+      .slice(0, USUAL_COUNT)
+      .map((id) => allTasks.find((task) => task.id === id))
     return (
-      <ChoreList
-        tasks={shownTasks}
-        user={user}
-        usualTasks={searching ? [] : findUsualTasks(monthLogs, allTasks, user.id)}
-        onLogged={handleLogged}
-        onUndone={handleUndone}
-        onOptionAdded={tasks.reload}
-      />
+      <>
+        <ChoreList
+          tasks={shownTasks}
+          user={user}
+          usualTasks={filter ? [] : usualTasks}
+          onLogged={handleLogged}
+          onUndone={handleUndone}
+          onListChanged={reloadList}
+        />
+        {!search.text && search.found && (
+          <button type="button" onClick={showAllChores} className="button-outline mt-4 w-full">
+            Show all chores
+          </button>
+        )}
+      </>
     )
   }
 
@@ -211,11 +257,12 @@ export default function TasksPage() {
           }
         >
           <input
+            ref={searchField}
             type="search"
             aria-label="Search chores"
             placeholder="Search chores"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={search.text}
+            onChange={(event) => setSearch({ text: event.target.value, found: '' })}
             className="field-input min-w-0 flex-1"
           />
           {canEdit && (
@@ -258,8 +305,6 @@ export default function TasksPage() {
       {pointsContent()}
       {listTools()}
       {choresContent()}
-
-      <Toast text={message.text} />
     </main>
   )
 }

@@ -8,6 +8,7 @@
 
 import { chromium } from 'playwright-core'
 import {
+  leaveInvitePage,
   phoneContext,
   register,
   sendLogIn,
@@ -107,7 +108,7 @@ async function logIn(page) {
 async function makeAccount(page) {
   await register(page, { name: 'Speed check', email: EMAIL, password: PASSWORD })
   await startHousehold(page, 'Speed check')
-  await page.getByRole('button', { name: 'Go to my household' }).click()
+  await leaveInvitePage(page)
 }
 
 // The times of a cold load of the chores page, with no files in the cache.

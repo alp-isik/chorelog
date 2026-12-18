@@ -50,6 +50,7 @@ describe('login and guards', () => {
 
     expect(await findMessage('alert', 'Wrong email or password.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.queryByText(/You were logged out/)).not.toBeInTheDocument()
     expect(getToken()).toBeNull()
   })
 
@@ -117,7 +118,38 @@ describe('login and guards', () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText('You were logged out. Log in again.')).toBeInTheDocument()
     expect(getToken()).toBeNull()
+  })
+
+  it('goes to the login page with the reason when another tab logs out', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
+    renderApp('/')
+    await screen.findByRole('heading', { level: 1, name: 'Chores' })
+
+    // What the other tab does, and how the browser tells this one.
+    localStorage.clear()
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: null })))
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText('You were logged out. Log in again.')).toBeInTheDocument()
+  })
+
+  it('goes to the login page when the login ended, on the next thing the person does', async () => {
+    saveToken('tok')
+    const routes = { 'GET /api/auth/me': { body: { user: alpInFlat } } }
+    mockApi(routes)
+    renderApp('/')
+    await screen.findByRole('heading', { level: 1, name: 'Chores' })
+
+    const ended = { status: 401, body: { error: 'Invalid or expired token.' } }
+    routes['GET /api/tasks'] = ended
+    routes['GET /api/stats?period=week'] = ended
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Stats' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText('You were logged out. Log in again.')).toBeInTheDocument()
   })
 
   it('keeps the token when the API is down, and tries again on a click', async () => {
@@ -143,6 +175,8 @@ describe('login and guards', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Log out' }))
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    // They did it themselves: no reason to give.
+    expect(screen.queryByText(/You were logged out/)).not.toBeInTheDocument()
     expect(getToken()).toBeNull()
   })
 

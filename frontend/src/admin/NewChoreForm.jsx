@@ -4,12 +4,12 @@
 // away that list later, and it saves the chore and its list at once.
 
 import { useId, useRef, useState } from 'react'
-import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
+import { useTellIfGone } from '../messages'
+import { postOnce } from '../postOnce'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import {
   MAX_OPTION_LABEL,
-  MAX_POINTS,
   checkChore,
   checkOptions,
   choreBody,
@@ -41,6 +41,7 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
   const errorId = useId()
   const listHelpId = useId()
   const addOptionButton = useRef(null)
+  const tellIfGone = useTellIfGone()
   const rows = filledRows(options, values.basePoints)
 
   function changeValue(field, value) {
@@ -82,10 +83,11 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
     setError(null)
     setSending(true)
     try {
-      const data = await apiRequest('/tasks', { method: 'POST', body })
+      const data = await postOnce('/tasks', body)
       onAdded(data.task)
     } catch (createError) {
       setError({ text: createError.message })
+      tellIfGone(`Could not add ${body.name}.`, createError)
       setSending(false)
     }
   }
@@ -143,11 +145,7 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
                   <label className="w-20">
                     <span className="block text-sm font-bold">Points {index + 1}</span>
                     <input
-                      type="number"
                       inputMode="numeric"
-                      min={0}
-                      max={MAX_POINTS}
-                      step={1}
                       placeholder={values.basePoints}
                       aria-invalid={pointsFailed}
                       aria-describedby={pointsFailed ? errorId : undefined}

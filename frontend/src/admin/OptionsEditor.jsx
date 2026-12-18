@@ -7,40 +7,44 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import { changedFields } from '../changedFields'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import Toast from '../components/Toast'
+import { useSave } from '../useSave'
 import { useStatusText } from '../useStatusText'
-import { MAX_OPTION_LABEL, MAX_POINTS, checkLabelIsFree, checkOption } from './choreInput'
+import { MAX_OPTION_LABEL, checkLabelIsFree, checkOption } from './choreInput'
 
 export default function OptionsEditor({ task, onChanged }) {
   const message = useStatusText()
-  const [error, setError] = useState(null)
   const heading = useRef(null)
   const activeOptions = task.options.filter((option) => option.isActive)
   const archivedOptions = task.options.filter((option) => !option.isActive)
   const optionsPath = `/tasks/${task.id}/options`
 
-  // Runs one API call, then says what happened and loads the chore again.
+  // Runs one API call, then says what happened and loads the chore again. What
+  // is gone already needs no change: then the API's text says that. Any other
+  // error throws, and the row with the button shows it (useSave).
   async function save(request, text) {
-    setError(null)
     try {
       await request()
-      message.showBriefly(text)
+    } catch (error) {
+      if (error.status !== 404) {
+        throw error
+      }
+      message.showBriefly(error.message)
       onChanged()
-      return true
-    } catch (saveError) {
-      setError(saveError.message)
-      return false
+      return
     }
+    message.showBriefly(text)
+    onChanged()
   }
 
   // A change can build the row again or take it away, with the button that
   // had the focus: after a change that worked, the focus moves to the heading.
   async function saveRow(request, text) {
-    if (await save(request, text)) {
-      heading.current.focus()
-    }
+    await save(request, text)
+    heading.current?.focus()
   }
 
   return (
@@ -62,7 +66,7 @@ export default function OptionsEditor({ task, onChanged }) {
             onSave={(fields) =>
               saveRow(
                 () => apiRequest(`${optionsPath}/${option.id}`, { method: 'PATCH', body: fields }),
-                `Saved ${fields.label}.`,
+                `Saved ${fields.label ?? option.label}.`,
               )
             }
             onRemove={() =>
@@ -85,35 +89,25 @@ export default function OptionsEditor({ task, onChanged }) {
         }
       />
 
-      <ErrorMessage text={error} className="mt-4" />
-
       {archivedOptions.length > 0 && (
         <>
           <h4 className="mt-8 font-marker text-xl font-bold">Archived</h4>
           <ul className="mt-2 divide-y-2 divide-ink/15">
             {archivedOptions.map((option) => (
-              <li key={option.id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1 break-words">
-                  {option.label} <span className="text-muted">{option.points} pts</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    saveRow(
-                      () =>
-                        apiRequest(`${optionsPath}/${option.id}`, {
-                          method: 'PATCH',
-                          body: { isActive: true },
-                        }),
-                      `Brought back ${option.label}.`,
-                    )
-                  }
-                  aria-label={`Bring back ${option.label}`}
-                  className="button-outline"
-                >
-                  Bring back
-                </button>
-              </li>
+              <ArchivedOption
+                key={option.id}
+                option={option}
+                onBringBack={() =>
+                  saveRow(
+                    () =>
+                      apiRequest(`${optionsPath}/${option.id}`, {
+                        method: 'PATCH',
+                        body: { isActive: true },
+                      }),
+                    `Brought back ${option.label}.`,
+                  )
+                }
+              />
             ))}
           </ul>
         </>
@@ -126,23 +120,25 @@ export default function OptionsEditor({ task, onChanged }) {
 function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
   const [label, setLabel] = useState(option.label)
   const [points, setPoints] = useState(String(option.points))
-  const [error, setError] = useState(null)
+  // A field with a problem: { field, text }. An error of the API has no field.
+  const [problem, setProblem] = useState(null)
+  const { error, saving, save } = useSave()
   const [confirming, setConfirming] = useState(false)
   const removeButton = useRef(null)
   const errorId = useId()
-  const labelFailed = error?.field === 'label'
-  const pointsFailed = error?.field === 'points'
+  const labelFailed = problem?.field === 'label'
+  const pointsFailed = problem?.field === 'points'
   const changed = label !== option.label || points !== String(option.points)
 
   function handleSave(event) {
     event.preventDefault()
-    const problem = checkOption(label, points) ?? checkLabelIsFree(label, otherOptions)
-    if (problem) {
-      setError(problem)
+    const found = checkOption(label, points) ?? checkLabelIsFree(label, otherOptions)
+    setProblem(found)
+    if (found) {
       return
     }
-    setError(null)
-    onSave({ label: label.trim(), points: Number(points) })
+    const fields = changedFields(option, { label: label.trim(), points: Number(points) })
+    save(() => onSave(fields), `Could not save ${option.label}.`)
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.
@@ -154,9 +150,15 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
   if (confirming) {
     return (
       <li>
-        <ConfirmStep confirmLabel="Remove" danger onConfirm={onRemove} onCancel={cancelRemove}>
+        <ConfirmStep
+          confirmLabel="Remove"
+          danger
+          onConfirm={() => save(onRemove, `Could not remove ${option.label}.`)}
+          onCancel={cancelRemove}
+        >
           Remove <span className="font-bold">{option.label}</span>? Its past logs keep their points.
         </ConfirmStep>
+        <ErrorMessage text={error} className="mt-2" />
       </li>
     )
   }
@@ -180,11 +182,7 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
         <label className="w-20">
           <span className="block text-sm font-bold">Points</span>
           <input
-            type="number"
             inputMode="numeric"
-            min={0}
-            max={MAX_POINTS}
-            step={1}
             required
             aria-label={`Points of ${option.label}`}
             aria-invalid={pointsFailed}
@@ -195,7 +193,12 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
           />
         </label>
         {changed ? (
-          <button type="submit" aria-label={`Save ${option.label}`} className="button-outline h-11">
+          <button
+            type="submit"
+            aria-disabled={saving}
+            aria-label={`Save ${option.label}`}
+            className="button-outline h-11"
+          >
             Save
           </button>
         ) : (
@@ -212,7 +215,31 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
           </button>
         )}
       </form>
-      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
+      <ErrorMessage id={errorId} text={problem?.text ?? error} className="mt-1" />
+    </li>
+  )
+}
+
+function ArchivedOption({ option, onBringBack }) {
+  const { error, saving, save } = useSave()
+
+  return (
+    <li className="py-2">
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1 break-words">
+          {option.label} <span className="text-muted">{option.points} pts</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => save(onBringBack, `Could not bring back ${option.label}.`)}
+          aria-disabled={saving}
+          aria-label={`Bring back ${option.label}`}
+          className="button-outline"
+        >
+          Bring back
+        </button>
+      </div>
+      <ErrorMessage text={error} className="mt-2" />
     </li>
   )
 }
@@ -220,21 +247,21 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
 function AddOptionForm({ options, onAdd }) {
   const [label, setLabel] = useState('')
   const [points, setPoints] = useState('')
-  const [error, setError] = useState(null)
+  const [problem, setProblem] = useState(null)
+  const { error, saving, save } = useSave()
   const errorId = useId()
-  const labelFailed = error?.field === 'label'
-  const pointsFailed = error?.field === 'points'
+  const labelFailed = problem?.field === 'label'
+  const pointsFailed = problem?.field === 'points'
 
   async function handleAdd(event) {
     event.preventDefault()
-    const problem = checkOption(label, points) ?? checkLabelIsFree(label, options)
-    if (problem) {
-      setError(problem)
+    const found = checkOption(label, points) ?? checkLabelIsFree(label, options)
+    setProblem(found)
+    if (found) {
       return
     }
-    setError(null)
-    const added = await onAdd({ label: label.trim(), points: Number(points) })
-    if (added) {
+    const fields = { label: label.trim(), points: Number(points) }
+    if (await save(() => onAdd(fields), `Could not add ${fields.label}.`)) {
       setLabel('')
       setPoints('')
     }
@@ -258,11 +285,7 @@ function AddOptionForm({ options, onAdd }) {
         <label className="w-20">
           <span className="block text-sm font-bold">New points</span>
           <input
-            type="number"
             inputMode="numeric"
-            min={0}
-            max={MAX_POINTS}
-            step={1}
             required
             aria-invalid={pointsFailed}
             aria-describedby={pointsFailed ? errorId : undefined}
@@ -271,11 +294,11 @@ function AddOptionForm({ options, onAdd }) {
             className="field-input mt-1"
           />
         </label>
-        <button type="submit" className="button-outline h-11">
+        <button type="submit" aria-disabled={saving} className="button-outline h-11">
           Add
         </button>
       </div>
-      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
+      <ErrorMessage id={errorId} text={problem?.text ?? error} className="mt-1" />
     </form>
   )
 }

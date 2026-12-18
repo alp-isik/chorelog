@@ -1,6 +1,7 @@
 // The periods the points and the stats count logs in: this week (from
-// Monday), month or year, all time, or a range of days. The days start in
-// the household's time zone, so everyone in it sees the same totals.
+// Monday), last week, this month or year, all time, or a range of days. The
+// days start in the household's time zone, so everyone in it sees the same
+// totals.
 
 const { Op } = require('sequelize')
 const { DateTime } = require('luxon')
@@ -58,8 +59,9 @@ function checkPeriod(period, from, to, allowed) {
 }
 
 // The logs a period counts, as completedAt >= since and < until. null: no limit on that side.
-// week, month, year and day (today) start now in the time zone; a range runs from the start of
-// from to the start of the day after to, so both days count in full.
+// week, month, year and day (today) start now in the time zone; last-week is the whole week
+// before this one; a range runs from the start of from to the start of the day after to, so
+// both days count in full.
 function readPeriod(period, from, to, timeZone) {
   if (period === 'all') {
     return { since: null, until: null }
@@ -69,7 +71,12 @@ function readPeriod(period, from, to, timeZone) {
     const until = DateTime.fromISO(to, { zone: timeZone }).plus({ days: 1 })
     return { since: since.toJSDate(), until: until.toJSDate() }
   }
-  const since = DateTime.now().setZone(timeZone).startOf(period)
+  const now = DateTime.now().setZone(timeZone)
+  if (period === 'last-week') {
+    const thisWeek = now.startOf('week')
+    return { since: thisWeek.minus({ weeks: 1 }).toJSDate(), until: thisWeek.toJSDate() }
+  }
+  const since = now.startOf(period)
   return { since: since.toJSDate(), until: null }
 }
 

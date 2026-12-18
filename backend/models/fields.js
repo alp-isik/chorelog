@@ -53,4 +53,28 @@ function pointsField(label) {
   }
 }
 
-module.exports = { nameField, pointsField }
+// The random id the app sends with a new log or chore (requestId). When the
+// answer gets lost, the app sends the same id again, and a unique index on
+// the person and this id keeps the second try from saving it twice. Null
+// for a client that sends none.
+function requestIdField() {
+  return {
+    type: DataTypes.STRING(64),
+    allowNull: true,
+    validate: {
+      isRequestId(value) {
+        if (value === null || value === undefined) {
+          return
+        }
+        if (typeof value !== 'string' || !/^[\w-]{8,64}$/.test(value)) {
+          throw new Error('requestId must be 8 to 64 letters, digits, - or _.')
+        }
+      },
+    },
+  }
+}
+
+// Only the API needs it: no answer holds it.
+const hideRequestId = { attributes: { exclude: ['requestId'] } }
+
+module.exports = { nameField, pointsField, requestIdField, hideRequestId }

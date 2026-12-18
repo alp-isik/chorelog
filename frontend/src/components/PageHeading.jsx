@@ -1,14 +1,35 @@
 // The top of a page under a tab: an arrow back, and the page's h1 beside it.
 
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { backLabel } from './backLabel'
 import { BackIcon } from './icons'
 
 // heading: the ref from usePageTitle. back: the address the arrow goes to.
-// backLabel: "Back to Stats".
-export default function PageHeading({ heading, back, backLabel, children }) {
+export default function PageHeading({ heading, back, children }) {
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const label = backLabel(back)
+
+  // state.back says that the page before is in the browser history. One step
+  // back keeps its place (keptPlace.js), a new visit would start at the top.
+  // With a modifier key, the link opens in a new tab.
+  function handleClick(event) {
+    if (!state?.back || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return
+    }
+    event.preventDefault()
+    navigate(-1)
+  }
+
   return (
     <div className="mt-4 flex items-start gap-3">
-      <Link to={back} aria-label={backLabel} title={backLabel} className="button-icon">
+      <Link
+        to={back}
+        onClick={handleClick}
+        aria-label={label}
+        title={label}
+        className="button-icon"
+      >
         <BackIcon />
       </Link>
       <h1

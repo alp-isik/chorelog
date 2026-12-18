@@ -11,6 +11,7 @@ import { podiumPeople } from '../art/podiumPeople'
 import { ROLE_NAMES } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
+import { useTellIfGone } from '../messages'
 
 const ACTIONS = {
   makeAdmin: {
@@ -18,6 +19,7 @@ const ACTIONS = {
     question: (name) =>
       `Make ${name} an admin? Admins add and change chores, and can remove members.`,
     done: (name) => `${name} is an admin now.`,
+    failed: (name) => `Could not make ${name} an admin.`,
     request: (id) =>
       apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'admin' } }),
   },
@@ -25,6 +27,7 @@ const ACTIONS = {
     label: 'Make member',
     question: (name) => `Make ${name} a member? Members log chores, but can't change them.`,
     done: (name) => `${name} is a member now.`,
+    failed: (name) => `Could not make ${name} a member.`,
     request: (id) =>
       apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'member' } }),
   },
@@ -33,6 +36,7 @@ const ACTIONS = {
     question: (name) =>
       `Hand the household to ${name}? ${name} becomes the owner and you become an admin. Only ${name} can hand it back.`,
     done: (name) => `${name} is the owner now.`,
+    failed: (name) => `Could not make ${name} the owner.`,
     request: (id) => apiRequest(`/group/members/${id}/make-owner`, { method: 'POST' }),
   },
   remove: {
@@ -41,6 +45,7 @@ const ACTIONS = {
     question: (name) =>
       `Remove ${name} from the household? Their logs stay, but they leave the points list.`,
     done: (name) => `Removed ${name} from the household.`,
+    failed: (name) => `Could not remove ${name}.`,
     request: (id) => apiRequest(`/group/members/${id}`, { method: 'DELETE' }),
   },
 }
@@ -74,7 +79,7 @@ export default function MemberList({ members, me, focusAfterChange, onChanged })
   // shows the error.
   async function saveRow(request, changes) {
     await request()
-    focusAfterChange.current.focus({ preventScroll: true })
+    focusAfterChange.current?.focus({ preventScroll: true })
     onChanged(changes)
   }
 
@@ -116,6 +121,7 @@ function MemberRow({
   const [picked, setPicked] = useState(null)
   const [error, setError] = useState(null)
   const actionsButton = useRef(null)
+  const tellIfGone = useTellIfGone()
 
   function close() {
     setOpen(false)
@@ -133,6 +139,7 @@ function MemberRow({
       close()
     } catch (actionError) {
       setError(actionError.message)
+      tellIfGone(ACTIONS[picked].failed(member.username), actionError)
     }
   }
 

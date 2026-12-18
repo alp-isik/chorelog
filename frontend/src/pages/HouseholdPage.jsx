@@ -2,9 +2,10 @@
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
-// all time, this month, this week or a range of days (highest first), their
-// roles and the actions on them. Last, the invite code (admins). The days
-// start in the household's time zone, so everyone sees the same totals.
+// all time, this month, this week, last week or a range of days (highest
+// first), their roles and the actions on them. Last, the invite code (admins).
+// The days start in the household's time zone, so everyone sees the same
+// totals.
 
 import { useRef } from 'react'
 import { Link } from 'react-router'
@@ -14,22 +15,23 @@ import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
-import Toast from '../components/Toast'
+import Reloading from '../components/Reloading'
 import HouseCard from '../household/HouseCard'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
+import { useMessages } from '../messages'
 import PeriodPicker from '../period/PeriodPicker'
 import { periodText, usePeriod } from '../period/period'
 import '../points/points-note.css'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
-import { useStatusText } from '../useStatusText'
 
 // What the page says when nobody has points in the period.
 const EMPTY_TEXTS = {
   all: 'No points yet.',
   month: 'No points yet this month.',
   week: 'No points yet this week.',
+  'last-week': 'No points last week.',
   range: 'No points on these days.',
 }
 
@@ -38,16 +40,16 @@ export default function HouseholdPage() {
   const heading = usePageTitle(`${user.group.name} - Household`)
   // After a change to a person, the focus goes here, by the list.
   const pointsHeading = useRef(null)
-  const period = usePeriod(['all', 'month', 'week', 'range'], user.group.timeZone)
+  const period = usePeriod(['all', 'month', 'week', 'last-week', 'range'], user.group.timeZone)
   const points = useFetch(`/group/points?${period.query}`)
-  const message = useStatusText()
+  const { showBriefly } = useMessages()
 
   // changedMe: the change is in the user from /auth/me too (your own role,
   // the household name and time zone). changedList: the list of people can
   // change (a role, a member left, or the week starts in a new time zone).
   // message: what was done, in words.
   async function handleChanged({ changedMe, changedList, message: done }) {
-    message.showBriefly(done)
+    showBriefly(done)
     if (changedList) {
       points.reload()
     }
@@ -69,7 +71,7 @@ export default function HouseholdPage() {
     const top = members[0]?.points ?? 0
 
     return (
-      <>
+      <Reloading on={points.changing}>
         {top === 0 ? (
           <div className="mt-6">
             <p className="text-lg text-muted">{EMPTY_TEXTS[points.data.period]}</p>
@@ -89,7 +91,7 @@ export default function HouseholdPage() {
             onChanged={handleChanged}
           />
         </div>
-      </>
+      </Reloading>
     )
   }
 
@@ -123,7 +125,6 @@ export default function HouseholdPage() {
       {/* Waits for the points list above it, so it does not jump down. It
           still shows when the points fail. */}
       {isAdmin(user) && !points.loading && <InviteSection />}
-      <Toast text={message.text} />
     </main>
   )
 }

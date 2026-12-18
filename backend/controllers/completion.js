@@ -2,9 +2,9 @@ const completionService = require('../services/completion')
 
 // POST /api/tasks/:taskId/complete
 async function completeTask(req, res) {
-  const completion = await completionService.logCompletion(req.user, req.params.taskId, req.body)
+  const logged = await completionService.logCompletion(req.user, req.params.taskId, req.body)
 
-  res.status(201).json({ completion })
+  res.status(201).json(logged)
 }
 
 // GET /api/completions?days=30

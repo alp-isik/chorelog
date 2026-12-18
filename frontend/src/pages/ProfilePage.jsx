@@ -12,12 +12,15 @@ import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
 import {
   USUAL_COUNT,
+  USUAL_DAYS,
+  keepPlaces,
   lastSevenDays,
   placeText,
   streakDays,
   timesDone,
   usualChores,
 } from '../profile/stats'
+import { readUsualOrder } from '../profile/usualOrder'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
@@ -56,9 +59,10 @@ export default function ProfilePage() {
     const timeZone = week.data.timeZone
     const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
     const streak = streakDays(myLogs, timeZone)
-    // Like the chores page: an archived chore takes no place in "Your usual".
+    // Like the chores page: an archived chore takes no place in "Your usual",
+    // and the others keep theirs.
     const activeLogs = myLogs.filter((log) => log.task.isActive)
-    const usual = usualChores(activeLogs).slice(0, USUAL_COUNT)
+    const usual = keepPlaces(usualChores(activeLogs), readUsualOrder(user.id)).slice(0, USUAL_COUNT)
     const place = placeText(week.data.members, user.id)
 
     return (
@@ -96,7 +100,10 @@ export default function ProfilePage() {
         </section>
 
         <section className="mt-10">
-          <h2 className="font-marker text-2xl font-bold">Your usual</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="font-marker text-2xl font-bold">Your usual</h2>
+            <p className="text-sm text-muted">last {USUAL_DAYS} days</p>
+          </div>
           {usual.length === 0 ? (
             <p className="mt-1 text-muted">
               The chores you log twice or more in 30 days show up here.

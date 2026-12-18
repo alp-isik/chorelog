@@ -4,7 +4,7 @@
 import { pointsLabel } from '../tasks/points'
 
 // The most points a chore or an option can be worth, like the API.
-export const MAX_POINTS = 100
+const MAX_POINTS = 100
 
 export const MAX_CHORE_NAME = 255
 export const MAX_OPTION_LABEL = 255

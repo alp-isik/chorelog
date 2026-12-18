@@ -6,14 +6,16 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
+import ErrorMessage from '../components/ErrorMessage'
 import LoadFailed from '../components/LoadFailed'
 import { TrashIcon } from '../components/icons'
 import { matchesSearch } from '../tasks/search'
 import { pointsLabel } from '../tasks/points'
 import { useFetch } from '../useFetch'
+import { useSave } from '../useSave'
 
 // save(request, message) runs one API call, then loads the chores again and
-// says what happened, or shows the error. It returns true when it worked.
+// says what happened. It throws when the call failed: the row shows the error.
 export default function ArchivedChores({ search, isOwner, save }) {
   const archived = useFetch('/tasks/archived')
   const heading = useRef(null)
@@ -21,10 +23,9 @@ export default function ArchivedChores({ search, isOwner, save }) {
   // A change can take the row away, with the button that had the focus:
   // after a change that worked, the focus moves to the heading.
   async function saveRow(request, message) {
-    if (await save(request, message)) {
-      archived.reload()
-      heading.current.focus()
-    }
+    await save(request, message)
+    archived.reload()
+    heading.current?.focus()
   }
 
   function content() {
@@ -80,24 +81,15 @@ export default function ArchivedChores({ search, isOwner, save }) {
 function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
   const [confirming, setConfirming] = useState(false)
   const [typedName, setTypedName] = useState('')
-  const [deleting, setDeleting] = useState(false)
+  const { error, saving, save } = useSave()
   const deleteButton = useRef(null)
   // A phone keyboard may add a space at the end; the case must match.
   const nameMatches = typedName.trim() === task.name
 
-  async function handleDelete() {
-    if (deleting) {
-      return
-    }
-    setDeleting(true)
-    await onDelete()
-    setDeleting(false)
-  }
-
   // The confirm part goes away: the focus goes back to the button that opened it.
   // While the delete runs, Cancel ignores taps.
   function cancelDelete() {
-    if (deleting) {
+    if (saving) {
       return
     }
     flushSync(() => {
@@ -116,7 +108,8 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
         </span>
         <button
           type="button"
-          onClick={onBringBack}
+          onClick={() => save(onBringBack, `Could not bring back ${task.name}.`)}
+          aria-disabled={saving}
           aria-label={`Bring back ${task.name}`}
           className="button-outline"
         >
@@ -157,17 +150,17 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
             {/* disabled until the name matches: the focus is in the field then. */}
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={() => save(onDelete, `Could not delete ${task.name}.`)}
               disabled={!nameMatches}
-              aria-disabled={deleting}
+              aria-disabled={saving}
               className="button-danger"
             >
-              {deleting ? 'Deleting…' : 'Delete for good'}
+              {saving ? 'Deleting…' : 'Delete for good'}
             </button>
             <button
               type="button"
               onClick={cancelDelete}
-              aria-disabled={deleting}
+              aria-disabled={saving}
               className="button-outline"
             >
               Cancel
@@ -175,6 +168,9 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
           </div>
         </div>
       )}
+      <div className="relative">
+        <ErrorMessage text={error} className="mt-2" />
+      </div>
     </li>
   )
 }

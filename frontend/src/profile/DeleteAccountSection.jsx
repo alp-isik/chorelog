@@ -10,6 +10,7 @@ import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { useTellIfGone } from '../messages'
 
 export default function DeleteAccountSection({ group }) {
   const { user, logout } = useAuth()
@@ -20,6 +21,7 @@ export default function DeleteAccountSection({ group }) {
   const openButton = useRef(null)
   const warningId = useId()
   const errorId = useId()
+  const tellIfGone = useTellIfGone()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -43,6 +45,7 @@ export default function DeleteAccountSection({ group }) {
       logout()
     } catch (deleteError) {
       setError(deleteError.message)
+      tellIfGone('Could not delete your account.', deleteError)
       setSending(false)
     }
   }

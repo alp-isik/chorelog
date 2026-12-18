@@ -3,11 +3,27 @@
 // already in it. A field that failed points at it with its id.
 // Empty, it is out of the flow (absolute, no size), so it takes no room
 // and adds no gap, but it stays in the accessibility tree: display: none
-// would take it out.
+// would take it out. A new text scrolls into view: the tab bar, the end of a
+// sheet or a long list may hide it.
+
+import { useEffect, useRef } from 'react'
 
 export default function ErrorMessage({ id, text, className = '' }) {
+  const line = useRef(null)
+
+  useEffect(() => {
+    if (text) {
+      line.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [text])
+
   return (
-    <p id={id} role="alert" className={`font-bold text-danger empty:absolute ${className}`}>
+    <p
+      ref={line}
+      id={id}
+      role="alert"
+      className={`font-bold text-danger empty:absolute ${className}`}
+    >
       {text ?? ''}
     </p>
   )

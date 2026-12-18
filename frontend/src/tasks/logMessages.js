@@ -2,7 +2,7 @@
 // the day of a log in words.
 
 import { earnedLabel } from './points'
-import { dayHeading, dayKey } from './time'
+import { dayHeading, dayKey, hasRealTime, makeTimeFormat } from './time'
 
 // "Gym: Push" for a log with an option, else the chore's name.
 function loggedName(completion) {
@@ -28,14 +28,33 @@ export function forDay(key, timeZone) {
   return day === 'today' ? '' : ` for ${day}`
 }
 
-export function loggedText(completion, timeZone) {
+// "Maya did it too, at 18:20.", "You did it yesterday too." or "Maya did it that
+// day too.": another log of the chore on the day of this one.
+function sameDayText({ user, completedAt }, userId, timeZone) {
+  const doneAt = new Date(completedAt)
+  const name = user.id === userId ? 'You' : user.username
+  const day = dayInText(dayKey(doneAt, timeZone), timeZone)
+  if (day === 'today' && hasRealTime(doneAt, timeZone)) {
+    return `${name} did it too, at ${makeTimeFormat(undefined, timeZone).format(doneAt)}.`
+  }
+  if (day === 'today' || day === 'yesterday') {
+    return `${name} did it ${day} too.`
+  }
+  return `${name} did it that day too.`
+}
+
+// completion and sameDay: the API's answer to a log. user: the person who
+// logged it.
+export function loggedText({ completion, sameDay }, user) {
+  const { timeZone } = user.group
   const day = dayKey(new Date(completion.completedAt), timeZone)
   const name = `${loggedName(completion)}${forDay(day, timeZone)}`
   const earned = earnedLabel(completion.pointsEarned)
-  if (!earned) {
-    return `Logged ${name}.`
+  const logged = earned ? `Logged ${name}, ${earned}` : `Logged ${name}`
+  if (!sameDay) {
+    return earned ? logged : `${logged}.`
   }
-  return `Logged ${name}, ${earned}`
+  return `${logged}. ${sameDayText(sameDay, user.id, timeZone)}`
 }
 
 export function removedText(completion) {

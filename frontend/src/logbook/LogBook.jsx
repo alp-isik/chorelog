@@ -11,20 +11,16 @@ import { apiRequest } from '../api'
 import { isAdmin } from '../auth/roles'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
-import Toast from '../components/Toast'
+import { useMessages, useTellIfGone } from '../messages'
 import PersonMark from '../people/PersonMark'
 import { dayInText, removedText, undoneText } from '../tasks/logMessages'
 import { earnedLabel } from '../tasks/points'
 import { dayHeading, dayKey, hasRealTime, makeTimeFormat } from '../tasks/time'
-import { useStatusText } from '../useStatusText'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const UNDO_WINDOW_MS = DAY_MS
 // The same as REMOVE_DAYS in the API (backend/services/completion.js).
 const REMOVE_WINDOW_MS = 30 * DAY_MS
-// After an undo the next log moves up, and its Undo can land under the
-// finger: the second tap of a double tap is ignored.
-const TAP_PAUSE_MS = 500
 
 function isYoungerThan(log, windowMs) {
   return Date.now() - new Date(log.createdAt).getTime() < windowMs
@@ -83,10 +79,10 @@ export default function LogBook({
   const [loadingMore, setLoadingMore] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
-  const message = useStatusText()
+  const { showBriefly } = useMessages()
+  const tellIfGone = useTellIfGone()
   const rows = useRef({})
   const removeButtons = useRef({})
-  const removedAt = useRef(0)
 
   const timeFormat = makeTimeFormat(undefined, timeZone)
 
@@ -105,26 +101,28 @@ export default function LogBook({
     setDeletingId(log.id)
     try {
       await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
-      const index = logs.indexOf(log)
-      removedAt.current = Date.now()
-      flushSync(() => {
-        setConfirmId(null)
-        pages.remove(log)
-      })
-      focusLog(logs[index + 1] ?? logs[index - 1])
-      message.showBriefly(text)
-      onRemoved?.()
+      takeOut(log, text)
     } catch (deleteError) {
-      setError({ logId: log.id, text: deleteError.message })
+      // Someone else removed it already: it goes here too.
+      if (deleteError.status === 404) {
+        takeOut(log, deleteError.message)
+      } else {
+        setError({ logId: log.id, text: deleteError.message })
+        tellIfGone(`Could not remove ${log.task.name}.`, deleteError)
+      }
     }
     setDeletingId(null)
   }
 
-  function handleUndo(log) {
-    if (Date.now() - removedAt.current < TAP_PAUSE_MS) {
-      return
-    }
-    deleteLog(log, undoneText(log))
+  function takeOut(log, text) {
+    const index = logs.indexOf(log)
+    flushSync(() => {
+      setConfirmId(null)
+      pages.remove(log)
+    })
+    focusLog(logs[index + 1] ?? logs[index - 1])
+    showBriefly(text)
+    onRemoved?.()
   }
 
   function openConfirm(log) {
@@ -193,7 +191,7 @@ export default function LogBook({
                     {canUndo && (
                       <button
                         type="button"
-                        onClick={() => handleUndo(log)}
+                        onClick={() => deleteLog(log, undoneText(log))}
                         aria-disabled={deletingId !== null}
                         aria-label={`Undo ${log.task.name} by ${log.user.username}`}
                         className="button-outline"
@@ -254,7 +252,6 @@ export default function LogBook({
           {loadingMore ? 'Loading…' : 'Show more'}
         </button>
       )}
-      <Toast text={message.text} />
     </>
   )
 }

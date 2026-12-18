@@ -12,8 +12,9 @@ import { ArchiveIcon, PencilIcon } from '../components/icons'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
 import { matchesSearch } from '../tasks/search'
-import { lastDoneText, lastLoggedTime } from '../tasks/time'
+import { byLastLog, lastDoneText } from '../tasks/time'
 import { useFetch } from '../useFetch'
+import { useSave } from '../useSave'
 import AddMissingChore from './AddMissingChore'
 import ArchivedChores from './ArchivedChores'
 import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
@@ -40,11 +41,6 @@ function editGroups(tasks, categories) {
   return [...named, ...groups.filter((group) => group.id === 'none')]
 }
 
-// Never logged first, then the oldest last log. Same times keep the list's order.
-function byLastLog(tasks) {
-  return [...tasks].sort((a, b) => lastLoggedTime(a) - lastLoggedTime(b))
-}
-
 // initialSheet: a sheet to open at the start, or null (see ChoreSheet).
 // onChanged loads the chores again, and gets a message when one says what
 // was done. onMissingAdded gets the chore added from a search with no match.
@@ -63,7 +59,6 @@ export default function ChoreEditor({
   const categories = useFetch('/categories')
   const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
-  const [error, setError] = useState(null)
 
   // A change can change the chores and the categories: a deleted category
   // moves its chores to "Other".
@@ -72,28 +67,28 @@ export default function ChoreEditor({
     categories.reload()
   }
 
-  // Runs one API call, then loads the lists again and says what happened.
-  // Returns true when it worked.
+  // Runs one API call, then loads the lists again and says what happened. What
+  // is gone already needs no change: then the API's text says that. Any other
+  // error throws, and the part with the button shows it (useSave).
   async function save(request, message) {
-    setError(null)
     try {
       await request()
-    } catch (saveError) {
-      setError(saveError.message)
-      return false
+    } catch (error) {
+      if (error.status !== 404) {
+        throw error
+      }
+      reloadAll(error.message)
+      return
     }
     reloadAll(message)
-    return true
   }
 
   async function archive(task) {
-    const archived = await save(
+    await save(
       () => apiRequest(`/tasks/${task.id}/archive`, { method: 'PATCH' }),
       `Archived ${task.name}. It is under Archived.`,
     )
-    if (archived) {
-      onFocusLost()
-    }
+    onFocusLost()
   }
 
   function renameCategory(category, name) {
@@ -104,13 +99,11 @@ export default function ChoreEditor({
   }
 
   async function deleteCategory(category) {
-    const deleted = await save(
+    await save(
       () => apiRequest(`/categories/${category.id}`, { method: 'DELETE' }),
       `Deleted ${category.name}. Its chores are under Other.`,
     )
-    if (deleted) {
-      onFocusLost()
-    }
+    onFocusLost()
   }
 
   function addCategory(name) {
@@ -120,19 +113,19 @@ export default function ChoreEditor({
     )
   }
 
-  // The last error is about another view: it goes.
-  function pickView(id) {
-    setView(id)
-    setError(null)
+  // A slow save closes only its own sheet: the person may have closed it, and
+  // type in the next one.
+  function closeSheet(savedSheet) {
+    setSheet((current) => (current === savedSheet ? null : current))
   }
 
   function handleAdded(task) {
-    setSheet(null)
+    closeSheet(sheet)
     reloadAll(`Added ${task.name}.`)
   }
 
   function handleSaved(name) {
-    setSheet(null)
+    closeSheet(sheet)
     onChanged(`Saved ${name}.`)
   }
 
@@ -239,7 +232,7 @@ export default function ChoreEditor({
                 type="radio"
                 name="edit-view"
                 checked={view === option.id}
-                onChange={() => pickView(option.id)}
+                onChange={() => setView(option.id)}
                 className="sr-only"
               />
               {option.name}
@@ -247,7 +240,6 @@ export default function ChoreEditor({
           ))}
         </div>
       </fieldset>
-      <ErrorMessage text={error} className="mt-3" />
       {content()}
       {sheet && (
         <ChoreSheet
@@ -265,30 +257,38 @@ export default function ChoreEditor({
 }
 
 function EditRow({ task, detail, onEdit, onArchive }) {
+  const { error, saving, save } = useSave()
+
   return (
-    <li className="flex items-center gap-2 py-2">
-      <span className="min-w-0 flex-1">
-        <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
-        <span className="block text-muted">{detail}</span>
-      </span>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Edit ${task.name}`}
-        title="Edit"
-        className="button-icon"
-      >
-        <PencilIcon />
-      </button>
-      <button
-        type="button"
-        onClick={onArchive}
-        aria-label={`Archive ${task.name}`}
-        title="Archive"
-        className="button-icon"
-      >
-        <ArchiveIcon />
-      </button>
+    <li className="py-2">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1">
+          <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
+          <span className="block text-muted">{detail}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Edit ${task.name}`}
+          title="Edit"
+          className="button-icon"
+        >
+          <PencilIcon />
+        </button>
+        <button
+          type="button"
+          onClick={() => save(onArchive, `Could not archive ${task.name}.`)}
+          aria-disabled={saving}
+          aria-label={`Archive ${task.name}`}
+          title="Archive"
+          className="button-icon"
+        >
+          <ArchiveIcon />
+        </button>
+      </div>
+      <div className="relative">
+        <ErrorMessage text={error} className="mt-2" />
+      </div>
     </li>
   )
 }

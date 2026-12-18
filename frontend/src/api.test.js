@@ -123,13 +123,13 @@ describe('apiRequest', () => {
     expect(handlers.onUnauthorized).not.toHaveBeenCalled()
   })
 
-  it('does not log out on a 401 without a token (a wrong password)', async () => {
+  it('logs out on a 401 without a token: another tab logged out', async () => {
     const handlers = mockAuthHandlers()
-    mockFetchAnswer(401, { error: 'Invalid credentials.' })
+    mockFetchAnswer(401, { error: 'No token provided.' })
 
-    await apiRequest('/auth/login', { method: 'POST', body: {} }).catch(() => {})
+    await apiRequest('/tasks').catch(() => {})
 
-    expect(handlers.onUnauthorized).not.toHaveBeenCalled()
+    expect(handlers.onUnauthorized).toHaveBeenCalledOnce()
   })
 
   it('asks for the user again on a 403', async () => {

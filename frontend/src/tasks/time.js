@@ -85,6 +85,11 @@ export function lastLoggedTime(item) {
   return new Date(item.lastLoggedAt).getTime()
 }
 
+// Never logged first, then the oldest last log. Same times keep the list's order.
+export function byLastLog(tasks) {
+  return [...tasks].sort((a, b) => lastLoggedTime(a) - lastLoggedTime(b))
+}
+
 // "today", "yesterday" or "12 days ago", by the days on the calendar.
 export function daysAgoText(isoText, timeZone, now = new Date()) {
   const day = noonOf(dayKey(new Date(isoText), timeZone))

@@ -1,5 +1,5 @@
 // A list of logs that loads page by page, newest first:
-// { logs, hasMore, error, loading, reload, loadMore, remove }.
+// { logs, hasMore, error, loading, changing, reload, loadMore, remove }.
 // path: an API route that answers { completions, next }.
 
 import { useState } from 'react'
@@ -50,6 +50,7 @@ export function useLogPages(path) {
     hasMore: next !== null,
     error: first.error,
     loading: first.loading,
+    changing: first.changing,
     reload: first.reload,
     loadMore,
     remove,

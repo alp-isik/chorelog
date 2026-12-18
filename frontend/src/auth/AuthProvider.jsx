@@ -1,21 +1,38 @@
 // Holds who is logged in. Only the token is kept in localStorage, not the
 // user: the user always comes fresh from GET /auth/me, because login and the
-// household routes return a smaller user, or none.
+// household routes return a smaller user, or none. A login that ends without a
+// tap on "Log out" leaves a notice for the login page.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api'
 import { AuthContext } from './useAuth'
+
+const LOGIN_ENDED = 'You were logged out. Log in again.'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   // 'loading' while the user is read, 'error' when the API could not answer.
   const [status, setStatus] = useState(getToken() ? 'loading' : 'ready')
+  const [notice, setNotice] = useState(null)
+  const loggedIn = useRef(status === 'loading')
 
   const logout = useCallback(() => {
+    loggedIn.current = false
     clearToken()
     setUser(null)
     setStatus('ready')
   }, [])
+
+  // The login is no longer good: it is too old, the account is gone, or
+  // another tab or phone logged out. A wrong password at login comes here too,
+  // with nobody logged in.
+  const endLogin = useCallback(() => {
+    if (!loggedIn.current) {
+      return
+    }
+    logout()
+    setNotice(LOGIN_ENDED)
+  }, [logout])
 
   // Reads the user behind the stored token. The status is 'loading' before
   // this runs: set at the start, or by startSession.
@@ -27,15 +44,17 @@ export function AuthProvider({ children }) {
     } catch (error) {
       // 401: the token is bad or old. 404: the account is gone.
       if (error.status === 401 || error.status === 404) {
-        logout()
+        endLogin()
         return
       }
       setStatus('error')
     }
-  }, [logout])
+  }, [endLogin])
 
   async function startSession(token) {
     saveToken(token)
+    loggedIn.current = true
+    setNotice(null)
     setStatus('loading')
     await loadUser()
   }
@@ -53,6 +72,7 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(async () => {
     const token = getToken()
     if (!token) {
+      endLogin()
       return
     }
     try {
@@ -67,10 +87,10 @@ export function AuthProvider({ children }) {
         return
       }
       if (error.status === 404) {
-        logout()
+        endLogin()
       }
     }
-  }, [logout])
+  }, [endLogin])
 
   useEffect(() => {
     if (getToken()) {
@@ -81,8 +101,20 @@ export function AuthProvider({ children }) {
   }, [loadUser])
 
   useEffect(() => {
-    setAuthHandlers({ onUnauthorized: logout, onForbidden: refreshUser })
-  }, [logout, refreshUser])
+    setAuthHandlers({ onUnauthorized: endLogin, onForbidden: refreshUser })
+  }, [endLogin, refreshUser])
+
+  // Another tab changed what is stored. A new token comes right after the old
+  // one is removed, so this looks at what is stored now.
+  useEffect(() => {
+    function handleStorage() {
+      if (!getToken()) {
+        endLogin()
+      }
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [endLogin])
 
   // Phones keep a tab open for days, while someone else changes the household.
   useEffect(() => {
@@ -111,6 +143,6 @@ export function AuthProvider({ children }) {
     await startSession(data.token)
   }
 
-  const value = { user, status, login, register, logout, retry, refreshUser }
+  const value = { user, status, notice, login, register, logout, retry, refreshUser }
   return <AuthContext value={value}>{children}</AuthContext>
 }

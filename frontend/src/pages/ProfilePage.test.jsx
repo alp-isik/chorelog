@@ -128,9 +128,24 @@ describe('profile page', () => {
     })
 
     await screen.findByRole('heading', { name: 'Your usual' })
+    // The counts are of 30 days, not of all time.
+    expect(section('Your usual')).toHaveTextContent('last 30 days')
     const usual = within(section('Your usual')).getAllByRole('listitem')
     // Take out bins only once: not usual yet.
     expect(usual.map((item) => item.textContent)).toEqual(['Dishes2 times'])
+  })
+
+  it('has your usual chores in the order of the chores page', async () => {
+    localStorage.setItem('chorelog.usual', JSON.stringify({ 1: [11, 10] }))
+    setUp({
+      logs: [1, 2, 3]
+        .map((hours) => logOf(alp, dishes, hours))
+        .concat([4, 5].map((hours) => logOf(alp, bins, hours))),
+    })
+
+    await screen.findByRole('heading', { name: 'Your usual' })
+    const usual = within(section('Your usual')).getAllByRole('listitem')
+    expect(usual.map((item) => item.textContent)).toEqual(['Take out bins2 times', 'Dishes3 times'])
   })
 
   it('opens all logs with you picked, and the arrow there comes back', async () => {

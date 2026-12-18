@@ -1,17 +1,24 @@
-// The period a page counts logs in: all time, this year, month or week,
-// or a range of days. The Household points, Stats and a chore's page share it. The days
-// start in the household's time zone, as the API counts them.
+// The period a page counts logs in: all time, this year, month or week, last
+// week, or a range of days. The Household points, Stats and a chore's page
+// share it. The days start in the household's time zone, as the API counts them.
 
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { dayBefore, dayKey } from '../tasks/time'
 
 // From big to small, then the days picked by hand (a calendar button).
-const LABELS = { all: 'All', year: 'Year', month: 'Month', week: 'Week', range: 'Dates' }
+const LABELS = {
+  all: 'All',
+  year: 'Year',
+  month: 'Month',
+  week: 'Week',
+  'last-week': 'Last week',
+  range: 'Dates',
+}
 
 // The days the Dates choice opens on: the last 7 days in the household's
 // time zone, today included, as the date fields and the API write them.
-function lastWeekRange(timeZone) {
+function lastSevenDaysRange(timeZone) {
   const to = dayKey(new Date(), timeZone)
   let from = to
   for (let i = 0; i < 6; i += 1) {
@@ -64,7 +71,7 @@ export function usePeriod(values, timeZone) {
   const period = values.includes(asked) ? asked : 'week'
   const [typedRange, setTypedRange] = useState(() => {
     const range = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
-    return findRangeError(range) ? lastWeekRange(timeZone) : range
+    return findRangeError(range) ? lastSevenDaysRange(timeZone) : range
   })
   const [lastValidRange, setLastValidRange] = useState(typedRange)
 

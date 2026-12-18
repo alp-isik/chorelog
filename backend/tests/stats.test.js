@@ -1,3 +1,4 @@
+const { DateTime } = require('luxon')
 const {
   request,
   app,
@@ -180,6 +181,33 @@ describe('stats: how often each chore was done', () => {
     ])
   })
 
+  test('last week is the whole week before this one, and compares with the week before it', async () => {
+    const owner = await newUser('Mia')
+    const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })
+    const monday = DateTime.now().setZone('Europe/Oslo').startOf('week')
+    const lastMonday = monday.minus({ weeks: 1 })
+    const days = [
+      monday, // this week: not counted
+      monday.minus({ minutes: 1 }), // last week
+      lastMonday, // last week
+      lastMonday.minus({ minutes: 1 }), // the week before
+    ]
+    for (const day of days) {
+      await complete(owner, trash, { completedAt: day.toUTC().toISO() })
+    }
+
+    const res = await as(owner).get('/api/stats?period=last-week')
+    const points = await as(owner).get('/api/group/points?period=last-week')
+
+    expect(res.body.since).toBe(lastMonday.toUTC().toISO())
+    expect(res.body.until).toBe(monday.toUTC().toISO())
+    expect(res.body.previous.until).toBe(lastMonday.toUTC().toISO())
+    expect(res.body.chores).toEqual([
+      expect.objectContaining({ name: 'Take out the trash', times: 2, previousTimes: 1 }),
+    ])
+    expect(points.body.members[0].points).toBe(2)
+  })
+
   test('shows a chore logged only in the period before with 0, after the others', async () => {
     const owner = await newUser('Mia')
     const sheets = await createTask(owner, { name: 'Change the sheets', basePoints: 3 })
@@ -232,7 +260,7 @@ describe('stats: how often each chore was done', () => {
       expect(res.status).toBe(400)
     }
     const wrong = await as(owner).get('/api/stats?period=day')
-    expect(wrong.body.error).toBe('period must be week, month, year, all or range.')
+    expect(wrong.body.error).toBe('period must be week, last-week, month, year, all or range.')
   })
 
   test('needs a login and a household', async () => {

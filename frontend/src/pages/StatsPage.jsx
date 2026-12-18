@@ -1,10 +1,10 @@
 // The Stats page, tab 3: the household's chores in numbers. On top a sticky
 // note per chore with the day it was last done, newest first. Then the
-// period buttons (All, Year, Month, Week, Dates) and how often each chore was
-// done in it, with the change from the period before. A tap on a chore opens
-// its page (ChoreStatsPage). Last the link to every log (AllLogsPage). The
-// API counts the chores (GET /stats), with the days in the household's time
-// zone.
+// period buttons (All, Year, Month, Week, Last week, Dates) and how often each
+// chore was done in it, with the change from the period before. A tap on a
+// chore opens its page (ChoreStatsPage). Last the link to every log
+// (AllLogsPage). The API counts the chores (GET /stats), with the days in the
+// household's time zone.
 
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
@@ -12,6 +12,8 @@ import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import { ForwardIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
+import Reloading from '../components/Reloading'
+import { useKeptScroll } from '../keptPlace'
 import PeriodPicker from '../period/PeriodPicker'
 import { periodText, usePeriod } from '../period/period'
 import ChoreCounts from '../stats/ChoreCounts'
@@ -23,9 +25,13 @@ import { usePageTitle } from '../usePageTitle'
 export default function StatsPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Stats')
-  const period = usePeriod(['all', 'year', 'month', 'week', 'range'], user.group.timeZone)
+  const period = usePeriod(
+    ['all', 'year', 'month', 'week', 'last-week', 'range'],
+    user.group.timeZone,
+  )
   const tasks = useFetch('/tasks')
   const stats = useFetch(`/stats?${period.query}`)
+  useKeptScroll(!tasks.loading && !stats.loading)
 
   function countsContent() {
     if (stats.error) {
@@ -39,21 +45,23 @@ export default function StatsPage() {
     const data = stats.data
     if (data.chores.length === 0) {
       return (
-        <div className="mt-4">
-          <p className="text-lg text-muted">{EMPTY_TEXTS[data.period]}</p>
-          <Link to="/" className="button-outline mt-3 inline-block">
-            Log a chore
-          </Link>
-        </div>
+        <Reloading on={stats.changing}>
+          <div className="mt-4">
+            <p className="text-lg text-muted">{EMPTY_TEXTS[data.period]}</p>
+            <Link to="/" className="button-outline mt-3 inline-block">
+              Log a chore
+            </Link>
+          </div>
+        </Reloading>
       )
     }
     return (
-      <>
+      <Reloading on={stats.changing}>
         <p className="mt-4 text-muted">
           {periodText(data)} {totalText(data)}
         </p>
         <ChoreCounts stats={data} query={period.query} />
-      </>
+      </Reloading>
     )
   }
 

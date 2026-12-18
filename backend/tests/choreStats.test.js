@@ -194,7 +194,7 @@ describe('the numbers of one chore', () => {
     const res = await as(owner).get(`/api/stats/chores/${theirs.id}`)
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Chore not found.' })
+    expect(res.body).toEqual({ error: 'This chore is gone already.' })
   })
 
   test('refuses a wrong id and a wrong period', async () => {
@@ -206,7 +206,9 @@ describe('the numbers of one chore', () => {
 
     expect(wrongId.status).toBe(400)
     expect(wrongPeriod.status).toBe(400)
-    expect(wrongPeriod.body.error).toBe('period must be week, month, year, all or range.')
+    expect(wrongPeriod.body.error).toBe(
+      'period must be week, last-week, month, year, all or range.',
+    )
   })
 
   test('needs a login and a household', async () => {

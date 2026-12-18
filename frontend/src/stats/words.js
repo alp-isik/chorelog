@@ -7,6 +7,7 @@ export const EMPTY_TEXTS = {
   year: 'Nothing logged yet this year.',
   month: 'Nothing logged yet this month.',
   week: 'Nothing logged yet this week.',
+  'last-week': 'Nothing logged last week.',
   range: 'Nothing logged on these days.',
 }
 
@@ -29,11 +30,15 @@ export function percentText(part, total) {
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // The period before, as the API counts it: the same part of the last week,
-// month or year, or as many days just before a range.
+// month or year, the week before last week, or as many days just before a
+// range.
 export function previousName({ period, since, until }) {
   if (period === 'range') {
     const days = Math.round((new Date(until) - new Date(since)) / DAY_MS)
     return days === 1 ? 'the day before' : `the ${days} days before`
+  }
+  if (period === 'last-week') {
+    return 'the week before'
   }
   return `the same part of last ${period}`
 }

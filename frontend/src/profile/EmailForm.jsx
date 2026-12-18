@@ -7,6 +7,7 @@ import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import { useTellIfGone } from '../messages'
 
 // onSaved gets the new email.
 export default function EmailForm({ onSaved }) {
@@ -17,6 +18,7 @@ export default function EmailForm({ onSaved }) {
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const openButton = useRef(null)
+  const tellIfGone = useTellIfGone()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -26,7 +28,7 @@ export default function EmailForm({ onSaved }) {
       setCurrent('')
       setError(null)
     })
-    openButton.current.focus()
+    openButton.current?.focus()
   }
 
   async function handleSubmit(event) {
@@ -46,6 +48,7 @@ export default function EmailForm({ onSaved }) {
       onSaved(email.trim())
     } catch (saveError) {
       setError(saveError.message)
+      tellIfGone('Could not save the email.', saveError)
     }
     setSending(false)
   }

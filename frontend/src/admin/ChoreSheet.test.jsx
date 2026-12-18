@@ -6,7 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
-import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, sentIds } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }
 const kitchen = { id: 1, name: 'Kitchen' }
@@ -287,20 +287,61 @@ describe('adding a chore', () => {
     expect(screen.getByLabelText('Name 2')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('lets the browser refuse points that are not whole', async () => {
+  it.each(['1.5', '1,5', '-2'])('refuses %s points, and keeps what was typed', async (typed) => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
-    await user.type(screen.getByLabelText('Points'), '1.5')
+    await user.type(screen.getByLabelText('Points'), typed)
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
+    expect(
+      await findMessage('alert', 'Points must be a whole number from 0 to 100.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Points')).toHaveValue(typed)
     expect(screen.getByLabelText('Points')).toBeInvalid()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+  })
+
+  it('sends the same id when the answer got lost and the person tries again', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    await user.type(await screen.findByLabelText('Name'), 'Vacuum')
+    await user.type(screen.getByLabelText('Points'), '3')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    await findMessage('alert', "Can't reach ChoreLog")
+
+    routes['POST /api/tasks'] = { status: 201, body: { task: { ...dishes, name: 'Vacuum' } } }
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    await findMessage('status', 'Added Vacuum.')
+
+    const [first, retry] = sentIds(fetchMock, '/api/tasks')
+    expect(first).toBeTruthy()
+    expect(retry).toBe(first)
+  })
+
+  it('a slow save leaves the next sheet open, with its text', async () => {
+    const { routes, user } = setUp('/admin/chores/new')
+    let answer
+    routes['POST /api/tasks'] = () => new Promise((resolve) => (answer = resolve))
+    await user.type(await screen.findByLabelText('Name'), 'Vacuum')
+    await user.type(screen.getByLabelText('Points'), '3')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Throw away' }))
+
+    await user.click(screen.getByRole('button', { name: 'Add a chore to Kitchen' }))
+    await user.type(await screen.findByLabelText('Name'), 'Windows')
+    answer({ status: 201, body: { task: { ...dishes, id: 12, name: 'Vacuum' } } })
+
+    expect(await findMessage('status', 'Added Vacuum.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('Windows')
   })
 })
 
 describe('editing a chore', () => {
-  it('opens with the saved values and saves them in one PATCH', async () => {
+  it('opens with the saved values and sends only what changed, in one PATCH', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/10')
     routes['PATCH /api/tasks/10'] = { body: { task: dishes } }
 
@@ -316,14 +357,46 @@ describe('editing a chore', () => {
     expect(await findMessage('status', 'Saved Dishes.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
-      {
-        name: 'Dishes',
-        categoryId: null,
-        priority: 'medium',
-        requiresComment: false,
-        basePoints: 5,
-      },
+      { categoryId: null, basePoints: 5 },
     ])
+  })
+
+  it('keeps the typed text when the list fails to load again', async () => {
+    const { routes, user } = setUp('/admin/chores/11')
+    routes['POST /api/tasks/11/options'] = {
+      status: 201,
+      body: { option: { id: 8, label: 'Cardio', points: 3, isActive: true } },
+    }
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await user.type(name, ' at home')
+
+    routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is down.' } }
+    const sheet = screen.getByRole('dialog')
+    await user.type(within(sheet).getByLabelText('New name'), 'Cardio')
+    await user.type(within(sheet).getByLabelText('New points'), '3')
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
+    await findMessage('status', 'Added Cardio.')
+
+    expect(name).toBeInTheDocument()
+    expect(name).toHaveValue('Gym at home')
+  })
+
+  it('tells a save that failed after the person went to another page', async () => {
+    const { routes, user } = setUp('/admin/chores/10')
+    let answer
+    routes['PATCH /api/tasks/10'] = () => new Promise((resolve) => (answer = resolve))
+    await user.type(await screen.findByLabelText('Name'), ' and pans')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Throw away' }))
+    await user.click(screen.getByRole('link', { name: 'Stats' }))
+    await screen.findByRole('heading', { level: 1, name: 'Stats' })
+
+    answer({ status: 503, body: { error: 'The database is down.' } })
+
+    expect(
+      await findMessage('alert', 'Could not save Dishes and pans. The database is down.'),
+    ).toBeInTheDocument()
   })
 
   it('shows the error and loads again on "Try again"', async () => {
@@ -391,23 +464,16 @@ describe('editing a chore', () => {
 
     const everyone = await screen.findByLabelText('Everyone can add to the list, like a new dish')
     // Only the options have points until then.
-    expect(screen.queryByRole('spinbutton', { description: /without a pick/ })).toBeNull()
+    expect(screen.queryByRole('textbox', { description: /without a pick/ })).toBeNull()
     await user.click(everyone)
-    const points = screen.getByRole('spinbutton', { description: /^For a log without a pick/ })
+    const points = screen.getByRole('textbox', { description: /^For a log without a pick/ })
     await user.clear(points)
     await user.type(points, '2')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await findMessage('status', 'Saved Gym.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
-      {
-        name: 'Gym',
-        categoryId: null,
-        priority: 'low',
-        requiresComment: false,
-        membersAddOptions: true,
-        basePoints: 2,
-      },
+      { membersAddOptions: true, basePoints: 2 },
     ])
   })
 })
@@ -447,9 +513,7 @@ describe('editing options', () => {
     await user.type(points, '5')
     await user.click(screen.getByRole('button', { name: 'Save Push' }))
 
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
-      { label: 'Push', points: 5 },
-    ])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([{ points: 5 }])
     expect(await findMessage('status', 'Saved Push.')).toBeInTheDocument()
   })
 
@@ -490,7 +554,7 @@ describe('editing options', () => {
 
     await waitFor(() =>
       expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
-        { label: 'PUSH', points: 4 },
+        { label: 'PUSH' },
       ]),
     )
   })

@@ -127,4 +127,12 @@ describe('the app comes back to the front', () => {
     await comeBack(60)
     expect(loads()).toBe(1)
   })
+
+  it('shows the error when what the page shows is gone', async () => {
+    await showPage()
+    routes[PATH] = { status: 404, body: { error: 'This chore is gone already.' } }
+
+    await comeBack(6)
+    expect(await findMessage('alert', 'This chore is gone already.')).toBeInTheDocument()
+  })
 })
