@@ -22,7 +22,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Stats:** sticky notes with what was done lately, newest first ("Fold the clothes, today"), then how often each chore was done in all time, this year, month or week, last week or any range of days, and the change from the period before, once there are logs before it. A log with an amount of 3 counts as 3.
 - **A page per chore:** tap the name of a chore on Chores or Stats. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, the options picked most, and every log.
 - **All logs:** what everyone did, day by day, or one person's logs. Your own log has Undo for 24 hours. After that, you can still remove it for 30 days, and an admin can remove the logs of others. So a log on the wrong day can be fixed: remove it, and log it again on the right day.
-- **Profile:** your points, your place, your streak, the chores you do most and a link to all your logs. The gear opens your account settings: name, email, password, log out, leave and delete.
+- **Profile:** your streak and a link to all your logs. The gear opens your account settings: name, email, password, log out, leave and delete.
 - **Edit the list (admins):** "Edit list" on the Chores page turns each chore into edit and archive buttons, and each category gets rename, delete and "+ Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 18 common chores.
 - **Join with a code.** An admin can copy the 8-character code, or share a join link from the phone's share menu. Who opens the link sees whose household it is, and makes an account or logs in. The code is filled in then. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
 - **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling.
@@ -220,7 +220,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/period/` | The period buttons that Stats and Household share. |
 | `src/points/` | The points bar on the tasks page (this month). |
 | `src/household/` | The parts of the Household page, and leaving (in the account settings). |
-| `src/profile/` | The parts of the profile page and the account settings, and the stats worked out from your logs. |
+| `src/profile/` | The parts of the profile page and the account settings, and the streak worked out from your logs. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |
 | `src/components/` | Parts that more than one page uses. |
 | `src/test/setup.js` | Test setup. The tests sit next to the files they test. |

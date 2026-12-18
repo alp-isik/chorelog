@@ -1,6 +1,6 @@
 // The last order of "Your usual", so a chore has the same place on the next
 // visit. Kept on this phone, for each person: { "1": [4, 9, 2] }, chore ids in
-// order. Chores saves it, Profile only reads it.
+// order.
 
 const KEY = 'chorelog.usual'
 
