@@ -4,6 +4,7 @@ A household chore tracker. Members of a household log the chores they do and ear
 
 - What comes next: [PLAN.md](PLAN.md). What was done, and when: [devlog/README.md](devlog/README.md).
 - Run both: the VS Code task "Demo" (Ctrl+Shift+B), in `.vscode/tasks.json`.
+- `demo-pages.json`: the app's main pages, for a live demo. Change it when a page is added, moved or removed.
 - The test names say what each feature is meant to do.
 
 ## Backend
