@@ -1,6 +1,6 @@
 // The tab bar at the bottom of every page in a household: Chores (admins
-// also set up the chores there), Stats (the chores in numbers and the log
-// book), Household (the points and the people) and Profile (its account
+// also set up the chores there), Household (the points and the people),
+// Stats (the chores in numbers and the log book) and Profile (its account
 // settings too). The open tab is filled in.
 
 import { NavLink } from 'react-router'
@@ -18,17 +18,6 @@ function ChoresIcon() {
   )
 }
 
-// A line chart that goes up: the chores in numbers. Not bars, which would
-// look like the podium of Household.
-function StatsIcon() {
-  return (
-    <>
-      <path d="M4 3.5 L4 20.5 L20.5 20.5" />
-      <path d="M7.5 16 L11 11.5 L14 14 L19.5 7" />
-    </>
-  )
-}
-
 // A podium: the Household page is where everyone's points are. Not a house,
 // because a house on a tab bar reads as "home", the main page.
 function HouseholdIcon() {
@@ -39,6 +28,17 @@ function HouseholdIcon() {
       <path d="M9 20.5 L9 8.5 L15 8.5 L15 20.5" />
       <path d="M15 15.5 L20 15.5 L20 20.5" />
       <path d="M12 11.5 L12 16" />
+    </>
+  )
+}
+
+// A line chart that goes up: the chores in numbers. Not bars, which would
+// look like the podium of Household.
+function StatsIcon() {
+  return (
+    <>
+      <path d="M4 3.5 L4 20.5 L20.5 20.5" />
+      <path d="M7.5 16 L11 11.5 L14 14 L19.5 7" />
     </>
   )
 }
@@ -84,8 +84,8 @@ export default function BottomNav() {
     >
       <div className="mx-auto flex w-full max-w-md px-2">
         <Tab to="/" end label="Chores" Icon={ChoresIcon} />
-        <Tab to="/stats" label="Stats" Icon={StatsIcon} />
         <Tab to="/household" label="Household" Icon={HouseholdIcon} />
+        <Tab to="/stats" label="Stats" Icon={StatsIcon} />
         <Tab to="/profile" label="Profile" Icon={ProfileIcon} />
       </div>
     </nav>

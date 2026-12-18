@@ -1,10 +1,10 @@
-// The Stats page, tab 2: the household's chores in numbers. On top a sticky
-// note per chore with the day it was last done, longest ago first. Then the
+// The Stats page, tab 3: the household's chores in numbers. On top a sticky
+// note per chore with the day it was last done, newest first. Then the
 // period buttons (All, Year, Month, Week, Dates) and how often each chore and
-// option was logged in it, by whom, and the change from the period before.
+// option was done in it, by whom, and the change from the period before.
 // Last the log book: what the household logged in the last 7 days, with Undo
 // for your own logs and Remove for an admin, for 24 hours. The API counts
-// the logs (GET /stats), with the days in the household's time zone.
+// the chores (GET /stats), with the days in the household's time zone.
 
 import { useRef } from 'react'
 import { Link } from 'react-router'
@@ -16,7 +16,7 @@ import PeriodPicker from '../period/PeriodPicker'
 import { periodText, usePeriod } from '../period/period'
 import ChoreCounts from '../stats/ChoreCounts'
 import { totalText } from '../stats/compare'
-import LastDoneNotes from '../stats/LastDoneNotes'
+import DoneLately from '../stats/DoneLately'
 import RecentLogs from '../tasks/RecentLogs'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
@@ -46,16 +46,6 @@ export default function StatsPage() {
     stats.reload()
     tasks.reload()
     logsHeading.current.focus({ preventScroll: true })
-  }
-
-  function lastDoneContent() {
-    if (tasks.error) {
-      return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
-    }
-    if (tasks.loading) {
-      return <p className="mt-2 text-muted">Loading…</p>
-    }
-    return <LastDoneNotes tasks={tasks.data.tasks} />
   }
 
   function countsContent() {
@@ -110,10 +100,7 @@ export default function StatsPage() {
         Stats
       </h1>
 
-      <section className="mt-6">
-        <h2 className="font-marker text-2xl font-bold">Last done</h2>
-        {lastDoneContent()}
-      </section>
+      <DoneLately tasks={tasks} />
 
       <section className="mt-10">
         <h2 className="font-marker text-2xl font-bold">How often</h2>

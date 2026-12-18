@@ -1,6 +1,7 @@
-// How often each chore, and each option of a chore, was logged in a period,
-// by whom, and in the period before. MySQL counts the logs (GROUP BY), so a
-// year of logs never leaves the database.
+// How often each chore, and each option of a chore, was done in a period,
+// by whom, and in the period before. A log with an amount of 3 counts as 3.
+// MySQL adds up the amounts (GROUP BY), so a year of logs never leaves the
+// database.
 
 const { fn, col } = require('sequelize')
 const { DateTime } = require('luxon')
@@ -29,15 +30,15 @@ function previousPeriod(period, current, now, timeZone) {
   }
 }
 
-// The household's logs in a period, counted per chore and option, and per
-// person when byUser: [{ taskId, selectedOptionId, userId, times }].
-async function countLogs(groupId, range, byUser) {
+// How often each chore and option of the household was done in a period, and
+// per person when byUser: [{ taskId, selectedOptionId, userId, times }].
+async function countTimes(groupId, range, byUser) {
   const keys = ['taskId', 'selectedOptionId']
   if (byUser) {
     keys.push('userId')
   }
   const rows = await TaskCompletion.findAll({
-    attributes: [...keys, [fn('COUNT', col('TaskCompletion.id')), 'times']],
+    attributes: [...keys, [fn('SUM', col('TaskCompletion.quantity')), 'times']],
     where: completedAtWhere(range),
     include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
     group: keys.map((key) => `TaskCompletion.${key}`),
@@ -89,8 +90,8 @@ async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   const hasPrevious = previous !== null
 
   const [currentRows, previousRows] = await Promise.all([
-    countLogs(groupId, current, true),
-    hasPrevious ? countLogs(groupId, previous, false) : [],
+    countTimes(groupId, current, true),
+    hasPrevious ? countTimes(groupId, previous, false) : [],
   ])
   const allRows = [...currentRows, ...previousRows]
   const taskIds = [...new Set(allRows.map((row) => row.taskId))]
@@ -132,7 +133,7 @@ async function statsForGroup(groupId, period = 'week', from = null, to = null) {
     countOption(chore, task, row.selectedOptionId, 'previousTimes', row.times, hasPrevious)
   }
 
-  // Most logged first. A chore logged only in the period before has 0 now,
+  // Most done first. A chore logged only in the period before has 0 now,
   // so it comes last, by name.
   const list = [...chores.values()].map((chore) => ({
     ...chore,

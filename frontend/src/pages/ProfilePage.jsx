@@ -1,5 +1,5 @@
 // The profile page: your points and place, your streak, the chores you
-// log most and your last logs. The gear by your name opens the account
+// do most and your last logs. The gear by your name opens the account
 // settings (AccountSettingsPage).
 
 import { Link } from 'react-router'
@@ -10,7 +10,14 @@ import AppHeader from '../components/AppHeader'
 import { GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import WeekStrip from '../profile/WeekStrip'
-import { USUAL_COUNT, lastSevenDays, placeText, streakDays, usualChores } from '../profile/stats'
+import {
+  USUAL_COUNT,
+  lastSevenDays,
+  placeText,
+  streakDays,
+  timesDone,
+  usualChores,
+} from '../profile/stats'
 import { formatLogTime } from '../tasks/time'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
@@ -75,8 +82,8 @@ export default function ProfilePage() {
               <dd className="font-marker text-2xl font-bold">{pointsOf(allTime.data, user.id)}</dd>
             </div>
             <div>
-              <dt className="text-sm text-muted">Logs</dt>
-              <dd className="font-marker text-2xl font-bold">{myLogs.length}</dd>
+              <dt className="text-sm text-muted">Chores done</dt>
+              <dd className="font-marker text-2xl font-bold">{timesDone(myLogs)}</dd>
             </div>
           </dl>
         </section>

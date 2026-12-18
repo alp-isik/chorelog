@@ -2,6 +2,14 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, Stats: newest first, and amounts count
+
+- The tabs are now Chores, Household, Stats, Profile.
+- "Last done" is "Done lately": the chore logged last comes first. "Show all" is on the right, beside the heading.
+- A log with an amount of 3 counts as 3 in all the numbers of "How often" (MySQL adds up the amounts), and the total says "23 chores done" in place of "23 logs".
+- The profile counts the same way: "Chores done" in place of "Logs", and the times in "Your usual". The order of "Your usual" follows, on Chores too. A chore still needs 2 logs in 30 days to be there.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, with long names and counts of 3 digits.
+
 ## 2026-12-18, Undo in the row, and the "⋯" form in a sheet
 
 - After a log, Undo takes the place of "⋯" in that row for 8 seconds, with the countdown ring around it. Each row has its own, so two quick logs both stay and each can be undone. The row does not move or change size.

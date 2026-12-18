@@ -1,4 +1,4 @@
-// "How often" on Stats: each chore logged in the period (GET /stats), most
+// "How often" on Stats: each chore done in the period (GET /stats), most
 // first, with a bar beside the others, the change from the period before,
 // and who logged it. A chore with options lists them under it. A chore
 // logged only in the period before shows with 0, so a drop shows too.

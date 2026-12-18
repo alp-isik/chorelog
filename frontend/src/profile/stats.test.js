@@ -1,12 +1,12 @@
 // The profile numbers, with hand-worked examples in Oslo time.
 
 import { describe, expect, it } from 'vitest'
-import { lastSevenDays, placeText, streakDays, usualChores } from './stats'
+import { lastSevenDays, placeText, streakDays, timesDone, usualChores } from './stats'
 
 const OSLO = 'Europe/Oslo'
 
-function logAt(completedAt, task = { id: 1, name: 'Dishes' }) {
-  return { completedAt, task }
+function logAt(completedAt, task = { id: 1, name: 'Dishes' }, quantity = 1) {
+  return { completedAt, task, quantity }
 }
 
 describe('streakDays', () => {
@@ -75,6 +75,18 @@ describe('lastSevenDays', () => {
   })
 })
 
+describe('timesDone', () => {
+  it('adds up the amounts: a log with an amount of 3 counts as 3', () => {
+    const logs = [
+      logAt('2026-12-08T08:00:00Z', undefined, 3),
+      logAt('2026-12-07T08:00:00Z', undefined, 1),
+      logAt('2026-12-06T08:00:00Z', undefined, 2),
+    ]
+    expect(timesDone(logs)).toBe(6)
+    expect(timesDone([])).toBe(0)
+  })
+})
+
 describe('usualChores', () => {
   it('lists the chores logged twice or more in 30 days, most first, a tie by name', () => {
     const dishes = { id: 1, name: 'Dishes' }
@@ -91,6 +103,26 @@ describe('usualChores', () => {
       { id: 1, name: 'Dishes', times: 3 },
       { id: 4, name: 'Cooking', times: 2 },
       { id: 3, name: 'Laundry', times: 2 },
+    ])
+  })
+
+  it('counts an amount of 3 as 3, but one log is not usual yet', () => {
+    const dishes = { id: 1, name: 'Dishes' }
+    const bins = { id: 2, name: 'Bins' }
+    const windows = { id: 3, name: 'Windows' }
+    const at = '2026-12-08T08:00:00Z'
+    const logs = [
+      logAt(at, dishes),
+      logAt(at, dishes),
+      logAt(at, dishes),
+      logAt(at, bins, 3),
+      logAt(at, bins, 2),
+      logAt(at, windows, 10),
+    ]
+
+    expect(usualChores(logs, new Date('2026-12-09T12:00:00Z'))).toEqual([
+      { id: 2, name: 'Bins', times: 5 },
+      { id: 1, name: 'Dishes', times: 3 },
     ])
   })
 })

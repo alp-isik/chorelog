@@ -1,5 +1,5 @@
-// The Stats page through the whole app with a fake API: the last done
-// notes, how often each chore was logged in a period, and the log book.
+// The Stats page through the whole app with a fake API: the "Done lately"
+// notes, how often each chore was done in a period, and the log book.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -14,6 +14,13 @@ const mia = { id: 2, username: 'Mia' }
 function daysAgo(days) {
   const now = new Date()
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString()
+}
+
+// An hour ago, or the start of today when that was yesterday.
+function earlierToday() {
+  const now = new Date()
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  return new Date(Math.max(now.getTime() - HOUR_MS, midnight)).toISOString()
 }
 
 function chore(id, name, lastLoggedAt, options = []) {
@@ -35,12 +42,13 @@ const dinner = chore(18, 'Make dinner', daysAgo(1), [
   { id: 41, label: 'Tacos', points: 2, isActive: true, lastLoggedAt: daysAgo(1) },
 ])
 const tasks = [
-  chore(10, 'Dishes', daysAgo(0)),
+  chore(10, 'Dishes', earlierToday()),
   dinner,
   chore(11, 'Clean the oven', daysAgo(41)),
   chore(12, 'Vacuum', daysAgo(5)),
   chore(13, 'Wash the windows', null),
   chore(14, 'Water the plants', daysAgo(12)),
+  chore(15, 'Fold the clothes', new Date().toISOString()),
 ]
 
 // This week so far: Dishes 5 (Mia 3, Alp 2), 2 more than the same part of
@@ -109,7 +117,7 @@ function setUp({ user = alpInFlat, logs = [], routes = {} } = {}) {
 }
 
 function noteTexts() {
-  const notes = screen.getByRole('heading', { name: 'Last done' }).closest('section')
+  const notes = screen.getByRole('heading', { name: 'Done lately' }).closest('section')
   return within(notes)
     .getAllByRole('listitem')
     .map((note) => note.textContent)
@@ -122,24 +130,28 @@ function countRows() {
     .filter((item) => item.parentElement === section.querySelector('ul'))
 }
 
-describe('last done', () => {
-  it('shows a note per logged chore, longest ago first, with the option of its last log', async () => {
+describe('done lately', () => {
+  it('shows a note per logged chore, newest first, with the option of its last log', async () => {
     const { user } = setUp()
 
-    expect(await screen.findByText('Clean the oven')).toBeInTheDocument()
-    // 4 notes first; the chore never logged has none.
+    expect(await screen.findByText('Fold the clothes')).toBeInTheDocument()
+    // 4 notes first. Logged just now comes before an hour ago.
     expect(noteTexts()).toEqual([
-      'Clean the oven41 days ago',
-      'Water the plants12 days ago',
-      'Vacuum5 days ago',
+      'Fold the clothestoday',
+      'Dishestoday',
       'Make dinnerTacosyesterday',
+      'Vacuum5 days ago',
     ])
 
-    const more = screen.getByRole('button', { name: 'Show all 5' })
+    const more = screen.getByRole('button', { name: 'Show all 6' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     await user.click(more)
-    expect(noteTexts()).toHaveLength(5)
-    expect(noteTexts()[4]).toBe('Dishestoday')
+    // The chore never logged has no note.
+    expect(noteTexts()).toHaveLength(6)
+    expect(noteTexts().slice(4)).toEqual([
+      'Water the plants12 days ago',
+      'Clean the oven41 days ago',
+    ])
     expect(screen.getByRole('button', { name: 'Show fewer' })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -179,7 +191,7 @@ describe('how often', () => {
 
     expect(
       await screen.findByText(
-        /^Since Monday.*14.* 7 logs, 1 more than the same part of last week\.$/,
+        /^Since Monday.*14.* 7 chores done, 1 more than the same part of last week\.$/,
       ),
     ).toBeInTheDocument()
     const rows = countRows()
@@ -204,11 +216,11 @@ describe('how often', () => {
     const { fetchMock, user } = setUp({
       routes: { 'GET /api/stats?period=all': { body: allStats } },
     })
-    await screen.findByText(/7 logs/)
+    await screen.findByText(/7 chores done/)
 
     await user.click(screen.getByRole('radio', { name: 'All' }))
 
-    expect(await screen.findByText('Every log so far. 40 logs.')).toBeInTheDocument()
+    expect(await screen.findByText('Every log so far. 40 chores done.')).toBeInTheDocument()
     expect(countRows().map((row) => row.textContent)).toEqual(['Dishes40 timesBy Mia 3, Alp 2'])
     expect(sentBodies(fetchMock, 'GET', '/api/stats?period=all')).toHaveLength(1)
   })
@@ -227,13 +239,13 @@ describe('how often', () => {
       chores: [weekStats.chores[2]],
     }
     const { user } = setUp({ routes: { [`GET ${path}`]: { body: rangeStats } } })
-    await screen.findByText(/7 logs/)
+    await screen.findByText(/7 chores done/)
 
     await user.click(screen.getByRole('radio', { name: 'Dates' }))
 
     expect(
       await screen.findByText(
-        /^From Saturday.*12.*to Friday.*18.* 0 logs, 1 fewer than the 7 days before\.$/,
+        /^From Saturday.*12.*to Friday.*18.* 0 chores done, 1 fewer than the 7 days before\.$/,
       ),
     ).toBeInTheDocument()
   })
@@ -261,7 +273,7 @@ describe('how often', () => {
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/stats?period=week'] = { body: weekStats }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText(/7 logs/)).toBeInTheDocument()
+    expect(await screen.findByText(/7 chores done/)).toBeInTheDocument()
   })
 })
 

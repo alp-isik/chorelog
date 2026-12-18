@@ -54,30 +54,41 @@ export function lastSevenDays(logs, timeZone, now = new Date()) {
   return result
 }
 
+// How often the chores in these logs were done: a log with an amount of 3
+// counts as 3, like on Stats.
+export function timesDone(logs) {
+  return logs.reduce((total, log) => total + log.quantity, 0)
+}
+
 // "Your usual", on the profile and on top of the chore list: the chores
-// logged at least twice in the last 30 days, most first: [{ id, name,
-// times }]. A tie goes by name, so the order stays the same. Both pages
+// logged at least twice in the last 30 days, most done first: [{ id, name,
+// times }]. One log with a big amount is not usual yet, so the check counts
+// logs. A tie goes by name, so the order stays the same. Both pages
 // leave out the archived chores, then show the first USUAL_COUNT: the
 // chores page keeps those in its active list, the profile those whose logs
 // say isActive.
 export const USUAL_DAYS = 30
 export const USUAL_COUNT = 3
-const USUAL_MIN_TIMES = 2
+const USUAL_MIN_LOGS = 2
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function usualChores(logs, now = new Date()) {
   const since = now.getTime() - USUAL_DAYS * DAY_MS
-  const byTask = new Map()
+  const logsByTask = new Map()
   for (const log of logs) {
     if (new Date(log.completedAt).getTime() < since) {
       continue
     }
-    const entry = byTask.get(log.task.id) ?? { id: log.task.id, name: log.task.name, times: 0 }
-    entry.times += 1
-    byTask.set(log.task.id, entry)
+    const taskLogs = logsByTask.get(log.task.id) ?? []
+    logsByTask.set(log.task.id, [...taskLogs, log])
   }
-  return [...byTask.values()]
-    .filter((entry) => entry.times >= USUAL_MIN_TIMES)
+  return [...logsByTask.values()]
+    .filter((taskLogs) => taskLogs.length >= USUAL_MIN_LOGS)
+    .map((taskLogs) => ({
+      id: taskLogs[0].task.id,
+      name: taskLogs[0].task.name,
+      times: timesDone(taskLogs),
+    }))
     .sort((a, b) => b.times - a.times || a.name.localeCompare(b.name))
 }
 
