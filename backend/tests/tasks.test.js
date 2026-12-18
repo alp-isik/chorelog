@@ -53,7 +53,7 @@ describe('creating a task', () => {
     const res = await as(admin)
       .post('/api/tasks')
       .send({
-        name: 'Cook a meal',
+        name: 'Make dinner',
         hasOptions: true,
         membersAddOptions: true,
         basePoints: 2,

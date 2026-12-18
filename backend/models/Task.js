@@ -52,7 +52,7 @@ const Task = sequelize.define(
       defaultValue: false,
     },
 
-    // A member may add an option (a new dish to "Cook a meal"). It gets
+    // A member may add an option (a new dish to "Make dinner"). It gets
     // basePoints, because members can't set points.
     membersAddOptions: {
       type: DataTypes.BOOLEAN,
