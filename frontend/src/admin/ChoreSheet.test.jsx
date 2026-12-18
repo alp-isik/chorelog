@@ -432,7 +432,7 @@ describe('editing a chore', () => {
     setUp('/admin/chores/99')
 
     const sheet = await screen.findByRole('dialog', { name: 'Edit chore' })
-    expect(within(sheet).getByText('Not here. It may be archived.')).toBeInTheDocument()
+    expect(await within(sheet).findByText('Not here. It may be archived.')).toBeInTheDocument()
   })
 
   it('opens from the pencil on the list, and gives the focus back to it on close', async () => {

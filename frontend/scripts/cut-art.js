@@ -91,6 +91,15 @@ const PICTURES = [
     height: 112,
     centered: true,
   },
+  // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
+  {
+    name: 'usual-calendar',
+    source: 'usual-options',
+    parts: 4,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
   // The clipboard house, the third of the logo options: in the header, and big for the icons.
   { name: 'logo', source: 'logos', parts: 3, part: 2, height: 64 },
   { name: 'logo-large', source: 'logos', parts: 3, part: 2, height: 512, folder: 'src/assets/' },

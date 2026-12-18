@@ -8,9 +8,8 @@ export function chorePageFromList(chore) {
 }
 
 // From How often, with the same period. query: like 'period=week' (usePeriod).
-export function chorePage(chore, query) {
-  return {
-    to: `/stats/chores/${chore.id}?${query}`,
-    state: { choreName: chore.name, back: `/stats/how-often?${query}` },
-  }
+// person: the id of the person picked there, or null.
+export function chorePage(chore, query, person) {
+  const back = `/stats/how-often?${query}${person ? `&person=${person}` : ''}`
+  return { to: `/stats/chores/${chore.id}?${query}`, state: { choreName: chore.name, back } }
 }

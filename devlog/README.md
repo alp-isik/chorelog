@@ -2,6 +2,19 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, How often by person
+
+- How often has a button for each person, as on Stats. A pick shows only what that person did, and it stays on the way from Stats and back. Each button has a dot in the person's color.
+- For everyone, each bar is split in the colors of the people who did the chore. "11×" in place of "11 times". Someone who left is grey.
+- The period is a heading with a list to pick from: "All time", "This month", "Pick dates". The page of a chore has the same one.
+- The change per chore is gone. One line compares the total with the period before. A chore that was not done in the period is not in the list.
+- `GET /stats` gives `people` for each chore, and the total of the period before as `previous.times`. `previousTimes` per chore is gone, and so are the chores with 0.
+- A painted calendar stands next to "Your usual" on Chores.
+- A long name breaks inside its button on a 320 px phone, and the two date fields stand one under the other when large text leaves no room. On the page of a chore, the numbers of a person go on a line of their own then.
+- Tried in Chrome at 390 x 844 and 320 x 568, light and dark, and with 200% text: 1, 3 and 5 people, an empty household, a person with no chores, Back, Forward, a reload and the keyboard.
+
+![How often for everyone, with bars in the colors of the people, and for one person](images/2026-12-18-how-often.webp)
+
 ## 2026-12-18, Stats opens on the logs
 
 - Stats shows what everyone did, day by day, with a button for each person. The old address `/stats/logs` still works.

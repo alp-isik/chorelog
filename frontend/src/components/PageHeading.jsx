@@ -12,9 +12,10 @@ export default function PageHeading({ heading, back, children }) {
 
   // state.back says that the page before is in the browser history. One step
   // back keeps its place (keptPlace.js), a new visit would start at the top.
-  // With a modifier key, the link opens in a new tab.
+  // Not when back is another address now: another person was picked on this
+  // page. With a modifier key, the link opens in a new tab.
   function handleClick(event) {
-    if (!state?.back || event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (state?.back !== back || event.ctrlKey || event.metaKey || event.shiftKey) {
       return
     }
     event.preventDefault()
@@ -25,6 +26,7 @@ export default function PageHeading({ heading, back, children }) {
     <div className="mt-4 flex items-start gap-3">
       <Link
         to={back}
+        replace={Boolean(state?.back)}
         onClick={handleClick}
         aria-label={label}
         title={label}

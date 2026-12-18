@@ -22,7 +22,7 @@ import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
 import { useMessages } from '../messages'
 import PeriodPicker from '../period/PeriodPicker'
-import { periodText, usePeriod } from '../period/period'
+import { PERIOD_BUTTONS, periodText, usePeriod } from '../period/period'
 import '../points/points-note.css'
 import { EMPTY_TEXTS } from '../points/words'
 import { useFetch } from '../useFetch'
@@ -33,7 +33,7 @@ export default function HouseholdPage() {
   const heading = usePageTitle(`${user.group.name} - Household`)
   // After a change to a person, the focus goes here, by the list.
   const pointsHeading = useRef(null)
-  const period = usePeriod(['all', 'month', 'week', 'last-week', 'range'], user.group.timeZone, {
+  const period = usePeriod(PERIOD_BUTTONS, user.group.timeZone, {
     rememberAs: 'chorelog.period',
     userId: user.id,
   })

@@ -1,5 +1,6 @@
 // The How often page through the whole app with a fake API: how often each chore
-// was done in a period, the way to a chore's page and the way back.
+// was done in a period, by everyone or by one person, the way to a chore's page
+// and the way back.
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -7,26 +8,54 @@ import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
-// This week so far: Dishes 5, 2 more than the same part of last week. Make
-// dinner 2, as many as before. Vacuum 0, 1 the week before.
+// This week so far, with Alp (1), Mia (2) and Leo (3) in the household: Dishes
+// 5, Make dinner 3, Vacuum 1. 8 the week before. Person 9 left the household.
 const weekStats = {
   period: 'week',
   since: '2026-12-13T23:00:00.000Z',
   until: null,
   timeZone: 'Europe/Oslo',
-  previous: { since: '2026-12-06T23:00:00.000Z', until: '2026-12-11T09:00:00.000Z' },
+  previous: { since: '2026-12-06T23:00:00.000Z', until: '2026-12-11T09:00:00.000Z', times: 8 },
   chores: [
-    { id: 10, name: 'Dishes', times: 5, previousTimes: 3 },
-    { id: 18, name: 'Make dinner', times: 2, previousTimes: 2 },
-    { id: 12, name: 'Vacuum', times: 0, previousTimes: 1 },
+    {
+      id: 10,
+      name: 'Dishes',
+      times: 5,
+      people: [
+        { id: 1, times: 4 },
+        { id: 2, times: 1 },
+      ],
+    },
+    {
+      id: 18,
+      name: 'Make dinner',
+      times: 3,
+      people: [
+        { id: 2, times: 2 },
+        { id: 9, times: 1 },
+      ],
+    },
+    { id: 12, name: 'Vacuum', times: 1, people: [{ id: 1, times: 1 }] },
   ],
 }
+const allStats = { ...weekStats, period: 'all', since: null, previous: null }
+const monthStats = { ...weekStats, period: 'month', chores: [weekStats.chores[0]] }
+
+const members = [
+  { id: 1, username: 'Alp', role: 'member' },
+  { id: 2, username: 'Mia', role: 'owner' },
+  { id: 3, username: 'Leo', role: 'member' },
+]
 
 function setUp({ path = '/stats/how-often?period=week', routes = {} } = {}) {
   saveToken('tok')
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
+    'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members } } },
+    'GET /api/stats?period=all': { body: allStats },
+    'GET /api/stats?period=month': { body: monthStats },
     'GET /api/stats?period=week': { body: weekStats },
+    'GET /api/completions/page?userId=2': { body: { completions: [], next: null } },
     ...routes,
   }
   const fetchMock = mockApi(allRoutes)
@@ -34,85 +63,70 @@ function setUp({ path = '/stats/how-often?period=week', routes = {} } = {}) {
   return { routes: allRoutes, fetchMock, user: userEvent.setup() }
 }
 
-function countRows() {
-  return within(screen.getByRole('main')).getAllByRole('listitem')
+const findPeriod = () => screen.findByRole('combobox', { name: 'Show stats for' })
+const findPerson = (name) => screen.findByRole('radio', { name })
+
+// What a screen reader says for each row.
+function rowNames() {
+  return within(screen.getByRole('main'))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent.replace(/\d+×/, ' '))
 }
 
 describe('how often', () => {
-  it('has the h1, a way back, the Stats tab open, and the periods from big to small with All picked', async () => {
-    setUp({
-      path: '/stats/how-often',
-      routes: {
-        'GET /api/stats?period=all': {
-          body: { ...weekStats, period: 'all', since: null, previous: null },
-        },
-      },
-    })
+  it('has the h1, a way back, the Stats tab open, and the periods from big to small with all time picked', async () => {
+    setUp({ path: '/stats/how-often' })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'How often' })).toBeInTheDocument()
-    await waitFor(() => expect(document.title).toBe('How often - ChoreLog'))
+    const period = await findPeriod()
+    expect(screen.getByRole('heading', { level: 1, name: 'How often' })).toBeInTheDocument()
+    expect(document.title).toBe('How often - ChoreLog')
     expect(screen.getByRole('link', { name: 'Back to Stats' })).toHaveAttribute('href', '/stats')
     const bar = within(screen.getByRole('navigation', { name: 'Main' }))
     expect(bar.getByRole('link', { name: 'Stats' })).toHaveAttribute('aria-current', 'page')
-    const group = screen.getByRole('group', { name: 'Show stats for' })
     expect(
-      within(group)
-        .getAllByRole('radio')
-        .map((radio) => radio.labels[0].textContent),
-    ).toEqual(['All', 'Year', 'Month', 'Week', 'Last week', 'Dates'])
-    expect(within(group).getByRole('radio', { name: 'All' })).toBeChecked()
-    expect(within(group).getByRole('radio', { name: 'Dates' }).labels[0]).toHaveAttribute(
-      'title',
-      'Dates',
-    )
+      within(period)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All time', 'This year', 'This month', 'This week', 'Last week', 'Pick dates'])
+    expect(period).toHaveDisplayValue('All time')
   })
 
   it('opens on the period that was picked last', async () => {
-    const allStats = { ...weekStats, period: 'all', since: null, previous: null }
-    const { user } = setUp({
-      path: '/stats/how-often',
-      routes: { 'GET /api/stats?period=all': { body: allStats } },
-    })
-    await user.click(await screen.findByRole('radio', { name: 'Week' }))
+    const { user } = setUp({ path: '/stats/how-often' })
+    await user.selectOptions(await findPeriod(), 'This week')
 
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
     await user.click(await screen.findByRole('link', { name: 'How often' }))
 
-    expect(await screen.findByRole('radio', { name: 'Week' })).toBeChecked()
+    expect(await findPeriod()).toHaveDisplayValue('This week')
   })
 
-  it('lists each chore most first, with the change', async () => {
+  it('lists each chore most first, with who did it, and the total beside the period before', async () => {
     setUp()
 
-    expect(
-      await screen.findByText(
-        /^Since Monday.*14.* 7 chores done, 1 more than the same part of last week\.$/,
-      ),
-    ).toBeInTheDocument()
-    expect(countRows().map((row) => row.textContent)).toEqual([
-      'Dishes5 times+2, 2 more than the same part of last week',
-      'Make dinner2 timessame, the same as the same part of last week',
-      'Vacuum0 times−1, 1 fewer than the same part of last week',
+    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
+    expect(screen.getByText('1 more than the same part of last week.')).toBeInTheDocument()
+    expect(screen.getByText('5×')).toBeInTheDocument()
+    expect(rowNames()).toEqual([
+      'Dishes 5 times: You 4, Mia 1',
+      'Make dinner 3 times: Mia 2, someone who left 1',
+      'Vacuum 1 time: You 1',
     ])
   })
 
-  it('loads another period from the buttons, with no change for All', async () => {
-    const allStats = {
-      ...weekStats,
-      period: 'all',
-      since: null,
-      previous: null,
-      chores: [{ ...weekStats.chores[0], times: 40, previousTimes: null }],
-    }
+  it('loads another period from the list, with no comparison for all time', async () => {
     const { fetchMock, user } = setUp({
-      routes: { 'GET /api/stats?period=all': { body: allStats } },
+      routes: {
+        'GET /api/stats?period=all': { body: { ...allStats, chores: [weekStats.chores[2]] } },
+      },
     })
-    await screen.findByText(/7 chores done/)
+    await screen.findByText('9 chores done')
 
-    await user.click(screen.getByRole('radio', { name: 'All' }))
+    await user.selectOptions(await findPeriod(), 'All time')
 
-    expect(await screen.findByText('Every log so far. 40 chores done.')).toBeInTheDocument()
-    expect(countRows().map((row) => row.textContent)).toEqual(['Dishes40 times'])
+    expect(await screen.findByText('1 chore done')).toBeInTheDocument()
+    expect(rowNames()).toEqual(['Vacuum 1 time: You 1'])
+    expect(screen.queryByText(/ than /)).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'GET', '/api/stats?period=all')).toHaveLength(1)
   })
 
@@ -121,18 +135,18 @@ describe('how often', () => {
     const { user } = setUp({
       routes: { 'GET /api/stats?period=month': () => new Promise((resolve) => (answer = resolve)) },
     })
-    await screen.findByText(/7 chores done/)
+    await screen.findByText('9 chores done')
 
-    await user.click(screen.getByRole('radio', { name: 'Month' }))
+    await user.selectOptions(await findPeriod(), 'This month')
 
     expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
-    expect(screen.getByText(/7 chores done/)).toBeInTheDocument()
-    answer({ body: { ...weekStats, period: 'month', chores: [weekStats.chores[0]] } })
-    expect(await screen.findByText(/5 chores done/)).toBeInTheDocument()
+    expect(screen.getByText('9 chores done')).toBeInTheDocument()
+    answer({ body: monthStats })
+    expect(await screen.findByText('5 chores done')).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
-  it('shows last week from its own button', async () => {
+  it('compares last week with the week before', async () => {
     const { user } = setUp({
       routes: {
         'GET /api/stats?period=last-week': {
@@ -141,16 +155,15 @@ describe('how often', () => {
             period: 'last-week',
             since: '2026-12-06T23:00:00.000Z',
             until: '2026-12-13T23:00:00.000Z',
-            chores: [{ id: 10, name: 'Dishes', times: 9, previousTimes: 4 }],
+            previous: { ...weekStats.previous, times: 9 },
           },
         },
       },
     })
 
-    await user.click(await screen.findByRole('radio', { name: 'Last week' }))
+    await user.selectOptions(await findPeriod(), 'Last week')
 
-    expect(await screen.findByText(/9 chores done/)).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Last week' })).toBeChecked()
+    expect(await screen.findByText('As many as the week before.')).toBeInTheDocument()
   })
 
   it('compares a range of days with as many days before it', async () => {
@@ -164,18 +177,15 @@ describe('how often', () => {
       period: 'range',
       since: '2026-12-11T23:00:00.000Z',
       until: '2026-12-18T23:00:00.000Z',
-      chores: [weekStats.chores[2]],
+      previous: { ...weekStats.previous, times: 10 },
     }
     const { user } = setUp({ routes: { [`GET ${path}`]: { body: rangeStats } } })
-    await screen.findByText(/7 chores done/)
 
-    await user.click(screen.getByRole('radio', { name: 'Dates' }))
+    await user.selectOptions(await findPeriod(), 'Pick dates')
 
-    expect(
-      await screen.findByText(
-        /^From Saturday.*12.*to Friday.*18.* 0 chores done, 1 fewer than the 7 days before\.$/,
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('1 fewer than the 7 days before.')).toBeInTheDocument()
+    expect(screen.getByLabelText('First day')).toHaveValue(dayKey(6))
+    expect(screen.getByLabelText('Last day')).toHaveValue(dayKey(0))
   })
 
   it('says so when nothing was logged in the period, and links to the chores', async () => {
@@ -184,6 +194,7 @@ describe('how often', () => {
     })
 
     expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
+    expect(screen.queryByText(/chores done/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Log a chore' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Chores' })).toBeInTheDocument()
   })
@@ -201,7 +212,81 @@ describe('how often', () => {
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/stats?period=week'] = { body: weekStats }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText(/7 chores done/)).toBeInTheDocument()
+    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
+  })
+})
+
+describe('the choice of a person', () => {
+  it('offers everyone, you and the others, and one tap shows what one person did, most first', async () => {
+    const { user } = setUp()
+
+    const group = within(await screen.findByRole('group', { name: 'Show chores of' }))
+    expect(group.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
+      'Everyone',
+      'You',
+      'Mia',
+      'Leo',
+    ])
+    expect(group.getByRole('radio', { name: 'Everyone' })).toBeChecked()
+
+    await user.click(group.getByRole('radio', { name: 'Mia' }))
+
+    expect(screen.getByText('3 chores done')).toBeInTheDocument()
+    expect(rowNames()).toEqual(['Make dinner 2 times', 'Dishes 1 time'])
+    // The period before is counted for everyone only.
+    expect(screen.queryByText(/ than /)).not.toBeInTheDocument()
+    expect(group.getByRole('radio', { name: 'Mia' })).toHaveFocus()
+  })
+
+  it('keeps the person when the period changes, and the period when the person changes', async () => {
+    const { user } = setUp({ path: '/stats/how-often' })
+
+    await user.click(await findPerson('Mia'))
+    await user.selectOptions(await findPeriod(), 'This month')
+    await waitFor(() => expect(rowNames()).toEqual(['Dishes 1 time']))
+    expect(await findPerson('Mia')).toBeChecked()
+
+    await user.click(await findPerson('You'))
+    expect(rowNames()).toEqual(['Dishes 4 times'])
+    expect(await findPeriod()).toHaveDisplayValue('This month')
+  })
+
+  it('takes the person along from Stats, and the new pick back to it', async () => {
+    const { user } = setUp({ path: '/stats?person=2' })
+
+    await user.click(await screen.findByRole('link', { name: 'How often' }))
+    expect(await findPerson('Mia')).toBeChecked()
+    await user.click(await findPerson('Everyone'))
+    await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
+    expect(await findPerson('Everyone')).toBeChecked()
+  })
+
+  it('shows everyone for a person who is not in the household', async () => {
+    setUp({ path: '/stats/how-often?period=week&person=9' })
+
+    expect(await findPerson('Everyone')).toBeChecked()
+    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
+  })
+
+  it('says so when a person has no chores in the period, with a way to log only for you', async () => {
+    const { user } = setUp({
+      routes: {
+        'GET /api/stats?period=month': {
+          body: { ...monthStats, chores: [weekStats.chores[1]] },
+        },
+      },
+    })
+
+    await user.click(await findPerson('Leo'))
+    expect(screen.getByText('Leo has no chores this week.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Log a chore' })).not.toBeInTheDocument()
+
+    await user.click(await findPerson('You'))
+    await user.selectOptions(await findPeriod(), 'This month')
+    expect(await screen.findByText('You have no chores this month.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log a chore' })).toBeInTheDocument()
   })
 })
 
@@ -218,23 +303,26 @@ describe('the page of a chore', () => {
     days: [{ day: '2026-12-18', people: [] }],
   }
   const choreRoutes = {
-    'GET /api/stats?period=month': { body: { ...weekStats, period: 'month' } },
     'GET /api/stats/chores/10?period=month': { body: dishesStats },
     'GET /api/stats/chores/10?period=week': { body: { ...dishesStats, period: 'week' } },
     'GET /api/tasks/10/completions': { body: { completions: [], next: null } },
   }
 
-  it('a row opens the page of the chore with the picked period, and back keeps it', async () => {
+  it('a row opens the page of the chore with the picked period, and back keeps it and the person', async () => {
     const { user } = setUp({ routes: choreRoutes })
-    await user.click(await screen.findByRole('radio', { name: 'Month' }))
+    await user.selectOptions(await findPeriod(), 'This month')
+    await user.click(await findPerson('Mia'))
 
-    await user.click(await screen.findByRole('link', { name: /^Dishes ?5 times/ }))
+    await user.click(await screen.findByRole('link', { name: /^Dishes ?1 time/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Dishes' })).toHaveFocus()
-    expect(await screen.findByRole('radio', { name: 'Month' })).toBeChecked()
+    expect(await findPeriod()).toHaveDisplayValue('This month')
+    const back = screen.getByRole('link', { name: 'Back to How often' })
+    expect(back).toHaveAttribute('href', '/stats/how-often?period=month&person=2')
 
-    await user.click(screen.getByRole('link', { name: 'Back to How often' }))
+    await user.click(back)
     expect(await screen.findByRole('heading', { level: 1, name: 'How often' })).toHaveFocus()
-    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+    expect(await findPeriod()).toHaveDisplayValue('This month')
+    expect(await findPerson('Mia')).toBeChecked()
   })
 
   it('comes back to the same place on the page', async () => {
@@ -249,15 +337,17 @@ describe('the page of a chore', () => {
     window.scrollY = 0
     await user.click(screen.getByRole('link', { name: 'Back to How often' }))
 
-    await screen.findByRole('heading', { level: 1, name: 'How often' })
+    await screen.findByText('9 chores done')
     expect(scrollTo).toHaveBeenLastCalledWith(0, 640)
   })
 
   it('keeps the focus on a picked period', async () => {
     const { user } = setUp({ routes: choreRoutes })
 
-    await user.click(await screen.findByRole('radio', { name: 'Month' }))
+    const period = await findPeriod()
+    period.focus()
+    await user.selectOptions(period, 'This month')
 
-    expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus()
+    expect(await findPeriod()).toHaveFocus()
   })
 })
