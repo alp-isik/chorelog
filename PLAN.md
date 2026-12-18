@@ -4,8 +4,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **How often, easier to read** (asked for 2026-12-18): buttons for each person, as on Stats (Everyone, you, the others), and fewer things on the page at once. The page of one chore stays as it is.
-- **A small picture next to "Your usual"** (asked for 2026-12-18): a habit, such as a calendar with ticked days, painted like the category pictures, level with the name and with the same gap.
+- **How often, easier to read** (asked for and picked 2026-12-18): buttons for each person, as on Stats, each with a dot in the person's color. The period is a heading with a list to pick from ("All time"), like the note on Chores, in place of 6 buttons. Each bar is split in the colors of the people. The change per chore goes away and stays in the total line. The page of one chore keeps all it shows.
+- **A small picture next to "Your usual"** (picked 2026-12-18): a calendar with ticked days, painted like the category pictures, level with the name and with the same gap.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
