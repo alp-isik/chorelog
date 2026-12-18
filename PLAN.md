@@ -10,6 +10,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - "Make a new code" sits next to "Show QR code", in one row.
   - One copy button with the usual two-pages copy icon next to the code, in place of the text buttons.
   - A new code never spells a bad or sensitive word: ban them.
+  - Maybe drop the QR code (Alp is unsure about it).
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -29,6 +30,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
   - Check the painted pictures and the points notes on a real iPhone in both modes.
   - Make the UI icons one style (from the picture overview): ×, ⋯, − and + as drawn icons, one line width, one chevron size.
+  - Small buttons with a word that an icon says as well get the icon in place of the word (a trash can for Delete, a pencil for Edit), with the word as the accessible name and a tooltip.
+- **Chores and Manage as one page, and a Statistics page** (idea 2026-12-18, plan first): edit, delete and filter the chores right on the Chores page, so Manage goes. A new Statistics page shows how often each thing was logged by week, month and year. Also log things that are not chores: the gym (Push, Pull, Legs as options, which the app already has) and meals (pasta bolognese), to see how often we went to the gym or ate a dish. Open: points for those (maybe 0), a new tab layout, and whether the app is still a chore app or becomes a household log (then consider a new name).
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
 - **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; labels on the 4 tabs again (icons only was for 5 tabs); a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
 - **Ideas:**
@@ -37,7 +40,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Streak prizes, like Duolingo: the profile streak gives a small prize at 5, 10, 20, 50, 100 and 365 days in a row, like a badge and a short celebration. Pick the prizes and where they show before building.
   - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
   - **Household stats.** Start with meals. When logging "Cook a meal", pick a saved dish or add one. Show how often each dish came up in a chosen period. A short summary can help the household spot repeats, such as "Spaghetti and meatballs came up 4 times in the last 7 dinners."
-  - More than chores: the household can also track workouts by type under "Gym time". Consider a new name if the app becomes a household log.
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
