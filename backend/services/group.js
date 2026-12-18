@@ -1,24 +1,10 @@
-const crypto = require('crypto')
 const { sequelize, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
 const { parseId } = require('../utils/wholeNumber')
 const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
+const { newInviteCode } = require('../utils/inviteCode')
 const { addChoreList } = require('./choreList')
 const { STARTER_CHORES } = require('../data/choreLists')
-
-// No 0/O or 1/I, so a code read aloud or from a screen is not mistyped.
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const CODE_LENGTH = 8
-
-// 32^8 codes, so a repeat is very rare. If it happens, the unique index
-// refuses the save and the error handler asks the user to try again.
-function newInviteCode() {
-  let code = ''
-  for (let i = 0; i < CODE_LENGTH; i += 1) {
-    code += CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)]
-  }
-  return code
-}
 
 function requireText(value, label) {
   if (typeof value !== 'string' || value.trim() === '') {
