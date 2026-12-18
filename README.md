@@ -14,7 +14,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 - **Log a chore with one tap.** The "⋯" button next to a chore adds an amount, an earlier time or a note. Undo is right there, and a log can be undone for 24 hours.
 - **Pick one, also in one tap.** "Log" on a chore with options (Push, Pull, Legs) opens a sheet: one tap on an option logs it. The ones logged last come first, and a long list has "Recent" and a search. A chore can let everyone add a new option, like a new dish for "Make dinner".
-- **Things that are only counted**, like the gym or meals: a chore worth 0 points shows "Just counted".
+- **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
 - **Search** the chores and their options. **Your usual chores on top**: the ones you log most often.
 - **Household page:** the household's name and time zone (admins edit both), then everyone's points for this week, this month, all time or any range of days, with the people and their roles, and last the invite code.
 - **Profile:** your points, your place, your streak and your most logged chores. The gear opens your account settings: name, email, password, log out, leave and delete.

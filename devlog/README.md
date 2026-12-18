@@ -2,6 +2,13 @@
 
 One short entry per work session, newest first. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-18, meal chores start with no dishes
+
+- "Make breakfast", "Make lunch" and "Make dinner" in both ready-made lists are chores with options where members add them, with no options at the start. "Log" opens a sheet with only "+ Add new": the first dish is added at the chore's points and logged. The row shows those points.
+- A chore where members add options may have none: it can be made with none, and its last option can be removed. Members adding can be turned off only while it has an active option. Other chores with options still keep at least one.
+- The add form lets the last option row go when members add options.
+- Tried in Chrome at 390 x 844, light and dark, as a member: "Make dinner", add "Tacos", it logs, and the sheet shows it the next time.
+
 ## 2026-12-18, one Log button and the log sheet
 
 - Every chore row has one "Log" button. The option buttons on the row and the "Which one?" picker are gone.

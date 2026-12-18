@@ -116,7 +116,8 @@ async function updateOption(req, res) {
 // DELETE /api/tasks/:id/options/:optionId
 // Admin only. An option that was never logged is really deleted. One that
 // has been logged is archived instead, because its completions need it for
-// their points. The task must keep at least one active option.
+// their points. The task must keep at least one active option, unless
+// members add options: such a chore may have none, like at its start.
 async function deleteOption(req, res) {
   const task = await findTaskWithOptions(req.params.id, req.user.groupId)
   const optionId = Number(req.params.optionId)
@@ -137,8 +138,11 @@ async function deleteOption(req, res) {
     }
 
     const otherActiveOptions = options.filter((opt) => opt.isActive && opt.id !== option.id)
-    if (otherActiveOptions.length === 0) {
-      throw new AppError(400, 'A task with options needs at least one active option.')
+    if (otherActiveOptions.length === 0 && !task.membersAddOptions) {
+      throw new AppError(
+        400,
+        'A chore with options needs at least one active option, unless members add options.',
+      )
     }
 
     const timesLogged = await TaskCompletion.count({

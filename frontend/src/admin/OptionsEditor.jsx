@@ -56,7 +56,8 @@ export default function OptionsEditor({ task, onChanged }) {
             key={`${option.id}-${option.label}-${option.points}`}
             option={option}
             otherOptions={task.options.filter((other) => other.id !== option.id)}
-            isLast={activeOptions.length === 1}
+            // A chore where members add options may have none.
+            isLast={activeOptions.length === 1 && !task.membersAddOptions}
             onSave={(fields) =>
               saveRow(() =>
                 apiRequest(`${optionsPath}/${option.id}`, { method: 'PATCH', body: fields }),

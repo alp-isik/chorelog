@@ -3,7 +3,8 @@
 // fields for the amount, a note and an earlier time first. The options
 // logged last come first. With more than 8, "Recent" shows the last 3 and a
 // search field finds the others. On a chore where members add options,
-// "+ Add new" at the end adds one at the chore's points and logs it.
+// "+ Add new" at the end adds one at the chore's points and logs it. Such a
+// chore may have no options yet: then the sheet shows only "+ Add new".
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -97,7 +98,7 @@ export default function LogSheet({ task, sending, error, onPick, onOptionAdded, 
 
   return (
     <Sheet title={task.name} onClose={onClose} pauseTaps>
-      <p className="mt-1 text-muted">Tap the one you did.</p>
+      {options.length > 0 && <p className="mt-1 text-muted">Tap the one you did.</p>}
 
       <button
         type="button"

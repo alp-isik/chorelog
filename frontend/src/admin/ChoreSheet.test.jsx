@@ -114,6 +114,25 @@ describe('adding a chore', () => {
     ])
   })
 
+  it('sends a chore where members add options with no options, but only then', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 31, name: 'Make dinner' } } }
+
+    await user.click(await screen.findByLabelText('Pick one'))
+    await user.type(screen.getByLabelText('Name'), 'Make dinner')
+    await user.click(screen.getByRole('button', { name: 'Remove option 2' }))
+    expect(screen.getByRole('button', { name: 'Remove option 1' })).toBeDisabled()
+    await user.click(screen.getByLabelText('Members can add options, like a new dish'))
+    await user.click(screen.getByRole('button', { name: 'Remove option 1' }))
+    await user.type(screen.getByLabelText('Points for an option a member adds'), '2')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    await findMessage('status', 'Added Make dinner.')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    expect(body).toMatchObject({ hasOptions: true, membersAddOptions: true, basePoints: 2 })
+    expect(body.options).toEqual([])
+  })
+
   it('stops a blank name before the API sees it', async () => {
     const { fetchMock, user } = setUp('/admin/chores/new')
 
@@ -478,6 +497,17 @@ describe('editing options', () => {
     setUp('/admin/chores/11', [lastOne])
 
     expect(await screen.findByRole('button', { name: 'Remove Push' })).toBeDisabled()
+  })
+
+  it('lets the last option go on a chore where members add options', async () => {
+    const meal = {
+      ...gym,
+      membersAddOptions: true,
+      options: [{ id: 5, label: 'Tacos', points: 2, isActive: true }],
+    }
+    setUp('/admin/chores/11', [meal])
+
+    expect(await screen.findByRole('button', { name: 'Remove Tacos' })).toBeEnabled()
   })
 
   it('brings an archived option back', async () => {

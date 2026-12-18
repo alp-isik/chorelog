@@ -806,6 +806,38 @@ describe('the log sheet', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toHaveLength(0)
   })
 
+  it('shows a meal chore with no dishes yet at its points, and its first dish logs', async () => {
+    const clock = fakeClock()
+    const emptyMeal = { ...meal, priority: 'medium', options: [] }
+    const { routes, fetchMock, user } = setUp({ tasks: [emptyMeal] })
+    const tacos = { id: 61, label: 'Tacos', points: 2, isActive: true, lastLoggedAt: null }
+    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: tacos } }
+    routes['POST /api/tasks/18/complete'] = {
+      status: 201,
+      body: { completion: { id: 99, task: emptyMeal, option: tacos, pointsEarned: 4 } },
+    }
+
+    // A first dish gets the chore's 2 points, x 2 for medium.
+    expect(await screen.findByRole('button', { name: 'Log Make dinner' })).toHaveTextContent(
+      '4 pts',
+    )
+    const sheet = await openSheet(user, clock, 'Make dinner')
+    expect(within(sheet).queryByText('Tap the one you did.')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(within(sheet).queryAllByRole('button', { name: /pts$/ })).toEqual([])
+
+    await user.click(within(sheet).getByRole('button', { name: '+ Add new' }))
+    await user.type(within(sheet).getByLabelText('New option'), 'Tacos')
+    routes['GET /api/tasks'] = { body: { tasks: [{ ...emptyMeal, options: [tacos] }] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add and log' }))
+
+    expect(await findMessage('status', 'Logged Make dinner: Tacos, +4 pts')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([{ label: 'Tacos' }])
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      { quantity: 1, selectedOptionId: 61 },
+    ])
+  })
+
   it('offers no new option on a chore where members do not add them', async () => {
     const clock = fakeClock()
     const { user } = setUp()

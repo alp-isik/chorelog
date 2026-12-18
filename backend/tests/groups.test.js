@@ -71,14 +71,21 @@ describe('creating a household', () => {
       'Laundry',
       'Trash',
     ])
-    // Three meal chores with no options, as the API sorts them: the dishes
-    // differ per home.
+    // Three meal chores, as the API sorts them, with options but no dishes
+    // yet: the dishes differ per home, so members add them.
     expect(
-      meals.map((m) => [m.name, m.basePoints, m.hasOptions, m.options.length, m.category.name]),
+      meals.map((m) => [
+        m.name,
+        m.basePoints,
+        m.hasOptions,
+        m.membersAddOptions,
+        m.options.length,
+        m.category.name,
+      ]),
     ).toEqual([
-      ['Make breakfast', 1, false, 0, 'Kitchen'],
-      ['Make dinner', 2, false, 0, 'Kitchen'],
-      ['Make lunch', 1, false, 0, 'Kitchen'],
+      ['Make breakfast', 1, true, true, 0, 'Kitchen'],
+      ['Make dinner', 2, true, true, 0, 'Kitchen'],
+      ['Make lunch', 1, true, true, 0, 'Kitchen'],
     ])
     expect(fix).toMatchObject({ category: null, requiresComment: true })
   })
