@@ -11,8 +11,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **A new user sets up a list alone, with suggestions** (2026-12-19). Today "Has a list to pick from" is only in the form of a new chore, so "Gym time" from our own list can never get Push, Pull and Legs, and nothing tells a new user that lists exist. The goal: mildly open. The app suggests, and people still write their own ("Full body workout").
   - **Suggestions as chips**, by the name of the chore. Gym: Push, Pull, Legs, Full body, Cardio. Dinner: kinds such as Pasta, Soup, Tacos, Salad. A tap adds one, and "Your own" is always the last chip. A chore with no suggestion shows only "Your own". Nothing is added before a tap.
   - **Where:** in the sheet when you log ("What kind?"), so nobody needs to find the edit mode, and in Edit for a chore that exists already. A chore with no list keeps its one tap on "Log": its chips are behind "⋯".
-  - To decide in the mockup: may each member add, or only admins? What do the points of the chore mean for past logs with no option? Past logs stay as they are.
+  - **Everyone in the household can add their own** (decided 2026-12-19). An admin can remove a wrong one.
+  - To decide in the mockup: what do the points of the chore mean for past logs with no option? Past logs stay as they are.
   - Make it together with the dish list above: it is the same sheet. Then test it with a new user who gets no help: "log a leg day", "log a dish that is not there".
+- **Profile is almost empty** (2026-12-19): since no number shows twice, it has only your name, the streak and the gear. Three questions, with one mockup of the options by day and night:
+  - **What can it hold?** Only things that no other tab shows. Ideas: the streak prizes (see Ideas: badges at 5, 10, 20, 50, 100 and 365 days, with the next one in sight), your longest streak, your household with a way to switch or leave, "member since".
+  - **Should the settings open on Profile itself?** Proposal: name and color right there, as they are about you. Email, password, leave and delete stay behind "Account", so nobody taps Delete by accident. This would change the decision "account settings on their own page" of 2026-12-18.
+  - **Is the streak in the right place?** Proposal: yes, it is about you. The other choice is a small flame on Chores, where you log and keep it alive. Not on both.
 - **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the household name on Household and your name on Profile break after each letter, and Profile scrolls 24 px to the side. The picture beside the name takes the room: put the name under it there.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
