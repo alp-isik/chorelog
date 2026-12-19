@@ -1,5 +1,6 @@
-// The browser steps that the flow test (main-flows.js) and the speed script (scripts/measure-speed.js)
-// share, so the labels of these pages are written in one place.
+// The browser steps that the flow test (main-flows.js), the speed script (scripts/measure-speed.js)
+// and the README pictures (scripts/readme-pictures.js) share, so the labels of these pages are
+// written in one place.
 
 import { preview } from 'vite'
 
@@ -8,11 +9,12 @@ export function phoneContext(baseURL) {
   return { baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 }
 
-// Serves the built app on the port, and sends /api on to the API (the proxy in vite.config.js).
-// Throws when the API does not answer. It prints only warnings and errors, such as a proxy error
+// Serves the built app on the port, and sends /api on to the API: the one at apiURL, or else the one
+// in vite.config.js. Throws when the API does not answer. It prints only warnings and errors, such as a proxy error
 // when the API stops during a run.
-export async function startPreview(port) {
-  const server = await preview({ preview: { port, strictPort: true }, logLevel: 'warn' })
+export async function startPreview(port, apiURL) {
+  const proxy = apiURL ? { '/api': apiURL } : undefined
+  const server = await preview({ preview: { port, strictPort: true, proxy }, logLevel: 'warn' })
   const baseURL = server.resolvedUrls.local[0].replace(/\/$/, '')
   const health = await fetch(baseURL + '/api/health').catch(() => null)
   if (health === null || !health.ok) {

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:flows": "node --test e2e/main-flows.js",
+    "readme:pictures": "vite build && node scripts/readme-pictures.js",
     "lint": "oxlint",
     "format": "prettier --write .",
     "speed": "node scripts/measure-speed.js"
