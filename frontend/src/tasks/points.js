@@ -1,5 +1,5 @@
 // What a chore is worth, to show before it is logged. The same formula as
-// the API (backend/services/completion.js); after a log, the API's number
+// the API (backend/services/points.js); after a log, the API's number
 // is the one that counts.
 
 export const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
