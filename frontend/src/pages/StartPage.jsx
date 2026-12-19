@@ -69,7 +69,7 @@ export default function StartPage() {
         >
           {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
         </h1>
-        <PageArt name="start-boxes" className="shrink-0 max-[359px]:w-24!" />
+        <PageArt name="pages/start-boxes" className="shrink-0 max-[359px]:w-24!" />
       </div>
       {newHousehold ? (
         <HouseholdReady household={newHousehold} onContinue={goToHousehold} error={continueError} />

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import PageArt from './PageArt'
 
 function renderArt() {
-  const { container } = render(<PageArt name="login-door" />)
+  const { container } = render(<PageArt name="pages/login-door" />)
   return { frame: container.firstChild, image: container.querySelector('img') }
 }
 

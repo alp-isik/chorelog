@@ -1,77 +1,77 @@
 {
-  "cat-stretch-day": {
+  "cats/stretch-day": {
     "width": 350,
     "height": 220
   },
-  "cat-sleep-night": {
+  "cats/sleep-night": {
     "width": 303,
     "height": 220
   },
-  "login-door": {
+  "pages/login-door": {
     "width": 300,
     "height": 208
   },
-  "register-key": {
+  "pages/register-key": {
     "width": 260,
     "height": 208
   },
-  "start-boxes": {
+  "pages/start-boxes": {
     "width": 241,
     "height": 176
   },
-  "profile-trophies": {
+  "pages/profile-trophies": {
     "width": 352,
     "height": 200
   },
-  "manage-toolbox": {
+  "pages/manage-toolbox": {
     "width": 245,
     "height": 208
   },
-  "stats-clipboard": {
+  "pages/stats-clipboard": {
     "width": 155,
     "height": 176
   },
-  "household-fridge": {
+  "pages/household-fridge": {
     "width": 183,
     "height": 176
   },
-  "category-cleaning": {
+  "categories/cleaning": {
     "width": 116,
     "height": 122
   },
-  "category-kitchen": {
+  "categories/kitchen": {
     "width": 101,
     "height": 148
   },
-  "category-bathroom": {
+  "categories/bathroom": {
     "width": 110,
     "height": 116
   },
-  "category-laundry": {
+  "categories/laundry": {
     "width": 128,
     "height": 101
   },
-  "category-trash": {
+  "categories/trash": {
     "width": 82,
     "height": 100
   },
-  "category-cats": {
+  "categories/cats": {
     "width": 125,
     "height": 79
   },
-  "category-errands": {
+  "categories/errands": {
     "width": 105,
     "height": 130
   },
-  "category-outdoors": {
+  "categories/outdoors": {
     "width": 119,
     "height": 104
   },
-  "usual-calendar": {
+  "categories/your-usual": {
     "width": 99,
     "height": 104
   },
-  "logo": {
+  "logo/header": {
     "width": 64,
     "height": 64
   }
