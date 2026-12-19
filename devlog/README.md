@@ -2,6 +2,15 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-19, small fixes and tidier code
+
+- How often compares a range of days with the same number of whole days before it, also when the clocks change in between.
+- A list that only admins change can't end up empty any more when two admins change it at the same moment.
+- Household: a person who is gone already leaves the list at once, and after a lost answer the list shows what is true now.
+- An old error goes away on "Cancel", and when Stats shows another person.
+- The old Manage address opens edit mode once, not again after each reload.
+- The pictures lie in folders by what they are, and the longest files are split. The app looks the same.
+
 ## 2026-12-19, a README that shows the app
 
 - The README is short: what ChoreLog is, how it looks and how to run it. The features, the API, the folders and the long setup have their own pages in `docs/`.
