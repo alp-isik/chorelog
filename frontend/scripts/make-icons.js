@@ -1,4 +1,4 @@
-// Makes the favicons and the app icons in public/ from the logo, src/assets/logo-large.webp
+// Makes the favicons and the app icons in public/ from the logo, src/assets/logo/large.webp
 // (made by scripts/cut-art.js), so the browser tab and the Home Screen show the same picture.
 // Chrome draws the logo at each size (Playwright with the installed Chrome).
 //
@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
-const LOGO = new URL('../src/assets/logo-large.webp', import.meta.url)
+const LOGO = new URL('../src/assets/logo/large.webp', import.meta.url)
 const PUBLIC_FOLDER = new URL('../public/', import.meta.url)
 
 // The light board color from src/index.css.

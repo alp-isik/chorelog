@@ -9,17 +9,17 @@ import '../art/drawings.css'
 import PageArt from '../art/PageArt'
 import PawPrints from '../art/PawPrints'
 
-// The heading in lower case, and its picture in src/assets/art/.
+// The heading in lower case, and its picture in src/assets/.
 const PICTURES = {
-  'your usual': 'usual-calendar',
-  cleaning: 'category-cleaning',
-  kitchen: 'category-kitchen',
-  bathroom: 'category-bathroom',
-  laundry: 'category-laundry',
-  trash: 'category-trash',
-  cats: 'category-cats',
-  errands: 'category-errands',
-  outdoors: 'category-outdoors',
+  'your usual': 'categories/your-usual',
+  cleaning: 'categories/cleaning',
+  kitchen: 'categories/kitchen',
+  bathroom: 'categories/bathroom',
+  laundry: 'categories/laundry',
+  trash: 'categories/trash',
+  cats: 'categories/cats',
+  errands: 'categories/errands',
+  outdoors: 'categories/outdoors',
 }
 
 // A category about pets: cat, dog or pet as a whole word, also in the plural.

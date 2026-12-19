@@ -79,7 +79,7 @@ export default function StatsPage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <PageArt name="stats-clipboard" className="mx-auto" />
+          <PageArt name="pages/stats-clipboard" className="mx-auto" />
         </div>
       </AppHeader>
       <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>

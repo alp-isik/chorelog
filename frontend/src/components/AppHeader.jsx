@@ -17,7 +17,7 @@ export default function AppHeader({ withLogout = false, children }) {
         className="flex items-center gap-2 rounded-lg font-marker text-2xl font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
       >
         {/* The logo is as tall as the name's line, 32 px. */}
-        <PageArt name="logo" />
+        <PageArt name="logo/header" />
         ChoreLog
       </Link>
       {children}

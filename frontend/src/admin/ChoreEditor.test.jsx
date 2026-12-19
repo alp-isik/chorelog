@@ -162,7 +162,7 @@ describe('the list in edit mode', () => {
     const { user } = setUp()
     const kitchen = await screen.findByRole('heading', { name: 'Kitchen' })
     const picture = kitchen.querySelector('img').src
-    expect(picture).toMatch(/category-kitchen/)
+    expect(picture).toMatch(/categories\/kitchen/)
 
     await startEditing(user)
     const kitchenInEditMode = await screen.findByRole('heading', { name: 'Kitchen' })

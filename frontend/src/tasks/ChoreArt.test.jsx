@@ -29,15 +29,15 @@ describe('CategoryArt', () => {
 
   test('shows the painted picture of a ready-made category, with the paws for Cats', () => {
     const cats = renderArt('Cats')
-    expect(cats.picture).toMatch(/category-cats.*\.webp/)
+    expect(cats.picture).toMatch(/categories\/cats.*\.webp/)
 
     const kitchen = renderArt('Kitchen')
-    expect(kitchen.picture).toMatch(/category-kitchen.*\.webp/)
+    expect(kitchen.picture).toMatch(/categories\/kitchen.*\.webp/)
     expect(kitchen.hasPaws).toBe(false)
   })
 
   test('shows the calendar for "Your usual"', () => {
-    expect(renderArt('Your usual').picture).toMatch(/usual-calendar.*\.webp/)
+    expect(renderArt('Your usual').picture).toMatch(/categories\/your-usual.*\.webp/)
   })
 
   test('keeps an empty box, hidden from screen readers, for a category with no picture', () => {

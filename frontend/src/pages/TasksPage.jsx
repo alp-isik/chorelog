@@ -327,11 +327,11 @@ export default function TasksPage() {
             toolbox. The box keeps the cat's height, so nothing jumps. */}
         <div className="flex min-h-[110px] min-w-0 flex-1 items-center">
           {editing ? (
-            <PageArt name="manage-toolbox" className="mx-auto" />
+            <PageArt name="pages/manage-toolbox" className="mx-auto" />
           ) : (
             <>
-              <PageArt name="cat-stretch-day" className="day-only mx-auto" lazy />
-              <PageArt name="cat-sleep-night" className="night-only mx-auto" lazy />
+              <PageArt name="cats/stretch-day" className="day-only mx-auto" lazy />
+              <PageArt name="cats/sleep-night" className="night-only mx-auto" lazy />
             </>
           )}
         </div>

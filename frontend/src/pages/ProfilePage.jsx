@@ -50,7 +50,7 @@ export default function ProfilePage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader>
         <div className="min-w-0 flex-1">
-          <PageArt name="profile-trophies" className="mx-auto" />
+          <PageArt name="pages/profile-trophies" className="mx-auto" />
         </div>
       </AppHeader>
       <div className="mt-4 flex items-center gap-4">

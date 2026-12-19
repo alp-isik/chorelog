@@ -1,4 +1,4 @@
-// Makes the page pictures in src/assets/art/ from the painted originals in art-source/ (not in
+// Makes the pictures in src/assets/ from the painted originals in art-source/ (not in
 // git): each original is painted on a flat green screen. This cuts the green out with a soft
 // edge, trims the picture to what it shows, scales it to twice the size it is shown at, and saves
 // it as WebP with a clear background. It also writes sizes.json, the size of each picture, so the
@@ -12,30 +12,29 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
 const SOURCE_FOLDER = new URL('../art-source/', import.meta.url)
-const OUTPUT_FOLDER = new URL('../src/assets/art/', import.meta.url)
-const FRONTEND_FOLDER = new URL('../', import.meta.url)
+const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 
-// height: the height in pixels of the saved picture, twice the height it is shown at.
-// source: the original's name, when it is not the picture's. A sheet holds several pictures in a
-// row: parts is how many, part which one (0 is the first from the left). folder: where it is
-// saved, when not src/assets/art/. Only the pictures in src/assets/art/ go in sizes.json.
+// name: the picture's folder and file in src/assets/. source: the original's name. A sheet holds
+// several pictures in a row: parts is how many, part which one (0 is the first from the left).
+// height: the height in pixels of the saved picture, twice the height it is shown at. onPage:
+// false for a picture that no page shows: it does not go in sizes.json.
 // centered: the picture's weight is in the middle of the file, so a page can set it level with a
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
 // height of the whole row on the sheet, so the pictures keep their sizes next to each other.
 const PICTURES = [
-  { name: 'cat-stretch-day', height: 220 },
-  { name: 'cat-sleep-night', height: 220 },
-  { name: 'login-door', height: 208 },
-  { name: 'register-key', source: 'register-key-2', height: 208 },
-  { name: 'start-boxes', height: 176 },
-  { name: 'profile-trophies', height: 200 },
-  { name: 'manage-toolbox', height: 208 },
+  { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 220 },
+  { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 220 },
+  { name: 'pages/login-door', source: 'login-door', height: 208 },
+  { name: 'pages/register-key', source: 'register-key-2', height: 208 },
+  { name: 'pages/start-boxes', source: 'start-boxes', height: 176 },
+  { name: 'pages/profile-trophies', source: 'profile-trophies', height: 200 },
+  { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 208 },
   // The clipboard with ticks and a pencil, on Stats: the household's log book.
-  { name: 'stats-clipboard', source: 'chore-clipboard', height: 176 },
+  { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
   // The fridge with the star chart, the first of the two on its sheet.
-  { name: 'household-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
+  { name: 'pages/household-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
   {
-    name: 'category-cleaning',
+    name: 'categories/cleaning',
     source: 'categories-a',
     parts: 4,
     part: 0,
@@ -43,7 +42,7 @@ const PICTURES = [
     centered: true,
   },
   {
-    name: 'category-kitchen',
+    name: 'categories/kitchen',
     source: 'categories-a',
     parts: 4,
     part: 1,
@@ -51,7 +50,7 @@ const PICTURES = [
     centered: true,
   },
   {
-    name: 'category-bathroom',
+    name: 'categories/bathroom',
     source: 'categories-a',
     parts: 4,
     part: 2,
@@ -59,7 +58,7 @@ const PICTURES = [
     centered: true,
   },
   {
-    name: 'category-laundry',
+    name: 'categories/laundry',
     source: 'categories-a',
     parts: 4,
     part: 3,
@@ -67,16 +66,23 @@ const PICTURES = [
     centered: true,
   },
   {
-    name: 'category-trash',
+    name: 'categories/trash',
     source: 'categories-b',
     parts: 4,
     part: 0,
     height: 112,
     centered: true,
   },
-  { name: 'category-cats', source: 'categories-b', parts: 4, part: 1, height: 112, centered: true },
   {
-    name: 'category-errands',
+    name: 'categories/cats',
+    source: 'categories-b',
+    parts: 4,
+    part: 1,
+    height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/errands',
     source: 'categories-b',
     parts: 4,
     part: 2,
@@ -84,7 +90,7 @@ const PICTURES = [
     centered: true,
   },
   {
-    name: 'category-outdoors',
+    name: 'categories/outdoors',
     source: 'categories-b',
     parts: 4,
     part: 3,
@@ -93,7 +99,7 @@ const PICTURES = [
   },
   // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
   {
-    name: 'usual-calendar',
+    name: 'categories/your-usual',
     source: 'usual-options',
     parts: 4,
     part: 0,
@@ -101,8 +107,8 @@ const PICTURES = [
     centered: true,
   },
   // The clipboard house, the third of the logo options: in the header, and big for the icons.
-  { name: 'logo', source: 'logos', parts: 3, part: 2, height: 64 },
-  { name: 'logo-large', source: 'logos', parts: 3, part: 2, height: 512, folder: 'src/assets/' },
+  { name: 'logo/header', source: 'logos', parts: 3, part: 2, height: 64 },
+  { name: 'logo/large', source: 'logos', parts: 3, part: 2, height: 512, onPage: false },
 ]
 
 // The biggest file we accept, in bytes. The quality goes down until the picture fits.
@@ -294,16 +300,15 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const sizes = {}
-  for (const { name, height, source = name, part = 0, parts = 0, centered, folder } of PICTURES) {
+  for (const { name, height, source, part = 0, parts = 0, centered, onPage = true } of PICTURES) {
     const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
     const options = { url, height, maxBytes: MAX_BYTES, part, parts, centered }
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
-    const outputFolder = folder ? new URL(folder, FRONTEND_FOLDER) : OUTPUT_FOLDER
-    await writeFile(new URL(`${name}.webp`, outputFolder), webp)
-    if (!folder) sizes[name] = { width: result.width, height: result.height }
+    await writeFile(new URL(`${name}.webp`, OUTPUT_FOLDER), webp)
+    if (onPage) sizes[name] = { width: result.width, height: result.height }
     const kilobytes = (webp.length / 1024).toFixed(1)
     console.log(
       `${name}: ${result.width} x ${result.height}, ${kilobytes} KB, quality ${result.quality.toFixed(2)}`,

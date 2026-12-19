@@ -1,20 +1,21 @@
 // One painted picture on a page, like the cat on Chores. The pictures are in
-// src/assets/art/ (made by scripts/cut-art.js). The room for a picture is
+// src/assets/ (made by scripts/cut-art.js). The room for a picture is
 // kept from the start, so the page does not jump when it loads. Until it has
 // loaded, or if it fails, a soft block of the same size shows in its place.
 // The pictures only decorate, so screen readers skip them.
 
 import { useState } from 'react'
-import sizes from '../assets/art/sizes.json'
+import sizes from '../assets/sizes.json'
 import './page-art.css'
 
-const urls = import.meta.glob('../assets/art/*.webp', {
+// Not the large logo: no page shows it, it is for scripts/make-icons.js.
+const urls = import.meta.glob(['../assets/*/*.webp', '!../assets/logo/large.webp'], {
   eager: true,
   import: 'default',
   query: '?url',
 })
 
-// name: a picture in src/assets/art/, like 'login-door'. lazy: load it only
+// name: a picture in src/assets/, like 'pages/login-door'. lazy: load it only
 // when it shows, for a picture that is hidden in one theme.
 export default function PageArt({ name, className = '', lazy = false }) {
   const [state, setState] = useState('loading')
@@ -25,7 +26,7 @@ export default function PageArt({ name, className = '', lazy = false }) {
   return (
     <span className={`page-art ${className}`} data-state={state} aria-hidden="true">
       <img
-        src={urls[`../assets/art/${name}.webp`]}
+        src={urls[`../assets/${name}.webp`]}
         width={width}
         height={height}
         alt=""

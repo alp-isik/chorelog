@@ -34,7 +34,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout art={<PageArt name="login-door" className="mx-auto" />}>
+    <AuthLayout art={<PageArt name="pages/login-door" className="mx-auto" />}>
       {/* The focus goes to the h1, so a screen reader reads the notice with it. */}
       <h1
         ref={heading}
