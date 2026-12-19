@@ -2,6 +2,9 @@
 // trimmed and without case, so "Push" and " push " are the same.
 const AppError = require('./AppError')
 
+// A fixed list without names could never be logged.
+const LIST_NEEDS_A_NAME = 'The list needs at least one name, unless everyone can add to it.'
+
 function isSameLabel(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') {
     return false
@@ -30,4 +33,4 @@ function checkLabelIsFree(label, otherOptions) {
   throw new AppError(400, `"${label.trim()}" is on the list already.`)
 }
 
-module.exports = { checkLabelIsFree }
+module.exports = { checkLabelIsFree, LIST_NEEDS_A_NAME }

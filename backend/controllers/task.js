@@ -1,9 +1,10 @@
 const { Op, UniqueConstraintError, fn, col } = require('sequelize')
 const { sequelize, Group, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
+const { lockGroup } = require('../services/group')
 const { readPeriod } = require('../services/period')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { toWholeNumber } = require('../utils/wholeNumber')
-const { checkLabelIsFree } = require('../utils/optionLabels')
+const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const AppError = require('../utils/AppError')
 
 // A task can only use a category from the user's own group. The id must be
@@ -51,11 +52,21 @@ function isListOfOptions(options, mayBeEmpty) {
   return true
 }
 
-const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
-const NEEDS_AN_OPTION = 'The list needs at least one name, unless everyone can add to it.'
+// The fields PATCH /api/tasks/:id can change.
+const EDITABLE_FIELDS = [
+  'name',
+  'description',
+  'categoryId',
+  'basePoints',
+  'priority',
+  'requiresComment',
+  'membersAddOptions',
+]
 
-async function hasActiveOption(taskId) {
-  const count = await TaskOption.count({ where: { taskId, isActive: true } })
+const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
+
+async function hasActiveOption(taskId, transaction) {
+  const count = await TaskOption.count({ where: { taskId, isActive: true }, transaction })
   return count > 0
 }
 
@@ -315,50 +326,44 @@ async function listArchivedTasks(req, res) {
 // New points or priority also change the points of past completions.
 // Options are edited through their own routes (controllers/taskOption.js).
 async function updateTask(req, res) {
-  const task = await findInGroup(req.params.id, req.user.groupId)
-
-  if (!task) {
-    return res.status(404).json({ error: 'This chore is gone already.' })
-  }
-
-  const allowedFields = [
-    'name',
-    'description',
-    'categoryId',
-    'basePoints',
-    'priority',
-    'requiresComment',
-    'membersAddOptions',
-  ]
-
   const { categoryId, requiresComment, membersAddOptions } = req.body
 
-  // null removes the category. Every other value is checked, also 0, false and "".
-  const categorySent = categoryId !== undefined && categoryId !== null
-  if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
-    return res.status(400).json({ error: 'Category not found.' })
-  }
-
-  const badFlag = findBadFlag({ requiresComment, membersAddOptions })
-  if (badFlag) {
-    return res.status(400).json({ error: `${badFlag} must be true or false.` })
-  }
-
-  if (membersAddOptions && !task.hasOptions) {
-    return res.status(400).json({ error: OPTIONS_ONLY })
-  }
-
-  if (membersAddOptions === false && task.hasOptions && !(await hasActiveOption(task.id))) {
-    return res.status(400).json({ error: NEEDS_AN_OPTION })
-  }
-
-  allowedFields.forEach((field) => {
-    if (req.body[field] !== undefined) {
-      task[field] = req.body[field]
+  // Under the household lock, like every change to an option: the last name
+  // can't go at the moment this makes the list fixed.
+  const task = await sequelize.transaction(async (transaction) => {
+    await lockGroup(req.user.groupId, transaction)
+    const task = await findInGroup(req.params.id, req.user.groupId, { transaction })
+    if (!task) {
+      throw new AppError(404, 'This chore is gone already.')
     }
-  })
 
-  await task.save()
+    // null removes the category. Every other value is checked, also 0, false and "".
+    const categorySent = categoryId !== undefined && categoryId !== null
+    if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
+      throw new AppError(400, 'Category not found.')
+    }
+
+    const badFlag = findBadFlag({ requiresComment, membersAddOptions })
+    if (badFlag) {
+      throw new AppError(400, `${badFlag} must be true or false.`)
+    }
+
+    if (membersAddOptions && !task.hasOptions) {
+      throw new AppError(400, OPTIONS_ONLY)
+    }
+
+    const becomesFixed = membersAddOptions === false && task.hasOptions
+    if (becomesFixed && !(await hasActiveOption(task.id, transaction))) {
+      throw new AppError(400, LIST_NEEDS_A_NAME)
+    }
+
+    EDITABLE_FIELDS.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        task[field] = req.body[field]
+      }
+    })
+    return task.save({ transaction })
+  })
 
   await sendTask(res, task.id, req.user.groupId)
 }

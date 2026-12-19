@@ -1,7 +1,7 @@
 const { sequelize, Task, TaskOption, TaskCompletion } = require('../models')
 const { lockGroup } = require('../services/group')
 const AppError = require('../utils/AppError')
-const { checkLabelIsFree } = require('../utils/optionLabels')
+const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const { isAdminRole } = require('../utils/roles')
 
 // Options can only be changed on a task in the user's own group, and
@@ -23,10 +23,10 @@ async function findTaskWithOptions(taskId, groupId, transaction) {
   return task
 }
 
-// Adding or changing an option runs in a transaction that first locks the
+// Every change to an option runs in a transaction that first locks the
 // household row, like the member changes in services/group.js. Two at the
-// same time then run one after the other, so the second one sees the name
-// the first one saved. Logs never lock the household, so they don't wait.
+// same time then run one after the other, so the second one sees what the
+// first one saved. Logs never lock the household, so they don't wait.
 
 // A member may add an option only to a chore that allows it
 // (membersAddOptions), and only without points: the option gets the
@@ -119,19 +119,19 @@ async function updateOption(req, res) {
 // their points. The task must keep at least one active option, unless
 // members add options: such a chore may have none, like at its start.
 async function deleteOption(req, res) {
-  const task = await findTaskWithOptions(req.params.id, req.user.groupId)
-  const optionId = Number(req.params.optionId)
-
-  // The checks and the change happen in one transaction that locks all
-  // options of the task. Two deletes at the same time then run one after
-  // the other, so the second one sees the first and the last option stays.
   const result = await sequelize.transaction(async (t) => {
+    await lockGroup(req.user.groupId, t)
+    // This waits for a log that is being saved with one of these options.
+    // Keep it before the first read without a lock: that one fixes what the
+    // transaction sees, and the count below would miss the log.
     const options = await TaskOption.findAll({
-      where: { taskId: task.id },
-      lock: true, // SELECT ... FOR UPDATE: other transactions wait for these rows
+      where: { taskId: req.params.id },
+      lock: true,
       transaction: t,
     })
+    const task = await findTaskWithOptions(req.params.id, req.user.groupId, t)
 
+    const optionId = Number(req.params.optionId)
     const option = options.find((opt) => opt.id === optionId)
     if (!option) {
       throw new AppError(404, 'This name is gone from the list already.')
@@ -139,7 +139,7 @@ async function deleteOption(req, res) {
 
     const otherActiveOptions = options.filter((opt) => opt.isActive && opt.id !== option.id)
     if (otherActiveOptions.length === 0 && !task.membersAddOptions) {
-      throw new AppError(400, 'The list needs at least one name, unless everyone can add to it.')
+      throw new AppError(400, LIST_NEEDS_A_NAME)
     }
 
     const timesLogged = await TaskCompletion.count({
