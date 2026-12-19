@@ -27,7 +27,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **Decided in the review of 2026-12-11:**
   - Ask for `/auth/me` before the script has loaded (about 0.6 s on Slow 4G).
-  - The code-shape refactors C1 to C11 from the review, in one go, with the tests as the check.
 - **Register still tells if an email has an account** (409 "That email is already registered."), at 10 new accounts per address in 15 minutes. Login no longer does. Decide if that is fine for a household app.
 - **Accounts deleted before 2026-12-16** keep the real name and the old email form in the database. A one-time update would clean them.
 - **Look at the limits again** after some real use. Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
