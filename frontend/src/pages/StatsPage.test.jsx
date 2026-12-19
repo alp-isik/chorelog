@@ -250,6 +250,24 @@ describe('show more', () => {
     await user.click(screen.getByRole('button', { name: 'Show more' }))
     await waitFor(() => expect(rowTexts()).toHaveLength(2))
   })
+
+  it('leaves the error behind when the person picks someone else', async () => {
+    const { user } = setUp({
+      logs: [makeLog(3, alp, 30), makeLog(2, mia, 31)],
+      next: NEXT,
+      routes: {
+        [NEXT_PAGE]: { status: 503, body: { error: 'The database is down.' } },
+        [`GET ${PAGE}?userId=2`]: { body: { completions: [makeLog(2, mia, 31)], next: null } },
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Show more' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Mia' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+  })
 })
 
 describe('undo and remove', () => {
@@ -345,6 +363,18 @@ describe('undo and remove', () => {
     const error = await findMessage('alert', 'The database is down.')
     expect(error.closest('li')).toBe(screen.getAllByRole('listitem')[0])
     expect(rowTexts()).toHaveLength(2)
+  })
+
+  it('clears the error of a failed remove on "Cancel"', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(3, alp, 5 * DAY_HOURS)] })
+    routes['DELETE /api/completions/3'] = { status: 503, body: { error: 'The database is down.' } }
+    await user.click(await screen.findByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
   })
 
   it('takes out a log that is gone already, and says so', async () => {

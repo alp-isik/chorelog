@@ -47,7 +47,10 @@ function Invite({ name, code, onChanged }) {
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function closeConfirm() {
-    flushSync(() => setConfirming(false))
+    flushSync(() => {
+      setConfirming(false)
+      setError(null)
+    })
     newCodeButton.current?.focus()
   }
 

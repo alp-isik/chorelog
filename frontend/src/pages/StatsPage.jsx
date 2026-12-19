@@ -53,6 +53,8 @@ export default function StatsPage() {
         />
         <Reloading on={logs.changing}>
           <LogBook
+            // A new person starts without an error or an open question.
+            key={person}
             pages={logs}
             user={user}
             members={members}

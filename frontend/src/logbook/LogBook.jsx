@@ -133,6 +133,7 @@ export default function LogBook({
 
   // Back to the Remove button that opened the confirm.
   function cancelRemove(log) {
+    setError(null)
     setConfirmId(null)
     removeButtons.current[log.id].focus()
   }

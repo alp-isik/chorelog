@@ -213,6 +213,69 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(screen.getByRole('button', { name: 'Actions for Sam' })).toHaveFocus()
   })
 
+  it('takes a person who is gone already off the list, and says so', async () => {
+    const { routes, user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
+    })
+    routes['DELETE /api/group/members/3'] = () => {
+      routes['GET /api/group/points?period=all'] = noPoints('all', [mia, { ...alpInFlat }])
+      return { status: 404, body: { error: 'That person is not in your household.' } }
+    }
+    await user.click(await screen.findByRole('button', { name: 'Actions for Sam' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+
+    expect(await findMessage('status', 'That person is not in your household.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Sam')).not.toBeInTheDocument())
+  })
+
+  it('shows the new owner when the answer of the change got lost', async () => {
+    const { routes, user } = setUp({
+      role: 'owner',
+      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
+    })
+    routes['POST /api/group/members/3/make-owner'] = () => {
+      const after = [
+        { id: 1, username: 'Alp', role: 'admin' },
+        { ...sam, role: 'owner' },
+      ]
+      routes['GET /api/group/points?period=all'] = noPoints('all', after)
+      routes['GET /api/auth/me'].body.user.role = 'admin'
+      throw new TypeError('Failed to fetch')
+    }
+    await user.click(await screen.findByRole('button', { name: 'Actions for Sam' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Make owner' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Make owner' }))
+
+    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
+    await waitFor(() => expect(row('Sam')).toHaveTextContent('Owner'))
+    // Alp is an admin now, so he can't change the owner.
+    expect(screen.queryByRole('button', { name: 'Actions for Sam' })).not.toBeInTheDocument()
+  })
+
+  it('clears the error of an action on "Cancel"', async () => {
+    const { routes, user } = setUp({
+      role: 'admin',
+      members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
+    })
+    const failed = { status: 503, body: { error: 'The database is down.' } }
+    routes['DELETE /api/group/members/3'] = failed
+    routes['POST /api/group/invite-code'] = failed
+    await user.click(await screen.findByRole('button', { name: 'Actions for Sam' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Remove' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    await user.click(within(row('Sam')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+  })
+
   it('makes a new invite code after the confirm step', async () => {
     const { routes, user } = setUp({
       role: 'admin',
@@ -413,6 +476,21 @@ describe('leaving the household, in the account settings', () => {
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
 
     expect(screen.getByText(/You are the last one here/)).toBeInTheDocument()
+  })
+
+  it('clears the error of a failed leave on "Cancel"', async () => {
+    const { routes, user } = setUp({
+      members: [mia, { id: 1, username: 'Alp', role: 'member' }],
+      path: '/profile/settings',
+    })
+    routes['POST /api/group/leave'] = { status: 503, body: { error: 'The database is down.' } }
+    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
+    await user.click(screen.getByRole('button', { name: 'Leave household' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
   })
 
   it('leaves after the confirm step and goes to the start page', async () => {

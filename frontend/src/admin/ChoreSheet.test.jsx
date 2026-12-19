@@ -628,6 +628,21 @@ describe('editing options', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
   })
 
+  it('clears the error of a failed remove on "Cancel"', async () => {
+    const { routes, user } = setUp('/admin/chores/11')
+    routes['DELETE /api/tasks/11/options/6'] = {
+      status: 503,
+      body: { error: 'The database is down.' },
+    }
+    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+  })
+
   it('does not let the last active option be removed', async () => {
     const lastOne = {
       ...gym,
