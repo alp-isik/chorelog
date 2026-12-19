@@ -23,19 +23,13 @@ const DAY_COUNT = 10
 // The period before, as long as this one: for this week so far, last week
 // up to the same day and time; for last week, the week before it; for a
 // range, the same number of days just before it. Not for all time, which has
-// none.
+// none. Counted in days of the household, not in hours: a day when the clocks
+// change has 23 or 25.
 function previousPeriod(period, current, now, timeZone) {
-  if (period === 'range') {
-    const length = current.until - current.since
-    return { since: new Date(current.since - length), until: current.since }
-  }
-  const step = STEPS[period]
-  return {
-    since: DateTime.fromJSDate(current.since, { zone: timeZone }).minus(step).toJSDate(),
-    until: DateTime.fromJSDate(current.until ?? now, { zone: timeZone })
-      .minus(step)
-      .toJSDate(),
-  }
+  const since = DateTime.fromJSDate(current.since, { zone: timeZone })
+  const until = DateTime.fromJSDate(current.until ?? now, { zone: timeZone })
+  const step = period === 'range' ? until.diff(since, 'days') : STEPS[period]
+  return { since: since.minus(step).toJSDate(), until: until.minus(step).toJSDate() }
 }
 
 // How often the household's chores were done, per key. With the keys taskId and
