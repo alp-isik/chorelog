@@ -2,6 +2,11 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-19, a README that shows the app
+
+- The README is short: what ChoreLog is, how it looks and how to run it. The features, the API, the folders and the long setup have their own pages in `docs/`.
+- `npm run readme:pictures` takes the README pictures from the running app, by day and by night: Chores, Household, How often and the page of a chore. It uses its own database, with 3 invented people and 5 weeks of logs. The time in the pictures is always the same, so a picture changes only when the app does.
+
 ## 2026-12-19, the period list in dark mode
 
 - The list that opens from "Points this month" is easy to read in dark mode. It had the dark text of the note on a dark list.

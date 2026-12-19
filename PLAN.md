@@ -41,7 +41,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Dish groups (pasta, soup, takeaway, ...) once the list of dishes grows; decide after some real use.
   - Later: a calendar of gym days, a year-in-review card.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; a README picture of 3 pages with real names; a short glossary (group = household, task = chore, completion = log).
+- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; a short glossary (group = household, task = chore, completion = log).
 - **A jump to a day on Stats**, for a household with months of logs.
 - **Back to Stats after "Show more"** (found 2026-12-18): the later pages of logs are not loaded again, so the page stops at the end of the first one.
 - **Ideas:**
@@ -54,7 +54,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Form checks, ideas from the new form rule** (2026-12-09):
   - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
-- **README GIF**, when the look is final (after the touch-up): the main flow, to replace `docs/screenshot.webp`. Show a log, the weekly total that changes, and Undo. `docs/household.webp` still shows the Household page before the house card, and `docs/screenshot.webp` the Chores page before the names were links: take both again then.
+- **README GIF**, when the look is final (after the touch-up): the main flow, next to the pictures. Show a log, the points of the month that change, and Undo.
 - **Before a deploy:**
   - Replace `sync({ alter: true })` with migrations. Put `giveMissingColors` (`backend/services/group.js`, run by `server.js` at each start) in one of them: it gives a color to the accounts from before people had one.
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
