@@ -34,7 +34,10 @@ export default function LeaveSection({ group }) {
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function cancelLeave() {
-    flushSync(() => setConfirming(false))
+    flushSync(() => {
+      setConfirming(false)
+      setError(null)
+    })
     leaveButton.current.focus()
   }
 

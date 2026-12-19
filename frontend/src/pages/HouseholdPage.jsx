@@ -43,9 +43,11 @@ export default function HouseholdPage() {
   // changedMe: the change is in the user from /auth/me too (your own role,
   // the household name and time zone). changedList: the list of people can
   // change (a role, a member left, or the week starts in a new time zone).
-  // message: what was done, in words.
+  // message: what was done, in words, or null after an error.
   async function handleChanged({ changedMe, changedList, message: done }) {
-    showBriefly(done)
+    if (done) {
+      showBriefly(done)
+    }
     if (changedList) {
       points.reload()
     }

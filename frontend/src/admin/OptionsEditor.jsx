@@ -128,7 +128,7 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
   const [points, setPoints] = useState(String(option.points))
   // A field with a problem: { field, text }. An error of the API has no field.
   const [problem, setProblem] = useState(null)
-  const { error, saving, save } = useSave()
+  const { error, setError, saving, save } = useSave()
   const [confirming, setConfirming] = useState(false)
   const removeButton = useRef(null)
   const errorId = useId()
@@ -149,7 +149,10 @@ function OptionRow({ option, otherOptions, isLast, onSave, onRemove }) {
 
   // The confirm step goes away: the focus goes back to the button that opened it.
   function cancelRemove() {
-    flushSync(() => setConfirming(false))
+    flushSync(() => {
+      setConfirming(false)
+      setError(null)
+    })
     removeButton.current.focus()
   }
 

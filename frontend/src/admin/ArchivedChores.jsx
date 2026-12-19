@@ -81,7 +81,7 @@ export default function ArchivedChores({ search, isOwner, save }) {
 function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
   const [confirming, setConfirming] = useState(false)
   const [typedName, setTypedName] = useState('')
-  const { error, saving, save } = useSave()
+  const { error, setError, saving, save } = useSave()
   const deleteButton = useRef(null)
   // A phone keyboard may add a space at the end; the case must match.
   const nameMatches = typedName.trim() === task.name
@@ -95,6 +95,7 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
     flushSync(() => {
       setConfirming(false)
       setTypedName('')
+      setError(null)
     })
     deleteButton.current.focus()
   }
