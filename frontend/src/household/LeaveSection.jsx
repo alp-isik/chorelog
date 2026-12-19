@@ -8,28 +8,23 @@ import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
-import { useTellIfGone } from '../messages'
+import { useSave } from '../useSave'
 
 export default function LeaveSection({ group }) {
   const { user, refreshUser } = useAuth()
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState(null)
+  const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
-  const tellIfGone = useTellIfGone()
   const isLastOne = group.members.length === 1
   const handOverFirst = mustHandOver(user, group)
 
   // After the leave, the user has no household, and the guards send them
   // to the start page.
-  async function handleLeave() {
-    setError(null)
-    try {
+  function handleLeave() {
+    return save(async () => {
       await apiRequest('/group/leave', { method: 'POST' })
       await refreshUser()
-    } catch (leaveError) {
-      setError(leaveError.message)
-      tellIfGone(`Could not leave ${group.name}.`, leaveError)
-    }
+    }, `Could not leave ${group.name}.`)
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.

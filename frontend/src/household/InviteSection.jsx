@@ -10,8 +10,9 @@ import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
 import LoadFailed from '../components/LoadFailed'
 import ShareInvite from '../components/ShareInvite'
-import { useMessages, useTellIfGone } from '../messages'
+import { useMessages } from '../messages'
 import { useFetch } from '../useFetch'
+import { useSave } from '../useSave'
 
 export default function InviteSection() {
   const household = useFetch('/group')
@@ -40,9 +41,8 @@ export default function InviteSection() {
 
 function Invite({ name, code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState(null)
+  const { error, setError, save } = useSave()
   const { showBriefly } = useMessages()
-  const tellIfGone = useTellIfGone()
   const newCodeButton = useRef(null)
 
   // The confirm step goes away: the focus goes back to the button that opened it.
@@ -55,18 +55,16 @@ function Invite({ name, code, onChanged }) {
   }
 
   async function handleNewCode() {
-    setError(null)
-    try {
-      await apiRequest('/group/invite-code', { method: 'POST' })
+    const made = await save(
+      () => apiRequest('/group/invite-code', { method: 'POST' }),
+      'Could not make a new code.',
+    )
+    if (made) {
       closeConfirm()
       showBriefly('Made a new code.')
-      onChanged()
-    } catch (codeError) {
-      setError(codeError.message)
-      tellIfGone('Could not make a new code.', codeError)
-      // The old code may have stopped, and only the answer got lost.
-      onChanged()
     }
+    // Also after an error: the old code may have stopped, and only the answer got lost.
+    onChanged()
   }
 
   return (

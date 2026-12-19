@@ -8,24 +8,19 @@ import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
-import { useTellIfGone } from '../messages'
+import { useSave } from '../useSave'
 
 export default function LogOutButtons() {
   const { logout } = useAuth()
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState(null)
+  const { error, setError, save } = useSave()
   const everywhereButton = useRef(null)
-  const tellIfGone = useTellIfGone()
 
-  async function handleLogOutEverywhere() {
-    setError(null)
-    try {
+  function handleLogOutEverywhere() {
+    return save(async () => {
       await apiRequest('/auth/logout-everywhere', { method: 'POST' })
       logout()
-    } catch (logOutError) {
-      setError(logOutError.message)
-      tellIfGone('Could not log out everywhere.', logOutError)
-    }
+    }, 'Could not log out everywhere.')
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.

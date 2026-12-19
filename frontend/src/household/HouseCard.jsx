@@ -55,7 +55,8 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
       <div className="flex items-center gap-2">
         <Cottage />
         <div className="min-w-0 flex-1">
-          {/* The same size as the household name above "Chores": the h1 for screen readers, a label to the eye. */}
+          {/* The h1 for screen readers, a label to the eye: the same size as
+              the household name above "Chores". */}
           <h1 ref={heading} tabIndex={-1} className="font-marker text-lg font-bold break-words">
             {group.name}
           </h1>

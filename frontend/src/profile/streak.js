@@ -1,7 +1,7 @@
 // The streak on the profile page, worked out from the user's own logs. A "day"
 // is a day in the household's time zone, like the points week.
 
-import { dayBefore, dayKey } from '../tasks/time'
+import { dayBefore, dayKey, noonOf } from '../tasks/time'
 
 function loggedDays(logs, timeZone) {
   return new Set(logs.map((log) => dayKey(new Date(log.completedAt), timeZone)))
@@ -30,9 +30,7 @@ export function lastSevenDays(logs, timeZone, now = new Date()) {
   const result = []
   let key = dayKey(now, timeZone)
   for (let i = 0; i < 7; i += 1) {
-    const [year, month, day] = key.split('-').map(Number)
-    const noon = new Date(Date.UTC(year, month - 1, day, 12))
-    result.unshift({ key, weekday: weekday.format(noon), logged: days.has(key) })
+    result.unshift({ key, weekday: weekday.format(noonOf(key)), logged: days.has(key) })
     key = dayBefore(key)
   }
   return result
