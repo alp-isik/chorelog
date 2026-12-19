@@ -1,4 +1,5 @@
 const completionService = require('../services/completion')
+const completionList = require('../services/completionList')
 
 // POST /api/tasks/:taskId/complete
 async function completeTask(req, res) {
@@ -9,7 +10,7 @@ async function completeTask(req, res) {
 
 // GET /api/completions?days=30
 async function listCompletions(req, res) {
-  const completions = await completionService.listForGroup(req.user.groupId, req.query.days)
+  const completions = await completionList.listForGroup(req.user.groupId, req.query.days)
 
   res.json({ completions })
 }
@@ -17,7 +18,7 @@ async function listCompletions(req, res) {
 // GET /api/completions/page?userId=2&after=2026-12-18T10:30:00.000Z_57
 async function listCompletionsPage(req, res) {
   const { userId, after } = req.query
-  const page = await completionService.pageForGroup(req.user.groupId, userId, after)
+  const page = await completionList.pageForGroup(req.user.groupId, userId, after)
 
   res.json(page)
 }
@@ -25,7 +26,7 @@ async function listCompletionsPage(req, res) {
 // GET /api/tasks/:taskId/completions?after=2026-12-18T10:30:00.000Z_57
 async function listCompletionsForTask(req, res) {
   const { taskId } = req.params
-  const page = await completionService.pageForTask(req.user.groupId, taskId, req.query.after)
+  const page = await completionList.pageForTask(req.user.groupId, taskId, req.query.after)
 
   res.json(page)
 }

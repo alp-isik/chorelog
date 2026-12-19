@@ -7,7 +7,7 @@ const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, Category, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
-const { DELETED_MEMBER } = require('../utils/deletedMember')
+const { shownName } = require('../utils/deletedMember')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const STATS_PERIODS = ['week', 'last-week', 'month', 'year', 'all', 'range']
@@ -183,8 +183,7 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
     const isMember = user.isActive && user.groupId === groupId
     return {
       id: user.id,
-      // A deleted account keeps its logs, not its name.
-      username: user.isActive ? user.username : DELETED_MEMBER,
+      username: shownName(user),
       isMember,
       // The color of someone who left is free again, or has a new owner.
       color: isMember ? user.color : null,

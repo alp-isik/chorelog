@@ -1,8 +1,7 @@
-const { Op, UniqueConstraintError, fn, col } = require('sequelize')
-const { sequelize, Group, Task, TaskOption, TaskCompletion, Category, User } = require('../models')
+const { UniqueConstraintError } = require('sequelize')
+const { sequelize, Group, Task, TaskOption, Category } = require('../models')
 const { lockGroup } = require('../services/group')
-const { readPeriod } = require('../services/period')
-const { DELETED_MEMBER } = require('../utils/deletedMember')
+const { withLastLogs } = require('../services/lastLogs')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const AppError = require('../utils/AppError')
@@ -70,8 +69,13 @@ async function hasActiveOption(taskId, transaction) {
   return count > 0
 }
 
-function findInGroup(id, groupId, options = {}) {
-  return Task.findOne({ where: { id, groupId }, ...options })
+// Throws a 404 when the task is not there, or is in another group.
+async function findInGroup(id, groupId, options = {}) {
+  const task = await Task.findOne({ where: { id, groupId }, ...options })
+  if (!task) {
+    throw new AppError(404, 'This chore is gone already.')
+  }
+  return task
 }
 
 // Options are sorted by id: the order they were created in.
@@ -81,102 +85,14 @@ const categoryInclude = { model: Category, as: 'category' }
 // The household's time zone, to know when today starts.
 const groupInclude = { model: Group, as: 'group', attributes: ['timeZone'] }
 
-// Who logged each task last, and how often it was done since the start of
-// today: { lastLoggers: Map(task id -> { id, username }), timesToday:
-// Map(task id -> times) }. taskTimes: Map(task id -> the time of its last
-// log). A log with an amount of 3 counts as 3. One query reads the last log
-// of each task and every log of today.
-async function readLastAndToday(taskTimes, startOfToday) {
-  const lastLoggers = new Map()
-  const timesToday = new Map()
-  if (taskTimes.size === 0) {
-    return { lastLoggers, timesToday }
-  }
-  const logs = await TaskCompletion.findAll({
-    attributes: ['taskId', 'quantity', 'completedAt'],
-    where: {
-      [Op.or]: [
-        ...[...taskTimes].map(([taskId, completedAt]) => ({ taskId, completedAt })),
-        { taskId: [...taskTimes.keys()], completedAt: { [Op.gte]: startOfToday } },
-      ],
-    },
-    include: [{ model: User, as: 'user', attributes: ['id', 'username', 'isActive'] }],
-    // The last log of a task comes last. Two logs for the same second: the
-    // one typed in last counts.
-    order: [
-      ['completedAt', 'ASC'],
-      ['id', 'ASC'],
-    ],
-  })
-  for (const { taskId, quantity, completedAt, user } of logs) {
-    // A deleted account keeps its logs, not its name.
-    const username = user.isActive ? user.username : DELETED_MEMBER
-    lastLoggers.set(taskId, { id: user.id, username })
-    if (completedAt >= startOfToday) {
-      timesToday.set(taskId, (timesToday.get(taskId) ?? 0) + quantity)
-    }
-  }
-  return { lastLoggers, timesToday }
-}
-
-// The tasks as JSON, each task and option with lastLoggedAt: the time of
-// its last log in the household, or null. The app sorts by it for "Not
-// done in a while" and for the recent options first. Each task also has
-// lastLoggedBy, the person of that log, or null, and timesToday, how often
-// the household did it today, in its own time zone. The first query gives one
-// row per task and option: the task's time is the latest of its rows.
-// tasks: read with groupInclude, which the answer leaves out.
-async function withLastLogs(tasks) {
-  if (tasks.length === 0) {
-    return []
-  }
-  const lastLogs = await TaskCompletion.findAll({
-    attributes: ['taskId', 'selectedOptionId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
-    where: { taskId: tasks.map((task) => task.id) },
-    group: ['taskId', 'selectedOptionId'],
-    raw: true,
-  })
-  const taskTimes = new Map()
-  const optionTimes = new Map()
-  for (const log of lastLogs) {
-    const time = new Date(log.lastLoggedAt)
-    if (!taskTimes.has(log.taskId) || time > taskTimes.get(log.taskId)) {
-      taskTimes.set(log.taskId, time)
-    }
-    if (log.selectedOptionId !== null) {
-      optionTimes.set(log.selectedOptionId, time)
-    }
-  }
-
-  const today = readPeriod('day', null, null, tasks[0].group.timeZone)
-  const { lastLoggers, timesToday } = await readLastAndToday(taskTimes, today.since)
-
-  return tasks.map((task) => {
-    const json = task.toJSON()
-    delete json.group
-    json.lastLoggedAt = taskTimes.get(task.id) ?? null
-    json.lastLoggedBy = lastLoggers.get(task.id) ?? null
-    json.timesToday = timesToday.get(task.id) ?? 0
-    json.options = json.options.map((option) => ({
-      ...option,
-      lastLoggedAt: optionTimes.get(option.id) ?? null,
-    }))
-    return json
-  })
-}
-
 // Every task answer has the same shape: the task with its options and its
-// category, like the list (which also says when each was last logged). Read again after the change: a task deleted at
-// the same moment is gone, so 404.
+// category, like the list (which also says when each was last logged). Read
+// again after the change: a task deleted at the same moment is gone, so 404.
 async function sendTask(res, id, groupId, status = 200) {
   const task = await findInGroup(id, groupId, {
     include: [optionsInclude, categoryInclude],
     order: [optionsOrder],
   })
-
-  if (!task) {
-    return res.status(404).json({ error: 'This chore is gone already.' })
-  }
   res.status(status).json({ task })
 }
 
@@ -333,9 +249,6 @@ async function updateTask(req, res) {
   const task = await sequelize.transaction(async (transaction) => {
     await lockGroup(req.user.groupId, transaction)
     const task = await findInGroup(req.params.id, req.user.groupId, { transaction })
-    if (!task) {
-      throw new AppError(404, 'This chore is gone already.')
-    }
 
     // null removes the category. Every other value is checked, also 0, false and "".
     const categorySent = categoryId !== undefined && categoryId !== null
@@ -372,11 +285,6 @@ async function updateTask(req, res) {
 // Admin only. Soft delete. Reactivate undoes it.
 async function archiveTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId)
-
-  if (!task) {
-    return res.status(404).json({ error: 'This chore is gone already.' })
-  }
-
   task.isActive = false
   await task.save()
 
@@ -387,11 +295,6 @@ async function archiveTask(req, res) {
 // Admin only.
 async function reactivateTask(req, res) {
   const task = await findInGroup(req.params.id, req.user.groupId)
-
-  if (!task) {
-    return res.status(404).json({ error: 'This chore is gone already.' })
-  }
-
   task.isActive = true
   await task.save()
 
@@ -399,8 +302,8 @@ async function reactivateTask(req, res) {
 }
 
 // DELETE /api/tasks/:id
-// Owner only, because it deletes the task's history. Only allowed on already-archived tasks. Requires the task's
-// exact name typed as confirmation in the body.
+// Owner only, because it deletes the task's history. Only an archived task can
+// go, and the body must have its exact name as confirmName.
 async function deleteTask(req, res) {
   // Check and delete under a row lock: a "Bring back" at the same moment
   // either comes first, so this check refuses, or waits and finds no task.
@@ -409,9 +312,6 @@ async function deleteTask(req, res) {
       lock: true,
       transaction,
     })
-    if (!task) {
-      throw new AppError(404, 'This chore is gone already.')
-    }
     if (task.isActive) {
       throw new AppError(400, 'Task must be archived before it can be permanently deleted.')
     }

@@ -1,53 +1,18 @@
+// Logging a chore, and taking a log back.
+
 const { Op, ForeignKeyConstraintError, UniqueConstraintError } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
+const { Task, TaskOption, TaskCompletion, Group } = require('../models')
 const AppError = require('../utils/AppError')
-const { isRealDay, checkPeriod, readPeriod, completedAtWhere } = require('./period')
-const { DELETED_MEMBER } = require('../utils/deletedMember')
 const { isAdminRole } = require('../utils/roles')
-const { toWholeNumber, parseId } = require('../utils/wholeNumber')
+const { toWholeNumber } = require('../utils/wholeNumber')
+const { completionIncludes, toResponse } = require('./completionList')
+const { isRealDay, readPeriod, completedAtWhere } = require('./period')
 
-const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
 const DAY_MS = 24 * 60 * 60 * 1000
 // The most times one log can count. More than that: log it again.
 const MAX_QUANTITY = 10
 const JUST_DELETED = 'Someone just deleted this.'
-
-// The only place where points are calculated. They are never stored.
-// option: null on a chore without options, and for a log with no pick.
-function calculatePoints(task, option, quantity) {
-  const base = option ? option.points : task.basePoints
-  return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
-}
-
-function withPoints(completion) {
-  const json = completion.toJSON()
-  json.pointsEarned = calculatePoints(json.task, json.option, json.quantity)
-  return json
-}
-
-// A completion as the API sends it: with its points and who logged it.
-// A deleted account is archived: its logs keep their points, not its name.
-// The delete replaces the name in the row too, but a row archived before
-// that still holds the real one, so the check stays.
-// Someone who only left the household keeps their name.
-function toResponse(completion) {
-  const json = withPoints(completion)
-  const { id, username, isActive } = json.user
-  json.user = { id, username: isActive ? username : DELETED_MEMBER }
-  return json
-}
-
-// Every completion is returned with its task, chosen option and who
-// logged it. The groupId filter keeps other groups' completions out.
-// isActive is read only for toResponse, which does not send it.
-function completionIncludes(groupId) {
-  return [
-    { model: Task, as: 'task', where: { groupId } },
-    { model: TaskOption, as: 'option' },
-    { model: User, as: 'user', attributes: ['id', 'username', 'isActive'] },
-  ]
-}
 
 // The picked option, one of the task's own. null on a task without options.
 // Where members add options, the pick is optional: null, at the task's points.
@@ -257,92 +222,6 @@ async function saveLog(currentUser, taskId, input) {
   return fullCompletion
 }
 
-// days (optional): only the logs typed in during the last that many days,
-// counted from now. By createdAt, so a chore logged late still shows and
-// can still be undone.
-async function listForGroup(groupId, days) {
-  const where = {}
-  if (days !== undefined) {
-    const dayCount = toWholeNumber(days)
-    if (dayCount === null || dayCount < 1 || dayCount > 366) {
-      throw new AppError(400, 'days must be a whole number from 1 to 366.')
-    }
-    where.createdAt = { [Op.gte]: new Date(Date.now() - dayCount * DAY_MS) }
-  }
-
-  const completions = await TaskCompletion.findAll({
-    where,
-    include: completionIncludes(groupId),
-    order: [['completedAt', 'DESC']],
-  })
-
-  return completions.map(toResponse)
-}
-
-const PAGE_SIZE = 30
-// The time and the id of a log, like "2026-12-18T10:30:00.000Z_57".
-const LOG_PLACE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)_(\d+)$/
-
-function placeOf(completion) {
-  return `${completion.completedAt.toISOString()}_${completion.id}`
-}
-
-// The where for the logs after a place in the list: older, or logged for
-// the same time with a lower id. Not sent: from the start of the list.
-function afterPlace(place) {
-  if (place === undefined) {
-    return {}
-  }
-  const [, time, id] = LOG_PLACE.exec(typeof place === 'string' ? place : '') ?? []
-  const completedAt = new Date(time)
-  if (isNaN(completedAt)) {
-    throw new AppError(400, 'after must be the next value of the page before.')
-  }
-  return {
-    [Op.or]: [
-      { completedAt: { [Op.lt]: completedAt } },
-      { completedAt, id: { [Op.lt]: parseId(id) } },
-    ],
-  }
-}
-
-// One page of the logs that match, newest first. next is the place of its
-// last log: send it as after for the next page, null on the last page. A
-// place, not a page number: a new log in between moves nothing, so no log
-// shows twice or goes missing.
-async function listPage(groupId, where, after) {
-  const completions = await TaskCompletion.findAll({
-    where: { ...where, ...afterPlace(after) },
-    include: completionIncludes(groupId),
-    order: [
-      ['completedAt', 'DESC'],
-      ['id', 'DESC'],
-    ],
-    // One more than a page, to see if there is a next one.
-    limit: PAGE_SIZE + 1,
-  })
-  const page = completions.slice(0, PAGE_SIZE)
-  return {
-    completions: page.map(toResponse),
-    next: completions.length > PAGE_SIZE ? placeOf(page.at(-1)) : null,
-  }
-}
-
-// The household's logs, or with userId only those of one person.
-async function pageForGroup(groupId, userId, after) {
-  const where = userId === undefined ? {} : { userId: parseId(userId) }
-  return listPage(groupId, where, after)
-}
-
-// The logs of one chore, also of an archived one.
-async function pageForTask(groupId, taskId, after) {
-  const task = await Task.findOne({ where: { id: taskId, groupId }, attributes: ['id'] })
-  if (!task) {
-    throw new AppError(404, 'This chore is gone already.')
-  }
-  return listPage(groupId, { taskId: task.id }, after)
-}
-
 const REMOVE_DAYS = 30
 
 // The person who logged it, or an admin, can remove a log for 30 days. That
@@ -373,60 +252,4 @@ async function deleteCompletion(currentUser, completionId) {
   await completion.destroy()
 }
 
-const POINTS_PERIODS = ['week', 'last-week', 'month', 'all', 'range']
-
-// Points per current member, with their role and color, since the start of this week
-// (from Monday) or this month, in last week, all time, or in a range of days
-// (from and to, both included).
-// The days start in the household's time zone, so everyone in it sees the same totals,
-// wherever they are.
-async function pointsPerMember(groupId, period = 'week', from = null, to = null) {
-  checkPeriod(period, from, to, POINTS_PERIODS)
-
-  const [group, members] = await Promise.all([
-    Group.findByPk(groupId),
-    User.findAll({
-      where: { groupId, isActive: true },
-      attributes: ['id', 'username', 'role', 'color'],
-    }),
-  ])
-  const range = readPeriod(period, from, to, group.timeZone)
-
-  // Only the current members' logs, and only in the period.
-  // Only the task and the option are joined: they are all the points need.
-  const where = { userId: members.map((member) => member.id), ...completedAtWhere(range) }
-  const completions = await TaskCompletion.findAll({
-    where,
-    include: [
-      { model: Task, as: 'task', where: { groupId } },
-      { model: TaskOption, as: 'option' },
-    ],
-  })
-
-  const pointsByUser = new Map()
-  for (const completion of completions.map(withPoints)) {
-    const sum = pointsByUser.get(completion.userId) ?? 0
-    pointsByUser.set(completion.userId, sum + completion.pointsEarned)
-  }
-
-  const totals = members.map((member) => ({
-    id: member.id,
-    username: member.username,
-    role: member.role,
-    color: member.color,
-    points: pointsByUser.get(member.id) ?? 0,
-  }))
-  // Highest first. Equal points by name, so a tie keeps a fixed order.
-  totals.sort((a, b) => b.points - a.points || a.username.localeCompare(b.username))
-
-  return { period, ...range, timeZone: group.timeZone, members: totals }
-}
-
-module.exports = {
-  pointsPerMember,
-  logCompletion,
-  listForGroup,
-  pageForGroup,
-  pageForTask,
-  deleteCompletion,
-}
+module.exports = { logCompletion, deleteCompletion }

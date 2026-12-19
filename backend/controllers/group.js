@@ -1,5 +1,5 @@
 const groupService = require('../services/group')
-const completionService = require('../services/completion')
+const { pointsPerMember } = require('../services/points')
 
 function groupSummary(group) {
   return { id: group.id, name: group.name, timeZone: group.timeZone }
@@ -99,7 +99,7 @@ async function makeOwner(req, res) {
 // GET /api/group/points?period=week|last-week|month|all
 // GET /api/group/points?period=range&from=2026-12-01&to=2026-12-07
 async function getPoints(req, res) {
-  const points = await completionService.pointsPerMember(
+  const points = await pointsPerMember(
     req.user.groupId,
     req.query.period,
     req.query.from,

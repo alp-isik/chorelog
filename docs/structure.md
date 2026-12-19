@@ -14,7 +14,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `routes/` | The endpoints, with the auth and admin checks. |
 | `middleware/` | The token, role and id checks, the rate limits, and the error handler. |
 | `controllers/` | Read the request and send the response. |
-| `services/` | The rules for households, completions and points, and adding a chore list. |
+| `services/` | The rules and the bigger queries: households, logging a chore, the lists of logs, points, stats, periods, the last log of each chore, and adding a chore list. |
 | `data/` | The ready-made chore lists. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. `emptyDatabase.js`: makes and empties the database of the tests or of the README pictures. `readmeApi.js`: the API for the README pictures. |
 | `models/` | The Sequelize models and how they link. |
