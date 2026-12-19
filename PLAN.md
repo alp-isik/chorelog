@@ -36,6 +36,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
 - **Look touch-up, what is left** (next, after the current Pull the Lever round):
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
+  - The logo in the header has a cream background, so at night it shows as a light tile next to the name (found 2026-12-19 in the README pictures).
   - Check the painted pictures and the points notes on a real iPhone in both modes.
 - **One Chores page, then a Statistics tab** (decided 2026-12-18). Step 1 and step 2 (the Stats tab) are done (see the devlog). Open:
   - Dish groups (pasta, soup, takeaway, ...) once the list of dishes grows; decide after some real use.
