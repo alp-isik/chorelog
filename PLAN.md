@@ -8,7 +8,11 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - A. The 6 dishes you make most as small tiles in 2 columns, then a search field that also adds a new dish, then "All dishes".
   - B. Groups such as Pasta, Meat, Fish and Vegetarian, which fold. Each new dish then needs a group.
   - In both: the points show once at the top, and on a dish only when it differs. A dish is easy to rename or remove in that sheet, so tests and typing mistakes do not stay. The same for every chore where members add options.
-- **Give a chore a list later** (2026-12-19). "Has a list to pick from" is only in the form of a new chore, so "Gym time" from our own list can never get Push, Pull and Legs. Wanted: the same tick in Edit, which opens the list there. Past logs stay as they are, with no option. Decide what the points of the chore mean for them. Also give "Gym time" in `backend/data/choreLists.js` the options Push, Pull, Legs and Cardio, 5 points each, with "Members can add to the list" on.
+- **A new user sets up a list alone, with suggestions** (2026-12-19). Today "Has a list to pick from" is only in the form of a new chore, so "Gym time" from our own list can never get Push, Pull and Legs, and nothing tells a new user that lists exist. The goal: mildly open. The app suggests, and people still write their own ("Full body workout").
+  - **Suggestions as chips**, by the name of the chore. Gym: Push, Pull, Legs, Full body, Cardio. Dinner: kinds such as Pasta, Soup, Tacos, Salad. A tap adds one, and "Your own" is always the last chip. A chore with no suggestion shows only "Your own". Nothing is added before a tap.
+  - **Where:** in the sheet when you log ("What kind?"), so nobody needs to find the edit mode, and in Edit for a chore that exists already. A chore with no list keeps its one tap on "Log": its chips are behind "⋯".
+  - To decide in the mockup: may each member add, or only admins? What do the points of the chore mean for past logs with no option? Past logs stay as they are.
+  - Make it together with the dish list above: it is the same sheet. Then test it with a new user who gets no help: "log a leg day", "log a dish that is not there".
 - **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the household name on Household and your name on Profile break after each letter, and Profile scrolls 24 px to the side. The picture beside the name takes the room: put the name under it there.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
