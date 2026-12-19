@@ -9,7 +9,7 @@
 // and /admin/chores/:id (location state from App.jsx).
 
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
 import { isAdmin } from '../auth/roles'
@@ -62,6 +62,7 @@ function adminNames(members = []) {
 export default function TasksPage() {
   const { user } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
@@ -90,6 +91,15 @@ export default function TasksPage() {
   // moves under a finger after it shows.
   const loading = tasks.loading || monthLogs.loading || points.loading
   useKeptScroll(!loading)
+
+  // An old address opens edit mode once: the browser would keep the state, and
+  // open it again after Back or a reload.
+  const openedByAddress = location.state?.editing === true
+  useEffect(() => {
+    if (openedByAddress) {
+      navigate('/', { replace: true })
+    }
+  }, [openedByAddress, navigate])
 
   // For the next visit. As a text, so it runs only when the order changes.
   const usualOrder = JSON.stringify(usualIds)

@@ -1,10 +1,13 @@
 // Edit mode on Chores: who sees it, the edit rows, categories, the chips
 // and the archived chores, through the whole app with a fake API.
 
-import { screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { BrowserRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import App from '../App'
 import { saveToken } from '../api'
+import { AuthProvider } from '../auth/AuthProvider'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }
@@ -109,6 +112,37 @@ describe('who can edit the list', () => {
 
     expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+  })
+})
+
+describe('a reload after an old Manage address', () => {
+  // The browser keeps the state of the address over a reload, and after Back.
+  function openApp() {
+    return render(
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>,
+    )
+  }
+
+  it('opens edit mode and the sheet only once', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: admin } },
+      'GET /api/tasks': { body: { tasks: [dishes] } },
+      'GET /api/categories': { body: { categories: [kitchen] } },
+    })
+    window.history.replaceState(null, '', '/admin/chores/new')
+    const { unmount } = openApp()
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    unmount()
+    openApp()
+
+    expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 
@@ -458,5 +492,8 @@ describe('archived chores', () => {
     await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
     expect(await findMessage('alert', 'Archive the task before deleting it.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Archive the task before deleting it.')).not.toBeInTheDocument()
   })
 })
