@@ -2,6 +2,10 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-19, the period list in dark mode
+
+- The list that opens from "Points this month" is easy to read in dark mode. It had the dark text of the note on a dark list.
+
 ## 2026-12-18, your own color
 
 - "Your color" in the account settings: 8 dots. A tap saves it, and the points, the bars, the logs and the person buttons have it at once.

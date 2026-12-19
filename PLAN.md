@@ -4,7 +4,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **Bug: the period list is too dark to read in dark mode** (found 2026-12-19): the list that opens from "Points this month" on Chores, and maybe from the heading on Household and How often. Likely cause, from reading the code: the choices in `frontend/src/period/PeriodSelect.jsx` take the dark text of the light note, while the browser paints the list itself dark. Give the choices their own text and background color, and check every place with a list, also the category and the time zone, in both modes.
 - **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the household name on Household and your name on Profile break after each letter, and Profile scrolls 24 px to the side. The picture beside the name takes the room: put the name under it there.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
