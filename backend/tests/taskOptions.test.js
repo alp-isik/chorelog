@@ -1,3 +1,4 @@
+const { sequelize, TaskCompletion } = require('../models')
 const { newUser, newMemberOf, as } = require('./helpers')
 
 let admin
@@ -337,6 +338,24 @@ describe('removing an option', () => {
     expect(options.filter((o) => o.isActive)).toHaveLength(1)
   })
 
+  test('an option whose first log is saved at the same moment is archived, not deleted', async () => {
+    const { task, push } = await createGymTask(admin)
+    const log = await sequelize.transaction()
+    await TaskCompletion.create(
+      { taskId: task.id, userId: admin.id, selectedOptionId: push.id, quantity: 1 },
+      { transaction: log },
+    )
+
+    // The delete waits for the log, which is not saved yet.
+    const removal = as(admin)
+      .delete(`/api/tasks/${task.id}/options/${push.id}`)
+      .then((res) => res)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await log.commit()
+
+    expect((await removal).body.option).toMatchObject({ label: 'Push', isActive: false })
+  })
+
   test("an option can't be archived through the update route", async () => {
     const { task, legs } = await createGymTask(admin)
 
@@ -577,6 +596,21 @@ describe('a chore where members add options, with none yet', () => {
     expect(off.body.error).toBe('The list needs at least one name, unless everyone can add to it.')
     expect(offWithOne.status).toBe(200)
     expect(offWithOne.body.task.membersAddOptions).toBe(false)
+  })
+
+  test('turning it off while the last option is removed never leaves a list with no names', async () => {
+    // Several tries: the two requests meet in another order each time.
+    for (let i = 0; i < 10; i += 1) {
+      const task = (await createEmptyMealTask(admin)).body.task
+      const added = await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: 'Soup' })
+
+      const results = await Promise.all([
+        as(admin).patch(`/api/tasks/${task.id}`).send({ membersAddOptions: false }),
+        as(admin).delete(`/api/tasks/${task.id}/options/${added.body.option.id}`),
+      ])
+
+      expect(results.map((res) => res.status).sort()).toEqual([200, 400])
+    }
   })
 
   test('a chore without members adding still needs one option', async () => {
