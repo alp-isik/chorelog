@@ -10,18 +10,16 @@ import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { useTellIfGone } from '../messages'
+import { useSave } from '../useSave'
 
 export default function DeleteAccountSection({ group }) {
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
   const warningId = useId()
   const errorId = useId()
-  const tellIfGone = useTellIfGone()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -33,21 +31,12 @@ export default function DeleteAccountSection({ group }) {
     openButton.current.focus()
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
-    setError(null)
-    setSending(true)
-    try {
+    save(async () => {
       await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
       logout()
-    } catch (deleteError) {
-      setError(deleteError.message)
-      tellIfGone('Could not delete your account.', deleteError)
-      setSending(false)
-    }
+    }, 'Could not delete your account.')
   }
 
   if (mustHandOver(user, group)) {
@@ -92,8 +81,8 @@ export default function DeleteAccountSection({ group }) {
           />
           <ErrorMessage id={errorId} text={error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={sending} className="button-danger">
-              {sending ? 'Deleting…' : 'Delete my account'}
+            <button type="submit" aria-disabled={saving} className="button-danger">
+              {saving ? 'Deleting…' : 'Delete my account'}
             </button>
             <button type="button" onClick={close} className="button-outline">
               Cancel

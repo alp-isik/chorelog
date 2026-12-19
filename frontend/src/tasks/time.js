@@ -25,7 +25,7 @@ export function today(timeZone) {
 
 // Noon UTC on a day like "2026-12-08", to count with days and to name them.
 // No clock change can move it to another day.
-function noonOf(key) {
+export function noonOf(key) {
   return new Date(`${key}T12:00:00Z`)
 }
 

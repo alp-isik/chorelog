@@ -5,6 +5,7 @@ import { pointsLabel } from '../tasks/points'
 
 // The most points a chore or an option can be worth, like the API.
 const MAX_POINTS = 100
+const BAD_POINTS = `Points must be a whole number from 0 to ${MAX_POINTS}.`
 
 export const MAX_CHORE_NAME = 255
 export const MAX_OPTION_LABEL = 255
@@ -82,7 +83,7 @@ export function checkChore(values, hasPoints) {
     return { field: 'name', text: 'Give the chore a name.' }
   }
   if (hasPoints && !isValidPoints(values.basePoints)) {
-    return { field: 'basePoints', text: `Points must be a whole number from 0 to ${MAX_POINTS}.` }
+    return { field: 'basePoints', text: BAD_POINTS }
   }
   return null
 }
@@ -94,10 +95,7 @@ export function checkOption(label, points) {
     return { field: 'label', text: 'Each one on the list needs a name.' }
   }
   if (!isValidPoints(points)) {
-    return {
-      field: 'points',
-      text: `Points must be a whole number from 0 to ${MAX_POINTS}.`,
-    }
+    return { field: 'points', text: BAD_POINTS }
   }
   return null
 }

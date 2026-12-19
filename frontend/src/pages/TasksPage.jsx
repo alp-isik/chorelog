@@ -1,10 +1,10 @@
 // The home page in a household: the points (this month, or the period that this
-// person picked last on this phone), a search over the
-// chores, and the chores to log (with your usual ones on top). Admins also
-// set up the chores here: "Edit list" turns on edit mode (ChoreEditor), and
-// "Done" in its place turns it off. A search with no match offers to add the
-// chore, or says who can. After a log the search field is empty again, and the
-// found chores stay, so Undo stays in view.
+// person picked last on this phone), a search over the chores, and the chores
+// to log (with your usual ones on top). Admins also set up the chores here:
+// "Edit list" turns on edit mode (ChoreEditor), and "Done" in its place turns
+// it off. A search with no match offers to add the chore, or says who can.
+// After a log the search field is empty again, and the found chores stay, so
+// Undo stays in view.
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 

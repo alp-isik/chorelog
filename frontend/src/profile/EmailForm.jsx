@@ -7,7 +7,7 @@ import { apiRequest } from '../api'
 import { useAuth } from '../auth/useAuth'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { useTellIfGone } from '../messages'
+import { useSave } from '../useSave'
 
 // onSaved gets the new email.
 export default function EmailForm({ onSaved }) {
@@ -15,10 +15,8 @@ export default function EmailForm({ onSaved }) {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [current, setCurrent] = useState('')
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
-  const tellIfGone = useTellIfGone()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -33,24 +31,18 @@ export default function EmailForm({ onSaved }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
-    setError(null)
-    setSending(true)
-    try {
+    const newEmail = email.trim()
+    const saved = await save(async () => {
       await apiRequest('/auth/email', {
         method: 'PATCH',
-        body: { email: email.trim(), currentPassword: current },
+        body: { email: newEmail, currentPassword: current },
       })
       await refreshUser()
+    }, 'Could not save the email.')
+    if (saved) {
       close()
-      onSaved(email.trim())
-    } catch (saveError) {
-      setError(saveError.message)
-      tellIfGone('Could not save the email.', saveError)
+      onSaved(newEmail)
     }
-    setSending(false)
   }
 
   return (
@@ -83,10 +75,10 @@ export default function EmailForm({ onSaved }) {
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              aria-disabled={sending}
+              aria-disabled={saving}
               className="button-outline border-marker bg-marker text-on-marker"
             >
-              {sending ? 'Saving…' : 'Save email'}
+              {saving ? 'Saving…' : 'Save email'}
             </button>
             <button type="button" onClick={close} className="button-outline">
               Cancel
