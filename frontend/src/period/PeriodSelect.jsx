@@ -11,11 +11,13 @@ export default function PeriodSelect({ label, choices, period, onPick, className
     >
       <span aria-hidden="true">{choices[period]}</span>
       <FoldIcon open={false} />
+      {/* The open list takes its colors from the select. Without them it has the
+          dark text of the points note on the dark list of dark mode. */}
       <select
         aria-label={label}
         value={period}
         onChange={(event) => onPick(event.target.value)}
-        className="absolute inset-0 w-full cursor-pointer text-base opacity-0"
+        className="absolute inset-0 w-full cursor-pointer bg-paper text-base text-ink opacity-0"
       >
         {Object.entries(choices).map(([value, words]) => (
           <option key={value} value={value}>
