@@ -154,6 +154,23 @@ describe('stats: how often each chore was done', () => {
     expect(res.body.chores).toEqual([expect.objectContaining({ name: 'Vacuum', times: 2 })])
   })
 
+  test('a range after a clock change still compares with whole days', async () => {
+    const owner = await newUser('Mia')
+    const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 2 })
+    // In Oslo, 29 March 2026 has 23 hours. The 7 days before 30 March start on 23 March.
+    await complete(owner, vacuum, { completedAt: '2026-03-22T23:30:00+01:00' }) // before, out
+    await complete(owner, vacuum, { completedAt: '2026-03-23T00:30:00+01:00' }) // before: in
+    await complete(owner, vacuum, { completedAt: '2026-03-30T12:00:00+02:00' }) // in
+
+    const res = await as(owner).get('/api/stats?period=range&from=2026-03-30&to=2026-04-05')
+
+    expect(res.body.previous).toEqual({
+      since: '2026-03-22T23:00:00.000Z',
+      until: '2026-03-29T22:00:00.000Z',
+      times: 1,
+    })
+  })
+
   test('compares nothing while the household has no log before the period', async () => {
     const owner = await newUser('Mia')
     const stranger = await newUser('Stranger')
