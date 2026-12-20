@@ -153,7 +153,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 - `index.html` has `<meta name="darkreader-lock">`, so Dark Reader leaves the app alone.
 
 ### Traps
-- Vitest 5 can fail every file with "failed to find the current suite" at the `afterEach` in `src/test/setup.js`. On 2026-12-08 it failed 3 runs in a row from Git Bash, and the same code passed at once from PowerShell (same Node, same folder). Exact cause unknown. Run the frontend tests from PowerShell.
+- Vitest fails every file with "failed to find the current suite" when the folder path starts with a small `c:`, as some terminals give it. With `C:` the same tests pass. Run them from a path with `C:`.
 - No folder with the name `logs` in `src/`: `frontend/.gitignore` ignores it, so git, oxlint and Tailwind (its classes get no CSS) all skip the files in it without a word. That is why the list of logs is in `src/logbook/`.
 - After two quick edits to one file, the Vite dev server can keep a half-old copy: the page is blank and the console says "X is not defined" for a new import. Seen twice on 2026-12-08. Run `touch` on the file, then reload.
 - On Windows, stopping `npm start` or `npm run dev` can leave `node` running on the port. Stop that process too.
