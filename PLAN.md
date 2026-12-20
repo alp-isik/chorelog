@@ -61,7 +61,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth. A cookie is sent with every request, also one that another site starts, so add CSRF protection in the same change: `SameSite=Strict` or `Lax` on the cookie, and a CSRF token if that is not enough.
   - Forgot password, by mail: a link that works once and for a short time. The answer never says if the email has an account. Needs a mail service.
-  - Hosting: Railway Hobby with its MySQL template, EU West (picked 2026-12-11). Sign Railway's DPA before real people's data goes in.
+  - Hosting: Railway Hobby with its MySQL template, EU West (picked 2026-12-11). Sign Railway's DPA before real people's data goes in. Not SQLite: the app locks single rows when two people change the same thing, and SQLite cannot do that.
   - A `JWT_SECRET` of at least 32 random bytes: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
   - In `docker-compose.yml`, let the API use its own MySQL user with rights only on `DB_NAME`, not `root`.
 - **Parked ideas:**
