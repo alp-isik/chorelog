@@ -128,6 +128,13 @@
     @apply border-danger text-danger;
   }
 
+  /* A box of paper around a small part of a page: the parts of the Household
+     page, and a form that opens in a page. */
+  .card {
+    @apply rounded-xl border-2 border-ink bg-paper p-4;
+    background-image: var(--grain);
+  }
+
   /* A label around a hidden radio button: one pick in a row of choices. */
   /* relative: keeps the hidden radio (sr-only, absolute) inside its button,
      so it can't stretch a scrolling row or the page. */

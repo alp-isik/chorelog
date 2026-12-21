@@ -1,5 +1,6 @@
-// The home page in a household: the points (this month, or the period that this
-// person picked last on this phone, here or on Household), one row of tools
+// The home page in a household: the household's name (a link to the Household
+// page), the points (this month, or the period that this person picked last on
+// this phone, here or on Points), one row of tools
 // ("Show", the search behind its icon, and the pencil for admins), and the
 // chores to log (with your usual ones on top). Admins also set up the chores
 // here: the pencil ("Edit list") turns on edit mode (ChoreEditor), and "Done"
@@ -12,7 +13,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
 import { isAdmin } from '../auth/roles'
@@ -22,7 +23,7 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
 import StatusMessage from '../components/StatusMessage'
-import { CloseIcon, PencilIcon, SearchIcon } from '../components/icons'
+import { CloseIcon, ForwardIcon, PencilIcon, SearchIcon } from '../components/icons'
 import { useKeptScroll, useKeptState } from '../keptPlace'
 import { useMessages } from '../messages'
 import { keepOnPhone, readFromPhone } from '../phoneMemory'
@@ -406,7 +407,15 @@ export default function TasksPage() {
           )}
         </div>
       </AppHeader>
-      <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
+      {/* 44 px high for a finger, with the words where a line of text would be. */}
+      <Link
+        to="/household"
+        state={{ back: '/' }}
+        className="-mt-1 -mb-2 flex w-fit max-w-full items-center gap-1 rounded-lg py-2 font-marker text-lg font-bold focus-visible:outline-3 focus-visible:outline-marker"
+      >
+        <span className="min-w-0 break-words">{user.group.name}</span>
+        <ForwardIcon />
+      </Link>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Chores
       </h1>

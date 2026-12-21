@@ -4,9 +4,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import Podium from '../art/Podium'
-import MemberList from './MemberList'
-
-const me = { id: 1, username: 'Alex', role: 'member' }
+import PointsList from './PointsList'
 
 function member(id, username, color, points) {
   return { id, username, role: 'member', color, points }
@@ -16,12 +14,7 @@ function renderPage(members) {
   const { container } = render(
     <>
       <Podium members={members} />
-      <MemberList
-        members={members}
-        me={me}
-        focusAfterChange={{ current: null }}
-        onChanged={() => {}}
-      />
+      <PointsList members={members} userId={1} />
     </>,
   )
   return container

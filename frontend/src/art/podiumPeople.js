@@ -1,4 +1,4 @@
-// Who stands on the podium of the Household page (Podium.jsx): the top 3
+// Who stands on the podium of the Points page (Podium.jsx): the top 3
 // with points and their place, in the order the steps stand from left to right.
 
 // The spots in the points list, from left to right: 2nd, 1st, 3rd, so the

@@ -72,9 +72,16 @@ function pointsRow(page, person) {
     .filter({ hasText: person.name })
 }
 
-// The points of a member, as the Household page shows them.
+// The Household page is under the Chores tab, behind the household's name.
+async function openHousehold(page) {
+  await openTab(page, 'Chores')
+  await page.getByRole('link', { name: HOUSEHOLD_NAME }).click()
+  await page.getByRole('heading', { level: 1, name: HOUSEHOLD_NAME }).waitFor()
+}
+
+// The points of a member, as the Points page shows them.
 async function shownPoints(page, person) {
-  await openTab(page, 'Household')
+  await openTab(page, 'Points')
   const text = await pointsRow(page, person).textContent()
   return Number(text.match(/(\d+) pts/)[1])
 }
@@ -172,7 +179,7 @@ step('an owner registers, starts a household and gets an invite code', async () 
 })
 
 step('a new invite link replaces the old one and still waits for Join', async () => {
-  await openTab(ownerPage, 'Household')
+  await openHousehold(ownerPage)
   const oldCode = inviteCode
   const oldLink = `${baseURL}/start?code=${oldCode}`
   await ownerPage.getByText(oldCode, { exact: true }).waitFor()
@@ -230,10 +237,13 @@ step('a second person joins the household with the invite code', async () => {
   await memberPage.getByRole('button', { name: 'Join household' }).click()
   await memberPage.waitForURL(isAt('/'))
 
-  await openTab(memberPage, 'Household')
+  await openTab(memberPage, 'Points')
   await pointsRow(memberPage, OWNER).waitFor()
   await pointsRow(memberPage, MEMBER).waitFor()
-  await memberPage.getByRole('heading', { level: 1, name: HOUSEHOLD_NAME }).waitFor()
+  await openHousehold(memberPage)
+  const people = memberPage.getByRole('list', { name: 'People' }).getByRole('listitem')
+  await people.filter({ hasText: `${OWNER.name}Owner` }).waitFor()
+  await people.filter({ hasText: `${MEMBER.name} (you)Member` }).waitFor()
   assert.equal(await memberPage.getByRole('button', { name: 'Edit household' }).count(), 0)
   assert.equal(await memberPage.getByRole('button', { name: 'Share invite' }).count(), 0)
   assert.equal(await memberPage.getByText(INVITE_CODE).count(), 0)

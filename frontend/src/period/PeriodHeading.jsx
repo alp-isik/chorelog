@@ -1,4 +1,4 @@
-// The picked period as a heading, on the Household page, How often and a
+// The picked period as a heading, on the Points page, How often and a
 // chore's page. A tap on it opens the list of periods. "Pick dates" shows two
 // date fields, and a cross at the end of the line closes them and goes back to
 // the period picked before.
