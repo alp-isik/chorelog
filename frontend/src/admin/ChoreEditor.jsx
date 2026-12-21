@@ -5,12 +5,11 @@
 // in a while (the oldest last log first). The add and edit forms open in a
 // sheet over the list, so the place in the list stays.
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import { ArchiveIcon, PencilIcon, PlusIcon } from '../components/icons'
 import CategoryHeading from '../tasks/CategoryHeading'
-import { categoryPictures } from '../tasks/categoryPictures'
 import { groupByCategory } from '../tasks/groupByCategory'
 import { isJustCounted, pointsLabel } from '../tasks/points'
 import { matchesSearch } from '../tasks/search'
@@ -59,10 +58,6 @@ export default function ChoreEditor({
   onFocusLost,
 }) {
   const categories = useFetch('/categories')
-  const pictures = useMemo(
-    () => (categories.data ? categoryPictures(categories.data.categories) : null),
-    [categories.data],
-  )
   const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
 
@@ -186,12 +181,11 @@ export default function ChoreEditor({
                 <CategoryHeadingEditor
                   key={`${group.id}-${group.name}`}
                   category={category}
-                  pictures={pictures}
                   onRename={(name) => renameCategory(category, name)}
                   onDelete={() => deleteCategory(category)}
                 />
               ) : (
-                <CategoryHeading name={group.name} pictures={pictures} />
+                <CategoryHeading name={group.name} />
               )}
               {rowsOf(group.tasks, pointsLabel)}
               {!filtering && (

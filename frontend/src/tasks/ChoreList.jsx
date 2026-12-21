@@ -10,7 +10,6 @@ import { useKeptState } from '../keptPlace'
 import CategoryHeading from './CategoryHeading'
 import ChoreRow from './ChoreRow'
 import { groupByCategory } from './groupByCategory'
-import { useCategoryPictures } from './useCategoryPictures'
 import { byLastLog } from './time'
 import { useToday } from './useToday'
 
@@ -22,7 +21,6 @@ export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone,
   // 'all', 'stale' (not done in a while), or the id of a group.
   const [view, setView] = useKeptState('view', 'all')
   const todayKey = useToday(user.group.timeZone)
-  const pictures = useCategoryPictures()
   const rowProps = { user, todayKey, onLogged, onUndone, onListChanged }
 
   const groups = groupByCategory(tasks)
@@ -43,7 +41,7 @@ export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone,
       {tasks.length > 1 && <ViewPicker views={views} picked={picked} onPick={setView} />}
       {showUsual && (
         <section>
-          <CategoryHeading name="Your usual" pictures={pictures} />
+          <CategoryHeading name="Your usual" />
           <ChoreRows tasks={usualTasks} rowProps={rowProps} />
         </section>
       )}
@@ -51,10 +49,8 @@ export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone,
       {picked.id !== 'stale' &&
         shownGroups.map((group) => (
           <section key={group.id}>
-            {hasCategories && <CategoryHeading name={group.name} pictures={pictures} />}
-            {!hasCategories && showUsual && (
-              <CategoryHeading name="All chores" pictures={pictures} />
-            )}
+            {hasCategories && <CategoryHeading name={group.name} />}
+            {!hasCategories && showUsual && <CategoryHeading name="All chores" />}
             <ChoreRows tasks={group.tasks} rowProps={rowProps} />
           </section>
         ))}

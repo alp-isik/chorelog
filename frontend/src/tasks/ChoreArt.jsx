@@ -1,20 +1,20 @@
-// The small picture right after the name of a chore category (which one:
-// categoryPictures.js), and the cat's paw prints, drawn in code, for a pet
-// category (Cats, or one a household made, like "Dog walks"). The box has the
-// same height for every category, so the headings line up and the list does
-// not jump while a picture loads.
+// The small picture right after the name of a chore category, from the library
+// of pictures (categoryLibrary.js), and the cat's paw prints, drawn in code, for
+// a pet category (Cats, or one a household made, like "Dog walks"). A name with
+// no known word gets an empty box. The box has the same height for every
+// category, so the headings line up and the list does not jump while a picture
+// loads.
 
 import '../art/drawings.css'
 import PageArt from '../art/PageArt'
 import PawPrints from '../art/PawPrints'
-import { pictureOf } from './categoryPictures'
+import { pictureFor } from './categoryLibrary'
 
 // A category about pets: cat, dog or pet as a whole word, also in the plural.
 const PET_WORDS = /\b(cats?|dogs?|pets?)\b/i
 
-// pictures: the household's pictures (useCategoryPictures), or null while they load.
-export function CategoryArt({ name, pictures }) {
-  const picture = pictureOf(name, pictures)
+export function CategoryArt({ name }) {
+  const picture = pictureFor(name)
 
   return (
     <span className="category-art" aria-hidden="true">
