@@ -1,0 +1,57 @@
+// The sheet of one person in the household: the actions the user may take on
+// them, each with a confirm step.
+
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import ConfirmStep from '../components/ConfirmStep'
+import ErrorMessage from '../components/ErrorMessage'
+import Sheet from '../components/Sheet'
+import { useSave } from '../useSave'
+import { ACTIONS } from './memberActions'
+
+// actions: keys of ACTIONS. onAction(key) runs the API call and closes the
+// sheet, and throws when it failed.
+export default function PersonSheet({ member, actions, onAction, onClose }) {
+  const [picked, setPicked] = useState(null)
+  const { error, setError, save } = useSave()
+  const list = useRef(null)
+
+  // The action buttons come back: the focus goes to the first one.
+  function cancelAction() {
+    flushSync(() => {
+      setPicked(null)
+      setError(null)
+    })
+    list.current.querySelector('button')?.focus()
+  }
+
+  return (
+    <Sheet title={member.username} onClose={onClose}>
+      {!picked && (
+        <div ref={list} className="mt-4 grid gap-2">
+          {actions.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPicked(key)}
+              className={`py-2.5 ${ACTIONS[key].danger ? 'button-danger' : 'button-outline'}`}
+            >
+              {ACTIONS[key].label}
+            </button>
+          ))}
+        </div>
+      )}
+      {picked && (
+        <ConfirmStep
+          confirmLabel={ACTIONS[picked].label}
+          danger={ACTIONS[picked].danger}
+          onConfirm={() => save(() => onAction(picked), ACTIONS[picked].failed(member.username))}
+          onCancel={cancelAction}
+        >
+          {ACTIONS[picked].question(member.username)}
+        </ConfirmStep>
+      )}
+      <ErrorMessage text={error} className="mt-3" />
+    </Sheet>
+  )
+}

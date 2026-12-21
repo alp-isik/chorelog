@@ -1,5 +1,5 @@
 // The period of the points: one pick on this phone for the note on Chores and
-// the Household page, so both show the same numbers. A new phone starts on this
+// the Points page, so both show the same numbers. A new phone starts on this
 // month: a race that starts again is more fun than a total that never moves.
 
 import { PERIODS } from '../period/period'

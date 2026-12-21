@@ -1,4 +1,4 @@
-// "Your color": the 8 colors, in the account settings. A tap shows the pick at
+// "Your color": the 8 colors, on the profile page. A tap shows the pick at
 // once and saves it. When the save fails, your old color is back, with the reason
 // under the dots. A color that someone else has shows their mark, as in the logs,
 // and can't be picked.
@@ -101,13 +101,14 @@ export default function ColorPicker({ household }) {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-3">
       {/* min-w-0: a fieldset is else as wide as its longest word. */}
       <fieldset ref={fieldset} disabled={household.loading} className="@container -mx-1 min-w-0">
         <legend className="ml-1 font-bold">Your color</legend>
         <p className="ml-1 text-muted">Everyone sees it. A letter means it is taken.</p>
-        {/* 22rem: room for 8 tap areas of 44 px. Else 2 rows of 4. */}
-        <div className="mt-1 grid grid-cols-4 @min-[22rem]:grid-cols-8">
+        {/* 20rem: room for 8 tap areas of 40 by 48 px. Else 2 rows of 4, and 2 in a
+            row with large text. */}
+        <div className="mt-1 grid grid-cols-2 @min-[12rem]:grid-cols-4 @min-[20rem]:grid-cols-8">
           {PERSON_COLORS.map(({ key, fill, text }) => {
             const isYours = key === shown
             const owner = isYours ? undefined : others.find((member) => member.color === key)
@@ -133,7 +134,7 @@ export default function ColorPicker({ household }) {
                   <PersonMark person={owner} members={members} />
                 ) : (
                   <span
-                    className={`grid aspect-square w-[min(2.25rem,82%)] place-items-center rounded-full border-2 border-ink ${fill} ${text} ${isYours ? 'ring-2 ring-ink ring-offset-2 ring-offset-board' : ''}`}
+                    className={`grid aspect-square w-[min(2.25rem,82%)] place-items-center rounded-full border-2 border-ink ${fill} ${text} ${isYours ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper' : ''}`}
                   >
                     {isYours && <TickIcon />}
                   </span>

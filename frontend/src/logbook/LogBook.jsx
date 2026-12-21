@@ -1,6 +1,6 @@
 // Logs, newest first, with a heading for each day (in the household's time
-// zone) and "Show more" for older ones. A log that was typed in lately can be
-// taken back (LogRow).
+// zone) and "Show more" for older ones. In edit mode, a log can be removed
+// (LogRow).
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -8,6 +8,7 @@ import { apiRequest } from '../api'
 import ErrorMessage from '../components/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages'
 import { dayHeading, dayKey } from '../tasks/time'
+import { removedText } from '../tasks/logMessages'
 import LogRow from './LogRow'
 
 // [{ day: '2026-12-18', logs }], in the order of the logs.
@@ -26,7 +27,9 @@ function groupByDay(logs, timeZone) {
 // pages: what useLogPages returns, loaded. members: the people in the
 // household, for their colors. heading: the ref of the heading over the
 // list. DayHeading: 'h2' or 'h3', one level under that heading. empty: what
-// shows when there are no logs. onRemoved runs after an undo or a remove.
+// shows when there are no logs. canEdit: this person may remove some of them.
+// editing: edit mode is on, and those show their trash can. onRemoved runs after
+// a remove.
 export default function LogBook({
   pages,
   user,
@@ -35,6 +38,8 @@ export default function LogBook({
   DayHeading,
   showChore = false,
   empty,
+  canEdit,
+  editing,
   onRemoved,
 }) {
   const { logs, hasMore } = pages
@@ -48,6 +53,12 @@ export default function LogBook({
   const tellIfGone = useTellIfGone()
   const rows = useRef({})
 
+  // "Done" takes an open question along.
+  if (!editing && confirmId !== null) {
+    setConfirmId(null)
+    setError(null)
+  }
+
   // The focus goes to a log when the button that had it is gone, so the
   // keyboard goes on from that place in the list.
   function focusLog(log) {
@@ -55,7 +66,7 @@ export default function LogBook({
     row?.focus({ preventScroll: true })
   }
 
-  async function deleteLog(log, text) {
+  async function deleteLog(log) {
     if (deletingId !== null) {
       return
     }
@@ -63,7 +74,7 @@ export default function LogBook({
     setDeletingId(log.id)
     try {
       await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
-      takeOut(log, text)
+      takeOut(log, removedText(log))
     } catch (deleteError) {
       // Someone else removed it already: it goes here too.
       if (deleteError.status === 404) {
@@ -119,7 +130,7 @@ export default function LogBook({
           <DayHeading className="font-marker text-xl font-bold">
             {dayHeading(group.day, timeZone)}
           </DayHeading>
-          <ul className="divide-y-2 divide-ink/15">
+          <ul className="@container divide-y-2 divide-ink/15">
             {group.logs.map((log) => (
               <LogRow
                 key={log.id}
@@ -130,12 +141,14 @@ export default function LogBook({
                 user={user}
                 members={members}
                 showChore={showChore}
+                keepsRoom={canEdit}
+                editing={editing}
                 asking={confirmId === log.id}
                 busy={deletingId !== null}
                 error={error?.logId === log.id ? error.text : null}
                 onAsk={() => openConfirm(log)}
                 onCancel={cancelRemove}
-                onDelete={(text) => deleteLog(log, text)}
+                onDelete={() => deleteLog(log)}
               />
             ))}
           </ul>

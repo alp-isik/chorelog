@@ -275,16 +275,31 @@ describe('account settings', () => {
     expect(screen.getByRole('button', { name: 'Delete account' })).toHaveFocus()
   })
 
-  it('an owner with others must hand the household over before a delete', async () => {
-    setUp({
+  it('an owner with others must hand the household over before a delete, on the Household page', async () => {
+    const { user } = setUp({
       routes: { 'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } } },
     })
 
     expect(
       await screen.findByText(
-        /To leave it or delete your account, make someone else the owner first/,
+        /You own Flat 4B. To delete your account, make someone else the owner first/,
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Delete account' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Go to the household' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Back to account settings' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Account settings' }),
+    ).toBeInTheDocument()
+  })
+
+  it('has no color and no way to leave: those are on Profile and on the Household page', async () => {
+    setUp()
+
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Your color' })).not.toBeInTheDocument()
   })
 })

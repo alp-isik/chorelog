@@ -1,11 +1,16 @@
 [
   { "name": "Log in", "path": "/login" },
   { "name": "Chores", "path": "/" },
-  { "name": "Household", "path": "/household" },
+  {
+    "name": "Household",
+    "path": "/household",
+    "note": "Opens from the household's name on Chores: the people with their roles, the invite code, and leaving."
+  },
+  { "name": "Points", "path": "/points" },
   {
     "name": "Stats",
     "path": "/stats",
-    "note": "Everyone's logs, day by day. Pick a person for only their logs."
+    "note": "Everyone's logs, day by day. Pick a person for only their logs. The pencil turns on edit mode, to remove a wrong log."
   },
   {
     "name": "How often",

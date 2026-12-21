@@ -9,8 +9,8 @@ export function isAdmin(user) {
 
 // An owner with others in the household must hand it over before they
 // leave or delete their account. The last one out may go.
-export function mustHandOver(user, group) {
-  if (user.role === 'owner' && group.members.length > 1) {
+export function mustHandOver(user, members) {
+  if (user.role === 'owner' && members.length > 1) {
     return true
   }
   return false

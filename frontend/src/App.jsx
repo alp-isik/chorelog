@@ -17,6 +17,7 @@ import ProfilePage from './pages/ProfilePage'
 import StatsPage from './pages/StatsPage'
 import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
+import PointsPage from './pages/PointsPage'
 import RegisterPage from './pages/RegisterPage'
 import StartPage from './pages/StartPage'
 
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="/" element={<TasksPage />} />
             <Route path="/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
+            <Route path="/points" element={<PointsPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/stats/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/stats/how-often" element={<HowOftenPage />} />

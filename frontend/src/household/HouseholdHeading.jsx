@@ -1,15 +1,15 @@
-// The top of the Household page: the cottage, the household's name as the
-// page's h1, and the time zone the points week starts in. Admins get a
-// pencil button that opens one form for the name and the time zone.
+// The top of the Household page: the household's name as the page's h1, and the
+// time zone the points week starts in. Admins get a pencil button that opens
+// one form for the name and the time zone.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api'
-import Cottage from '../art/Cottage'
 import { changedFields } from '../changedFields'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon } from '../components/icons'
+import PageHeading from '../components/PageHeading'
 import { useTellIfGone } from '../messages'
 
 const MAX_NAME = 50
@@ -34,8 +34,9 @@ function zoneOptions(current) {
   return [current, ...zones]
 }
 
-// group: { name, timeZone }. heading: the page's h1 ref from usePageTitle.
-export default function HouseCard({ group, heading, canEdit, onSaved }) {
+// group: { name, timeZone }. heading and back: see PageHeading. onSaved gets the
+// message to show.
+export default function HouseholdHeading({ group, heading, back, canEdit, onSaved }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef(null)
 
@@ -45,23 +46,18 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
     editButton.current?.focus()
   }
 
-  async function handleSaved(changes) {
+  async function handleSaved(message) {
     closeForm()
-    await onSaved(changes)
+    await onSaved(message)
   }
 
   return (
-    <div className="mt-2">
-      <div className="flex items-center gap-2">
-        <Cottage />
-        <div className="min-w-0 flex-1">
-          {/* The h1 for screen readers, a label to the eye: the same size as
-              the household name above "Chores". */}
-          <h1 ref={heading} tabIndex={-1} className="font-marker text-lg font-bold break-words">
-            {group.name}
-          </h1>
-          <p className="text-sm text-muted">Week resets Monday, {cityLabel(group.timeZone)} time</p>
-        </div>
+    <>
+      <PageHeading heading={heading} back={back}>
+        {group.name}
+      </PageHeading>
+      <div className="mt-1 flex min-h-10 items-center justify-between gap-3">
+        <p className="min-w-0 text-muted">Week resets Monday, {cityLabel(group.timeZone)} time</p>
         {canEdit && !editing && (
           <button
             ref={editButton}
@@ -76,7 +72,7 @@ export default function HouseCard({ group, heading, canEdit, onSaved }) {
         )}
       </div>
       {editing && <EditForm group={group} onCancel={closeForm} onSaved={handleSaved} />}
-    </div>
+    </>
   )
 }
 
@@ -106,11 +102,7 @@ function EditForm({ group, onCancel, onSaved }) {
     try {
       const changes = changedFields(before, { name: trimmedName, timeZone })
       await apiRequest('/group', { method: 'PATCH', body: changes })
-      await onSaved({
-        changedMe: true,
-        changedList: changes.timeZone !== undefined,
-        message: `Saved ${trimmedName}.`,
-      })
+      await onSaved(`Saved ${trimmedName}.`)
     } catch (saveError) {
       setError({ text: saveError.message })
       tellIfGone(`Could not save ${trimmedName}.`, saveError)
@@ -119,10 +111,7 @@ function EditForm({ group, onCancel, onSaved }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mt-4 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
-    >
+    <form onSubmit={handleSubmit} className="card mt-4 space-y-4">
       <FormField
         label="Household name"
         required
@@ -149,8 +138,8 @@ function EditForm({ group, onCancel, onSaved }) {
         </select>
       </label>
       <ErrorMessage id={errorId} text={error?.text} />
-      <div className="flex gap-2">
-        <button type="submit" aria-disabled={sending} className="button-primary flex-1">
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={sending} className="button-primary w-auto grow">
           {sending ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onCancel} className="button-outline px-4">

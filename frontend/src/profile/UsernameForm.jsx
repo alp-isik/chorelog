@@ -45,7 +45,7 @@ export default function UsernameForm({ onSaved }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4">
+    <form onSubmit={handleSubmit}>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <FormField

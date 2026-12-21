@@ -47,12 +47,9 @@ export default function EmailForm({ onSaved }) {
 
   return (
     <div className="mt-4">
-      <p className="text-muted">Email: {user.email}</p>
+      <p className="break-words text-muted">Email: {user.email}</p>
       {open ? (
-        <form
-          onSubmit={handleSubmit}
-          className="mt-2 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
-        >
+        <form onSubmit={handleSubmit} className="mt-2 space-y-4">
           <FormField
             label="New email"
             type="email"
@@ -73,14 +70,10 @@ export default function EmailForm({ onSaved }) {
           />
           <ErrorMessage text={error} />
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              aria-disabled={saving}
-              className="button-outline border-marker bg-marker text-on-marker"
-            >
+            <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
               {saving ? 'Saving…' : 'Save email'}
             </button>
-            <button type="button" onClick={close} className="button-outline">
+            <button type="button" onClick={close} className="button-outline px-4">
               Cancel
             </button>
           </div>
@@ -90,7 +83,7 @@ export default function EmailForm({ onSaved }) {
           ref={openButton}
           type="button"
           onClick={() => setOpen(true)}
-          className="button-outline mt-2"
+          className="button-outline mt-2 w-full"
         >
           Change email
         </button>

@@ -21,11 +21,11 @@ export default function InviteCode({ code }) {
   }
 
   return (
-    <div>
-      <div className="flex items-center gap-2">
+    <div className="@container">
+      <div className="flex flex-wrap items-center gap-2">
         {/* As large as fits on one line beside the copy button, also for the widest
             code: 8 times M is 9.02 times as wide as the letter size. */}
-        <p className="inline-block min-w-0 -rotate-1 break-all rounded-sm bg-sticky px-3 py-3 font-marker text-[clamp(1.25rem,calc((100vw-7rem)/9.1),2.25rem)] font-bold tracking-[0.1em] text-on-sticky">
+        <p className="max-w-full min-w-0 -rotate-1 break-all rounded-sm bg-sticky px-3 py-3 font-marker text-[clamp(1.25rem,calc((100cqw-4.5rem)/9.1),2.25rem)] font-bold tracking-[0.1em] text-on-sticky">
           {code}
         </p>
         {canCopy && (

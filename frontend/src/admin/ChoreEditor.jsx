@@ -1,5 +1,5 @@
 // Admin: the chore list in edit mode on Chores. Each chore has an edit
-// pencil and an archive box. Each category has rename and delete, and ends
+// pencil and an archive box. Each category has edit and delete, and ends
 // with "Add a chore" with that category picked. The chips show all
 // chores, the archived ones, the ones with no points, or the ones not done
 // in a while (the oldest last log first). The add and edit forms open in a
@@ -28,8 +28,8 @@ const VIEWS = [
   { id: 'stale', name: 'Not done in a while' },
 ]
 
-// [{ id, name, tasks }] like groupByCategory, with every category, also
-// one with no chores, so it can be renamed, deleted or get its first chore.
+// [{ id, name, picture, tasks }] like groupByCategory, with every category, also
+// one with no chores, so it can be edited, deleted or get its first chore.
 // Until the categories have loaded, only the ones the chores use.
 function editGroups(tasks, categories) {
   const groups = groupByCategory(tasks)
@@ -92,10 +92,11 @@ export default function ChoreEditor({
     onFocusLost()
   }
 
-  function renameCategory(category, name) {
+  // changes: { name, picture }, only what changed.
+  function saveCategory(category, changes) {
     return save(
-      () => apiRequest(`/categories/${category.id}`, { method: 'PATCH', body: { name } }),
-      `Renamed ${category.name} to ${name}.`,
+      () => apiRequest(`/categories/${category.id}`, { method: 'PATCH', body: changes }),
+      changes.name ? `Renamed ${category.name} to ${changes.name}.` : `Saved ${category.name}.`,
     )
   }
 
@@ -107,11 +108,11 @@ export default function ChoreEditor({
     onFocusLost()
   }
 
-  async function addCategory(name) {
+  async function addCategory(category) {
     try {
       await save(
-        () => apiRequest('/categories', { method: 'POST', body: { name } }),
-        `Added the category ${name}.`,
+        () => apiRequest('/categories', { method: 'POST', body: category }),
+        `Added the category ${category.name}.`,
       )
     } catch (error) {
       // It may be saved, and only the answer got lost: then the list shows it.
@@ -173,15 +174,14 @@ export default function ChoreEditor({
     return (
       <>
         {groups.map((group) => {
-          // "Other" holds the chores with no category: it can't be renamed or deleted.
+          // "Other" holds the chores with no category: it can't be edited or deleted.
           const category = group.id === 'none' ? null : group
           return (
             <section key={group.id} className="mt-4">
               {category ? (
                 <CategoryHeadingEditor
-                  key={`${group.id}-${group.name}`}
                   category={category}
-                  onRename={(name) => renameCategory(category, name)}
+                  onSave={(changes) => saveCategory(category, changes)}
                   onDelete={() => deleteCategory(category)}
                 />
               ) : (

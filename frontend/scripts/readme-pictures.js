@@ -30,7 +30,7 @@ const PICTURES = [
   {
     file: 'household.webp',
     phones: [
-      { path: '/household', heading: 'The Treehouse', theme: 'light' },
+      { path: '/points', heading: 'Points', theme: 'light' },
       { path: '/household', heading: 'The Treehouse', theme: 'dark' },
     ],
   },
@@ -42,7 +42,7 @@ const PICTURES = [
     ],
   },
 ]
-// A big phone, so the last row of Chores and of Household is whole.
+// A big phone, so the last row of Chores is whole.
 const SCREEN = { width: 430, height: 952 }
 // Sharp on a screen with 2 pixels per dot. The sizes below are in those pixels.
 const SCALE = 2

@@ -1,87 +1,112 @@
-// The profile page: your name, with your letter in your color, and your streak.
-// The gear by your name opens the account settings (AccountSettingsPage). Your
-// points are on Household, your logs on Stats, and your usual chores on Chores: a
-// number shows in one place.
+// The profile page, all about you, in three cards: your name with your color,
+// your streak, and the prizes for days in a row. The gear opens the account
+// settings (AccountSettingsPage). Your role is on the Household page, your
+// points on Points, your logs on Stats: each fact shows in one place.
 
 import { Link } from 'react-router'
-import { ROLE_NAMES } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import PageArt from '../art/PageArt'
 import AppHeader from '../components/AppHeader'
 import { GearIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
-import WeekStrip from '../profile/WeekStrip'
-import { lastSevenDays, streakDays } from '../profile/streak'
 import { markOf } from '../people/markOf'
+import ColorPicker from '../profile/ColorPicker'
+import Prizes from '../profile/Prizes'
+import { lastSevenDays, longestStreak, streakDays } from '../profile/streak'
+import WeekStrip from '../profile/WeekStrip'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
-function streakText(days) {
-  if (days === 0) {
-    return 'No streak yet. Log a chore today to start one.'
-  }
-  return `${days} day${days === 1 ? '' : 's'} in a row`
+function daysText(days) {
+  return `${days} day${days === 1 ? '' : 's'}`
 }
 
 export default function ProfilePage() {
   const { user } = useAuth()
   const heading = usePageTitle('Profile')
   const logs = useFetch('/completions')
+  // The colors that the others have.
+  const household = useFetch('/group')
   const { letters, fill, text } = markOf(user, [user])
 
-  function streakContent() {
-    if (logs.error) {
-      return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
+  function streakText(streak) {
     if (logs.loading) {
-      return <p className="mt-1 text-muted">Loading…</p>
+      return 'Loading…'
     }
+    if (streak === 0) {
+      return 'No streak yet. Log a chore.'
+    }
+    return `${daysText(streak)} in a row`
+  }
+
+  function streakCards() {
+    if (logs.error) {
+      return (
+        <section className="card mt-4">
+          <h2 className="font-marker text-2xl font-bold">Streak</h2>
+          <LoadFailed error={logs.error} onRetry={logs.reload} />
+        </section>
+      )
+    }
+    // While the logs load, the cards show no day and no prize yet, in their full
+    // size, so nothing jumps.
     const { timeZone } = user.group
-    const myLogs = logs.data.completions.filter((log) => log.user.id === user.id)
+    const myLogs = (logs.data?.completions ?? []).filter((log) => log.user.id === user.id)
+    const streak = streakDays(myLogs, timeZone)
+    const longest = longestStreak(myLogs, timeZone)
+
     return (
       <>
-        <p className="mt-1 text-lg">{streakText(streakDays(myLogs, timeZone))}</p>
-        <WeekStrip days={lastSevenDays(myLogs, timeZone)} />
+        <section className="card mt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="font-marker text-2xl font-bold">Streak</h2>
+            {longest > streak && <p className="text-muted">Longest: {daysText(longest)}</p>}
+          </div>
+          <p className="mt-1 text-lg">{streakText(streak)}</p>
+          <div aria-hidden={logs.loading}>
+            <WeekStrip days={lastSevenDays(myLogs, timeZone)} />
+          </div>
+        </section>
+        <section aria-busy={logs.loading} className="card mt-4">
+          <Prizes streak={streak} longest={longest} />
+        </section>
       </>
     )
   }
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        <div className="min-w-0 flex-1">
-          <PageArt name="pages/profile-trophies" className="mx-auto" />
-        </div>
-      </AppHeader>
-      <div className="mt-4 flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className={`flex size-20 shrink-0 -rotate-3 items-center justify-center rounded-sm font-marker text-4xl font-bold ${fill} ${text}`}
-        >
-          {letters}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold break-words">
+      <AppHeader art={<PageArt name="pages/profile-trophies" />} />
+
+      <section className="card @container mt-4">
+        {/* With large text, the name goes under the mark: it has no room beside it. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span
+            aria-hidden="true"
+            className={`flex size-16 shrink-0 -rotate-3 items-center justify-center rounded-sm font-marker text-3xl font-bold ${fill} ${text}`}
+          >
+            {letters}
+          </span>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="min-w-0 flex-1 font-marker text-4xl font-bold break-words @max-[14rem]:order-last @max-[14rem]:basis-full @max-[14rem]:text-3xl"
+          >
             {user.username}
           </h1>
-          <p className="text-muted break-words">
-            {ROLE_NAMES[user.role]} in {user.group.name}
-          </p>
+          <Link
+            to="/profile/settings"
+            aria-label="Account settings"
+            title="Account settings"
+            className="button-icon ml-auto"
+          >
+            <GearIcon />
+          </Link>
         </div>
-        <Link
-          to="/profile/settings"
-          aria-label="Account settings"
-          title="Account settings"
-          className="button-icon"
-        >
-          <GearIcon />
-        </Link>
-      </div>
-
-      <section className="mt-10">
-        <h2 className="font-marker text-2xl font-bold">Streak</h2>
-        {streakContent()}
+        <ColorPicker household={household} />
       </section>
+
+      {streakCards()}
     </main>
   )
 }

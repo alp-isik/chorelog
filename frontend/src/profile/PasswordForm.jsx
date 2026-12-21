@@ -70,12 +70,9 @@ export default function PasswordForm({ onSaved }) {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-2">
       {open ? (
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
-        >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <FormField
             label="Current password"
             type="password"
@@ -107,14 +104,10 @@ export default function PasswordForm({ onSaved }) {
           />
           <ErrorMessage id={errorId} text={error?.text} />
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              aria-disabled={sending}
-              className="button-outline border-marker bg-marker text-on-marker"
-            >
+            <button type="submit" aria-disabled={sending} className="button-primary w-auto grow">
               {sending ? 'Saving…' : 'Save password'}
             </button>
-            <button type="button" onClick={close} className="button-outline">
+            <button type="button" onClick={close} className="button-outline px-4">
               Cancel
             </button>
           </div>
@@ -124,7 +117,7 @@ export default function PasswordForm({ onSaved }) {
           ref={openButton}
           type="button"
           onClick={() => setOpen(true)}
-          className="button-outline"
+          className="button-outline w-full"
         >
           Change password
         </button>
