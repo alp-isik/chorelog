@@ -2,6 +2,10 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-21, a picture for every kind of chore
+
+- A library of 52 painted pictures for the chore categories a home can have: dishes, car, dog, garden, gym, bills and many more. A category gets the first picture with a word in its name ("Dog walks" the dog). A name with no match shows no picture, never a filler.
+
 ## 2026-12-21, one look for the same kind of thing
 
 - The period is a heading with the phone's own list on every page, also on Household: the row of period buttons and the calendar icon are gone. The same 6 choices everywhere, and the points take "This year" too.
