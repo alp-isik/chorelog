@@ -96,7 +96,7 @@ export default function Sheet({ title, onClose, children }) {
     >
       <div className="px-5 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="pt-1 font-marker text-3xl font-bold break-words">
+          <h2 id={titleId} className="min-w-0 pt-1 font-marker text-3xl font-bold break-words">
             {title}
           </h2>
           <button

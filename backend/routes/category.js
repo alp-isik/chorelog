@@ -3,7 +3,7 @@ const router = express.Router()
 const {
   createCategory,
   listCategories,
-  renameCategory,
+  updateCategory,
   deleteCategory,
 } = require('../controllers/category')
 const { verifyToken, requireGroup, requireAdmin } = require('../middleware/auth')
@@ -14,7 +14,7 @@ router.param('id', checkId)
 
 router.get('/', listCategories)
 router.post('/', requireAdmin, createCategory)
-router.patch('/:id', requireAdmin, renameCategory)
+router.patch('/:id', requireAdmin, updateCategory)
 router.delete('/:id', requireAdmin, deleteCategory)
 
 module.exports = router

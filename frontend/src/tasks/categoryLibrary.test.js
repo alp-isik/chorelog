@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import sizes from '../assets/sizes.json'
-import { CATEGORY_LIBRARY, pictureFor } from './categoryLibrary'
+import { CATEGORY_LIBRARY, entryFor } from './categoryLibrary'
+import { CATEGORY_PICTURES } from '../../../backend/utils/categoryPictures'
 
-describe('pictureFor', () => {
+function pictureFor(name, picked) {
+  return entryFor(name, picked)?.picture ?? null
+}
+
+describe('the picture of a category', () => {
   test.each([
     ['Kitchen', 'kitchen'],
     ['KITCHEN', 'kitchen'],
@@ -42,7 +47,23 @@ describe('pictureFor', () => {
   })
 })
 
+describe('a picked picture', () => {
+  test('goes before the one by the name, and gives one to a name with no known word', () => {
+    expect(pictureFor('Kitchen', 'dog')).toBe('categories/dog')
+    expect(pictureFor('Rocket science', 'tech')).toBe('categories/tech')
+  })
+
+  test('falls back to the name when the library does not have it any more', () => {
+    expect(pictureFor('Kitchen', 'dragon')).toBe('categories/kitchen')
+    expect(pictureFor('Rocket science', 'dragon')).toBeNull()
+  })
+})
+
 describe('CATEGORY_LIBRARY', () => {
+  test('has the same pictures as the API takes', () => {
+    expect(CATEGORY_LIBRARY.map(({ name }) => name)).toEqual(CATEGORY_PICTURES)
+  })
+
   test('has a painted picture, a label and words for every entry, and no picture twice', () => {
     const files = Object.keys(import.meta.glob('../assets/categories/*.webp'))
     for (const { picture, label, words } of CATEGORY_LIBRARY) {

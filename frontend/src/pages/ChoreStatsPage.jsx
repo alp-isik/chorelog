@@ -125,7 +125,7 @@ function ChoreTags({ chore }) {
           <span className="min-w-0 font-marker text-xl font-bold break-words">
             {chore.category.name}
           </span>
-          <CategoryArt name={chore.category.name} />
+          <CategoryArt name={chore.category.name} picture={chore.category.picture} />
         </span>
       )}
       {!chore.isActive && (

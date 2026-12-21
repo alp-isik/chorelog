@@ -50,8 +50,8 @@ All routes start with `/api`. All of them except register, login, the name behin
 | PATCH | `/group/members/:id/role` | owner | Make a member an admin, or the other way |
 | POST | `/group/members/:id/make-owner` | owner | Hand the household to another member |
 | GET | `/categories` | member | List the categories |
-| POST | `/categories` | admin | Add a category |
-| PATCH | `/categories/:id` | admin | Rename a category |
+| POST | `/categories` | admin | Add a category. `picture` (optional) is the name of a picture in the library, like `dog` (`backend/utils/categoryPictures.js`), or `null`: then the app picks one by the name |
+| PATCH | `/categories/:id` | admin | Change the name or the picture of a category. Only the fields that are sent change |
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
 | GET | `/tasks` | member | List the active tasks with their options, when each was last logged, who logged the task last, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone) |
 | GET | `/tasks/archived` | admin | List the archived tasks |

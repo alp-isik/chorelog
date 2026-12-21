@@ -5,10 +5,11 @@ function findInGroup(id, groupId) {
 }
 
 // POST /api/categories
-// Admin only.
+// Admin only. picture is optional: a name from utils/categoryPictures.js.
 async function createCategory(req, res) {
   const category = await Category.create({
     name: req.body.name,
+    picture: req.body.picture,
     groupId: req.user.groupId,
   })
 
@@ -27,15 +28,20 @@ async function listCategories(req, res) {
 }
 
 // PATCH /api/categories/:id
-// Admin only. Renames in place, so its tasks keep pointing at it.
-async function renameCategory(req, res) {
+// Admin only. Changes only the fields that are sent, in place, so its tasks keep
+// pointing at it. picture: null goes back to the picture by the name.
+async function updateCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId)
 
   if (!category) {
     return res.status(404).json({ error: 'This category is gone already.' })
   }
 
-  category.name = req.body.name
+  for (const field of ['name', 'picture']) {
+    if (req.body[field] !== undefined) {
+      category[field] = req.body[field]
+    }
+  }
   await category.save()
 
   res.json({ category })
@@ -58,6 +64,6 @@ async function deleteCategory(req, res) {
 module.exports = {
   createCategory,
   listCategories,
-  renameCategory,
+  updateCategory,
   deleteCategory,
 }

@@ -1,14 +1,15 @@
 // Every painted picture a chore category can have: its file in
 // src/assets/categories/ (named after the category it is for, not what it
-// shows), a short label (for a chooser later), and its words. A
-// category gets the first picture with a word in its name: a whole word, in any
-// case, also with -s or -es at the end. No word, no picture. Two categories
-// may share a picture when both match it.
+// shows), a short label for the chooser, and its words. An admin can pick the
+// picture (admin/CategoryPicture.jsx). With no pick, a category gets the first
+// picture with a word in its name: a whole word, in any case, also with -s or
+// -es at the end. No word, no picture. Two categories may share a picture.
+// The API has the same names (backend/utils/categoryPictures.js).
 
 // The order is the order of the search, so the more exact pictures come first:
 // "Lunch box" is the lunch box, not cooking, and "Car wash" the car.
 export const CATEGORY_LIBRARY = [
-  { name: 'your-usual', label: 'Your usual', words: ['your usual'] },
+  { name: 'your-usual', label: 'Calendar', words: ['your usual'] },
   { name: 'other', label: 'Anything', words: ['other'] },
 
   { name: 'lunch-box', label: 'Lunch box', words: ['lunch box', 'lunchbox', 'packed lunch'] },
@@ -112,7 +113,12 @@ export const CATEGORY_LIBRARY = [
   pattern: new RegExp(`\\b(${entry.words.join('|')})(s|es)?\\b`, 'i'),
 }))
 
-// The picture in src/assets/ for a category name, or null.
-export function pictureFor(name) {
-  return CATEGORY_LIBRARY.find(({ pattern }) => pattern.test(name))?.picture ?? null
+// The picture of a category, an entry of the library or null. name: the
+// category's. picked: the name of the picture an admin picked, or null.
+export function entryFor(name, picked = null) {
+  return (
+    CATEGORY_LIBRARY.find((entry) => entry.name === picked) ??
+    CATEGORY_LIBRARY.find(({ pattern }) => pattern.test(name)) ??
+    null
+  )
 }

@@ -18,7 +18,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `data/` | The ready-made chore lists. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. `emptyDatabase.js`: makes and empties the database of the tests or of the README pictures. `readmeApi.js`: the API for the README pictures. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the colors of the people, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the colors of the people, the names of the category pictures, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 
@@ -43,7 +43,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/points/` | The points note on the tasks page, the points list on the Points page, and the period they share. |
 | `src/household/` | The parts of the Household page: the name and the time zone, the people with their roles and the actions on them, the invite code, and leaving. |
 | `src/profile/` | The parts of the profile page and the account settings, and the streak worked out from your logs. |
-| `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |
+| `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories and the chooser for their picture, archived chores, and the form checks. |
 | `src/assets/` | The painted pictures, in folders by what they are: `categories/` (the library of category pictures, named after the category), `cats/`, `logo/` and `pages/` (one per page). `sizes.json` has the size of each. |
 | `src/art/` | The part that shows a painted picture, and the small drawings in code: the podium, the cottage and the paw prints. |
 | `src/components/` | Parts that more than one page uses. |

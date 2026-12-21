@@ -2,8 +2,8 @@ import { render } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { CategoryArt } from './ChoreArt'
 
-function renderArt(name) {
-  const { container } = render(<CategoryArt name={name} />)
+function renderArt(name, picture) {
+  const { container } = render(<CategoryArt name={name} picture={picture} />)
   const box = container.firstChild
   return {
     box,
@@ -34,6 +34,11 @@ describe('CategoryArt', () => {
     const kitchen = renderArt('Kitchen')
     expect(kitchen.picture).toMatch(/categories\/kitchen.*\.webp/)
     expect(kitchen.hasPaws).toBe(false)
+  })
+
+  test('shows the picture an admin picked in place of the one by the name', () => {
+    expect(renderArt('Kitchen', 'pantry').picture).toMatch(/categories\/pantry.*\.webp/)
+    expect(renderArt('Kitchen', null).picture).toMatch(/categories\/kitchen.*\.webp/)
   })
 
   test('shows the dog picture and the paw prints for "Dog walks"', () => {

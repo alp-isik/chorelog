@@ -88,6 +88,91 @@ test('admin can rename a category', async () => {
   expect(res.body.category.name).toBe('Living room')
 })
 
+describe('the picture of a category', () => {
+  test('is none until an admin picks one, when they make it or later', async () => {
+    const owner = await newUser('owner')
+
+    const plain = await as(owner).post('/api/categories').send({ name: 'Attic' })
+    const picked = await as(owner).post('/api/categories').send({ name: 'Walks', picture: 'dog' })
+    const later = await as(owner)
+      .patch(`/api/categories/${plain.body.category.id}`)
+      .send({ picture: 'home' })
+
+    expect(plain.body.category.picture).toBeNull()
+    expect(picked.status).toBe(201)
+    expect(picked.body.category.picture).toBe('dog')
+    expect(later.status).toBe(200)
+    expect(later.body.category).toMatchObject({ name: 'Attic', picture: 'home' })
+  })
+
+  test('comes with the categories, the chores and the page of a chore', async () => {
+    const owner = await newUser('owner')
+    const created = await as(owner).post('/api/categories').send({ name: 'Walks', picture: 'dog' })
+    const { task } = (
+      await as(owner)
+        .post('/api/tasks')
+        .send({ name: 'Long walk', basePoints: 3, categoryId: created.body.category.id })
+    ).body
+
+    const categories = await as(owner).get('/api/categories')
+    const tasks = await as(owner).get('/api/tasks')
+    const chore = await as(owner).get(`/api/stats/chores/${task.id}`)
+
+    expect(categories.body.categories[0].picture).toBe('dog')
+    expect(tasks.body.tasks[0].category.picture).toBe('dog')
+    expect(chore.body.chore.category.picture).toBe('dog')
+  })
+
+  test('stays on a rename, and null takes it away again', async () => {
+    const owner = await newUser('owner')
+    const created = await as(owner).post('/api/categories').send({ name: 'Walks', picture: 'dog' })
+    const path = `/api/categories/${created.body.category.id}`
+
+    const renamed = await as(owner).patch(path).send({ name: 'Dog walks' })
+    const cleared = await as(owner).patch(path).send({ picture: null })
+
+    expect(renamed.body.category).toMatchObject({ name: 'Dog walks', picture: 'dog' })
+    expect(cleared.status).toBe(200)
+    expect(cleared.body.category).toMatchObject({ name: 'Dog walks', picture: null })
+  })
+
+  test.each([
+    ['a name that is not in it', 'dragon'],
+    ['a path', '../logo/large'],
+    ['no text', ''],
+    ['a number', 7],
+    ['a list', ['dog']],
+    ['an object', { name: 'dog' }],
+    ['true', true],
+  ])('is only one of the library: %s is refused and changes nothing', async (_, picture) => {
+    const owner = await newUser('owner')
+    const category = await createCategory(owner, 'Walks')
+
+    const create = await as(owner).post('/api/categories').send({ name: 'Second', picture })
+    const update = await as(owner).patch(`/api/categories/${category.id}`).send({ picture })
+    const list = await as(owner).get('/api/categories')
+
+    expect(create.status).toBe(400)
+    expect(create.body.error).toBe('Pick a picture from the library, or none.')
+    expect(update.status).toBe(400)
+    expect(list.body.categories).toHaveLength(1)
+    expect(list.body.categories[0].picture).toBeNull()
+  })
+
+  test('is not for a member or another household to change', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner)
+    const outsider = await newUser('outsider')
+    const { id } = await createCategory(owner, 'Walks')
+
+    const byMember = await as(member).patch(`/api/categories/${id}`).send({ picture: 'dog' })
+    const byOutsider = await as(outsider).patch(`/api/categories/${id}`).send({ picture: 'dog' })
+
+    expect(byMember.status).toBe(403)
+    expect(byOutsider.status).toBe(404)
+  })
+})
+
 test("another group's category can't be renamed or deleted", async () => {
   const outsider = await newUser('outsider')
   const category = await createCategory(admin, 'Office')
