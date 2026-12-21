@@ -12,6 +12,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
 - **You see what is done already.** "Elias, 18:05 2× today": the cats have had their dinner.
 - **Your usual chores are on top**, each in the same place from day to day.
 - **Everyone has a color**, in the points, the bars and the logs.
+- **A streak wins prizes**, from 5 days in a row to a whole year. A prize stays, also when the streak breaks.
 - **Points stay fair.** When a chore gets more points, the logs from before get them too.
 - **People join with a code or a link.** Admins set up the chores, members log them.
 - **Made for a phone:** light and dark mode, large text, and its own icon on the Home Screen.
@@ -19,7 +20,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
 Every feature, with its small rules: [docs/features.md](docs/features.md).
 
 <p align="center">
-  <img src="docs/household.webp" width="400" alt="The Household page, by day and by night: a podium, the points and the role of each person, and the invite code">&nbsp;
+  <img src="docs/household.webp" width="400" alt="The Points page by day: a podium and everyone's points this month. The Household page by night: the people with their roles, and the invite code">&nbsp;
   <img src="docs/stats.webp" width="400" alt="How often each chore was done, with bars in the colors of the people, and the page of one chore: who did it last, the last 10 days and the share of each person">
 </p>
 
