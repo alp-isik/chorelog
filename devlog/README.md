@@ -2,6 +2,14 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-21, points for today
+
+- "Last week" is "Today" on Household and How often, and the points note on Chores can show today too. Today starts at midnight in the household's time zone.
+- How often compares today with the same part of yesterday, by the clock, also on a day when the clocks change.
+- Every period list goes from big to small, as the buttons do: the note on Chores now starts with all time.
+
+![Household with Today picked by day, and the points note on Chores with "Points today" by night](images/2026-12-21-today.webp)
+
 ## 2026-12-19, small fixes and tidier code
 
 - How often compares a range of days with the same number of whole days before it, also when the clocks change in between.
