@@ -10,13 +10,14 @@ import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import { useSave } from '../useSave'
 
-export default function LeaveSection({ group }) {
+// name: the household's. members: everyone in it.
+export default function LeaveSection({ name, members }) {
   const { user, refreshUser } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
-  const isLastOne = group.members.length === 1
-  const handOverFirst = mustHandOver(user, group)
+  const isLastOne = members.length === 1
+  const handOverFirst = mustHandOver(user, members)
 
   // After the leave, the user has no household, and the guards send them
   // to the start page.
@@ -24,7 +25,7 @@ export default function LeaveSection({ group }) {
     return save(async () => {
       await apiRequest('/group/leave', { method: 'POST' })
       await refreshUser()
-    }, `Could not leave ${group.name}.`)
+    }, `Could not leave ${name}.`)
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.
@@ -36,18 +37,17 @@ export default function LeaveSection({ group }) {
     leaveButton.current.focus()
   }
 
-  let question = `Leave ${group.name}? Your logs stay, but you leave the points list.`
+  let question = `Leave ${name}? Your logs stay, but you leave the points list.`
   if (isLastOne) {
-    question = `You are the last one here. Leave, and ${group.name} closes: nobody can join it again.`
+    question = `You are the last one here. Leave, and ${name} closes: nobody can join it again.`
   }
 
   return (
-    <section className="mt-12">
+    <section className="card mt-6">
       <h2 className="font-marker text-2xl font-bold">Leave</h2>
       {handOverFirst && (
         <p className="mt-1 text-muted">
-          You own this household. To leave it or delete your account, make someone else the owner
-          first.
+          You own this household. To leave it, make someone else the owner first.
         </p>
       )}
       {!handOverFirst && !confirming && (

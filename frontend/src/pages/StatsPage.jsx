@@ -82,8 +82,7 @@ export default function StatsPage() {
           <PageArt name="pages/stats-clipboard" className="mx-auto" />
         </div>
       </AppHeader>
-      <p className="mt-1 font-marker text-lg font-bold break-words">{user.group.name}</p>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Stats
         </h1>

@@ -50,7 +50,7 @@ const PICTURES = [
   // The clipboard with ticks and a pencil, on Stats: the household's log book.
   { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
   // The fridge with the star chart, the first of the two on its sheet.
-  { name: 'pages/household-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
+  { name: 'pages/points-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
   {
     name: 'categories/cleaning',
     source: 'categories-a',

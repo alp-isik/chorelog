@@ -42,13 +42,13 @@ function setUp({ logs = [], routes: extra = {} } = {}) {
 }
 
 describe('profile page', () => {
-  it('shows your name and your role, and no points: those are on Household', async () => {
+  it('shows your name and your role, and no points: those are on Points', async () => {
     setUp({ logs: [logOf(alp, dishes, 1)] })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Alp' })).toBeInTheDocument()
     expect(screen.getByText('Member in Flat 4B')).toBeInTheDocument()
     expect(await screen.findByText('1 day in a row')).toBeInTheDocument()
-    expect(screen.queryByText(/pts|points/i)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByText(/pts|points/i)).not.toBeInTheDocument()
     // The logs are on Stats.
     const links = within(screen.getByRole('main')).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/profile/settings'])

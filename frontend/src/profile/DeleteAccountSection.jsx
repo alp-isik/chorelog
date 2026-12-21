@@ -1,10 +1,11 @@
 // Delete your account, with the current password. It leaves the household
-// first, like Leave. An owner with others must hand it over first: then
-// this section stays away, and the Leave section says so. The logs stay in
-// the household. After it, the app logs out.
+// first. An owner with others must hand it over first, on the Household page:
+// then this section says so. The logs stay in the household. After it, the app
+// logs out.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Link } from 'react-router'
 import { apiRequest } from '../api'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -39,8 +40,22 @@ export default function DeleteAccountSection({ group }) {
     }, 'Could not delete your account.')
   }
 
-  if (mustHandOver(user, group)) {
-    return null
+  if (mustHandOver(user, group.members)) {
+    return (
+      <section className="mt-12">
+        <h2 className="font-marker text-2xl font-bold">Delete account</h2>
+        <p className="mt-1 text-muted">
+          You own {group.name}. To delete your account, make someone else the owner first.
+        </p>
+        <Link
+          to="/household"
+          state={{ back: '/profile/settings' }}
+          className="button-outline mt-3 inline-block"
+        >
+          Go to the household
+        </Link>
+      </section>
+    )
   }
 
   return (

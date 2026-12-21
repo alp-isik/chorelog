@@ -1,11 +1,11 @@
 // The tab bar at the bottom of every page in a household: Chores (admins
-// also set up the chores there, and a chore's page opened from it), Household
-// (the points and the people), Stats (the logs, how often each chore was done,
+// also set up the chores there, and the Household page and a chore's page
+// opened from it), Points, Stats (the logs, how often each chore was done,
 // and a chore's page opened from it) and Profile (its account settings too).
 // The open tab is filled in.
 
 import { Link, matchPath, useLocation } from 'react-router'
-import { ChoresIcon, HouseholdIcon, ProfileIcon, StatsIcon } from './icons'
+import { ChoresIcon, PointsIcon, ProfileIcon, StatsIcon } from './icons'
 
 // Icons only, like Instagram, so the tabs fit a small phone. The label is
 // for screen readers. The sizes are in px, like those of the icons.
@@ -35,8 +35,8 @@ export default function BottomNav() {
       className="fixed inset-x-0 bottom-0 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex w-full max-w-md px-2">
-        <Tab to="/" paths={['/', '/chores/:id']} label="Chores" Icon={ChoresIcon} />
-        <Tab to="/household" paths={['/household']} label="Household" Icon={HouseholdIcon} />
+        <Tab to="/" paths={['/', '/chores/:id', '/household']} label="Chores" Icon={ChoresIcon} />
+        <Tab to="/points" paths={['/points']} label="Points" Icon={PointsIcon} />
         <Tab to="/stats" paths={['/stats/*']} label="Stats" Icon={StatsIcon} />
         <Tab to="/profile" paths={['/profile/*']} label="Profile" Icon={ProfileIcon} />
       </div>

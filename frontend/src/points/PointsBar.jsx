@@ -1,7 +1,7 @@
 // The points on the Chores page: one bar, split into each person's share, with
 // the names and points under it. The heading is a choice of the period, the
-// same one as on the Household page (pointsPeriod.js). A tap anywhere else on
-// the note opens the Household page: its link covers the whole note.
+// same one as on the Points page (pointsPeriod.js). A tap anywhere else on
+// the note opens that page: its link covers the whole note.
 
 import { Link } from 'react-router'
 import { ForwardIcon } from '../components/icons'
@@ -32,7 +32,7 @@ export default function PointsBar({ members, userId, period, onPeriodChange }) {
           className="z-1"
         />
         <Link
-          to="/household"
+          to="/points"
           aria-label="See all points"
           className="after:absolute after:inset-0 focus-visible:outline-none"
         >
