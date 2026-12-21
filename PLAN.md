@@ -70,6 +70,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
+- **Counts stay "4×" everywhere** (2026-12-21). "4 times" on How often only was a no: Alp wants one style for every count ("keep it consistent"), and the tight rows on Chores need the short one.
+
 - **How often: people as buttons, the period as a heading** (2026-12-18). The page had 6 period buttons, a line of text and a change on each row: too much to read. Now the buttons are the people, the same as on Stats, and the bars show who did what, in their colors. The dots on the buttons say whose color it is. The period is a heading with a list ("All time"), like the points note on Chores, and the page of a chore has the same one. Household keeps its row of buttons. The change is only in the line for everyone together: "+2" on each row was noise. So a chore that was not done in the period is not in the list. A picked person stays on the way to Stats and back. A bar is never shorter than 24 px, so its colors show.
 - **A calendar stands next to "Your usual"** (2026-12-18), painted like the category pictures and set the same way: chores with a picture, and the group on top without one, looked unfinished.
 - **Stats opens on the logs** (2026-12-18). The page had notes, buttons, counts and a link: too much at once. Now it has what people look for first, what was done and by whom, day by day. "How often" is behind a button by the heading, so nobody scrolls past the logs to find it. The link "All your logs" on Profile is gone: Stats with "You" is the same list.
