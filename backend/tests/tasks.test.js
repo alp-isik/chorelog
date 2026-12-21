@@ -1,4 +1,4 @@
-const { newUser, newMemberOf, as, createTask, complete } = require('./helpers')
+const { newUser, newMemberOf, as, createTask, complete, fakeClock } = require('./helpers')
 const { Task } = require('../models')
 
 let admin
@@ -235,24 +235,8 @@ describe('who logged a chore last', () => {
 
 describe('how often a chore was done today', () => {
   // 00:05 on Saturday 16 January in Oslo, where it is UTC+1. In UTC it is
-  // still the 15th. Only the clock is fake: the database needs real timers.
-  beforeEach(() => {
-    jest.useFakeTimers({
-      now: new Date('2027-01-15T23:05:00Z'),
-      doNotFake: [
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    })
-  })
+  // still the 15th.
+  beforeEach(() => fakeClock('2027-01-15T23:05:00Z'))
   afterEach(() => jest.useRealTimers())
 
   async function firstTask(user) {

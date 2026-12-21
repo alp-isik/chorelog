@@ -106,8 +106,8 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/group/points?period=week
 Authorization: Bearer {{token}}
 
-### Show last week's points
-GET {{baseUrl}}/group/points?period=last-week
+### Points today, since midnight in the household's time zone
+GET {{baseUrl}}/group/points?period=day
 Authorization: Bearer {{token}}
 
 ### Points in a range of days, both days included, in the household's time zone

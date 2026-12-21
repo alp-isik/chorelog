@@ -65,6 +65,26 @@ function complete(user, task, body) {
   return as(user).post(`/api/tasks/${task.id}/complete`).send(body)
 }
 
+// Sets the clock to now (an ISO text), for the tests of a file part. Only the
+// clock is fake: the database needs real timers. Call jest.useRealTimers() after.
+function fakeClock(now) {
+  jest.useFakeTimers({
+    now: new Date(now),
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  })
+}
+
 module.exports = {
   app,
   request,
@@ -74,4 +94,5 @@ module.exports = {
   as,
   createTask,
   complete,
+  fakeClock,
 }

@@ -1,4 +1,3 @@
-const { DateTime } = require('luxon')
 const {
   request,
   app,
@@ -8,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  fakeClock,
 } = require('./helpers')
 
 const DAY = 24 * 60 * 60 * 1000
@@ -218,32 +218,72 @@ describe('stats: how often each chore was done', () => {
     ])
   })
 
-  test('last week is the whole week before this one, and compares with the week before it', async () => {
-    const owner = await newUser('Mia')
-    const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })
-    const monday = DateTime.now().setZone('Europe/Oslo').startOf('week')
-    const lastMonday = monday.minus({ weeks: 1 })
-    const days = [
-      monday, // this week: not counted
-      monday.minus({ minutes: 1 }), // last week
-      lastMonday, // last week
-      lastMonday.minus({ minutes: 1 }), // the week before
-    ]
-    for (const day of days) {
-      await complete(owner, trash, { completedAt: day.toUTC().toISO() })
-    }
+  describe('today', () => {
+    afterEach(() => jest.useRealTimers())
 
-    const res = await as(owner).get('/api/stats?period=last-week')
-    const points = await as(owner).get('/api/group/points?period=last-week')
+    test("starts at midnight in the household's time zone, and compares with yesterday up to the same time", async () => {
+      // 00:05 on Saturday 16 January 2027 in Oslo (UTC+1). In UTC it is 23:05 on the 15th.
+      fakeClock('2027-01-15T23:05:00Z')
+      const owner = await newUser('Mia')
+      const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })
+      const logs = [
+        '2027-01-15T23:00:00Z', // 00:00 Saturday: today
+        '2027-01-15T22:59:00Z', // 23:59 Friday: yesterday, after 00:05
+        '2027-01-14T23:04:00Z', // 00:04 Friday: yesterday, before 00:05
+        '2027-01-14T23:06:00Z', // 00:06 Friday: yesterday, after 00:05
+      ]
+      for (const completedAt of logs) {
+        await complete(owner, trash, { completedAt })
+      }
 
-    expect(res.body.since).toBe(lastMonday.toUTC().toISO())
-    expect(res.body.until).toBe(monday.toUTC().toISO())
-    expect(res.body.previous.until).toBe(lastMonday.toUTC().toISO())
-    expect(res.body.previous.times).toBe(1)
-    expect(res.body.chores).toEqual([
-      expect.objectContaining({ name: 'Take out the trash', times: 2 }),
-    ])
-    expect(points.body.members[0].points).toBe(2)
+      const oslo = await as(owner).get('/api/stats?period=day')
+      await as(owner).patch('/api/group').send({ timeZone: 'UTC' })
+      const utc = await as(owner).get('/api/stats?period=day')
+
+      expect(oslo.status).toBe(200)
+      expect(oslo.body).toMatchObject({
+        period: 'day',
+        since: '2027-01-15T23:00:00.000Z',
+        until: null,
+        previous: {
+          since: '2027-01-14T23:00:00.000Z',
+          until: '2027-01-14T23:05:00.000Z',
+          times: 1,
+        },
+        chores: [expect.objectContaining({ name: 'Take out the trash', times: 1 })],
+      })
+      // In UTC it is 23:05 on Friday: today has the 22:59 and 23:00 logs, and
+      // yesterday up to 23:05 has the 23:04 log.
+      expect(utc.body).toMatchObject({
+        since: '2027-01-15T00:00:00.000Z',
+        previous: {
+          since: '2027-01-14T00:00:00.000Z',
+          until: '2027-01-14T23:05:00.000Z',
+          times: 1,
+        },
+        chores: [expect.objectContaining({ name: 'Take out the trash', times: 2 })],
+      })
+    })
+
+    test('compares with yesterday by the clock on the day the clocks go forward', async () => {
+      // 12:00 on Monday 29 March 2027 in Oslo (UTC+2). The Sunday before had 23
+      // hours: at 02:00 the clocks went to 03:00.
+      fakeClock('2027-03-29T10:00:00Z')
+      const owner = await newUser('Mia')
+      const trash = await createTask(owner, { name: 'Take out the trash', basePoints: 1 })
+      // 00:30 on Sunday (UTC+1): in the part of yesterday up to 12:00.
+      await complete(owner, trash, { completedAt: '2027-03-27T23:30:00Z' })
+
+      const res = await as(owner).get('/api/stats?period=day')
+
+      expect(res.body.since).toBe('2027-03-28T22:00:00.000Z')
+      // From 00:00 (UTC+1) to 12:00 (UTC+2) on Sunday: 11 hours, not 24 hours back.
+      expect(res.body.previous).toEqual({
+        since: '2027-03-27T23:00:00.000Z',
+        until: '2027-03-28T10:00:00.000Z',
+        times: 1,
+      })
+    })
   })
 
   test('counts a chore logged only in the period before in its total, not in the list', async () => {
@@ -306,7 +346,7 @@ describe('stats: how often each chore was done', () => {
     const owner = await newUser()
 
     const paths = [
-      '/api/stats?period=day',
+      '/api/stats?period=last-week',
       '/api/stats?period=range&from=2026-11-05&to=2026-11-03',
       '/api/stats?period=range&from=2026-02-30&to=2026-03-01',
     ]
@@ -314,8 +354,8 @@ describe('stats: how often each chore was done', () => {
       const res = await as(owner).get(path)
       expect(res.status).toBe(400)
     }
-    const wrong = await as(owner).get('/api/stats?period=day')
-    expect(wrong.body.error).toBe('period must be week, last-week, month, year, all or range.')
+    const wrong = await as(owner).get('/api/stats?period=last-week')
+    expect(wrong.body.error).toBe('period must be day, week, month, year, all or range.')
   })
 
   test('needs a login and a household', async () => {
