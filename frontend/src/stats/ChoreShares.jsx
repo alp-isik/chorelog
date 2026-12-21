@@ -25,7 +25,7 @@ export default function ChoreShares({ stats, members, userId }) {
   const [showAll, setShowAll] = useState(false)
 
   if (stats.times === 0) {
-    return <p className="mt-4 text-lg text-muted">{EMPTY_TEXTS[stats.period]}</p>
+    return <p className="mt-2 text-lg text-muted">{EMPTY_TEXTS[stats.period]}</p>
   }
 
   const people = stats.people
@@ -36,8 +36,8 @@ export default function ChoreShares({ stats, members, userId }) {
 
   return (
     <>
-      <p className="mt-4 text-muted">
-        {periodText(stats)} Done {timesText(stats.times)}.
+      <p className="mt-2 text-muted">
+        {[periodText(stats), `Done ${timesText(stats.times)}.`].filter(Boolean).join(' ')}
       </p>
       <ShareBar
         shares={people.map((person) => ({ person, amount: person.times }))}
@@ -53,7 +53,7 @@ export default function ChoreShares({ stats, members, userId }) {
               {person.id === userId && <span className="font-normal text-muted"> (you)</span>}
             </span>
             <span className="ml-auto">
-              <span className="font-bold">{timesText(person.times)}</span>,{' '}
+              <CountText times={person.times} className="font-bold" />,{' '}
               {percentText(person.times, stats.times)}
             </span>
           </li>
@@ -79,12 +79,22 @@ export default function ChoreShares({ stats, members, userId }) {
             {options.map((option) => (
               <li key={option.id} className="flex items-baseline justify-between gap-3 py-2.5">
                 <span className="min-w-0 font-marker font-bold break-words">{option.label}</span>
-                <span className="shrink-0">{timesText(option.times)}</span>
+                <CountText times={option.times} className="shrink-0" />
               </li>
             ))}
           </ul>
         </>
       )}
     </>
+  )
+}
+
+// "15×" on screen, like every count, and "15 times" for a screen reader.
+function CountText({ times, className }) {
+  return (
+    <span className={className}>
+      <span aria-hidden="true">{times}×</span>
+      <span className="sr-only">{timesText(times)}</span>
+    </span>
   )
 }

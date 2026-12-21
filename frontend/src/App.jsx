@@ -71,6 +71,7 @@ export default function App() {
         <Route element={<RequireHousehold />}>
           <Route element={<HouseholdLayout />}>
             <Route path="/" element={<TasksPage />} />
+            <Route path="/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/stats/chores/:id" element={<ChoreStatsPage />} />
