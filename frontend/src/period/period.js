@@ -1,22 +1,16 @@
 // The period a page counts logs in: all time, this year, month or week, today,
-// or a range of days. The Household points, How often and a chore's page
-// share it. The days start in the household's time zone, as the API counts them.
+// or a range of days. The points (the note on Chores and the Household page),
+// How often and a chore's page share it. The days start in the household's
+// time zone, as the API counts them.
 
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { keepOnPhone, readFromPhone } from '../phoneMemory'
 import { dayBefore, dayKey } from '../tasks/time'
 
-// The choices of a page, from big to small, then the days picked by hand. Short
-// words for the buttons on Household, full ones for a heading (PeriodHeading).
-export const PERIOD_BUTTONS = {
-  all: 'All',
-  month: 'Month',
-  week: 'Week',
-  day: 'Today',
-  range: 'Dates',
-}
-export const PERIOD_HEADINGS = {
+// The one list of periods, from big to small, then the days picked by hand.
+// The same words on every page (PeriodHeading).
+export const PERIODS = {
   all: 'All time',
   year: 'This year',
   month: 'This month',
@@ -68,19 +62,23 @@ function findRangeError({ from, to }) {
   return null
 }
 
-// choices: the periods to offer, PERIOD_BUTTONS or PERIOD_HEADINGS.
-// The page opens on All, or with rememberAs (a name in phoneMemory.js) on what
-// this person (userId) picked last on this phone. That is never a range of days:
-// next time, its old numbers would look wrong. The pick is in the page's address,
-// so Back and a reload keep it. The rest of the address stays (?person=2).
+// The page opens on start (all time), or with rememberAs (a name in
+// phoneMemory.js) on what this person (userId) picked last on this phone. That
+// is never a range of days: next time, its old numbers would look wrong. The
+// pick is in the page's address, so Back and a reload keep it. The rest of the
+// address stays (?person=2). closeRange goes back from the days to the period
+// picked before them.
 // query is the part of the API address for the period, with the last range that
 // has no mistake: its numbers stay on screen while a date field is wrong.
-export function usePeriod(choices, timeZone, { rememberAs, userId } = {}) {
+export function usePeriod(timeZone, { rememberAs, userId, start = 'all' } = {}) {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const asked = params.get('period')
   const remembered = rememberAs ? readFromPhone(rememberAs, userId) : undefined
-  const period = [asked, remembered].find((value) => Object.hasOwn(choices, value)) ?? 'all'
+  const period = [asked, remembered].find((value) => Object.hasOwn(PERIODS, value)) ?? start
+  const [beforeRange, setBeforeRange] = useState(() =>
+    Object.hasOwn(PERIODS, remembered) && remembered !== 'range' ? remembered : start,
+  )
   const [typedRange, setTypedRange] = useState(() => {
     const range = { from: params.get('from') ?? '', to: params.get('to') ?? '' }
     return findRangeError(range) ? lastSevenDaysRange(timeZone) : range
@@ -100,10 +98,17 @@ export function usePeriod(choices, timeZone, { rememberAs, userId } = {}) {
   }
 
   function setPeriod(value) {
+    if (value === 'range' && period !== 'range') {
+      setBeforeRange(period)
+    }
     if (rememberAs && value !== 'range') {
       keepOnPhone(rememberAs, userId, value)
     }
     pick(value, lastValidRange)
+  }
+
+  function closeRange() {
+    setPeriod(beforeRange)
   }
 
   function updateRange(name, value) {
@@ -121,9 +126,9 @@ export function usePeriod(choices, timeZone, { rememberAs, userId } = {}) {
   }
 
   return {
-    choices,
     period,
     setPeriod,
+    closeRange,
     typedRange,
     updateRange,
     rangeError: period === 'range' ? findRangeError(typedRange) : null,
@@ -133,10 +138,10 @@ export function usePeriod(choices, timeZone, { rememberAs, userId } = {}) {
 
 // "Since Monday 7 Dec", "On Monday 7 Dec" for today or one day, or "From Monday
 // 7 Dec to Wednesday 9 Dec", read in the household's time zone. until is the
-// start of the day after the range.
+// start of the day after the range. All time needs no words: its heading says it.
 export function periodText({ period, since, until, timeZone }) {
   if (!since) {
-    return 'Every log so far.'
+    return ''
   }
   const format = new Intl.DateTimeFormat(undefined, {
     weekday: 'long',

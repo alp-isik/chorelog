@@ -104,8 +104,12 @@ describe('how often', () => {
   it('lists each chore most first, with who did it, and the total beside the period before', async () => {
     setUp()
 
-    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
-    expect(screen.getByText('1 more than the same part of last week.')).toBeInTheDocument()
+    // One line under the period: the days, the total and the period before.
+    expect(
+      await screen.findByText(
+        /^Since Monday.* 9 chores done\. 1 more than the same part of last week\.$/,
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('5×')).toBeInTheDocument()
     expect(rowNames()).toEqual([
       'Dishes 5 times: You 4, Mia 1',
@@ -120,11 +124,11 @@ describe('how often', () => {
         'GET /api/stats?period=all': { body: { ...allStats, chores: [weekStats.chores[2]] } },
       },
     })
-    await screen.findByText('9 chores done')
+    await screen.findByText(/\b9 chores done\./)
 
     await user.selectOptions(await findPeriod(), 'All time')
 
-    expect(await screen.findByText('1 chore done')).toBeInTheDocument()
+    expect(await screen.findByText(/\b1 chore done\./)).toBeInTheDocument()
     expect(rowNames()).toEqual(['Vacuum 1 time: You 1'])
     expect(screen.queryByText(/ than /)).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'GET', '/api/stats?period=all')).toHaveLength(1)
@@ -135,14 +139,14 @@ describe('how often', () => {
     const { user } = setUp({
       routes: { 'GET /api/stats?period=month': () => new Promise((resolve) => (answer = resolve)) },
     })
-    await screen.findByText('9 chores done')
+    await screen.findByText(/\b9 chores done\./)
 
     await user.selectOptions(await findPeriod(), 'This month')
 
     expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
-    expect(screen.getByText('9 chores done')).toBeInTheDocument()
+    expect(screen.getByText(/\b9 chores done\./)).toBeInTheDocument()
     answer({ body: monthStats })
-    expect(await screen.findByText('5 chores done')).toBeInTheDocument()
+    expect(await screen.findByText(/\b5 chores done\./)).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
@@ -165,12 +169,12 @@ describe('how often', () => {
         },
       },
     })
-    await screen.findByText('9 chores done')
+    await screen.findByText(/\b9 chores done\./)
 
     await user.selectOptions(await findPeriod(), 'Today')
 
-    expect(await screen.findByText('5 chores done')).toBeInTheDocument()
-    expect(screen.getByText('3 more than the same part of yesterday.')).toBeInTheDocument()
+    expect(await screen.findByText(/\b5 chores done\./)).toBeInTheDocument()
+    expect(screen.getByText(/ 3 more than the same part of yesterday\.$/)).toBeInTheDocument()
     expect(rowNames()).toEqual(['Dishes 5 times: You 4, Mia 1'])
   })
 
@@ -182,7 +186,7 @@ describe('how often', () => {
         },
       },
     })
-    await screen.findByText('9 chores done')
+    await screen.findByText(/\b9 chores done\./)
 
     await user.selectOptions(await findPeriod(), 'Today')
 
@@ -206,7 +210,7 @@ describe('how often', () => {
 
     await user.selectOptions(await findPeriod(), 'Pick dates')
 
-    expect(await screen.findByText('1 fewer than the 7 days before.')).toBeInTheDocument()
+    expect(await screen.findByText(/ 1 fewer than the 7 days before\.$/)).toBeInTheDocument()
     expect(screen.getByLabelText('First day')).toHaveValue(dayKey(6))
     expect(screen.getByLabelText('Last day')).toHaveValue(dayKey(0))
   })
@@ -235,7 +239,7 @@ describe('how often', () => {
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/stats?period=week'] = { body: weekStats }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
+    expect(await screen.findByText(/\b9 chores done\./)).toBeInTheDocument()
   })
 })
 
@@ -254,7 +258,7 @@ describe('the choice of a person', () => {
 
     await user.click(group.getByRole('radio', { name: 'Mia' }))
 
-    expect(screen.getByText('3 chores done')).toBeInTheDocument()
+    expect(screen.getByText(/\b3 chores done\./)).toBeInTheDocument()
     expect(rowNames()).toEqual(['Make dinner 2 times', 'Dishes 1 time'])
     // The period before is counted for everyone only.
     expect(screen.queryByText(/ than /)).not.toBeInTheDocument()
@@ -290,7 +294,7 @@ describe('the choice of a person', () => {
     setUp({ path: '/stats/how-often?period=week&person=9' })
 
     expect(await findPerson('Everyone')).toBeChecked()
-    expect(await screen.findByText('9 chores done')).toBeInTheDocument()
+    expect(await screen.findByText(/\b9 chores done\./)).toBeInTheDocument()
   })
 
   it('says so when a person has no chores in the period, with a way to log only for you', async () => {
@@ -360,7 +364,7 @@ describe('the page of a chore', () => {
     window.scrollY = 0
     await user.click(screen.getByRole('link', { name: 'Back to How often' }))
 
-    await screen.findByText('9 chores done')
+    await screen.findByText(/\b9 chores done\./)
     expect(scrollTo).toHaveBeenLastCalledWith(0, 640)
   })
 

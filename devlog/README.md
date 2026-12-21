@@ -2,6 +2,16 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-21, one look for the same kind of thing
+
+- The period is a heading with the phone's own list on every page, also on Household: the row of period buttons and the calendar icon are gone. The same 6 choices everywhere, and the points take "This year" too.
+- The note on Chores and the Household page share one period, so they never show two numbers. A new phone starts on this month.
+- A cross at the end of the period line closes the dates and goes back to the period before. One line under the heading says the days and the count.
+- Chores has one tools row: "Show", a magnifying glass that opens and closes the search, and the pencil. The search field no longer takes a row of its own.
+- A chore's page opened from Chores stays under the Chores tab, and its counts say "15×" like every other count.
+
+![Chores with the tools row by day, and Household with the period heading by night](images/2026-12-21-app-map.webp)
+
 ## 2026-12-21, points for today
 
 - "Last week" is "Today" on Household and How often, and the points note on Chores can show today too. Today starts at midnight in the household's time zone.

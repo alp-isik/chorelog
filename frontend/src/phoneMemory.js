@@ -1,7 +1,7 @@
 // What the app remembers on this phone for each person, by name: the order of
-// "Your usual" (chorelog.usual), and the period picked last on Household
-// (chorelog.period), on How often (chorelog.howOften) and on the points note on
-// Chores (chorelog.notePeriod). One entry per person id: { "1": "month" }.
+// "Your usual" (chorelog.usual), the period of the points, picked last on
+// Household or on the note on Chores (chorelog.pointsPeriod), and the one on How
+// often (chorelog.howOften). One entry per person id: { "1": "month" }.
 
 function readAll(name) {
   try {

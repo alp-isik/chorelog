@@ -2,9 +2,9 @@
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
-// all time, this month, this week, today or a range of days (highest
-// first), their roles and the actions on them. The page opens on the period
-// that this person picked last on this phone. Last, the invite code (admins).
+// the period in the heading under it (highest first), their roles and the
+// actions on them. The page opens on the period that this person picked last on
+// this phone, here or on the note on Chores. Last, the invite code (admins).
 // The days start in the household's time zone, so everyone sees the same
 // totals.
 
@@ -21,9 +21,10 @@ import HouseCard from '../household/HouseCard'
 import InviteSection from '../household/InviteSection'
 import MemberList from '../household/MemberList'
 import { useMessages } from '../messages'
-import PeriodPicker from '../period/PeriodPicker'
-import { PERIOD_BUTTONS, periodText, usePeriod } from '../period/period'
+import PeriodHeading from '../period/PeriodHeading'
+import { periodText, usePeriod } from '../period/period'
 import '../points/points-note.css'
+import { FIRST_POINTS_PERIOD, POINTS_PERIOD } from '../points/pointsPeriod'
 import { EMPTY_TEXTS } from '../points/words'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
@@ -33,9 +34,10 @@ export default function HouseholdPage() {
   const heading = usePageTitle(`${user.group.name} - Household`)
   // After a change to a person, the focus goes here, by the list.
   const pointsHeading = useRef(null)
-  const period = usePeriod(PERIOD_BUTTONS, user.group.timeZone, {
-    rememberAs: 'chorelog.period',
+  const period = usePeriod(user.group.timeZone, {
+    rememberAs: POINTS_PERIOD,
     userId: user.id,
+    start: FIRST_POINTS_PERIOD,
   })
   const points = useFetch(`/group/points?${period.query}`)
   const { showBriefly } = useMessages()
@@ -71,14 +73,14 @@ export default function HouseholdPage() {
     return (
       <Reloading on={points.changing}>
         {top === 0 ? (
-          <div className="mt-6">
+          <div className="mt-2">
             <p className="text-lg text-muted">{EMPTY_TEXTS[points.data.period]}</p>
             <Link to="/" className="button-outline mt-3 inline-block">
               Log a chore
             </Link>
           </div>
         ) : (
-          <p className="mt-4 text-muted">{periodText(points.data)}</p>
+          periodText(points.data) && <p className="mt-2 text-muted">{periodText(points.data)}</p>
         )}
         <div className="points-note note-tall note-colors mt-5 px-4 pt-2 pb-3">
           <span aria-hidden="true" className="note-pins" />
@@ -117,7 +119,7 @@ export default function HouseholdPage() {
         <Podium members={points.data?.members ?? []} />
       </div>
 
-      <PeriodPicker state={period} legend="Show points for" />
+      <PeriodHeading state={period} label="Show points for" />
 
       {pointsContent()}
       {/* Waits for the points list above it, so it does not jump down. It
