@@ -1,5 +1,5 @@
-// The period a page counts logs in: all time, this year, month or week, last
-// week, or a range of days. The Household points, How often and a chore's page
+// The period a page counts logs in: all time, this year, month or week, today,
+// or a range of days. The Household points, How often and a chore's page
 // share it. The days start in the household's time zone, as the API counts them.
 
 import { useState } from 'react'
@@ -13,7 +13,7 @@ export const PERIOD_BUTTONS = {
   all: 'All',
   month: 'Month',
   week: 'Week',
-  'last-week': 'Last week',
+  day: 'Today',
   range: 'Dates',
 }
 export const PERIOD_HEADINGS = {
@@ -21,7 +21,7 @@ export const PERIOD_HEADINGS = {
   year: 'This year',
   month: 'This month',
   week: 'This week',
-  'last-week': 'Last week',
+  day: 'Today',
   range: 'Pick dates',
 }
 
@@ -131,9 +131,10 @@ export function usePeriod(choices, timeZone, { rememberAs, userId } = {}) {
   }
 }
 
-// "Since Monday 7 Dec", or "From Monday 7 Dec to Wednesday 9 Dec", read in
-// the household's time zone. until is the start of the day after the range.
-export function periodText({ since, until, timeZone }) {
+// "Since Monday 7 Dec", "On Monday 7 Dec" for today or one day, or "From Monday
+// 7 Dec to Wednesday 9 Dec", read in the household's time zone. until is the
+// start of the day after the range.
+export function periodText({ period, since, until, timeZone }) {
   if (!since) {
     return 'Every log so far.'
   }
@@ -144,6 +145,9 @@ export function periodText({ since, until, timeZone }) {
     timeZone,
   })
   const first = format.format(new Date(since))
+  if (period === 'day') {
+    return `On ${first}.`
+  }
   if (!until) {
     return `Since ${first}.`
   }

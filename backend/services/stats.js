@@ -10,19 +10,19 @@ const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/deletedMember')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
-const STATS_PERIODS = ['week', 'last-week', 'month', 'year', 'all', 'range']
+const STATS_PERIODS = ['day', 'week', 'month', 'year', 'all', 'range']
 const STEPS = {
+  day: { days: 1 },
   week: { weeks: 1 },
-  'last-week': { weeks: 1 },
   month: { months: 1 },
   year: { years: 1 },
 }
 // The days in a row on a chore's page, today included.
 const DAY_COUNT = 10
 
-// The period before, as long as this one: for this week so far, last week
-// up to the same day and time; for last week, the week before it; for a
-// range, the same number of days just before it. Not for all time, which has
+// The period before, as long as this one: for today so far, yesterday up to
+// the same time; for this week so far, last week up to the same day and time;
+// for a range, the same number of days just before it. Not for all time, which has
 // none. Counted in days of the household, not in hours: a day when the clocks
 // change has 23 or 25.
 function previousPeriod(period, current, now, timeZone) {
@@ -64,7 +64,7 @@ async function hasLogsBefore(groupId, since) {
   return log !== null
 }
 
-// period: week, last-week, month, year, all or range (with from and to, both
+// period: day (today), week, month, year, all or range (with from and to, both
 // days included). The days start in the household's time zone. chores: the ones
 // done in the period, with how often each person did them. previous is null for
 // all time, and when the household has no log before the period.
