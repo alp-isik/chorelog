@@ -130,7 +130,7 @@ describe('points on the Household page', () => {
       'All',
       'Month',
       'Week',
-      'Last week',
+      'Today',
       'Dates',
     ])
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
@@ -170,6 +170,28 @@ describe('points on the Household page', () => {
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
   })
 
+  it("loads today's points from the Today tab", async () => {
+    const { fetchMock, user } = setUp('/household', {
+      // Wednesday 9 December 2026, 00:00 in Oslo.
+      'GET /api/group/points?period=day': pointsAnswer(
+        'day',
+        [
+          { id: 1, username: 'Alp', role: 'member', points: 6 },
+          { id: 2, username: 'Mia', role: 'owner', points: 0 },
+        ],
+        '2026-12-08T23:00:00.000Z',
+      ),
+    })
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.click(screen.getByRole('radio', { name: 'Today' }))
+
+    expect(await screen.findByText('6 pts')).toBeInTheDocument()
+    expect(screen.getByText(/^On Wednesday.*9/)).toBeInTheDocument()
+    expect(rowNames()[0]).toBe('A1st placeAlp (you)TopMember6 pts')
+    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=day')).toHaveLength(1)
+  })
+
   it('keeps the old points with a loading sign while another period loads', async () => {
     let answer
     const { user } = setUp('/household', {
@@ -194,10 +216,10 @@ describe('points on the Household page', () => {
     const [year, month, day] = today.split('-').map(Number)
     const daysAgo = (days) =>
       new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10)
-    const lastWeek = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
+    const lastSevenDays = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
     const newYear = '/api/group/points?period=range&from=2000-01-01&to=2000-01-03'
     const { fetchMock, user } = setUp('/household', {
-      [`GET ${lastWeek}`]: pointsAnswer('range', [
+      [`GET ${lastSevenDays}`]: pointsAnswer('range', [
         { id: 1, username: 'Alp', role: 'member', points: 9 },
       ]),
       [`GET ${newYear}`]: {
@@ -233,7 +255,7 @@ describe('points on the Household page', () => {
     expect(await screen.findByText('5 pts')).toBeInTheDocument()
     expect(screen.getByText(/^From Saturday.*1.*to Monday.*3/)).toBeInTheDocument()
     expect(screen.getByLabelText('Last day')).not.toHaveAttribute('aria-invalid')
-    expect(sentBodies(fetchMock, 'GET', lastWeek)).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', lastSevenDays)).toHaveLength(1)
   })
 
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
@@ -427,6 +449,28 @@ describe('the points note on the Chores page', () => {
     await user.click(screen.getByRole('link', { name: 'Chores' }))
     expect(await findNote()).toHaveTextContent('You 3')
     expect(periodChoice()).toHaveDisplayValue('Points this week')
+  })
+
+  it("offers the periods from big to small, and shows today's points", async () => {
+    const { user } = setUp('/', {
+      'GET /api/group/points?period=day': pointsAnswer('day', [
+        { id: 1, username: 'Alp', role: 'member', points: 4 },
+        { id: 2, username: 'Mia', role: 'owner', points: 0 },
+      ]),
+    })
+    await findNote()
+
+    expect(
+      within(periodChoice())
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Points of all time', 'Points this month', 'Points this week', 'Points today'])
+    await user.selectOptions(periodChoice(), 'Points today')
+
+    await waitFor(() => expect(periodChoice()).toHaveDisplayValue('Points today'))
+    const note = await findNote()
+    await waitFor(() => expect(note).toHaveTextContent('You 4'))
+    expect(note).not.toHaveTextContent('Mia')
   })
 
   it('loads the points again after a log', async () => {

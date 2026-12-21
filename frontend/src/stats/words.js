@@ -7,7 +7,7 @@ export const EMPTY_TEXTS = {
   year: 'Nothing logged yet this year.',
   month: 'Nothing logged yet this month.',
   week: 'Nothing logged yet this week.',
-  'last-week': 'Nothing logged last week.',
+  day: 'Nothing logged yet today.',
   range: 'Nothing logged on these days.',
 }
 
@@ -16,16 +16,13 @@ const PERSON_EMPTY_ENDS = {
   year: 'no chores this year',
   month: 'no chores this month',
   week: 'no chores this week',
-  'last-week': 'no chores last week',
+  day: 'no chores today',
   range: 'no chores on these days',
 }
 
 // "Nora has no chores this week.", or for the person who looks: "You have ...".
 export function personEmptyText(name, isYou, period) {
-  let verb = isYou ? 'have' : 'has'
-  if (period === 'last-week') {
-    verb = 'had'
-  }
+  const verb = isYou ? 'have' : 'has'
   return `${isYou ? 'You' : name} ${verb} ${PERSON_EMPTY_ENDS[period]}.`
 }
 
@@ -51,16 +48,15 @@ export function percentText(part, total) {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-// The period before, as the API counts it: the same part of the last week,
-// month or year, the week before last week, or as many days just before a
-// range.
+// The period before, as the API counts it: the same part of yesterday, or of
+// the last week, month or year, or as many days just before a range.
 function previousName({ period, since, until }) {
   if (period === 'range') {
     const days = Math.round((new Date(until) - new Date(since)) / DAY_MS)
     return days === 1 ? 'the day before' : `the ${days} days before`
   }
-  if (period === 'last-week') {
-    return 'the week before'
+  if (period === 'day') {
+    return 'the same part of yesterday'
   }
   return `the same part of last ${period}`
 }

@@ -1,6 +1,6 @@
 // The points on the Chores page: one bar, split into each person's share, with
-// the names and points under it. The heading is a choice of the period (this
-// week, this month or all time). A tap anywhere else on the note opens the
+// the names and points under it. The heading is a choice of the period (today,
+// this week, this month or all time). A tap anywhere else on the note opens the
 // Household page: its link covers the whole note.
 
 import { Link } from 'react-router'
