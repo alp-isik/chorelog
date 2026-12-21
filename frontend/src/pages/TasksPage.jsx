@@ -70,11 +70,11 @@ export default function TasksPage() {
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
-  const [notePeriod, setNotePeriod] = useState(() => {
+  const [pointsPeriod, setPointsPeriod] = useState(() => {
     const remembered = readFromPhone(POINTS_PERIOD, user.id)
     return Object.hasOwn(NOTE_PERIODS, remembered) ? remembered : FIRST_POINTS_PERIOD
   })
-  const points = useFetch(`/group/points?period=${notePeriod}`)
+  const points = useFetch(`/group/points?period=${pointsPeriod}`)
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
   const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
@@ -118,8 +118,8 @@ export default function TasksPage() {
     }
   }, [user.id, usualOrder])
 
-  function pickNotePeriod(value) {
-    setNotePeriod(value)
+  function pickPointsPeriod(value) {
+    setPointsPeriod(value)
     keepOnPhone(POINTS_PERIOD, user.id, value)
   }
 
@@ -230,8 +230,8 @@ export default function TasksPage() {
           <PointsBar
             members={points.data.members}
             userId={user.id}
-            period={notePeriod}
-            onPeriodChange={pickNotePeriod}
+            period={pointsPeriod}
+            onPeriodChange={pickPointsPeriod}
           />
         </Reloading>
       </div>
