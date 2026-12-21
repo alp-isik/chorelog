@@ -20,7 +20,8 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // false for a picture that no page shows: it does not go in sizes.json.
 // centered: the picture's weight is in the middle of the file, so a page can set it level with a
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
-// height of the whole row on the sheet, so the pictures keep their sizes next to each other.
+// height of the whole row on the sheet, so the pictures keep their sizes next to each other. A
+// centered picture alone on its original is a sheet of one: parts 1.
 const PICTURES = [
   { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 220 },
   { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 220 },
@@ -94,6 +95,24 @@ const PICTURES = [
     source: 'categories-b',
     parts: 4,
     part: 3,
+    height: 112,
+    centered: true,
+  },
+  // The armchair with a blanket and a plant, next to "Home".
+  {
+    name: 'categories/home',
+    source: 'category-home',
+    parts: 1,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  // The basket of cleaning things with a notepad, for every category with no picture of its own.
+  {
+    name: 'categories/general',
+    source: 'category-general',
+    parts: 1,
+    part: 0,
     height: 112,
     centered: true,
   },
