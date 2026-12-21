@@ -14,6 +14,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - **Everyone in the household can add their own** (decided 2026-12-19). An admin can remove a wrong one.
   - To decide in the mockup: what do the points of the chore mean for past logs with no option? Past logs stay as they are.
   - Make it together with the dish list above: it is the same sheet. Then test it with a new user who gets no help: "log a leg day", "log a dish that is not there".
+- **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The same thing must look and work the same: the period is a dropdown on Chores, How often and a chore's page, but buttons on Household, so pick one. Household shows the house, the invite and the points: the points part feels like a leaderboard, not "Household". A Fable agent reviews where each thing lives; the builds below wait for its map, as they may move.
 - **Search behind an icon** (2026-12-21): the search field takes much room for no reason. A search icon opens it, and a tap on the icon again closes it.
 - **"Dates" closes like the search** (2026-12-21): a second tap on the dates button closes the two date fields and goes back to the period that was picked before.
 - **A picture for every category** (2026-12-21): some categories have none. "Home" of our own list has no picture, and a category that a household makes gets none. Proposal: paint "Home", plus one picture for every category with no picture of its own.
