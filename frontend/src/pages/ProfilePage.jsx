@@ -76,11 +76,7 @@ export default function ProfilePage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        <div className="min-w-0 flex-1">
-          <PageArt name="pages/profile-trophies" className="mx-auto" />
-        </div>
-      </AppHeader>
+      <AppHeader art={<PageArt name="pages/profile-trophies" />} />
 
       <section className="card @container mt-4">
         {/* With large text, the name goes under the mark: it has no room beside it. */}

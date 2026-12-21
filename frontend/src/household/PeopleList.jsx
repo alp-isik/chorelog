@@ -63,7 +63,7 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
                 {member.username}
                 {member.id === me.id && <span className="font-normal text-muted"> (you)</span>}
               </span>
-              <RoleTag role={member.role} />
+              <span className="text-sm text-muted">{ROLE_NAMES[member.role]}</span>
             </p>
             {actionsFor(me, member).length > 0 && (
               <button
@@ -89,22 +89,4 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
       )}
     </>
   )
-}
-
-function RoleTag({ role }) {
-  if (role === 'owner') {
-    return (
-      <span className="rounded-full border-2 border-marker bg-marker px-2.5 py-0.5 text-sm font-bold text-on-marker">
-        {ROLE_NAMES.owner}
-      </span>
-    )
-  }
-  if (role === 'admin') {
-    return (
-      <span className="rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold">
-        {ROLE_NAMES.admin}
-      </span>
-    )
-  }
-  return <span className="text-sm text-muted">{ROLE_NAMES.member}</span>
 }

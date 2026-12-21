@@ -188,7 +188,7 @@ describe('Undo after a log', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('a double tap on Undo on Stats takes back one log, not the next one too', async () => {
+  it('a double tap on Remove on Stats takes one log, and does not ask about the next one', async () => {
     const logs = [logOf(dishes, 2), logOf(dishes, 1)]
     const { fetchMock } = setUp({
       path: '/stats',
@@ -200,11 +200,15 @@ describe('Undo after a log', () => {
       },
     })
 
-    tapAt((await screen.findAllByRole('button', { name: /^Undo/ }))[0], 350, 300)
-    await findMessage('status', 'Undo: Dishes')
-    tapAt(screen.getByRole('button', { name: /^Undo/ }), 350, 300)
+    tapAt(await screen.findByRole('button', { name: 'Edit list' }), 350, 100)
+    tapAt(screen.getAllByRole('button', { name: /^Remove/ })[0], 350, 300)
+    tapAt(screen.getByRole('button', { name: 'Remove' }), 80, 400)
+    await findMessage('status', 'Removed: Dishes')
+    // The next log moved up under the finger.
+    tapAt(screen.getByRole('button', { name: /^Remove/ }), 80, 400)
 
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(screen.queryByText(/^Remove your/)).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(0)
   })
 })

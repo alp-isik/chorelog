@@ -59,13 +59,14 @@ export default function StartPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-12">
       <AppHeader withLogout />
-      <div className="mt-5 flex items-center justify-between gap-3">
+      {/* With large text, the picture goes under the heading. */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1
           ref={heading}
           tabIndex={-1}
-          className="min-w-0 font-marker text-3xl font-bold break-words min-[360px]:text-4xl"
+          className="min-w-0 flex-1 basis-40 font-marker text-3xl font-bold break-words min-[360px]:text-4xl"
         >
           {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}
         </h1>

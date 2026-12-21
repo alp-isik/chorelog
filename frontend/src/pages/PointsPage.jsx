@@ -65,11 +65,7 @@ export default function PointsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        <div className="min-w-0 flex-1">
-          <PageArt name="pages/points-fridge" className="mx-auto" />
-        </div>
-      </AppHeader>
+      <AppHeader art={<PageArt name="pages/points-fridge" />} />
 
       {/* The podium stands on the heading's baseline, so it adds little height. */}
       <div className="@container mt-4">

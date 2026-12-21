@@ -43,7 +43,7 @@ export default function LeaveSection({ name, members }) {
   }
 
   return (
-    <section className="card mt-6">
+    <section className="card mt-4">
       <h2 className="font-marker text-2xl font-bold">Leave</h2>
       {handOverFirst && (
         <p className="mt-1 text-muted">
@@ -55,7 +55,7 @@ export default function LeaveSection({ name, members }) {
           ref={leaveButton}
           type="button"
           onClick={() => setConfirming(true)}
-          className="button-danger mt-3 block"
+          className="button-danger mt-3 w-full"
         >
           Leave household
         </button>

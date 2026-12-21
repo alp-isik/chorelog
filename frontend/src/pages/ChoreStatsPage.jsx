@@ -1,16 +1,20 @@
 // The page of one chore, opened from Chores or How often: who did it last and the
 // last 10 days, how often it was done in a period, by whom and with which
-// option, and all its logs. Also for an archived chore. The tab it was opened
+// option, and all its logs, with the same pencil as on Stats to remove one. Also for
+// an archived chore. The tab it was opened
 // from stays open: /chores/:id from Chores, /stats/chores/:id from How often.
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
 import { backLabel } from '../components/backLabel'
+import { EditBar, EditSwitch } from '../components/EditMode'
 import LoadFailed from '../components/LoadFailed'
 import PageHeading from '../components/PageHeading'
 import Reloading from '../components/Reloading'
+import StatusMessage from '../components/StatusMessage'
+import { canRemove } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import PeriodHeading from '../period/PeriodHeading'
@@ -29,6 +33,9 @@ export default function ChoreStatsPage() {
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
+  const [editOn, setEditOn] = useState(false)
+  const canEdit = logs.logs.some((log) => canRemove(log, user))
+  const editing = editOn && canEdit
   const name = stats.data?.chore.name ?? state?.choreName ?? 'Chore'
   const heading = usePageTitle(name)
 
@@ -46,6 +53,8 @@ export default function ChoreStatsPage() {
         members={members}
         heading={logsHeading}
         DayHeading="h3"
+        canEdit={canEdit}
+        editing={editing}
         empty={<p className="mt-4 text-lg text-muted">Nothing logged yet.</p>}
         onRemoved={stats.reload}
       />
@@ -92,10 +101,18 @@ export default function ChoreStatsPage() {
           </Reloading>
         </section>
 
-        <section className="mt-10">
-          <h2 ref={logsHeading} tabIndex={-1} className="font-marker text-2xl font-bold">
-            Logs
-          </h2>
+        <section className="mt-6 flow-root">
+          <EditBar editing={editing}>
+            <h2 ref={logsHeading} tabIndex={-1} className="font-marker text-2xl font-bold">
+              Logs
+            </h2>
+            {canEdit && (
+              <div className="ml-auto">
+                <EditSwitch editing={editing} onToggle={() => setEditOn((on) => !on)} />
+              </div>
+            )}
+          </EditBar>
+          <StatusMessage text={editing ? 'Edit mode is on.' : null} className="sr-only" />
           {logsContent(members)}
         </section>
       </>

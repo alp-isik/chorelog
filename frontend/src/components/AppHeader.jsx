@@ -1,33 +1,45 @@
-// The top bar of the pages after login: the logo and the name (a link home)
-// and the light/dark toggle. In a household, "Log out" is in the account
-// settings; the start page asks for it here with withLogout.
+// The top bar of the pages after login: the logo and the name (a link home),
+// the picture of the page, if it has one, and the light/dark toggle. It has the
+// same height on every page, so nothing in it moves from page to page. In a
+// household, "Log out" is in the account settings; the start page asks for it
+// here with withLogout.
 
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import ThemeToggle from './ThemeToggle'
 
-export default function AppHeader({ withLogout = false, children }) {
+export default function AppHeader({ withLogout = false, art = null }) {
   const { logout } = useAuth()
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <Link
-        to="/"
-        className="flex items-center gap-2 rounded-lg font-marker text-2xl font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
-      >
-        {/* The logo is as tall as the name's line, 32 px. */}
-        <PageArt name="logo/header" />
-        ChoreLog
-      </Link>
-      {children}
-      <div className="flex items-center gap-3 whitespace-nowrap">
-        <ThemeToggle />
-        {withLogout && (
-          <button type="button" onClick={logout} className="button-outline">
-            Log out
-          </button>
+    <header className="@container">
+      <div className="flex min-h-[80px] flex-wrap items-center justify-between gap-2">
+        {/* The name is in px, like the logo: with large text it would push the
+          picture and the toggle onto another line. */}
+        <Link
+          to="/"
+          className="flex items-center gap-2 rounded-lg font-marker text-[24px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
+        >
+          <PageArt name="logo/header" />
+          ChoreLog
+        </Link>
+        {/* A picture is 88 px high (scripts/cut-art.js): it reaches 4 px over the
+          bar and 4 px under it. On a small phone it is smaller, and with large text
+          there it has no room. */}
+        {art && (
+          <div className="grid h-[80px] min-w-0 @max-[260px]:hidden flex-1 grid-cols-[minmax(0,1fr)] place-items-center">
+            {art}
+          </div>
         )}
+        <div className="flex items-center gap-3 whitespace-nowrap">
+          <ThemeToggle />
+          {withLogout && (
+            <button type="button" onClick={logout} className="button-outline">
+              Log out
+            </button>
+          )}
+        </div>
       </div>
     </header>
   )

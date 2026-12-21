@@ -303,11 +303,14 @@ describe('the logs of the chore', () => {
     ])
   })
 
-  it('an undo loads the numbers again', async () => {
+  it('has the same pencil by its logs, and a remove loads the numbers again', async () => {
     const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, { id: 1, username: 'Alp' })] })
     routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
 
-    await user.click(await screen.findByRole('button', { name: 'Undo Make dinner by Alp' }))
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Make dinner by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
     await waitFor(() => expect(sentBodies(fetchMock, 'GET', STATS)).toHaveLength(2))

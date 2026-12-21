@@ -23,7 +23,8 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
 import StatusMessage from '../components/StatusMessage'
-import { CloseIcon, ForwardIcon, PencilIcon, SearchIcon } from '../components/icons'
+import { EditBar, EditSwitch } from '../components/EditMode'
+import { CloseIcon, ForwardIcon, SearchIcon } from '../components/icons'
 import { useKeptScroll, useKeptState } from '../keptPlace'
 import { useMessages } from '../messages'
 import { keepOnPhone, readFromPhone } from '../phoneMemory'
@@ -318,16 +319,7 @@ export default function TasksPage() {
 
     return (
       <>
-        {/* In edit mode the row stays in view, so "Done" is never far. The
-            row is as high as the field, so nothing jumps when it opens. With
-            large text the buttons go onto a line of their own. */}
-        <div
-          className={
-            editing
-              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex min-h-16 flex-wrap items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
-              : 'mt-4 flex min-h-12 flex-wrap items-center gap-2'
-          }
-        >
+        <EditBar editing={editing}>
           {searchOpen && (
             <input
               ref={searchField}
@@ -359,24 +351,9 @@ export default function TasksPage() {
                 {searchOpen ? <CloseIcon /> : <SearchIcon />}
               </button>
             )}
-            {canEdit && (
-              <button
-                ref={editSwitch}
-                type="button"
-                onClick={toggleEditing}
-                aria-label={editing ? undefined : 'Edit list'}
-                title={editing ? undefined : 'Edit list'}
-                className={
-                  editing
-                    ? 'button-outline h-12 shrink-0 border-marker bg-marker px-6 text-on-marker'
-                    : 'button-icon'
-                }
-              >
-                {editing ? 'Done' : <PencilIcon />}
-              </button>
-            )}
+            {canEdit && <EditSwitch ref={editSwitch} editing={editing} onToggle={toggleEditing} />}
           </div>
-        </div>
+        </EditBar>
         {showViews && !searchOpen && (
           <ViewChoices
             id={viewChoices}
@@ -393,25 +370,24 @@ export default function TasksPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        {/* The cat stretches by day and sleeps at night. In edit mode, the
-            toolbox. The box keeps the cat's height, so nothing jumps. */}
-        <div className="flex min-h-[110px] min-w-0 flex-1 items-center">
-          {editing ? (
-            <PageArt name="pages/manage-toolbox" className="mx-auto" />
+      {/* The cat stretches by day and sleeps at night. In edit mode, the toolbox. */}
+      <AppHeader
+        art={
+          editing ? (
+            <PageArt name="pages/manage-toolbox" />
           ) : (
             <>
-              <PageArt name="cats/stretch-day" className="day-only mx-auto" lazy />
-              <PageArt name="cats/sleep-night" className="night-only mx-auto" lazy />
+              <PageArt name="cats/stretch-day" className="day-only" lazy />
+              <PageArt name="cats/sleep-night" className="night-only" lazy />
             </>
-          )}
-        </div>
-      </AppHeader>
+          )
+        }
+      />
       {/* 44 px high for a finger, with the words where a line of text would be. */}
       <Link
         to="/household"
         state={{ back: '/' }}
-        className="-mt-1 -mb-2 flex w-fit max-w-full items-center gap-1 rounded-lg py-2 font-marker text-lg font-bold focus-visible:outline-3 focus-visible:outline-marker"
+        className="-mb-2 flex w-fit max-w-full items-center gap-1 rounded-lg py-2 font-marker text-lg font-bold focus-visible:outline-3 focus-visible:outline-marker"
       >
         <span className="min-w-0 break-words">{user.group.name}</span>
         <ForwardIcon />
