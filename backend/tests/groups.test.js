@@ -81,8 +81,8 @@ describe('creating a household', () => {
       'Laundry',
       'Trash',
     ])
-    // Three meal chores, as the API sorts them, with options but no dishes
-    // yet: the dishes differ per home, so members add them.
+    // Three meal chores, as the API sorts them, with no dishes yet: the dishes differ
+    // per home, so members add them. Dinner has its 15 kinds.
     expect(
       meals.map((m) => [
         m.name,
@@ -94,7 +94,7 @@ describe('creating a household', () => {
       ]),
     ).toEqual([
       ['Make breakfast', 1, true, true, 0, 'Kitchen'],
-      ['Make dinner', 2, true, true, 0, 'Kitchen'],
+      ['Make dinner', 2, true, true, 15, 'Kitchen'],
       ['Make lunch', 1, true, true, 0, 'Kitchen'],
     ])
     expect(fix).toMatchObject({ category: null, requiresComment: true })

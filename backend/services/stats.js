@@ -143,6 +143,24 @@ async function lastLogs(groupId, taskId) {
   return new Map(rows.map((row) => [row.userId, new Date(row.lastLoggedAt)]))
 }
 
+// How often each option was picked, most first: [{ id, label, times }]. A kind counts
+// its dishes too, and has them as names in the same shape.
+function optionTimes(options, rows) {
+  function countUnder(parentId) {
+    return options
+      .filter((option) => option.parentId === parentId)
+      .map(({ id, label }) => {
+        const names = countUnder(id)
+        const own = sumTimes(rows, (row) => row.selectedOptionId === id)
+        const times = own + sumTimes(names)
+        return names.length > 0 ? { id, label, times, names } : { id, label, times }
+      })
+      .filter((option) => option.times > 0)
+      .sort(byTimesThenName((option) => option.label))
+  }
+  return countUnder(null)
+}
+
 // One chore, also an archived one: how often it was done in a period, by
 // whom and with which option, the last 10 days, and when each person last
 // did it. The people are everyone in the household, then those who logged
@@ -192,15 +210,6 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
     }
   })
 
-  const options = task.options
-    .map(({ id, label }) => ({
-      id,
-      label,
-      times: sumTimes(rows, (row) => row.selectedOptionId === id),
-    }))
-    .filter((option) => option.times > 0)
-  options.sort(byTimesThenName((option) => option.label))
-
   return {
     chore: { id: task.id, name: task.name, isActive: task.isActive, category: task.category },
     period,
@@ -211,7 +220,7 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
       ...people.filter((person) => person.isMember),
       ...people.filter((person) => !person.isMember),
     ],
-    options,
+    options: optionTimes(task.options, rows),
     days,
   }
 }

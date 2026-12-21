@@ -1,6 +1,7 @@
 // Adds a ready-made chore list (data/choreLists.js) to a household: its
 // categories, chores and options.
 const { Category, Task, TaskOption } = require('../models')
+const { sortUnderKinds } = require('./dinnerKinds')
 
 async function categoryIdFor(name, groupId, transaction) {
   if (name === null) {
@@ -58,6 +59,9 @@ async function addChoreList(list, { groupId, userId }, transaction) {
           { taskId: task.id, label: option.label, points: option.points },
           { transaction },
         )
+      }
+      if (chore.withKinds) {
+        await sortUnderKinds(task, transaction)
       }
       added += 1
     }
