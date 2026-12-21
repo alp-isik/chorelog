@@ -75,6 +75,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Decisions
 
+- **The Chores note has no "Pick dates"** (2026-12-21): 5 choices, no date fields and no calendar button. A second control for the same thing breaks "one look per kind of choice", and dates are one tap away in the Household dropdown.
+
 - **One look per kind of choice** (2026-12-21, from the map of the app). The period is always the heading of its numbers, with the phone's own list: the same 6 choices and words on every page, big to small (All time, This year, This month, This week, Today, Pick dates). A row of buttons is only for people. Why: one look meant "who" on two pages and "when" on Household, and a sixth period would make two rows of buttons on every phone. The note on Chores has no "Pick dates": no room for the date fields. A cross at the end of the period line closes the dates and goes back to the period before. One muted line under the heading says the days and the count; all time needs no words.
 - **One period for the points** (2026-12-21). The note on Chores and the Household page share one pick on this phone, so they never show two numbers for one fact. A new phone starts on this month: a race that starts again is more fun than a total that never moves.
 - **One tools row on Chores** (2026-12-21): "Show" at the left, the magnifying glass and the pencil at the right. The glass opens the search field in the place of "Show", with the focus in it, and becomes the cross that closes and clears it. A tool for now and then gets no row of its own. In a sheet with a long list the field stays open: the sheet is there to find one name. The pencil has no word; "Done" keeps its word.
