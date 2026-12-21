@@ -8,7 +8,7 @@
 // Chrome does the pixel work on a canvas (Playwright with the installed Chrome), so no image
 // library is needed.
 
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
 const SOURCE_FOLDER = new URL('../art-source/', import.meta.url)
@@ -20,7 +20,25 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // false for a picture that no page shows: it does not go in sizes.json.
 // centered: the picture's weight is in the middle of the file, so a page can set it level with a
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
-// height of the whole row on the sheet, so the pictures keep their sizes next to each other.
+// height of the whole row on the sheet, so the pictures keep their sizes next to each other. A
+// centered picture alone on its original is a sheet of one: parts 1.
+// A category picture painted alone, level with the text.
+function single(name, source, height = 112) {
+  return [{ name, source, parts: 1, part: 0, height, centered: true }]
+}
+
+// A sheet of category pictures in a row: names from left to right, in src/assets/categories/.
+function sheet(source, names) {
+  return names.map((name, part) => ({
+    name: `categories/${name}`,
+    source,
+    parts: names.length,
+    part,
+    height: 112,
+    centered: true,
+  }))
+}
+
 const PICTURES = [
   { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 220 },
   { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 220 },
@@ -97,6 +115,24 @@ const PICTURES = [
     height: 112,
     centered: true,
   },
+  // The armchair with a blanket and a plant, next to "Home".
+  ...single('categories/home', 'category-home'),
+  // Single pictures of the category library (src/tasks/categoryLibrary.js), named after their
+  // category. The basket of cleaning things is for "Other".
+  ...single('categories/other', 'category-general'),
+  ...single('categories/repairs', 'category-general-toolbox'),
+  ...single('categories/plants', 'category-general-plant'),
+  ...single('categories/lights', 'category-general-lamp'),
+  ...single('categories/homework', 'category-general-books'),
+  // Lower: a full box at the full height looked heavier than the others.
+  ...single('categories/mail', 'category-general-box', 100),
+  // The sheets of 6 of the category library, from left to right.
+  ...sheet('categories-c', ['dishes', 'cooking', 'pantry', 'lunch-box', 'recycling', 'compost']),
+  ...sheet('categories-d', ['vacuum', 'mopping', 'dusting', 'windows', 'ironing', 'bed']),
+  ...sheet('categories-e', ['shoes', 'kids', 'toys', 'sewing', 'baby', 'elderly-care']),
+  ...sheet('categories-f', ['dog', 'fish', 'bird', 'rabbit', 'litter-box', 'vet']),
+  ...sheet('categories-g', ['garden', 'lawn', 'firewood', 'snow', 'pool', 'bike']),
+  ...sheet('categories-h', ['car', 'hallway', 'paperwork', 'gym', 'holidays', 'tech']),
   // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
   {
     name: 'categories/your-usual',
@@ -307,7 +343,9 @@ try {
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
-    await writeFile(new URL(`${name}.webp`, OUTPUT_FOLDER), webp)
+    const file = new URL(`${name}.webp`, OUTPUT_FOLDER)
+    await mkdir(new URL('.', file), { recursive: true })
+    await writeFile(file, webp)
     if (onPage) sizes[name] = { width: result.width, height: result.height }
     const kilobytes = (webp.length / 1024).toFixed(1)
     console.log(

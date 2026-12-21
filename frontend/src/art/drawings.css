@@ -61,8 +61,8 @@
 }
 
 /* The painted picture of a chore category, and the paw prints of a pet
-   category, right after its name. The box keeps one height, loaded, empty or
-   not, and the picture stands in the middle of it, level with the name. A tall
+   category, right after its name. The box keeps one height, loaded or not,
+   and the picture stands in the middle of it, level with the name. A tall
    picture may reach a little out of the box. */
 .category-art {
   display: flex;

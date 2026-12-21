@@ -20,14 +20,14 @@ describe('CategoryArt', () => {
     },
   )
 
-  test.each(['Kitchen', 'Home', 'Other', 'Catering', 'Carpets'])(
+  test.each(['Kitchen', 'Home', 'Other', 'Catering', 'Carpets', 'Fish tank'])(
     'shows no paw prints for "%s"',
     (name) => {
       expect(renderArt(name).hasPaws).toBe(false)
     },
   )
 
-  test('shows the painted picture of a ready-made category, with the paws for Cats', () => {
+  test('shows the painted picture of a category, with the paws for Cats', () => {
     const cats = renderArt('Cats')
     expect(cats.picture).toMatch(/categories\/cats.*\.webp/)
 
@@ -36,12 +36,15 @@ describe('CategoryArt', () => {
     expect(kitchen.hasPaws).toBe(false)
   })
 
-  test('shows the calendar for "Your usual"', () => {
-    expect(renderArt('Your usual').picture).toMatch(/categories\/your-usual.*\.webp/)
+  test('shows the dog picture and the paw prints for "Dog walks"', () => {
+    const { hasPaws, picture } = renderArt('Dog walks')
+
+    expect(hasPaws).toBe(true)
+    expect(picture).toMatch(/categories\/dog.*\.webp/)
   })
 
-  test('keeps an empty box, hidden from screen readers, for a category with no picture', () => {
-    const { box, hasPaws, picture } = renderArt('Home')
+  test('keeps an empty box, hidden from screen readers, for a category with no known word', () => {
+    const { box, hasPaws, picture } = renderArt('Rocket science')
 
     expect(box).toHaveClass('category-art')
     expect(box).toHaveAttribute('aria-hidden', 'true')
