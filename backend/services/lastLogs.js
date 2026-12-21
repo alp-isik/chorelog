@@ -1,10 +1,34 @@
-// When each chore was last done and by whom, and how often today, for the
-// list of chores.
+// When each chore was last done and by whom, how often today, and how often each
+// option was picked lately, for the list of chores.
 
 const { Op, fn, col } = require('sequelize')
+const { DateTime } = require('luxon')
 const { TaskCompletion, User } = require('../models')
 const { shownName } = require('../utils/deletedMember')
 const { readPeriod } = require('./period')
+const { toTaskResponse } = require('./points')
+
+// The log sheet shows the options used most in this time first.
+const LATELY_DAYS = 90
+
+// How often each option was picked in the last 90 days: Map(option id -> times). A log
+// with an amount of 3 counts as 3. startOfToday: in the household's time zone.
+async function countLately(taskIds, startOfToday, timeZone) {
+  const since = DateTime.fromJSDate(startOfToday, { zone: timeZone })
+    .minus({ days: LATELY_DAYS - 1 })
+    .toJSDate()
+  const rows = await TaskCompletion.findAll({
+    attributes: ['selectedOptionId', [fn('SUM', col('quantity')), 'times']],
+    where: {
+      taskId: taskIds,
+      selectedOptionId: { [Op.ne]: null },
+      completedAt: { [Op.gte]: since },
+    },
+    group: ['selectedOptionId'],
+    raw: true,
+  })
+  return new Map(rows.map((row) => [row.selectedOptionId, Number(row.times)]))
+}
 
 // Who logged each task last, and how often it was done since the start of
 // today: { lastLoggers: Map(task id -> { id, username }), timesToday:
@@ -46,7 +70,8 @@ async function readLastAndToday(taskTimes, startOfToday) {
 // its last log in the household, or null. The app sorts by it for "Not
 // done in a while" and for the recent options first. Each task also has
 // lastLoggedBy, the person of that log, or null, and timesToday, how often
-// the household did it today, in its own time zone. The first query gives one
+// the household did it today, in its own time zone. Each option has timesLately, how
+// often it was picked in the last 90 days. The first query gives one
 // row per task and option: the task's time is the latest of its rows.
 // tasks: read with their options and the time zone of their group, which the
 // answer leaves out.
@@ -72,11 +97,15 @@ async function withLastLogs(tasks) {
     }
   }
 
-  const today = readPeriod('day', null, null, tasks[0].group.timeZone)
-  const { lastLoggers, timesToday } = await readLastAndToday(taskTimes, today.since)
+  const { timeZone } = tasks[0].group
+  const today = readPeriod('day', null, null, timeZone)
+  const [{ lastLoggers, timesToday }, timesLately] = await Promise.all([
+    readLastAndToday(taskTimes, today.since),
+    countLately([...taskTimes.keys()], today.since, timeZone),
+  ])
 
   return tasks.map((task) => {
-    const json = task.toJSON()
+    const json = toTaskResponse(task)
     delete json.group
     json.lastLoggedAt = taskTimes.get(task.id) ?? null
     json.lastLoggedBy = lastLoggers.get(task.id) ?? null
@@ -84,6 +113,7 @@ async function withLastLogs(tasks) {
     json.options = json.options.map((option) => ({
       ...option,
       lastLoggedAt: optionTimes.get(option.id) ?? null,
+      timesLately: timesLately.get(option.id) ?? 0,
     }))
     return json
   })

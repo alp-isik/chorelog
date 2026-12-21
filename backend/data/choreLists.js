@@ -9,8 +9,9 @@
 
 // A meal chore starts with no dishes, because they differ per home. Members
 // add them in the log sheet, or log the meal without one, at the chore's
-// basePoints.
+// basePoints. Dinner starts with kinds, like Pasta and Soup (data/dinnerKinds.js).
 const MEAL = { options: [], membersAddOptions: true }
+const DINNER = { ...MEAL, withKinds: true }
 
 // A new household can start with this small, basic list. Demo Household uses it too.
 const STARTER_CHORES = [
@@ -26,7 +27,7 @@ const STARTER_CHORES = [
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
       { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
-      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...MEAL },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...DINNER },
       { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
     ],
   },
@@ -89,7 +90,7 @@ const HOME_CHORES = [
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
       { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
-      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...MEAL },
+      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...DINNER },
       { name: 'Bake bread or a cake', basePoints: 3, priority: 'low' },
       {
         name: 'Kitchen deep clean',

@@ -33,4 +33,4 @@ function checkLabelIsFree(label, otherOptions) {
   throw new AppError(400, `"${label.trim()}" is on the list already.`)
 }
 
-module.exports = { checkLabelIsFree, LIST_NEEDS_A_NAME }
+module.exports = { isSameLabel, checkLabelIsFree, LIST_NEEDS_A_NAME }
