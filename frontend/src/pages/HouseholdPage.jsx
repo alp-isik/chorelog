@@ -2,7 +2,7 @@
 // cottage, the household's name as the h1, the time zone, and for admins the
 // edit button). Then the "Points" heading with a podium of the top 3 beside
 // it, and one list of the people on a pinned note, with their points for
-// all time, this month, this week, last week or a range of days (highest
+// all time, this month, this week, today or a range of days (highest
 // first), their roles and the actions on them. The page opens on the period
 // that this person picked last on this phone. Last, the invite code (admins).
 // The days start in the household's time zone, so everyone sees the same

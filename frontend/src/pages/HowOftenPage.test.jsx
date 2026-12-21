@@ -87,7 +87,7 @@ describe('how often', () => {
       within(period)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['All time', 'This year', 'This month', 'This week', 'Last week', 'Pick dates'])
+    ).toEqual(['All time', 'This year', 'This month', 'This week', 'Today', 'Pick dates'])
     expect(period).toHaveDisplayValue('All time')
   })
 
@@ -146,24 +146,47 @@ describe('how often', () => {
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
-  it('compares last week with the week before', async () => {
+  it('shows today, compared with the same part of yesterday', async () => {
     const { user } = setUp({
       routes: {
-        'GET /api/stats?period=last-week': {
+        'GET /api/stats?period=day': {
           body: {
             ...weekStats,
-            period: 'last-week',
-            since: '2026-12-06T23:00:00.000Z',
-            until: '2026-12-13T23:00:00.000Z',
-            previous: { ...weekStats.previous, times: 9 },
+            period: 'day',
+            // Wednesday 16 December 2026 in Oslo, up to 10:00.
+            since: '2026-12-15T23:00:00.000Z',
+            previous: {
+              since: '2026-12-14T23:00:00.000Z',
+              until: '2026-12-15T09:00:00.000Z',
+              times: 2,
+            },
+            chores: [weekStats.chores[0]],
           },
         },
       },
     })
+    await screen.findByText('9 chores done')
 
-    await user.selectOptions(await findPeriod(), 'Last week')
+    await user.selectOptions(await findPeriod(), 'Today')
 
-    expect(await screen.findByText('As many as the week before.')).toBeInTheDocument()
+    expect(await screen.findByText('5 chores done')).toBeInTheDocument()
+    expect(screen.getByText('3 more than the same part of yesterday.')).toBeInTheDocument()
+    expect(rowNames()).toEqual(['Dishes 5 times: You 4, Mia 1'])
+  })
+
+  it('says so when nobody logged a chore today', async () => {
+    const { user } = setUp({
+      routes: {
+        'GET /api/stats?period=day': {
+          body: { ...weekStats, period: 'day', previous: null, chores: [] },
+        },
+      },
+    })
+    await screen.findByText('9 chores done')
+
+    await user.selectOptions(await findPeriod(), 'Today')
+
+    expect(await screen.findByText('Nothing logged yet today.')).toBeInTheDocument()
   })
 
   it('compares a range of days with as many days before it', async () => {

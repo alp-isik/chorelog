@@ -4,7 +4,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **"Today" for the points** (Alp, 2026-12-21): the points can show today, on both the main page and the Household page. The "Last week" button becomes "Today". The backend has a day period already (`period.js`), but `POINTS_PERIODS` has no `day`. The How often page too (Alp, 2026-12-21): its "Last week" becomes "Today", and today compares with the same part of yesterday.
 - **The dish list of "Make dinner" gets crowded fast** (2026-12-19; `frontend/src/tasks/LogSheet.jsx`). Members add dishes, so after 8 the sheet is one long list, with "4 pts" on every row. Wanted: split it, or groups. First a mockup of both, with 8 and with 40 dishes, then pick:
   - A. The 6 dishes you make most as small tiles in 2 columns, then a search field that also adds a new dish, then "All dishes".
   - B. Groups such as Pasta, Meat, Fish and Vegetarian, which fold. Each new dish then needs a group.
@@ -15,7 +14,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - **Everyone in the household can add their own** (decided 2026-12-19). An admin can remove a wrong one.
   - To decide in the mockup: what do the points of the chore mean for past logs with no option? Past logs stay as they are.
   - Make it together with the dish list above: it is the same sheet. Then test it with a new user who gets no help: "log a leg day", "log a dish that is not there".
-- **Profile is almost empty** (2026-12-19): since no number shows twice, it has only your name, the streak and the gear. Three questions, with one mockup of the options by day and night:
+- **A picture for every category** (2026-12-21): some categories have none. "Home" of our own list has no picture, and a category that a household makes gets none. Proposal: paint "Home", plus one picture for every category with no picture of its own.
+- **Profile is almost empty** (2026-12-19; Alp wants it fixed now, 2026-12-21): since no number shows twice, it has only your name, the streak and the gear. Three questions, with one mockup of the options by day and night:
   - **What can it hold?** Only things that no other tab shows. Ideas: the streak prizes (see Ideas: badges at 5, 10, 20, 50, 100 and 365 days, with the next one in sight), your longest streak, your household with a way to switch or leave, "member since".
   - **Should the settings open on Profile itself?** Proposal: name and color right there, as they are about you. Email, password, leave and delete stay behind "Account", so nobody taps Delete by accident. This would change the decision "account settings on their own page" of 2026-12-18.
   - **Is the streak in the right place?** Proposal: yes, it is about you. The other choice is a small flame on Chores, where you log and keep it alive. Not on both.
@@ -69,6 +69,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
 
 ## Decisions
+
+- **Counts stay "4×" everywhere** (2026-12-21). "4 times" on How often only was a no: Alp wants one style for every count ("keep it consistent"), and the tight rows on Chores need the short one.
 
 - **How often: people as buttons, the period as a heading** (2026-12-18). The page had 6 period buttons, a line of text and a change on each row: too much to read. Now the buttons are the people, the same as on Stats, and the bars show who did what, in their colors. The dots on the buttons say whose color it is. The period is a heading with a list ("All time"), like the points note on Chores, and the page of a chore has the same one. Household keeps its row of buttons. The change is only in the line for everyone together: "+2" on each row was noise. So a chore that was not done in the period is not in the list. A picked person stays on the way to Stats and back. A bar is never shorter than 24 px, so its colors show.
 - **A calendar stands next to "Your usual"** (2026-12-18), painted like the category pictures and set the same way: chores with a picture, and the group on top without one, looked unfinished.

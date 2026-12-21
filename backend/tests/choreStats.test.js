@@ -212,13 +212,11 @@ describe('the numbers of one chore', () => {
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
 
     const wrongId = await as(owner).get('/api/stats/chores/4abc')
-    const wrongPeriod = await as(owner).get(`/api/stats/chores/${dishes.id}?period=day`)
+    const wrongPeriod = await as(owner).get(`/api/stats/chores/${dishes.id}?period=last-week`)
 
     expect(wrongId.status).toBe(400)
     expect(wrongPeriod.status).toBe(400)
-    expect(wrongPeriod.body.error).toBe(
-      'period must be week, last-week, month, year, all or range.',
-    )
+    expect(wrongPeriod.body.error).toBe('period must be day, week, month, year, all or range.')
   })
 
   test('needs a login and a household', async () => {
