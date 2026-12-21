@@ -43,7 +43,7 @@ export default function InviteSection({ name, code, onChanged }) {
   return (
     <section className="card mt-6">
       <h2 className="font-marker text-2xl font-bold">Invite code</h2>
-      <p className="mt-1 text-muted">New people join with this code. Only admins see it.</p>
+      <p className="mt-1 text-muted">New people join with it. Only admins see it.</p>
       <div className="mt-4">
         {/* A new code starts with an empty status line. */}
         <InviteCode key={code} code={code} />

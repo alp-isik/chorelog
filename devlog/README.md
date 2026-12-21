@@ -2,6 +2,17 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, a Points tab, a Household page and a fuller Profile
+
+- Tab 2 is Points: the podium and everyone's points in a period, and nothing else.
+- The household has its own page, behind its name on Chores: the name and the time zone, the people with their roles, the invite code and "Leave household". The actions on a person open in a sheet.
+- An admin picks the picture of a category from the whole library, for a new one or an old one. With no pick, the app picks by the name, and "By the name" goes back to that. The API keeps the pick (`picture` on a category) and takes only names from the library.
+- Profile has three cards: your color, your streak with your longest one, and prizes for 5, 10, 20, 50, 100 and 365 days in a row with a bar to the next. A prize stays when the streak breaks. The color left the account settings.
+- With 200% text on a 320 px phone, the names on Points, Household and Profile stand on a line of their own, so they no longer break after each letter.
+- Tried in Chrome at 390 and 320 px and on a desktop, light and dark, and with 200% text: a new person alone, 3 people, and 6 with long names, with taps and with the keyboard.
+
+![Points and the picture chooser by day, the Household page and Profile by night](images/2026-12-22-points-household.webp)
+
 ## 2026-12-21, a picture for every kind of chore
 
 - A library of 52 painted pictures for the chore categories a home can have: dishes, car, dog, garden, gym, bills and many more. A category gets the first picture with a word in its name ("Dog walks" the dog). A name with no match shows no picture, never a filler.
