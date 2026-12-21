@@ -27,6 +27,7 @@ export const alpInFlat = {
 // Chores, Household and Stats load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
   'GET /api/tasks': { body: { tasks: [] } },
+  'GET /api/categories': { body: { categories: [] } },
   'GET /api/completions/page': { body: { completions: [], next: null } },
   'GET /api/group': {
     body: {

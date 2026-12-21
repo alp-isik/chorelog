@@ -1,9 +1,18 @@
 import { render } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { CategoryArt } from './ChoreArt'
+import { categoryPictures } from './categoryPictures'
 
-function renderArt(name) {
-  const { container } = render(<CategoryArt name={name} />)
+// A household with three categories of its own besides the ready-made ones.
+const PICTURES = categoryPictures([
+  { id: 1, name: 'Kitchen' },
+  { id: 2, name: 'Gym' },
+  { id: 3, name: 'Car' },
+  { id: 4, name: 'Dog walks' },
+])
+
+function renderArt(name, pictures = PICTURES) {
+  const { container } = render(<CategoryArt name={name} pictures={pictures} />)
   const box = container.firstChild
   return {
     box,
@@ -36,30 +45,33 @@ describe('CategoryArt', () => {
     expect(kitchen.hasPaws).toBe(false)
   })
 
-  test('shows the calendar for "Your usual"', () => {
+  test('shows the calendar for "Your usual" and the armchair for "Home"', () => {
     expect(renderArt('Your usual').picture).toMatch(/categories\/your-usual.*\.webp/)
-  })
-
-  test('shows the armchair for "Home"', () => {
     expect(renderArt('Home').picture).toMatch(/categories\/home.*\.webp/)
   })
 
-  test.each(['Other', 'Garden shed', 'Car'])(
-    'shows the general picture, hidden from screen readers, for "%s", a category with no picture of its own',
-    (name) => {
-      const { box, hasPaws, picture } = renderArt(name)
-
-      expect(box).toHaveClass('category-art')
-      expect(box).toHaveAttribute('aria-hidden', 'true')
-      expect(picture).toMatch(/categories\/general.*\.webp/)
-      expect(hasPaws).toBe(false)
-    },
-  )
-
-  test('shows the paw prints and the general picture for a pet category a household made', () => {
+  test('shows the cats picture and the paw prints for a pet category a household made', () => {
     const { hasPaws, picture } = renderArt('Dog walks')
 
     expect(hasPaws).toBe(true)
-    expect(picture).toMatch(/categories\/general.*\.webp/)
+    expect(picture).toMatch(/categories\/cats.*\.webp/)
+  })
+
+  test('shows a different general picture, hidden from screen readers, for each category with no known word', () => {
+    const gym = renderArt('Gym')
+    const car = renderArt('Car')
+
+    expect(gym.box).toHaveAttribute('aria-hidden', 'true')
+    expect(gym.picture).toMatch(/categories\/general\/.*\.webp/)
+    expect(car.picture).toMatch(/categories\/general\/.*\.webp/)
+    expect(gym.picture).not.toBe(car.picture)
+  })
+
+  test('keeps an empty box for a category with no known word while the categories load', () => {
+    const { box, picture } = renderArt('Gym', null)
+
+    expect(box).toHaveClass('category-art')
+    expect(box).toBeEmptyDOMElement()
+    expect(picture).toBeNull()
   })
 })

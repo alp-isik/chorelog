@@ -277,12 +277,13 @@ describe('categories', () => {
     await startEditing(user)
 
     await user.type(await screen.findByLabelText('New category'), '  Pets ')
+    const loadsBefore = sentBodies(fetchMock, 'GET', '/api/categories').length
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([{ name: 'Pets' }])
     expect(await findMessage('status', 'Added the category Pets.')).toBeInTheDocument()
     expect(screen.getByLabelText('New category')).toHaveValue('')
-    expect(sentBodies(fetchMock, 'GET', '/api/categories')).toHaveLength(2)
+    expect(sentBodies(fetchMock, 'GET', '/api/categories')).toHaveLength(loadsBefore + 1)
   })
 
   it('shows the API text for a name that is taken, and keeps what was typed', async () => {

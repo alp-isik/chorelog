@@ -17,6 +17,7 @@ import { PERIOD_HEADINGS, usePeriod } from '../period/period'
 import ChoreShares from '../stats/ChoreShares'
 import ChoreLastDone from '../stats/ChoreLastDone'
 import { CategoryArt } from '../tasks/ChoreArt'
+import { useCategoryPictures } from '../tasks/useCategoryPictures'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
@@ -27,6 +28,7 @@ export default function ChoreStatsPage() {
   const period = usePeriod(PERIOD_HEADINGS, user.group.timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
+  const pictures = useCategoryPictures()
   const logsHeading = useRef(null)
   const name = stats.data?.chore.name ?? state?.choreName ?? 'Chore'
   const heading = usePageTitle(name)
@@ -78,7 +80,7 @@ export default function ChoreStatsPage() {
 
     return (
       <>
-        <ChoreTags chore={chore} />
+        <ChoreTags chore={chore} pictures={pictures} />
         <ChoreLastDone stats={stats.data} members={members} userId={user.id} />
 
         <section className="mt-10">
@@ -112,7 +114,7 @@ export default function ChoreStatsPage() {
 }
 
 // The category with its picture, and a mark on an archived chore.
-function ChoreTags({ chore }) {
+function ChoreTags({ chore, pictures }) {
   if (!chore.category && chore.isActive) {
     return null
   }
@@ -123,7 +125,7 @@ function ChoreTags({ chore }) {
           <span className="min-w-0 font-marker text-xl font-bold break-words">
             {chore.category.name}
           </span>
-          <CategoryArt name={chore.category.name} />
+          <CategoryArt name={chore.category.name} pictures={pictures} />
         </span>
       )}
       {!chore.isActive && (

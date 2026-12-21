@@ -71,9 +71,29 @@
     "width": 150,
     "height": 124
   },
-  "categories/general": {
+  "categories/general/basket": {
     "width": 107,
     "height": 124
+  },
+  "categories/general/toolbox": {
+    "width": 116,
+    "height": 127
+  },
+  "categories/general/plant": {
+    "width": 102,
+    "height": 119
+  },
+  "categories/general/lamp": {
+    "width": 87,
+    "height": 120
+  },
+  "categories/general/books": {
+    "width": 121,
+    "height": 115
+  },
+  "categories/general/box": {
+    "width": 132,
+    "height": 104
   },
   "categories/your-usual": {
     "width": 99,

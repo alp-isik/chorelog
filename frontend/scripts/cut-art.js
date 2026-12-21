@@ -8,7 +8,7 @@
 // Chrome does the pixel work on a canvas (Playwright with the installed Chrome), so no image
 // library is needed.
 
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
 const SOURCE_FOLDER = new URL('../art-source/', import.meta.url)
@@ -107,13 +107,55 @@ const PICTURES = [
     height: 112,
     centered: true,
   },
-  // The basket of cleaning things with a notepad, for every category with no picture of its own.
+  // The general pictures, for the categories with no known word (src/tasks/categoryPictures.js).
+  // The basket of cleaning things with a notepad is also for "Other".
   {
-    name: 'categories/general',
+    name: 'categories/general/basket',
     source: 'category-general',
     parts: 1,
     part: 0,
     height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/general/toolbox',
+    source: 'category-general-toolbox',
+    parts: 1,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/general/plant',
+    source: 'category-general-plant',
+    parts: 1,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/general/lamp',
+    source: 'category-general-lamp',
+    parts: 1,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/general/books',
+    source: 'category-general-books',
+    parts: 1,
+    part: 0,
+    height: 112,
+    centered: true,
+  },
+  {
+    name: 'categories/general/box',
+    source: 'category-general-box',
+    parts: 1,
+    part: 0,
+    // Lower: a full box at the full height looked heavier than the others.
+    height: 100,
     centered: true,
   },
   // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
@@ -326,7 +368,9 @@ try {
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
-    await writeFile(new URL(`${name}.webp`, OUTPUT_FOLDER), webp)
+    const file = new URL(`${name}.webp`, OUTPUT_FOLDER)
+    await mkdir(new URL('.', file), { recursive: true })
+    await writeFile(file, webp)
     if (onPage) sizes[name] = { width: result.width, height: result.height }
     const kilobytes = (webp.length / 1024).toFixed(1)
     console.log(
