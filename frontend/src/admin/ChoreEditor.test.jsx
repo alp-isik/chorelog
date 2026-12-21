@@ -109,7 +109,8 @@ describe('who can edit the list', () => {
     ).toEqual(['Show: All', 'Search chores', 'Edit list'])
     // The pencil says its word as a tooltip, like every round icon button.
     expect(row.getByRole('button', { name: 'Edit list' })).toHaveAttribute('title', 'Edit list')
-    expect(row.getByRole('button', { name: 'Edit list' })).toHaveTextContent('')
+    // No word on it, only the icon.
+    expect(row.getByRole('button', { name: 'Edit list' }).textContent).toBe('')
   })
 
   it('keeps the search and "Done" in one row at the top of the screen in edit mode', async () => {
