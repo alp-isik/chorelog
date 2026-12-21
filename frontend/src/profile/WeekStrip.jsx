@@ -1,12 +1,13 @@
 // The last 7 days as hand-drawn boxes on the chore chart, ticked on the
-// days with a log. Today is the last box.
+// days with a log. Today is the last box. 7 in a row, and with large text as
+// many as fit.
 
 export default function WeekStrip({ days }) {
   return (
-    <ol className="mt-3 grid grid-cols-7 gap-1.5">
+    <ol className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(1.875rem,1fr))] gap-1">
       {days.map((day) => (
         <li key={day.key} className="flex flex-col items-center gap-1">
-          <svg viewBox="0 0 32 32" aria-hidden="true" className="size-9">
+          <svg viewBox="0 0 32 32" aria-hidden="true" className="w-full max-w-9">
             <path
               d="M4 5 L27 4 L28 27 L5 28 Z"
               className={day.logged ? 'fill-paper' : 'fill-none'}

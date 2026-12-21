@@ -1,5 +1,5 @@
 // The color and the letters of a person, the same on the points bar, on a
-// chore's page and in the logs. Each person picks a color in the account settings
+// chore's page and in the logs. Each person picks a color on their profile page
 // (ColorPicker.jsx), and the API sends it with the people of the household.
 // Someone who is not in the household any more is grey.
 

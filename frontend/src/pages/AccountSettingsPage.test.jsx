@@ -295,10 +295,11 @@ describe('account settings', () => {
     ).toBeInTheDocument()
   })
 
-  it('has no way to leave the household: that is on the Household page', async () => {
+  it('has no color and no way to leave: those are on Profile and on the Household page', async () => {
     setUp()
 
     expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Your color' })).not.toBeInTheDocument()
   })
 })
