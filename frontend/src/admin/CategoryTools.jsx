@@ -15,7 +15,7 @@ import { MAX_CATEGORY_NAME } from './choreInput'
 // onRename(name) and onDelete() run the API call, and throw when it failed.
 // After a delete, the heading is gone: the part that draws it moves the focus
 // on.
-export function CategoryHeadingEditor({ category, onRename, onDelete }) {
+export function CategoryHeadingEditor({ category, pictures, onRename, onDelete }) {
   // 'show', 'rename' or 'delete'
   const [mode, setMode] = useState('show')
   const [name, setName] = useState(category.name)
@@ -93,7 +93,7 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
 
   return (
     <div className="flex items-center gap-2">
-      <CategoryHeading ref={heading} tabIndex={-1} name={category.name} />
+      <CategoryHeading ref={heading} tabIndex={-1} name={category.name} pictures={pictures} />
       <button
         ref={renameButton}
         type="button"
