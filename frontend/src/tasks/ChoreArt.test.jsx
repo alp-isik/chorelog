@@ -40,13 +40,26 @@ describe('CategoryArt', () => {
     expect(renderArt('Your usual').picture).toMatch(/categories\/your-usual.*\.webp/)
   })
 
-  test('keeps an empty box, hidden from screen readers, for a category with no picture', () => {
-    const { box, hasPaws, picture } = renderArt('Home')
+  test('shows the armchair for "Home"', () => {
+    expect(renderArt('Home').picture).toMatch(/categories\/home.*\.webp/)
+  })
 
-    expect(box).toHaveClass('category-art')
-    expect(box).toHaveAttribute('aria-hidden', 'true')
-    expect(box).toBeEmptyDOMElement()
-    expect(hasPaws).toBe(false)
-    expect(picture).toBeNull()
+  test.each(['Other', 'Garden shed', 'Car'])(
+    'shows the general picture, hidden from screen readers, for "%s", a category with no picture of its own',
+    (name) => {
+      const { box, hasPaws, picture } = renderArt(name)
+
+      expect(box).toHaveClass('category-art')
+      expect(box).toHaveAttribute('aria-hidden', 'true')
+      expect(picture).toMatch(/categories\/general.*\.webp/)
+      expect(hasPaws).toBe(false)
+    },
+  )
+
+  test('shows the paw prints and the general picture for a pet category a household made', () => {
+    const { hasPaws, picture } = renderArt('Dog walks')
+
+    expect(hasPaws).toBe(true)
+    expect(picture).toMatch(/categories\/general.*\.webp/)
   })
 })

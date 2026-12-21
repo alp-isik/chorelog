@@ -67,6 +67,14 @@
     "width": 119,
     "height": 104
   },
+  "categories/home": {
+    "width": 150,
+    "height": 124
+  },
+  "categories/general": {
+    "width": 107,
+    "height": 124
+  },
   "categories/your-usual": {
     "width": 99,
     "height": 104
