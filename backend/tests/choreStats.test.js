@@ -190,7 +190,7 @@ describe('the numbers of one chore', () => {
       id: dishes.id,
       name: 'Dishes',
       isActive: false,
-      category: { id: category.id, name: 'Kitchen' },
+      category: { id: category.id, name: 'Kitchen', picture: null },
     })
     expect(res.body.times).toBe(1)
   })

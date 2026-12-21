@@ -49,7 +49,7 @@ export default function ChoreList({
       {!isStale &&
         shownGroups.map((group) => (
           <section key={group.id}>
-            {hasCategories && <CategoryHeading name={group.name} />}
+            {hasCategories && <CategoryHeading name={group.name} picture={group.picture} />}
             {!hasCategories && showUsual && <CategoryHeading name="All chores" />}
             <ChoreRows tasks={group.tasks} rowProps={rowProps} />
           </section>

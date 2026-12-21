@@ -65,6 +65,16 @@ Content-Type: application/json
   "name": ""
 }
 
+### Create a category with a picture from the library
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Dog walks",
+  "picture": "dog"
+}
+
 ### List categories
 GET {{baseUrl}}/categories
 Authorization: Bearer {{token}}
@@ -76,6 +86,24 @@ Content-Type: application/json
 
 {
   "name": "Main bathroom"
+}
+
+### Pick a picture for a category (null: by the name again)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "picture": "laundry"
+}
+
+### Pick a picture that is not in the library (expect 400)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "picture": "../logo"
 }
 
 ### Delete category (its tasks become uncategorized)

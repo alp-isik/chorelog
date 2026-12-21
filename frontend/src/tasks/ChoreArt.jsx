@@ -1,5 +1,6 @@
 // The small picture right after the name of a chore category, from the library
-// of pictures (categoryLibrary.js), and the cat's paw prints, drawn in code, for
+// of pictures (categoryLibrary.js): the one an admin picked, else the one by the
+// name. And the cat's paw prints, drawn in code, for
 // a pet category (Cats, or one a household made, like "Dog walks"). A name with
 // no known word gets an empty box. The box has the same height for every
 // category, so the headings line up and the list does not jump while a picture
@@ -8,13 +9,14 @@
 import '../art/drawings.css'
 import PageArt from '../art/PageArt'
 import PawPrints from '../art/PawPrints'
-import { pictureFor } from './categoryLibrary'
+import { entryFor } from './categoryLibrary'
 
 // A category about pets: cat, dog or pet as a whole word, also in the plural.
 const PET_WORDS = /\b(cats?|dogs?|pets?)\b/i
 
-export function CategoryArt({ name }) {
-  const picture = pictureFor(name)
+// picture: the name of the picked one, or null.
+export function CategoryArt({ name, picture = null }) {
+  const entry = entryFor(name, picture)
 
   return (
     <span className="category-art" aria-hidden="true">
@@ -25,7 +27,7 @@ export function CategoryArt({ name }) {
           </g>
         </svg>
       )}
-      {picture && <PageArt name={picture} lazy />}
+      {entry && <PageArt key={entry.picture} name={entry.picture} lazy />}
     </span>
   )
 }
