@@ -569,10 +569,36 @@ describe('points per member', () => {
     const owner = await newUser()
 
     const plain = await as(owner).get('/api/group/points')
-    const wrong = await as(owner).get('/api/group/points?period=year')
+    const wrong = await as(owner).get('/api/group/points?period=decade')
 
     expect(plain.body.period).toBe('week')
     expect(wrong.status).toBe(400)
+    expect(wrong.body.error).toBe('period must be day, week, month, year, all or range.')
+  })
+
+  test("this year starts on 1 January in the household's time zone", async () => {
+    // 10 March 2027. The household is in Oslo (UTC+1 in winter).
+    fakeClock('2027-03-10T12:00:00Z')
+    try {
+      const owner = await newUser('owner')
+      // 2 points x low priority (1) = 2 points per log.
+      const task = await createTask(owner, { name: 'Dishes', basePoints: 2, priority: 'low' })
+      await complete(owner, task, { completedAt: '2026-12-31T23:30:00Z' }) // 00:30 on 1 Jan: in
+      await complete(owner, task, { completedAt: '2027-02-01T12:00:00Z' }) // February: in
+      await complete(owner, task, { completedAt: '2026-12-31T22:59:00Z' }) // 23:59 on 31 Dec: out
+
+      const res = await as(owner).get('/api/group/points?period=year')
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        period: 'year',
+        since: '2026-12-31T23:00:00.000Z',
+        until: null,
+      })
+      expect(res.body.members[0].points).toBe(4)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("today starts at midnight in the household's time zone", async () => {

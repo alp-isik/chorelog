@@ -133,6 +133,12 @@ function pointsLoadCount(fetchMock) {
   return sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
 }
 
+// The search is behind its icon: a tap opens the field.
+async function openSearch(user) {
+  await user.click(await screen.findByRole('button', { name: 'Search chores' }))
+  return screen.getByRole('searchbox', { name: 'Search chores' })
+}
+
 describe('chore list', () => {
   it('groups chores by category with "Other" last, and shows their points', async () => {
     setUp()
@@ -191,7 +197,7 @@ describe('chore list', () => {
       'All',
       'Not done in a while',
     ])
-    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dish')
+    await user.type(await openSearch(user), 'dish')
     expect(screen.queryByRole('button', { name: /^Show:/ })).not.toBeInTheDocument()
   })
 
@@ -746,7 +752,7 @@ describe('logging a chore', () => {
 })
 
 describe('the name of a chore', () => {
-  it('opens the page of the chore, logs nothing, and the arrow there comes back', async () => {
+  it('opens the page of the chore under the Chores tab, logs nothing, and the arrow there comes back', async () => {
     const stats = {
       chore: { id: 11, name: 'Gym', isActive: true, category: null },
       period: 'all',
@@ -764,10 +770,14 @@ describe('the name of a chore', () => {
         'GET /api/tasks/11/completions': { body: { completions: [], next: null } },
       },
     })
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'gym')
+    await user.type(await openSearch(user), 'gym')
 
     await user.click(screen.getByRole('link', { name: 'Gym 4–6 pts' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Gym' })).toBeInTheDocument()
+    // The Chores tab stays open: the page is under it.
+    const bar = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
+    expect(bar.getByRole('link', { name: 'Stats' })).not.toHaveAttribute('aria-current')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
 
@@ -849,9 +859,31 @@ describe('chores with few options, and chores that are just counted', () => {
 })
 
 describe('search', () => {
+  it('opens behind its icon with the focus in the field, and a second tap closes and clears it', async () => {
+    const { user } = setUp()
+    await screen.findByRole('button', { name: 'Log Gym' })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+
+    const search = await openSearch(user)
+    expect(search).toHaveFocus()
+    // The field takes the place of "Show".
+    expect(screen.queryByRole('button', { name: /^Show:/ })).not.toBeInTheDocument()
+    await user.type(search, 'dish')
+    expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
+
+    // The same button, in the same spot, is now the cross.
+    await user.click(screen.getByRole('button', { name: 'Close search' }))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search chores' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Show: All' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
+
+    expect(await openSearch(user)).toHaveValue('')
+  })
+
   it('finds chores by their name or the name of an option', async () => {
     const { user } = setUp()
-    const search = await screen.findByRole('searchbox', { name: 'Search chores' })
+    const search = await openSearch(user)
 
     await user.type(search, 'CORE')
     expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
@@ -868,7 +900,7 @@ describe('search', () => {
     const { user } = setUp({ monthLogs: usual })
     expect(await screen.findByRole('heading', { name: 'Your usual' })).toBeInTheDocument()
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dish')
+    await user.type(await openSearch(user), 'dish')
     expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(1)
 
@@ -879,7 +911,7 @@ describe('search', () => {
   it('finds all chores of a category by its name', async () => {
     const { user } = setUp()
 
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'kitch')
+    await user.type(await openSearch(user), 'kitch')
 
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toBeInTheDocument()
@@ -896,7 +928,7 @@ describe('search', () => {
       routes: { 'GET /api/group/points?period=month': { body: { members } } },
     })
 
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'litter')
+    await user.type(await openSearch(user), 'litter')
 
     expect(screen.getByText('No chores match. Ask Mia or Leo to add it.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument()
@@ -910,7 +942,7 @@ describe('search', () => {
     const litter = { ...dishes, id: 20, name: 'litter', basePoints: 3 }
     routes['POST /api/tasks'] = { status: 201, body: { task: litter } }
 
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), ' litter ')
+    await user.type(await openSearch(user), ' litter ')
     await user.click(screen.getByRole('button', { name: 'Add "litter"' }))
     const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
     expect(await within(sheet).findByLabelText('Name')).toHaveValue('litter')
@@ -939,7 +971,7 @@ describe('the search after a log', () => {
   it('is empty again, the found chores stay, and one tap shows all of them', async () => {
     const { routes, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
-    const search = await screen.findByRole('searchbox', { name: 'Search chores' })
+    const search = await openSearch(user)
 
     await user.type(search, 'dish')
     await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
@@ -957,7 +989,7 @@ describe('the search after a log', () => {
     const { routes, user } = setUp()
     let answer
     routes['POST /api/tasks/10/complete'] = () => new Promise((resolve) => (answer = resolve))
-    const search = await screen.findByRole('searchbox', { name: 'Search chores' })
+    const search = await openSearch(user)
 
     await user.type(search, 'dish')
     await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
@@ -1474,7 +1506,7 @@ describe('Undo after a log', () => {
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
 
     const undo = await logChore(user, 'Dishes')
-    const search = screen.getByRole('searchbox', { name: 'Search chores' })
+    const search = await openSearch(user)
     await user.click(search)
     endCountdown(undo)
 

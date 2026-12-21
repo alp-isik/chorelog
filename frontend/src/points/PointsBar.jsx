@@ -1,7 +1,7 @@
 // The points on the Chores page: one bar, split into each person's share, with
-// the names and points under it. The heading is a choice of the period (today,
-// this week, this month or all time). A tap anywhere else on the note opens the
-// Household page: its link covers the whole note.
+// the names and points under it. The heading is a choice of the period, the
+// same one as on the Household page (pointsPeriod.js). A tap anywhere else on
+// the note opens the Household page: its link covers the whole note.
 
 import { Link } from 'react-router'
 import { ForwardIcon } from '../components/icons'
@@ -9,7 +9,8 @@ import PersonDot from '../people/PersonDot'
 import ShareBar from '../people/ShareBar'
 import PeriodSelect from '../period/PeriodSelect'
 import './points-note.css'
-import { EMPTY_TEXTS, NOTE_HEADINGS } from './words'
+import { NOTE_PERIODS } from './pointsPeriod'
+import { EMPTY_TEXTS } from './words'
 
 export default function PointsBar({ members, userId, period, onPeriodChange }) {
   const scorers = members.filter((member) => member.points > 0)
@@ -25,7 +26,7 @@ export default function PointsBar({ members, userId, period, onPeriodChange }) {
         {/* z-1: over the link that covers the note. */}
         <PeriodSelect
           label="Points of which period"
-          choices={NOTE_HEADINGS}
+          choices={NOTE_PERIODS}
           period={period}
           onPick={onPeriodChange}
           className="z-1"

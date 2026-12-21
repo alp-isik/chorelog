@@ -100,6 +100,22 @@ function texts(list) {
     .map((item) => item.textContent)
 }
 
+// What the eye sees in each row: the text without what is only for a screen reader.
+function shown(list) {
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => {
+      const copy = item.cloneNode(true)
+      copy.querySelectorAll('.sr-only').forEach((part) => part.remove())
+      return copy.textContent
+    })
+}
+
+// What a screen reader says for each count.
+function spokenCounts(list) {
+  return [...list.querySelectorAll('.sr-only')].map((part) => part.textContent)
+}
+
 describe('the top of a chore page', () => {
   it('has the name, the category, the Stats tab open and a way back', async () => {
     setUp()
@@ -170,15 +186,22 @@ describe('how often', () => {
 
     const section = await sectionOf('How often')
     expect(within(section).getByText(/^Since Monday.*14.* Done 5 times\.$/)).toBeInTheDocument()
-    expect(texts(within(section).getByRole('list', { name: 'Who did it' }))).toEqual([
-      'MMia3 times, 60%',
-      'AAlp (you)1 time, 20%',
-      'SSam1 time, 20%',
+    // Counts as "3×", like everywhere, and in words for a screen reader.
+    expect(shown(within(section).getByRole('list', { name: 'Who did it' }))).toEqual([
+      'MMia3×, 60%',
+      'AAlp (you)1×, 20%',
+      'SSam1×, 20%',
     ])
-    expect(texts(within(section).getByRole('list', { name: 'What it was' }))).toEqual([
-      'Tacos4 times',
-      'Pasta1 time',
+    expect(spokenCounts(within(section).getByRole('list', { name: 'Who did it' }))).toEqual([
+      '3 times',
+      '1 time',
+      '1 time',
     ])
+    expect(shown(within(section).getByRole('list', { name: 'What it was' }))).toEqual([
+      'Tacos4×',
+      'Pasta1×',
+    ])
+    expect(within(section).queryByText(/\d times,/)).not.toBeInTheDocument()
     expect(within(section).queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
   })
 
@@ -186,10 +209,10 @@ describe('how often', () => {
     // 7 logs, 5 of them with a name.
     setUp({ stats: dinnerStats({ times: 7 }) })
 
-    expect(texts(await screen.findByRole('list', { name: 'What it was' }))).toEqual([
-      'Tacos4 times',
-      'Pasta1 time',
-      'Not named2 times',
+    expect(shown(await screen.findByRole('list', { name: 'What it was' }))).toEqual([
+      'Tacos4×',
+      'Pasta1×',
+      'Not named2×',
     ])
   })
 
@@ -223,12 +246,16 @@ describe('how often', () => {
 
     const period = await screen.findByRole('combobox', { name: 'Show stats for' })
     expect(period).toHaveDisplayValue('This week')
+    expect(
+      within(period)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All time', 'This year', 'This month', 'This week', 'Today', 'Pick dates'])
     await user.selectOptions(period, 'All time')
 
-    expect(await screen.findByText('Every log so far. Done 1 time.')).toBeInTheDocument()
-    expect(texts(screen.getByRole('list', { name: 'Who did it' }))).toEqual([
-      'AAlp (you)1 time, 100%',
-    ])
+    // "All time" says it: only the count is under it.
+    expect(await screen.findByText('Done 1 time.')).toBeInTheDocument()
+    expect(shown(screen.getByRole('list', { name: 'Who did it' }))).toEqual(['AAlp (you)1×, 100%'])
     expect(screen.queryByRole('heading', { name: 'What it was' })).not.toBeInTheDocument()
   })
 
