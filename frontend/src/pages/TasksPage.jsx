@@ -1,14 +1,17 @@
 // The home page in a household: the points (this month, or the period that this
-// person picked last on this phone), a search over the chores, and the chores
-// to log (with your usual ones on top). Admins also set up the chores here:
-// "Edit list" turns on edit mode (ChoreEditor), and "Done" in its place turns
-// it off. A search with no match offers to add the chore, or says who can.
+// person picked last on this phone, here or on Household), one row of tools
+// ("Show", the search behind its icon, and the pencil for admins), and the
+// chores to log (with your usual ones on top). Admins also set up the chores
+// here: the pencil ("Edit list") turns on edit mode (ChoreEditor), and "Done"
+// in its place turns it off. A search with no match offers to add the chore,
+// or says who can.
 // After a log the search field is empty again, and the found chores stay, so
 // Undo stays in view.
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
@@ -19,23 +22,24 @@ import AppHeader from '../components/AppHeader'
 import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
 import StatusMessage from '../components/StatusMessage'
-import { PencilIcon } from '../components/icons'
+import { CloseIcon, PencilIcon, SearchIcon } from '../components/icons'
 import { useKeptScroll, useKeptState } from '../keptPlace'
 import { useMessages } from '../messages'
 import { keepOnPhone, readFromPhone } from '../phoneMemory'
 import PointsBar from '../points/PointsBar'
-import { NOTE_HEADINGS } from '../points/words'
+import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/pointsPeriod'
 import ChoreList from '../tasks/ChoreList'
 import { loggedText, undoneText } from '../tasks/logMessages'
 import { matchesSearch } from '../tasks/search'
 import { USUAL_COUNT, USUAL_DAYS, keepPlaces, usualChores } from '../tasks/usualChores'
+import { ViewButton, ViewChoices } from '../tasks/ViewPicker'
+import { choreViews } from '../tasks/choreViews'
 import { useFetch } from '../useFetch'
 import { usePageTitle } from '../usePageTitle'
 
 // The order of "Your usual", as chore ids, so a chore has the same place on the
 // next visit.
 const USUAL_ORDER = 'chorelog.usual'
-const NOTE_PERIOD = 'chorelog.notePeriod'
 
 // The ids of "Your usual" (see usualChores and keepPlaces), in their order. A
 // chore archived since is left out, so it takes no place. While something
@@ -67,8 +71,8 @@ export default function TasksPage() {
   const canEdit = isAdmin(user)
   const tasks = useFetch('/tasks')
   const [notePeriod, setNotePeriod] = useState(() => {
-    const remembered = readFromPhone(NOTE_PERIOD, user.id)
-    return remembered in NOTE_HEADINGS ? remembered : 'month'
+    const remembered = readFromPhone(POINTS_PERIOD, user.id)
+    return Object.hasOwn(NOTE_PERIODS, remembered) ? remembered : FIRST_POINTS_PERIOD
   })
   const points = useFetch(`/group/points?period=${notePeriod}`)
   // Loaded once: a log does not change "Your usual" until the next visit,
@@ -78,6 +82,11 @@ export default function TasksPage() {
   // found: the search before the last log. Its chores stay until the person
   // types again or taps "Show all chores".
   const [search, setSearch] = useKeptState('search', { text: '', found: '' })
+  const [searchOpen, setSearchOpen] = useKeptState('searchOpen', false)
+  // What "Show" picked: 'all', 'stale' or the id of a category.
+  const [view, setView] = useKeptState('view', 'all')
+  const [viewsOpen, setViewsOpen] = useKeptState('viewsOpen', false)
+  const viewChoices = useId()
   const [lastUsualOrder] = useState(() => readFromPhone(USUAL_ORDER, user.id) ?? [])
   const usualIds = findUsualIds(monthLogs.data, tasks.data?.tasks, user.id, lastUsualOrder)
   const [editOn, setEditOn] = useState(location.state?.editing === true)
@@ -111,7 +120,7 @@ export default function TasksPage() {
 
   function pickNotePeriod(value) {
     setNotePeriod(value)
-    keepOnPhone(NOTE_PERIOD, user.id, value)
+    keepOnPhone(POINTS_PERIOD, user.id, value)
   }
 
   // The points, and who did it last today in the row.
@@ -154,6 +163,19 @@ export default function TasksPage() {
     if (document.activeElement !== searchField.current) {
       heading.current?.focus({ preventScroll: true })
     }
+  }
+
+  // Opens the field with the focus in it, or closes it and clears the search.
+  // The button stays in its spot, with the cross while the field is open.
+  function toggleSearch() {
+    if (searchOpen) {
+      setSearch({ text: '', found: '' })
+      setSearchOpen(false)
+      return
+    }
+    // Drawn at once, so the phone opens its keyboard for this tap.
+    flushSync(() => setSearchOpen(true))
+    searchField.current.focus({ preventScroll: true })
   }
 
   // The button goes away: the focus goes to the search field.
@@ -263,6 +285,7 @@ export default function TasksPage() {
         <ChoreList
           tasks={shownTasks}
           user={user}
+          view={searchOpen ? 'all' : view}
           usualTasks={filter ? [] : usualTasks}
           onLogged={handleLogged}
           onUndone={handleUndone}
@@ -277,44 +300,91 @@ export default function TasksPage() {
     )
   }
 
-  // The search over the list, for everyone, and "Edit list" for admins.
-  // A member sees no search while the chores load or when there are none.
+  // One row of tools over the list: "Show" (or the search field in its place),
+  // the search icon, and for admins the pencil of edit mode. A member sees no
+  // row while the chores load or when there are none.
   function listTools() {
-    const hasChores = tasks.data?.tasks.length > 0
+    const allTasks = tasks.data?.tasks ?? []
+    const hasChores = allTasks.length > 0
     if (!hasChores && !canEdit) {
       return null
     }
+    // Edit mode has its own chips, and one chore needs no choice.
+    const showViews = !editing && allTasks.length > 1
+    const views = choreViews(allTasks)
+    // A picked category that is gone after a reload shows all of them again.
+    const pickedView = views.find((item) => item.id === view) ?? views[0]
+
     return (
       <>
-        {/* In edit mode the row stays in view, so "Done" is never far. */}
+        {/* In edit mode the row stays in view, so "Done" is never far. The
+            row is as high as the field, so nothing jumps when it opens. With
+            large text the buttons go onto a line of their own. */}
         <div
           className={
             editing
-              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex flex-wrap items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
-              : 'mt-4 flex flex-wrap items-center gap-2'
+              ? 'edit-tools sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 flex min-h-16 flex-wrap items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
+              : 'mt-4 flex min-h-12 flex-wrap items-center gap-2'
           }
         >
-          <input
-            ref={searchField}
-            type="search"
-            aria-label="Search chores"
-            placeholder="Search chores"
-            value={search.text}
-            onChange={(event) => setSearch({ text: event.target.value, found: '' })}
-            className="field-input min-w-0 flex-1 basis-32"
-          />
-          {canEdit && (
-            <button
-              ref={editSwitch}
-              type="button"
-              onClick={toggleEditing}
-              className={`button-outline flex h-12 shrink-0 items-center gap-1.5 ${editing ? 'border-marker bg-marker px-6 text-on-marker' : ''}`}
-            >
-              {!editing && <PencilIcon />}
-              {editing ? 'Done' : 'Edit list'}
-            </button>
+          {searchOpen && (
+            <input
+              ref={searchField}
+              type="search"
+              aria-label="Search chores"
+              placeholder="Search chores"
+              value={search.text}
+              onChange={(event) => setSearch({ text: event.target.value, found: '' })}
+              className="field-input min-w-0 flex-1 basis-40"
+            />
           )}
+          {!searchOpen && showViews && (
+            <ViewButton
+              picked={pickedView}
+              open={viewsOpen}
+              onToggle={() => setViewsOpen((open) => !open)}
+              choicesId={viewChoices}
+            />
+          )}
+          <div className="ml-auto flex gap-2">
+            {hasChores && (
+              <button
+                type="button"
+                onClick={toggleSearch}
+                aria-label={searchOpen ? 'Close search' : 'Search chores'}
+                title={searchOpen ? 'Close search' : 'Search chores'}
+                className="button-icon"
+              >
+                {searchOpen ? <CloseIcon /> : <SearchIcon />}
+              </button>
+            )}
+            {canEdit && (
+              <button
+                ref={editSwitch}
+                type="button"
+                onClick={toggleEditing}
+                aria-label={editing ? undefined : 'Edit list'}
+                title={editing ? undefined : 'Edit list'}
+                className={
+                  editing
+                    ? 'button-outline h-12 shrink-0 border-marker bg-marker px-6 text-on-marker'
+                    : 'button-icon'
+                }
+              >
+                {editing ? 'Done' : <PencilIcon />}
+              </button>
+            )}
+          </div>
         </div>
+        {showViews && !searchOpen && (
+          <ViewChoices
+            id={viewChoices}
+            open={viewsOpen}
+            views={views}
+            picked={pickedView}
+            onPick={setView}
+          />
+        )}
         {canEdit && <StatusMessage text={editing ? 'Edit mode is on.' : null} className="mt-2" />}
       </>
     )

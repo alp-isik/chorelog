@@ -1,12 +1,10 @@
 // The household's chores, grouped by category, with "Your usual" on top
 // while all categories show. With no categories, an "All chores" heading
-// under "Your usual" keeps the rest from looking like part of it. Buttons on
-// top, folded away under one row, show all chores, the ones not done in a
-// while (the oldest last log first), or one category.
+// under "Your usual" keeps the rest from looking like part of it. view: what
+// "Show" picked (ViewPicker.jsx): all chores, the ones not done in a while
+// (the oldest last log first), or one category.
 
-import { useId, useState } from 'react'
-import { FoldIcon } from '../components/icons'
-import { useKeptState } from '../keptPlace'
+import { useState } from 'react'
 import CategoryHeading from './CategoryHeading'
 import ChoreRow from './ChoreRow'
 import { groupByCategory } from './groupByCategory'
@@ -17,36 +15,38 @@ import { useToday } from './useToday'
 // in their category. user: the person who looks. onLogged gets the API's
 // answer to a log. onListChanged loads the list again: someone added an option
 // in the log sheet, or a chore turned out to be gone.
-export default function ChoreList({ tasks, usualTasks, user, onLogged, onUndone, onListChanged }) {
-  // 'all', 'stale' (not done in a while), or the id of a group.
-  const [view, setView] = useKeptState('view', 'all')
+// view: 'all', 'stale' (not done in a while), or the id of a group.
+export default function ChoreList({
+  tasks,
+  usualTasks,
+  view,
+  user,
+  onLogged,
+  onUndone,
+  onListChanged,
+}) {
   const todayKey = useToday(user.group.timeZone)
   const rowProps = { user, todayKey, onLogged, onUndone, onListChanged }
 
   const groups = groupByCategory(tasks)
-  const views = [
-    { id: 'all', name: 'All' },
-    { id: 'stale', name: 'Not done in a while' },
-    ...(groups.length > 1 ? groups : []),
-  ]
+  const isStale = view === 'stale'
   // A picked category that is gone after a reload shows all of them again.
-  const picked = views.find((item) => item.id === view) ?? views[0]
-  const shownGroups = picked.id === 'all' ? groups : [picked]
-  const showUsual = picked.id === 'all' && usualTasks.length > 0
+  const pickedGroup = groups.length > 1 ? groups.find((group) => group.id === view) : undefined
+  const shownGroups = pickedGroup ? [pickedGroup] : groups
+  const showUsual = !isStale && !pickedGroup && usualTasks.length > 0
   // With no categories at all, an "Other" heading says nothing.
   const hasCategories = groups.length > 1 || groups[0].id !== 'none'
 
   return (
     <div className="mt-3 space-y-3">
-      {tasks.length > 1 && <ViewPicker views={views} picked={picked} onPick={setView} />}
       {showUsual && (
         <section>
           <CategoryHeading name="Your usual" />
           <ChoreRows tasks={usualTasks} rowProps={rowProps} />
         </section>
       )}
-      {picked.id === 'stale' && <StaleChores tasks={tasks} rowProps={rowProps} />}
-      {picked.id !== 'stale' &&
+      {isStale && <StaleChores tasks={tasks} rowProps={rowProps} />}
+      {!isStale &&
         shownGroups.map((group) => (
           <section key={group.id}>
             {hasCategories && <CategoryHeading name={group.name} />}
@@ -87,45 +87,5 @@ function StaleChores({ tasks, rowProps }) {
         showLastDone
       />
     </section>
-  )
-}
-
-// A fold: a row that says what shows, and a chevron at the side. A tap opens
-// the buttons, which wrap onto more lines. They stay open after a pick, so you
-// can look through them one by one.
-function ViewPicker({ views, picked, onPick }) {
-  const [open, setOpen] = useKeptState('viewsOpen', false)
-  const buttonsId = useId()
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((isOpen) => !isOpen)}
-        aria-expanded={open}
-        aria-controls={buttonsId}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left font-marker text-xl font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-marker"
-      >
-        <span className="min-w-0 break-words">Show: {picked.name}</span>
-        <FoldIcon open={open} />
-      </button>
-      <fieldset id={buttonsId} hidden={!open} className="mt-2">
-        <legend className="sr-only">Show chores</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {views.map((view) => (
-            <label key={view.id} className="choice max-w-full px-2.5 py-1 font-marker break-words">
-              <input
-                type="radio"
-                name="view"
-                checked={picked.id === view.id}
-                onChange={() => onPick(view.id)}
-                className="sr-only"
-              />
-              {view.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    </div>
   )
 }

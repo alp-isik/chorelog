@@ -1,10 +1,11 @@
 // The way to a chore's page, for a link: its address, and the state that goes
 // along. The name shows there while the numbers load, and the arrow on it goes
-// back to the page with the link.
+// back to the page with the link. The address keeps the tab of the link open:
+// /chores/18 under Chores, /stats/chores/18 under Stats.
 
 // From Chores.
 export function chorePageFromList(chore) {
-  return { to: `/stats/chores/${chore.id}`, state: { choreName: chore.name, back: '/' } }
+  return { to: `/chores/${chore.id}`, state: { choreName: chore.name, back: '/' } }
 }
 
 // From How often, with the same period. query: like 'period=week' (usePeriod).

@@ -60,6 +60,17 @@ function setUp(path, routes = {}) {
   return { routes: allRoutes, fetchMock, user: userEvent.setup() }
 }
 
+// The one list of periods, in its order, on every page.
+const PERIOD_NAMES = ['All time', 'This year', 'This month', 'This week', 'Today', 'Pick dates']
+const periodChoice = () => screen.getByRole('combobox', { name: 'Show points for' })
+const noteChoice = () => screen.getByRole('combobox', { name: 'Points of which period' })
+
+function optionNames(select) {
+  return within(select)
+    .getAllByRole('option')
+    .map((option) => option.textContent)
+}
+
 function rowNames() {
   return within(screen.getByRole('list', { name: 'Points' }))
     .getAllByRole('listitem')
@@ -67,10 +78,11 @@ function rowNames() {
 }
 
 describe('points on the Household page', () => {
-  it('lists everyone highest first with their role, marks you and the top, for all time at the start', async () => {
+  it('lists everyone highest first with their role, marks you and the top, for this month at the start', async () => {
     setUp('/household')
 
-    expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Since Tuesday.*1/)).toBeInTheDocument()
+    expect(periodChoice()).toHaveDisplayValue('This month')
     expect(rowNames()).toEqual([
       'M1st placeMiaTopOwner24 pts',
       'A2nd placeAlp (you)Member12 pts',
@@ -110,7 +122,7 @@ describe('points on the Household page', () => {
 
   it('marks everyone with the top score when there is a tie', async () => {
     setUp('/household', {
-      'GET /api/group/points?period=all': pointsAnswer('all', [
+      'GET /api/group/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 8 },
         { id: 2, username: 'Mia', role: 'owner', points: 8 },
       ]),
@@ -120,31 +132,23 @@ describe('points on the Household page', () => {
     expect(screen.getAllByText('Top')).toHaveLength(2)
   })
 
-  it('lists the periods from big to small, with All picked and Dates as a calendar with a tooltip', async () => {
+  it('offers the 6 periods as a heading from big to small, with this month picked', async () => {
     setUp('/household')
     await screen.findByRole('list', { name: 'Points' })
 
-    const group = screen.getByRole('group', { name: 'Show points for' })
-    const radios = within(group).getAllByRole('radio')
-    expect(radios.map((radio) => radio.labels[0].textContent)).toEqual([
-      'All',
-      'Month',
-      'Week',
-      'Today',
-      'Dates',
-    ])
-    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
-    const dates = screen.getByRole('radio', { name: 'Dates' }).labels[0]
-    expect(dates).toHaveAttribute('title', 'Dates')
-    expect(dates.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(optionNames(periodChoice())).toEqual(PERIOD_NAMES)
+    expect(periodChoice()).toHaveDisplayValue('This month')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
-  it('loads this month, this week and all time from the tabs', async () => {
+  it('loads this week, this year and all time from the list', async () => {
     const { fetchMock, user } = setUp('/household', {
-      'GET /api/group/points?period=month': pointsAnswer('month', [
-        { id: 1, username: 'Alp', role: 'member', points: 40 },
-        { id: 2, username: 'Mia', role: 'owner', points: 30 },
-      ]),
+      // Thursday 1 January 2026, 00:00 in Oslo.
+      'GET /api/group/points?period=year': pointsAnswer(
+        'year',
+        [{ id: 1, username: 'Alp', role: 'member', points: 400 }],
+        '2025-12-31T23:00:00.000Z',
+      ),
       'GET /api/group/points?period=all': pointsAnswer(
         'all',
         [
@@ -156,21 +160,23 @@ describe('points on the Household page', () => {
     })
     await screen.findByRole('list', { name: 'Points' })
 
-    await user.click(screen.getByRole('radio', { name: 'Month' }))
-    expect(await screen.findByText('40 pts')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('A1st placeAlp (you)TopMember40 pts')
-
     // From Monday in the household's time zone.
-    await user.click(screen.getByRole('radio', { name: 'Week' }))
+    await user.selectOptions(periodChoice(), 'This week')
     expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('radio', { name: 'All' }))
-    expect(await screen.findByText('Every log so far.')).toBeInTheDocument()
+    await user.selectOptions(periodChoice(), 'This year')
+    expect(await screen.findByText('400 pts')).toBeInTheDocument()
+    expect(screen.getByText(/^Since Thursday.*1/)).toBeInTheDocument()
+
+    // "All time" says it: no sentence under it.
+    await user.selectOptions(periodChoice(), 'All time')
+    expect(await screen.findByText('300 pts')).toBeInTheDocument()
     expect(rowNames()[0]).toBe('M1st placeMiaTopOwner300 pts')
-    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=month')).toHaveLength(1)
+    expect(screen.queryByText(/^Since/)).not.toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=year')).toHaveLength(1)
   })
 
-  it("loads today's points from the Today tab", async () => {
+  it("loads today's points from the list", async () => {
     const { fetchMock, user } = setUp('/household', {
       // Wednesday 9 December 2026, 00:00 in Oslo.
       'GET /api/group/points?period=day': pointsAnswer(
@@ -184,7 +190,7 @@ describe('points on the Household page', () => {
     })
     await screen.findByRole('list', { name: 'Points' })
 
-    await user.click(screen.getByRole('radio', { name: 'Today' }))
+    await user.selectOptions(periodChoice(), 'Today')
 
     expect(await screen.findByText('6 pts')).toBeInTheDocument()
     expect(screen.getByText(/^On Wednesday.*9/)).toBeInTheDocument()
@@ -195,21 +201,21 @@ describe('points on the Household page', () => {
   it('keeps the old points with a loading sign while another period loads', async () => {
     let answer
     const { user } = setUp('/household', {
-      'GET /api/group/points?period=month': () => new Promise((resolve) => (answer = resolve)),
+      'GET /api/group/points?period=week': () => new Promise((resolve) => (answer = resolve)),
     })
     await screen.findByRole('list', { name: 'Points' })
     const before = rowNames()
 
-    await user.click(screen.getByRole('radio', { name: 'Month' }))
+    await user.selectOptions(periodChoice(), 'This week')
 
     expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
     expect(rowNames()).toEqual(before)
-    answer(pointsAnswer('month', [{ id: 1, username: 'Alp', role: 'member', points: 40 }]))
+    answer(pointsAnswer('week', [{ id: 1, username: 'Alp', role: 'member', points: 40 }]))
     expect(await screen.findByText('40 pts')).toBeInTheDocument()
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
-  it('loads the last 7 days from the Dates tab, then the days picked in the date fields', async () => {
+  it('loads the last 7 days from "Pick dates", then the days picked in the date fields', async () => {
     // The days as YYYY-MM-DD in the household's time zone (the Swedish date format), counted back on
     // the calendar from today: a day with a clock change has 23 or 25 hours.
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
@@ -235,7 +241,7 @@ describe('points on the Household page', () => {
     })
     await screen.findByRole('list', { name: 'Points' })
 
-    await user.click(screen.getByRole('radio', { name: 'Dates' }))
+    await user.selectOptions(periodChoice(), 'Pick dates')
     expect(await screen.findByText('9 pts')).toBeInTheDocument()
 
     // A last day before the first day is not sent, and the field says why.
@@ -258,15 +264,39 @@ describe('points on the Household page', () => {
     expect(sentBodies(fetchMock, 'GET', lastSevenDays)).toHaveLength(1)
   })
 
+  it('closes the dates with the cross, and goes back to the period picked before', async () => {
+    const { routes, user } = setUp('/household')
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
+    const from = new Date(Date.parse(today) - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    routes[`GET /api/group/points?period=range&from=${from}&to=${today}`] = pointsAnswer('range', [
+      { id: 1, username: 'Alp', role: 'member', points: 9 },
+    ])
+    await screen.findByRole('list', { name: 'Points' })
+    // No cross before the dates are open.
+    expect(screen.queryByRole('button', { name: 'Close dates' })).not.toBeInTheDocument()
+
+    await user.selectOptions(periodChoice(), 'This week')
+    await user.selectOptions(periodChoice(), 'Pick dates')
+    expect(await screen.findByText('9 pts')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close dates' }))
+
+    expect(periodChoice()).toHaveDisplayValue('This week')
+    expect(await screen.findByText('24 pts')).toBeInTheDocument()
+    expect(screen.queryByLabelText('First day')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close dates' })).not.toBeInTheDocument()
+    // The cross is gone: the focus is on the list of periods.
+    expect(periodChoice()).toHaveFocus()
+  })
+
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
     const { user } = setUp('/household', {
-      'GET /api/group/points?period=all': pointsAnswer('all', [
+      'GET /api/group/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 0 },
         { id: 2, username: 'Mia', role: 'owner', points: 0 },
       ]),
     })
 
-    expect(await screen.findByText(/No points yet\./)).toBeInTheDocument()
+    expect(await screen.findByText('No points yet this month.')).toBeInTheDocument()
     // Nobody is on top with 0 points.
     expect(rowNames()).toEqual(['AAlp (you)Member0 pts', 'MMiaOwner0 pts'])
 
@@ -276,38 +306,53 @@ describe('points on the Household page', () => {
 
   it('shows the error and loads again on "Try again"', async () => {
     const { routes, user } = setUp('/household', {
-      'GET /api/group/points?period=all': {
+      'GET /api/group/points?period=month': {
         status: 503,
         body: { error: 'The database is not available.' },
       },
     })
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    routes['GET /api/group/points?period=all'] = pointsAnswer('all', flatMembers, null)
+    routes['GET /api/group/points?period=month'] = pointsAnswer('month', flatMembers, monthStart)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
   })
 })
 
 describe('the period that was picked last', () => {
-  const picked = (name) => screen.getByRole('radio', { name })
-
   // Away to the profile and back by the tabs, like on the next visit.
-  async function visitAgain(user) {
+  async function visitAgain(user, tab = 'Household') {
     await user.click(screen.getByRole('link', { name: 'Profile' }))
     await screen.findByRole('heading', { level: 1, name: 'Alp' })
-    await user.click(screen.getByRole('link', { name: 'Household' }))
-    await screen.findByRole('list', { name: 'Points' })
+    await user.click(screen.getByRole('link', { name: tab }))
   }
 
   it('is picked again on the next visit', async () => {
     const { user } = setUp('/household')
     await screen.findByRole('list', { name: 'Points' })
 
-    await user.click(picked('Month'))
+    await user.selectOptions(periodChoice(), 'This week')
     await visitAgain(user)
+    await screen.findByRole('list', { name: 'Points' })
 
-    expect(picked('Month')).toBeChecked()
+    expect(periodChoice()).toHaveDisplayValue('This week')
+  })
+
+  it('is one pick for the Household page and the note on Chores, both ways', async () => {
+    const { user } = setUp('/household', {
+      'GET /api/group/points?period=day': pointsAnswer('day', flatMembers),
+    })
+    await screen.findByRole('list', { name: 'Points' })
+
+    await user.selectOptions(periodChoice(), 'This week')
+    await visitAgain(user, 'Chores')
+    await screen.findByRole('region', { name: 'Points of everyone' })
+    expect(noteChoice()).toHaveDisplayValue('This week')
+
+    await user.selectOptions(noteChoice(), 'Today')
+    await user.click(screen.getByRole('link', { name: 'Household' }))
+    await screen.findByRole('list', { name: 'Points' })
+    expect(periodChoice()).toHaveDisplayValue('Today')
   })
 
   it('is not a range of days: the period before it is picked again', async () => {
@@ -320,28 +365,29 @@ describe('the period that was picked last', () => {
     )
     await screen.findByRole('list', { name: 'Points' })
 
-    await user.click(picked('Week'))
-    await user.click(picked('Dates'))
-    expect(picked('Dates')).toBeChecked()
+    await user.selectOptions(periodChoice(), 'This week')
+    await user.selectOptions(periodChoice(), 'Pick dates')
+    expect(periodChoice()).toHaveDisplayValue('Pick dates')
     await visitAgain(user)
+    await screen.findByRole('list', { name: 'Points' })
 
-    expect(picked('Week')).toBeChecked()
+    expect(periodChoice()).toHaveDisplayValue('This week')
   })
 
   it('is only for the person who picked it', async () => {
-    localStorage.setItem('chorelog.period', JSON.stringify({ 2: 'week' }))
+    localStorage.setItem('chorelog.pointsPeriod', JSON.stringify({ 2: 'week' }))
     setUp('/household')
     await screen.findByRole('list', { name: 'Points' })
 
-    expect(picked('All')).toBeChecked()
+    expect(periodChoice()).toHaveDisplayValue('This month')
   })
 
   it('gives way to the period in the address', async () => {
-    localStorage.setItem('chorelog.period', JSON.stringify({ 1: 'week' }))
-    setUp('/household?period=month')
+    localStorage.setItem('chorelog.pointsPeriod', JSON.stringify({ 1: 'week' }))
+    setUp('/household?period=all')
     await screen.findByRole('list', { name: 'Points' })
 
-    expect(picked('Month')).toBeChecked()
+    expect(periodChoice()).toHaveDisplayValue('All time')
   })
 
   it('still lets you pick a period when the browser blocks site data', async () => {
@@ -349,10 +395,10 @@ describe('the period that was picked last', () => {
     await screen.findByRole('list', { name: 'Points' })
     blockSiteData()
 
-    await user.click(picked('Month'))
+    await user.selectOptions(periodChoice(), 'This week')
 
-    expect(await screen.findByText(/^Since Tuesday.*1/)).toBeInTheDocument()
-    expect(picked('Month')).toBeChecked()
+    expect(await screen.findByText(/^Since Monday.*7/)).toBeInTheDocument()
+    expect(periodChoice()).toHaveDisplayValue('This week')
   })
 })
 
@@ -374,7 +420,7 @@ describe('a part of the Household page that fails to load', () => {
     setUp('/household', {
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/group': flatWithCode,
-      'GET /api/group/points?period=all': {
+      'GET /api/group/points?period=month': {
         status: 503,
         body: { error: 'The database is not available.' },
       },
@@ -405,13 +451,13 @@ describe('a part of the Household page that fails to load', () => {
 
 describe('the points note on the Chores page', () => {
   const findNote = () => screen.findByRole('region', { name: 'Points of everyone' })
-  const periodChoice = () => screen.getByRole('combobox', { name: 'Points of which period' })
+  const periodChoice = noteChoice
 
   it("shows this month's share of everyone with points, and opens the Household page", async () => {
     const { user } = setUp('/')
 
     const note = await findNote()
-    expect(periodChoice()).toHaveDisplayValue('Points this month')
+    expect(periodChoice()).toHaveDisplayValue('This month')
     expect(note).toHaveTextContent('Mia 24')
     expect(note).toHaveTextContent('You 12')
     expect(note).not.toHaveTextContent('Sam')
@@ -439,7 +485,7 @@ describe('the points note on the Chores page', () => {
     })
     await findNote()
 
-    await user.selectOptions(periodChoice(), 'Points this week')
+    await user.selectOptions(periodChoice(), 'This week')
     await waitFor(() =>
       expect(screen.getByRole('region', { name: 'Points of everyone' })).toHaveTextContent('You 3'),
     )
@@ -448,10 +494,10 @@ describe('the points note on the Chores page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Alp' })
     await user.click(screen.getByRole('link', { name: 'Chores' }))
     expect(await findNote()).toHaveTextContent('You 3')
-    expect(periodChoice()).toHaveDisplayValue('Points this week')
+    expect(periodChoice()).toHaveDisplayValue('This week')
   })
 
-  it("offers the periods from big to small, and shows today's points", async () => {
+  it("offers the same periods from big to small, with no dates, and shows today's points", async () => {
     const { user } = setUp('/', {
       'GET /api/group/points?period=day': pointsAnswer('day', [
         { id: 1, username: 'Alp', role: 'member', points: 4 },
@@ -460,14 +506,11 @@ describe('the points note on the Chores page', () => {
     })
     await findNote()
 
-    expect(
-      within(periodChoice())
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Points of all time', 'Points this month', 'Points this week', 'Points today'])
-    await user.selectOptions(periodChoice(), 'Points today')
+    // It has no room for the date fields.
+    expect(optionNames(periodChoice())).toEqual(PERIOD_NAMES.slice(0, 5))
+    await user.selectOptions(periodChoice(), 'Today')
 
-    await waitFor(() => expect(periodChoice()).toHaveDisplayValue('Points today'))
+    await waitFor(() => expect(periodChoice()).toHaveDisplayValue('Today'))
     const note = await findNote()
     await waitFor(() => expect(note).toHaveTextContent('You 4'))
     expect(note).not.toHaveTextContent('Mia')

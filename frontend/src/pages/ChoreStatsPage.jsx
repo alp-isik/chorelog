@@ -1,6 +1,7 @@
 // The page of one chore, opened from Chores or How often: who did it last and the
 // last 10 days, how often it was done in a period, by whom and with which
-// option, and all its logs. Also for an archived chore.
+// option, and all its logs. Also for an archived chore. The tab it was opened
+// from stays open: /chores/:id from Chores, /stats/chores/:id from How often.
 
 import { useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
@@ -13,7 +14,7 @@ import Reloading from '../components/Reloading'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import PeriodHeading from '../period/PeriodHeading'
-import { PERIOD_HEADINGS, usePeriod } from '../period/period'
+import { usePeriod } from '../period/period'
 import ChoreShares from '../stats/ChoreShares'
 import ChoreLastDone from '../stats/ChoreLastDone'
 import { CategoryArt } from '../tasks/ChoreArt'
@@ -23,8 +24,8 @@ import { usePageTitle } from '../usePageTitle'
 export default function ChoreStatsPage() {
   const { user } = useAuth()
   const { id } = useParams()
-  const { state } = useLocation()
-  const period = usePeriod(PERIOD_HEADINGS, user.group.timeZone)
+  const { state, pathname } = useLocation()
+  const period = usePeriod(user.group.timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
@@ -51,7 +52,8 @@ export default function ChoreStatsPage() {
     )
   }
 
-  const back = state?.back ?? '/stats'
+  // Without state (a link from elsewhere): back to the page of the tab.
+  const back = state?.back ?? (pathname.startsWith('/chores/') ? '/' : '/stats')
 
   function content() {
     // A chore that is gone for good: to try again can't help.

@@ -15,7 +15,7 @@ import { useKeptScroll } from '../keptPlace'
 import PersonPicker from '../people/PersonPicker'
 import { personSearch, usePerson } from '../people/usePerson'
 import PeriodHeading from '../period/PeriodHeading'
-import { PERIOD_HEADINGS, usePeriod } from '../period/period'
+import { periodText, usePeriod } from '../period/period'
 import ChoreCounts from '../stats/ChoreCounts'
 import { EMPTY_TEXTS, choresDoneText, comparisonText, personEmptyText } from '../stats/words'
 import { useFetch } from '../useFetch'
@@ -42,7 +42,7 @@ export default function HowOftenPage() {
   const household = useFetch('/group')
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
-  const period = usePeriod(PERIOD_HEADINGS, user.group.timeZone, {
+  const period = usePeriod(user.group.timeZone, {
     rememberAs: 'chorelog.howOften',
     userId: user.id,
   })
@@ -55,11 +55,18 @@ export default function HowOftenPage() {
   const chores = data && !stats.error ? choresOf(data.chores, person) : []
   const total = chores.reduce((sum, chore) => sum + chore.times, 0)
 
+  // "Since Monday 14 Dec. 9 chores done. 4 more than the same part of last
+  // week." The comparison is only for everyone.
+  function totalText() {
+    const comparison = !person && data.previous ? comparisonText(data, total) : ''
+    return [periodText(data), `${choresDoneText(total)}.`, comparison].filter(Boolean).join(' ')
+  }
+
   function emptyMessage() {
     const isYou = person === user.id
     const name = members.find((member) => member.id === person)?.username
     return (
-      <div className="mt-4">
+      <div className="mt-2">
         <p className="text-lg break-words text-muted">
           {person ? personEmptyText(name, isYou, data.period) : EMPTY_TEXTS[data.period]}
         </p>
@@ -84,11 +91,7 @@ export default function HowOftenPage() {
     }
     return (
       <Reloading on={stats.changing}>
-        {!person && data.previous && (
-          <p className={`text-muted ${data.period === 'range' ? 'mt-2' : ''}`}>
-            {comparisonText(data, total)}
-          </p>
-        )}
+        <p className="mt-2 text-muted">{totalText()}</p>
         <ChoreCounts
           chores={chores}
           members={members}
@@ -116,13 +119,7 @@ export default function HowOftenPage() {
           picked={person}
           onPick={pickPerson}
         />
-        <PeriodHeading state={period} label="Show stats for">
-          {total > 0 && (
-            <span className={`text-muted ${stats.changing ? 'reloading-old' : ''}`}>
-              {choresDoneText(total)}
-            </span>
-          )}
-        </PeriodHeading>
+        <PeriodHeading state={period} label="Show stats for" />
         {counts()}
       </>
     )

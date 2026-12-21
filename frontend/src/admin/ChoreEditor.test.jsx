@@ -1,7 +1,7 @@
 // Edit mode on Chores: who sees it, the edit rows, categories, the chips
 // and the archived chores, through the whole app with a fake API.
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -73,6 +73,12 @@ async function startEditing(user) {
   await user.click(await screen.findByRole('button', { name: 'Edit list' }))
 }
 
+// The search is behind its icon: a tap opens the field.
+async function openSearch(user) {
+  await user.click(await screen.findByRole('button', { name: 'Search chores' }))
+  return screen.getByRole('searchbox', { name: 'Search chores' })
+}
+
 describe('who can edit the list', () => {
   it('gives a member no "Edit list" switch, no Manage tab and no archived list', async () => {
     const { fetchMock } = setUp({ user: alpInFlat })
@@ -88,6 +94,32 @@ describe('who can edit the list', () => {
 
     expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('has one tools row: "Show", the search icon and the pencil, in that order', async () => {
+    const shower = { ...dishes, id: 13, name: 'Clean the shower', category: null }
+    setUp({ tasks: [dishes, shower] })
+
+    const show = await screen.findByRole('button', { name: 'Show: All' })
+    const row = within(show.parentElement)
+    expect(
+      row
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    ).toEqual(['Show: All', 'Search chores', 'Edit list'])
+    // The pencil says its word as a tooltip, like every round icon button.
+    expect(row.getByRole('button', { name: 'Edit list' })).toHaveAttribute('title', 'Edit list')
+    expect(row.getByRole('button', { name: 'Edit list' })).toHaveTextContent('')
+  })
+
+  it('keeps the search and "Done" in one row at the top of the screen in edit mode', async () => {
+    const { user } = setUp()
+    await startEditing(user)
+
+    const search = await openSearch(user)
+    const done = screen.getByRole('button', { name: 'Done' })
+    const row = done.closest('.sticky')
+    expect(row).toContainElement(search)
   })
 
   it('turns edit mode on with "Edit list", and off with "Done" in its place', async () => {
@@ -219,7 +251,7 @@ describe('the list in edit mode', () => {
     const { user } = setUp({ tasks: [dishes, walk] })
     await startEditing(user)
 
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'wal')
+    await user.type(await openSearch(user), 'wal')
 
     expect(screen.getByRole('button', { name: 'Edit Walk' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
@@ -231,7 +263,7 @@ describe('the list in edit mode', () => {
     const { user } = setUp()
     await startEditing(user)
 
-    await user.type(await screen.findByRole('searchbox', { name: 'Search chores' }), 'litter')
+    await user.type(await openSearch(user), 'litter')
     await user.click(screen.getByRole('button', { name: 'Add "litter"' }))
     expect(await screen.findByLabelText('Name')).toHaveValue('litter')
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -416,7 +448,7 @@ describe('archived chores', () => {
     await openArchived(user)
     await screen.findByRole('button', { name: 'Bring back Wash the Car' })
 
-    await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'dust')
+    await user.type(await openSearch(user), 'dust')
 
     expect(screen.getByText('No archived chores.')).toBeInTheDocument()
   })
