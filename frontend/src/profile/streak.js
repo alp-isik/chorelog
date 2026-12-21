@@ -23,6 +23,20 @@ export function streakDays(logs, timeZone, now = new Date()) {
   return count
 }
 
+// The most days in a row with a log that there ever were.
+export function longestStreak(logs, timeZone) {
+  let longest = 0
+  let count = 0
+  let last = null
+  // Texts like "2026-12-08" sort like their dates.
+  for (const day of [...loggedDays(logs, timeZone)].sort()) {
+    count = dayBefore(day) === last ? count + 1 : 1
+    longest = Math.max(longest, count)
+    last = day
+  }
+  return longest
+}
+
 // The last 7 days, oldest first: { key, weekday, logged }.
 export function lastSevenDays(logs, timeZone, now = new Date()) {
   const days = loggedDays(logs, timeZone)

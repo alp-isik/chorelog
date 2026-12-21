@@ -1,13 +1,41 @@
 // The streak, with hand-worked examples in Oslo time.
 
 import { describe, expect, it } from 'vitest'
-import { lastSevenDays, streakDays } from './streak'
+import { lastSevenDays, longestStreak, streakDays } from './streak'
 
 const OSLO = 'Europe/Oslo'
 
 function logAt(completedAt) {
   return { completedAt }
 }
+
+describe('longestStreak', () => {
+  it('is the most days in a row there ever were, in any order of the logs', () => {
+    const logs = [
+      logAt('2026-12-08T08:00:00Z'),
+      // 28 February to 2 March: 3 days, over the end of a month.
+      logAt('2026-03-02T12:00:00Z'),
+      logAt('2026-02-28T12:00:00Z'),
+      logAt('2026-03-01T12:00:00Z'),
+      logAt('2026-03-01T18:00:00Z'),
+    ]
+    expect(longestStreak(logs, OSLO)).toBe(3)
+  })
+
+  it('counts over the day when the clocks change', () => {
+    // 25 October 2026 has 25 hours in Oslo.
+    const logs = [
+      logAt('2026-10-24T20:00:00Z'),
+      logAt('2026-10-25T20:00:00Z'),
+      logAt('2026-10-26T20:00:00Z'),
+    ]
+    expect(longestStreak(logs, OSLO)).toBe(3)
+  })
+
+  it('is 0 with no logs', () => {
+    expect(longestStreak([], OSLO)).toBe(0)
+  })
+})
 
 describe('streakDays', () => {
   // Tuesday 8 December 2026, 10:00 in Oslo.

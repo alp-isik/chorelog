@@ -47,7 +47,7 @@ export default function EmailForm({ onSaved }) {
 
   return (
     <div className="mt-4">
-      <p className="text-muted">Email: {user.email}</p>
+      <p className="break-words text-muted">Email: {user.email}</p>
       {open ? (
         <form
           onSubmit={handleSubmit}
