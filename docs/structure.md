@@ -39,9 +39,9 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/stats/` | The parts of How often and of the page of one chore. |
 | `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
 | `src/people/` | The color and letters of a person, the bar with each person's share, and the buttons that pick a person on Stats and How often. |
-| `src/period/` | The choice of a period: a heading with a list on How often, the page of a chore and the points note, and buttons on Household. |
-| `src/points/` | The points note on the tasks page (this week, this month or all time). |
-| `src/household/` | The parts of the Household page, and leaving (in the account settings). |
+| `src/period/` | The choice of a period: a heading with a list on Points, How often and the page of a chore, and the list of the points note. |
+| `src/points/` | The points note on the tasks page, the points list on the Points page, and the period they share. |
+| `src/household/` | The parts of the Household page: the name and the time zone, the people with their roles and the actions on them, the invite code, and leaving. |
 | `src/profile/` | The parts of the profile page and the account settings, and the streak worked out from your logs. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories, archived chores, and the form checks. |
 | `src/assets/` | The painted pictures, in folders by what they are: `categories/` (the library of category pictures, named after the category), `cats/`, `logo/` and `pages/` (one per page). `sizes.json` has the size of each. |
