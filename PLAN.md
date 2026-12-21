@@ -4,6 +4,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
+- **"Today" for the points** (Alp, 2026-12-21): the points can show today, on both the main page and the Household page. The "Last week" button becomes "Today". The backend has a day period already (`period.js`), but `POINTS_PERIODS` has no `day`. The How often page has "Last week" too: see "Waiting on Alp".
 - **The dish list of "Make dinner" gets crowded fast** (2026-12-19; `frontend/src/tasks/LogSheet.jsx`). Members add dishes, so after 8 the sheet is one long list, with "4 pts" on every row. Wanted: split it, or groups. First a mockup of both, with 8 and with 40 dishes, then pick:
   - A. The 6 dishes you make most as small tiles in 2 columns, then a search field that also adds a new dish, then "All dishes".
   - B. Groups such as Pasta, Meat, Fish and Vegetarian, which fold. Each new dish then needs a group.
