@@ -7,8 +7,8 @@
 import { Link, matchPath, useLocation } from 'react-router'
 import { ChoresIcon, PointsIcon, ProfileIcon, StatsIcon } from './icons'
 
-// Icons only, like Instagram, so the tabs fit a small phone. The label is
-// for screen readers. The sizes are in px, like those of the icons.
+// The sizes are in px, like those of the icons. The word grows with a large text
+// setting, up to what fits a quarter of the screen on one line.
 // paths: the addresses under this tab.
 function Tab({ to, paths, label, Icon }) {
   const { pathname } = useLocation()
@@ -18,12 +18,12 @@ function Tab({ to, paths, label, Icon }) {
     <Link
       to={to}
       aria-current={isOpen ? 'page' : undefined}
-      className="group flex flex-1 justify-center py-[6px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
+      className="group flex min-w-0 flex-1 flex-col items-center gap-[2px] pt-[6px] pb-[4px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
-      <span className="rounded-full px-[16px] py-[6px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
+      <span className="rounded-full px-[16px] py-[3px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <Icon />
       </span>
-      <span className="sr-only">{label}</span>
+      <span className="text-[min(0.8125rem,5.5vw)] leading-[1.35] font-bold">{label}</span>
     </Link>
   )
 }

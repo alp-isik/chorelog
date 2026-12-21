@@ -1,5 +1,5 @@
 // The Stats page through the whole app with a fake API: the logs by day, the
-// choice of a person, "Show more", Undo and Remove, and the way to How often.
+// choice of a person, "Show more", edit mode with Remove, and the way to How often.
 
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -270,7 +270,7 @@ describe('show more', () => {
   })
 })
 
-describe('undo and remove', () => {
+describe('edit mode', () => {
   // The names of the buttons in each row, newest log first.
   function rowButtons() {
     return screen
@@ -278,8 +278,49 @@ describe('undo and remove', () => {
       .map((row) => within(row).queryByRole('button')?.getAttribute('aria-label') ?? null)
   }
 
-  it('a member can take back only their own logs: Undo for 24 hours, then Remove up to 30 days', async () => {
-    setUp({
+  async function startEditing(user) {
+    await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+  }
+
+  it('shows no button in the rows before the pencil, and none after "Done"', async () => {
+    const { user } = setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 2)] })
+    await screen.findAllByRole('listitem')
+    expect(rowButtons()).toEqual([null, null])
+
+    await startEditing(user)
+    // The same words as on Chores. "How often" steps aside, as "Show" does there.
+    const done = screen.getByRole('button', { name: 'Done' })
+    expect(done).toHaveFocus()
+    expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'How often' })).not.toBeInTheDocument()
+    expect(rowButtons()).toEqual(['Remove Dishes by Alp', null])
+
+    await user.click(done)
+    expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'How often' })).toBeInTheDocument()
+    expect(rowButtons()).toEqual([null, null])
+  })
+
+  it('keeps the room of the button in every row, so nothing moves', async () => {
+    const { user } = setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 2)] })
+    const rooms = () =>
+      screen.getAllByRole('listitem').map((row) => row.querySelectorAll('.size-10').length)
+    await screen.findByRole('button', { name: 'Edit list' })
+
+    expect(rooms()).toEqual([1, 1])
+    await startEditing(user)
+    expect(rooms()).toEqual([1, 1])
+  })
+
+  it('has no pencil for a person who can remove none of the logs', async () => {
+    setUp({ logs: [makeLog(1, mia, 1), makeLog(2, alp, 30 * DAY_HOURS + 1)] })
+
+    await screen.findAllByRole('listitem')
+    expect(screen.queryByRole('button', { name: 'Edit list' })).not.toBeInTheDocument()
+  })
+
+  it('lets a member remove only their own logs, up to 30 days', async () => {
+    const { user } = setUp({
       logs: [
         makeLog(1, alp, 23),
         makeLog(2, mia, 23),
@@ -288,10 +329,10 @@ describe('undo and remove', () => {
         makeLog(5, alp, 30 * DAY_HOURS + 1),
       ],
     })
-    await screen.findAllByRole('listitem')
+    await startEditing(user)
 
     expect(rowButtons()).toEqual([
-      'Undo Dishes by Alp',
+      'Remove Dishes by Alp',
       null,
       'Remove Dishes by Alp',
       'Remove Dishes by Alp',
@@ -299,8 +340,8 @@ describe('undo and remove', () => {
     ])
   })
 
-  it('an admin can remove the logs of everyone up to 30 days', async () => {
-    setUp({
+  it('lets an admin remove the logs of everyone up to 30 days', async () => {
+    const { user } = setUp({
       user: { ...alpInFlat, role: 'admin' },
       logs: [
         makeLog(1, mia, 1),
@@ -308,18 +349,19 @@ describe('undo and remove', () => {
         makeLog(3, mia, 30 * DAY_HOURS + 1),
       ],
     })
-    await screen.findAllByRole('listitem')
+    await startEditing(user)
 
     expect(rowButtons()).toEqual(['Remove Dishes by Mia', 'Remove Dishes by Mia', null])
   })
 
-  it('an own log older than 24 hours asks first, with the chore and the day', async () => {
+  it('asks first, with the chore and the day, then removes the log and says so', async () => {
     // Typed in 5 days ago, for Wednesday 4 March 2026.
     const old = makeLog(3, alp, 5 * DAY_HOURS, { completedAt: '2026-03-04T11:00:00.000Z' })
     const { routes, fetchMock, user } = setUp({ logs: [old] })
     routes['DELETE /api/completions/3'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
 
     const question = screen.getByText(/^Remove your "Dishes" from/)
     expect(question).toHaveTextContent(
@@ -332,49 +374,60 @@ describe('undo and remove', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(1)
   })
 
-  it('undo deletes the log, says so and moves the focus to the next log', async () => {
+  it('asks first also for your own log of today, and moves the focus to the next log', async () => {
     const { routes, fetchMock, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
     routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
     expect(rowTexts()).toHaveLength(1)
     expect(screen.getByRole('listitem')).toHaveFocus()
   })
 
-  it('after an undo of the only log, the focus goes to the heading', async () => {
+  it('moves the focus to the heading after the only log is removed, and ends', async () => {
     const { routes, user } = setUp({ logs: [makeLog(1, alp, 1)] })
     routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument()
   })
 
-  it('a failed undo keeps the log and shows the error in its row', async () => {
-    const { routes, user } = setUp({ logs: [makeLog(2, alp, 1), makeLog(1, mia, 30)] })
-    routes['DELETE /api/completions/2'] = { status: 503, body: { error: 'The database is down.' } }
-
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+  it('keeps the log when a remove fails, with the error in its row, until "Cancel"', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(3, alp, 5), makeLog(1, mia, 30)] })
+    routes['DELETE /api/completions/3'] = { status: 503, body: { error: 'The database is down.' } }
+    await startEditing(user)
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     const error = await findMessage('alert', 'The database is down.')
     expect(error.closest('li')).toBe(screen.getAllByRole('listitem')[0])
     expect(rowTexts()).toHaveLength(2)
-  })
-
-  it('clears the error of a failed remove on "Cancel"', async () => {
-    const { routes, user } = setUp({ logs: [makeLog(3, alp, 5 * DAY_HOURS)] })
-    routes['DELETE /api/completions/3'] = { status: 503, body: { error: 'The database is down.' } }
-    await user.click(await screen.findByRole('button', { name: 'Remove Dishes by Alp' }))
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-
     expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+  })
+
+  it('closes an open question with "Done"', async () => {
+    const { user } = setUp({ logs: [makeLog(1, alp, 1)] })
+    await startEditing(user)
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    expect(screen.getByText(/^Remove your "Dishes"/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByText(/^Remove your "Dishes"/)).not.toBeInTheDocument()
+
+    await startEditing(user)
+    expect(screen.queryByText(/^Remove your "Dishes"/)).not.toBeInTheDocument()
   })
 
   it('takes out a log that is gone already, and says so', async () => {
@@ -383,14 +436,16 @@ describe('undo and remove', () => {
       status: 404,
       body: { error: 'This log is gone already.' },
     }
+    await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Undo Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
     expect(rowTexts()).toHaveLength(1)
   })
 
-  it("an admin removes someone else's log only after a confirm", async () => {
+  it("lets an admin remove someone else's log only after a confirm", async () => {
     const yesterday = new Date(Date.now() - DAY_HOURS * HOUR_MS).toISOString()
     const { routes, fetchMock, user } = setUp({
       user: { ...alpInFlat, role: 'admin' },
@@ -401,11 +456,7 @@ describe('undo and remove', () => {
       ],
     })
     routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
-
-    // Your own log keeps one-tap Undo.
-    expect(await screen.findByRole('button', { name: 'Undo Dishes by Alp' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Undo Dishes by Mia' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
+    await startEditing(user)
 
     const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
     await user.click(remove)

@@ -37,7 +37,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `src/pages/` | One file per page. |
 | `src/tasks/` | The parts of the tasks page. |
 | `src/stats/` | The parts of How often and of the page of one chore. |
-| `src/logbook/` | The list of logs by day, with Undo and Remove, and its paging. |
+| `src/logbook/` | The list of logs by day, with Remove in edit mode, and its paging. |
 | `src/people/` | The color and letters of a person, the bar with each person's share, and the buttons that pick a person on Stats and How often. |
 | `src/period/` | The choice of a period: a heading with a list on Points, How often and the page of a chore, and the list of the points note. |
 | `src/points/` | The points note on the tasks page, the points list on the Points page, and the period they share. |

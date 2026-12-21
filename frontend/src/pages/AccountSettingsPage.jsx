@@ -1,6 +1,6 @@
 // The account settings, opened by the gear on the profile page: your name,
 // email and password, log out and log out everywhere, and delete the
-// account. The arrow goes back to the profile.
+// account, each in a card. The arrow goes back to the profile.
 
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
@@ -35,9 +35,13 @@ export default function AccountSettingsPage() {
 
       {/* A saved name starts the form fresh. The Save button goes away with
           it, so the focus moves to the heading. */}
-      <UsernameForm key={user.username} onSaved={handleNameSaved} />
-      <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
-      <PasswordForm onSaved={() => showBriefly('Password changed. Other phones are logged out.')} />
+      <section className="card mt-4">
+        <UsernameForm key={user.username} onSaved={handleNameSaved} />
+        <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
+        <PasswordForm
+          onSaved={() => showBriefly('Password changed. Other phones are logged out.')}
+        />
+      </section>
       <LogOutButtons />
 
       {household.data && <DeleteAccountSection group={household.data.group} />}

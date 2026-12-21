@@ -1,16 +1,22 @@
 // The Stats page, tab 3: every log of the household, day by day, newest first,
 // for everyone or for one person. The picked person is in the address
 // (?person=2), so a reload keeps the pick. The button by the heading opens how
-// often each chore was done (HowOftenPage), for the same person.
+// often each chore was done (HowOftenPage), for the same person. The pencil
+// ("Edit list") turns on edit mode, where a log can be removed. Someone who can
+// remove none of the logs sees no pencil.
 
+import { useState } from 'react'
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import AppHeader from '../components/AppHeader'
+import { EditBar, EditSwitch } from '../components/EditMode'
 import { ForwardIcon } from '../components/icons'
 import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
+import StatusMessage from '../components/StatusMessage'
 import { useKeptScroll } from '../keptPlace'
+import { canRemove } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import PersonPicker from '../people/PersonPicker'
@@ -25,6 +31,9 @@ export default function StatsPage() {
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
   const logs = useLogPages(person ? `/completions/page?userId=${person}` : '/completions/page')
+  const [editOn, setEditOn] = useState(false)
+  const canEdit = logs.logs.some((log) => canRemove(log, user))
+  const editing = editOn && canEdit
   const loads = [household, logs]
   useKeptScroll(!loads.some((load) => load.loading))
 
@@ -60,6 +69,8 @@ export default function StatsPage() {
             members={members}
             heading={heading}
             DayHeading="h2"
+            canEdit={canEdit}
+            editing={editing}
             showChore
             empty={
               <div className="mt-6">
@@ -77,24 +88,28 @@ export default function StatsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        <div className="min-w-0 flex-1">
-          <PageArt name="pages/stats-clipboard" className="mx-auto" />
-        </div>
-      </AppHeader>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <AppHeader art={<PageArt name="pages/stats-clipboard" />} />
+      <EditBar editing={editing}>
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Stats
         </h1>
-        <Link
-          to={`/stats/how-often${personSearch(person)}`}
-          state={{ back: `/stats${personSearch(person)}` }}
-          className="button-outline flex items-center gap-1 pr-1.5"
-        >
-          How often
-          <ForwardIcon />
-        </Link>
-      </div>
+        {!editing && (
+          <Link
+            to={`/stats/how-often${personSearch(person)}`}
+            state={{ back: `/stats${personSearch(person)}` }}
+            className="button-outline flex items-center px-2.5 pr-1 min-[360px]:ml-1"
+          >
+            How often
+            <ForwardIcon />
+          </Link>
+        )}
+        {canEdit && (
+          <div className="ml-auto">
+            <EditSwitch editing={editing} onToggle={() => setEditOn((on) => !on)} />
+          </div>
+        )}
+      </EditBar>
+      <StatusMessage text={editing ? 'Edit mode is on.' : null} className="sr-only" />
       {content()}
     </main>
   )

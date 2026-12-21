@@ -78,11 +78,7 @@ export default function HouseholdPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader>
-        <div className="min-w-0 flex-1">
-          <Cottage />
-        </div>
-      </AppHeader>
+      <AppHeader art={<Cottage />} />
       {/* From the user, which /auth/me loads, so it needs no load of its own. */}
       <HouseholdHeading
         group={user.group}

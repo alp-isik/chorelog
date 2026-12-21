@@ -10,7 +10,7 @@
   {
     "name": "Stats",
     "path": "/stats",
-    "note": "Everyone's logs, day by day. Pick a person for only their logs."
+    "note": "Everyone's logs, day by day. Pick a person for only their logs. The pencil turns on edit mode, to remove a wrong log."
   },
   {
     "name": "How often",

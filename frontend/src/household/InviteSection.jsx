@@ -41,7 +41,7 @@ export default function InviteSection({ name, code, onChanged }) {
   }
 
   return (
-    <section className="card mt-6">
+    <section className="card mt-4">
       <h2 className="font-marker text-2xl font-bold">Invite code</h2>
       <p className="mt-1 text-muted">New people join with it. Only admins see it.</p>
       <div className="mt-4">

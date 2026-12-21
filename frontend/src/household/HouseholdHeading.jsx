@@ -138,8 +138,8 @@ function EditForm({ group, onCancel, onSaved }) {
         </select>
       </label>
       <ErrorMessage id={errorId} text={error?.text} />
-      <div className="flex gap-2">
-        <button type="submit" aria-disabled={sending} className="button-primary flex-1">
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={sending} className="button-primary w-auto grow">
           {sending ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onCancel} className="button-outline px-4">

@@ -2,6 +2,16 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, one look on every page
+
+- The header has the same height everywhere, so the logo, the name and the light/dark button stay in their spot from page to page. The logo has no light box around it at night.
+- The tabs have words under their icons: Chores, Points, Stats, Profile.
+- Stats and the logs of a chore are calm: no trash can and no Undo on the rows. The pencil of Chores is there too, and in edit mode the logs that you may remove show their trash can. No row moves when it opens.
+- Roles are one quiet word, the arrow of a chore row stands in one spot, and the account settings are cards with buttons of one width.
+- Measured in Chrome on 8 pages at 390 and 320 px, on a desktop and with 200% text, light and dark.
+
+![Stats before and in edit mode by day, Chores and the account settings by night](images/2026-12-22-one-look.webp)
+
 ## 2026-12-22, a Points tab, a Household page and a fuller Profile
 
 - Tab 2 is Points: the podium and everyone's points in a period, and nothing else.

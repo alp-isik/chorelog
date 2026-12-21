@@ -22,6 +22,9 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
 // height of the whole row on the sheet, so the pictures keep their sizes next to each other. A
 // centered picture alone on its original is a sheet of one: parts 1.
+// onCard: the drawing stands on a light card, as on an app icon. The card is cut out too, up to the
+// dark line around the drawing.
+
 // A category picture painted alone, level with the text.
 function single(name, source, height = 112) {
   return [{ name, source, parts: 1, part: 0, height, centered: true }]
@@ -40,13 +43,13 @@ function sheet(source, names) {
 }
 
 const PICTURES = [
-  { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 220 },
-  { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 220 },
+  { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 176 },
+  { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 176 },
   { name: 'pages/login-door', source: 'login-door', height: 208 },
   { name: 'pages/register-key', source: 'register-key-2', height: 208 },
   { name: 'pages/start-boxes', source: 'start-boxes', height: 176 },
-  { name: 'pages/profile-trophies', source: 'profile-trophies', height: 200 },
-  { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 208 },
+  { name: 'pages/profile-trophies', source: 'profile-trophies', height: 176 },
+  { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 176 },
   // The clipboard with ticks and a pencil, on Stats: the household's log book.
   { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
   // The fridge with the star chart, the first of the two on its sheet.
@@ -142,8 +145,9 @@ const PICTURES = [
     height: 112,
     centered: true,
   },
-  // The clipboard house, the third of the logo options: in the header, and big for the icons.
-  { name: 'logo/header', source: 'logos', parts: 3, part: 2, height: 64 },
+  // The clipboard house, the third of the logo options: in the header with no card, so it shows no
+  // light box on the dark board, and big for the icons.
+  { name: 'logo/header', source: 'logos', parts: 3, part: 2, height: 64, onCard: true },
   { name: 'logo/large', source: 'logos', parts: 3, part: 2, height: 512, onPage: false },
 ]
 
@@ -151,7 +155,7 @@ const PICTURES = [
 const MAX_BYTES = 60 * 1024
 
 // Runs in the page. Takes a data URL of the original, returns the WebP as base64 and its size.
-async function cutPicture({ url, height, maxBytes, part, parts, centered }) {
+async function cutPicture({ url, height, maxBytes, part, parts, centered, onCard }) {
   const image = new Image()
   image.src = url
   await image.decode()
@@ -255,6 +259,37 @@ async function cutPicture({ url, height, maxBytes, part, parts, centered }) {
     p[k + 1] = Math.max(0, Math.min(green, Math.max(red, blue) + 20))
     p[k + 3] = Math.round(alpha * 255)
   }
+
+  // The card: every light pixel that a flood from the clear edge reaches. A pixel on the edge of the
+  // drawing's line is a mix of the line and the card: its alpha is how much of the line it holds.
+  if (onCard) {
+    const CARD = 205
+    const LINE = 60
+    const lightness = (i) => (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]) / 3
+    const isCard = new Uint8Array(w * h)
+    for (let i = 0; i < w * h; i++) if (p[i * 4 + 3] === 0) stack.push(i)
+    while (stack.length > 0) {
+      const i = stack.pop()
+      if (isCard[i] || (p[i * 4 + 3] === 255 && lightness(i) < LINE + 20)) continue
+      isCard[i] = 1
+      const x = i % w
+      if (x > 0) stack.push(i - 1)
+      if (x < w - 1) stack.push(i + 1)
+      if (i >= w) stack.push(i - w)
+      if (i < w * (h - 1)) stack.push(i + w)
+    }
+    for (let i = 0; i < w * h; i++) {
+      if (!isCard[i]) continue
+      const k = i * 4
+      const alpha = p[k + 3] < 255 ? 0 : (CARD - lightness(i)) / (CARD - LINE)
+      p[k] = 84
+      p[k + 1] = 50
+      p[k + 2] = 30
+      p[k + 3] = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
+    }
+    // The card gave the sheet its top and bottom: the drawing has its own.
+    parts = 0
+  }
   context.putImageData(pixels, 0, 0)
 
   // Trim to the pixels that show, with a small margin.
@@ -336,10 +371,19 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
   const sizes = {}
-  for (const { name, height, source, part = 0, parts = 0, centered, onPage = true } of PICTURES) {
+  for (const {
+    name,
+    height,
+    source,
+    part = 0,
+    parts = 0,
+    centered,
+    onCard,
+    onPage = true,
+  } of PICTURES) {
     const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
-    const options = { url, height, maxBytes: MAX_BYTES, part, parts, centered }
+    const options = { url, height, maxBytes: MAX_BYTES, part, parts, centered, onCard }
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
