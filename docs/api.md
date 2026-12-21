@@ -42,7 +42,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members, with the role and the color of each (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
-| GET | `/group/points?period=week` | member | Points, role and color per member, highest first. `period` is `week` (default), `day` (today), `month`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
+| GET | `/group/points?period=week` | member | Points, role and color per member, highest first. `period` is `week` (default), `day` (today), `month`, `year`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
 | PATCH | `/group/my-color` | member | Pick my color: `color` is `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `teal` or `brown`. 409 when someone else in the household has it |
 | POST | `/group/leave` | member | Leave the household (an owner with others must hand it over first) |
 | POST | `/group/invite-code` | admin | Make a new invite code |

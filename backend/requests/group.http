@@ -102,7 +102,7 @@ Content-Type: application/json
 POST {{baseUrl}}/group/invite-code
 Authorization: Bearer {{token}}
 
-### Points this week (also: month, all)
+### Points this week (also: month, year, all)
 GET {{baseUrl}}/group/points?period=week
 Authorization: Bearer {{token}}
 
