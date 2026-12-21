@@ -22,6 +22,23 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
 // height of the whole row on the sheet, so the pictures keep their sizes next to each other. A
 // centered picture alone on its original is a sheet of one: parts 1.
+// A category picture painted alone, level with the text.
+function single(name, source, height = 112) {
+  return [{ name, source, parts: 1, part: 0, height, centered: true }]
+}
+
+// A sheet of category pictures in a row: names from left to right, in src/assets/categories/.
+function sheet(source, names) {
+  return names.map((name, part) => ({
+    name: `categories/${name}`,
+    source,
+    parts: names.length,
+    part,
+    height: 112,
+    centered: true,
+  }))
+}
+
 const PICTURES = [
   { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 220 },
   { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 220 },
@@ -99,65 +116,23 @@ const PICTURES = [
     centered: true,
   },
   // The armchair with a blanket and a plant, next to "Home".
-  {
-    name: 'categories/home',
-    source: 'category-home',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  // The general pictures, for the categories with no known word (src/tasks/categoryPictures.js).
-  // The basket of cleaning things with a notepad is also for "Other".
-  {
-    name: 'categories/general/basket',
-    source: 'category-general',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/general/toolbox',
-    source: 'category-general-toolbox',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/general/plant',
-    source: 'category-general-plant',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/general/lamp',
-    source: 'category-general-lamp',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/general/books',
-    source: 'category-general-books',
-    parts: 1,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/general/box',
-    source: 'category-general-box',
-    parts: 1,
-    part: 0,
-    // Lower: a full box at the full height looked heavier than the others.
-    height: 100,
-    centered: true,
-  },
+  ...single('categories/home', 'category-home'),
+  // Single pictures of the category library (src/tasks/categoryLibrary.js), named after their
+  // category. The basket of cleaning things is for "Other".
+  ...single('categories/other', 'category-general'),
+  ...single('categories/repairs', 'category-general-toolbox'),
+  ...single('categories/plants', 'category-general-plant'),
+  ...single('categories/lights', 'category-general-lamp'),
+  ...single('categories/homework', 'category-general-books'),
+  // Lower: a full box at the full height looked heavier than the others.
+  ...single('categories/mail', 'category-general-box', 100),
+  // The sheets of 6 of the category library, from left to right.
+  ...sheet('categories-c', ['dishes', 'cooking', 'pantry', 'lunch-box', 'recycling', 'compost']),
+  ...sheet('categories-d', ['vacuum', 'mopping', 'dusting', 'windows', 'ironing', 'bed']),
+  ...sheet('categories-e', ['shoes', 'kids', 'toys', 'sewing', 'baby', 'elderly-care']),
+  ...sheet('categories-f', ['dog', 'fish', 'bird', 'rabbit', 'litter-box', 'vet']),
+  ...sheet('categories-g', ['garden', 'lawn', 'firewood', 'snow', 'pool', 'bike']),
+  ...sheet('categories-h', ['car', 'hallway', 'paperwork', 'gym', 'holidays', 'tech']),
   // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
   {
     name: 'categories/your-usual',

@@ -9,7 +9,7 @@ import sizes from '../assets/sizes.json'
 import './page-art.css'
 
 // Not the large logo: no page shows it, it is for scripts/make-icons.js.
-const urls = import.meta.glob(['../assets/**/*.webp', '!../assets/logo/large.webp'], {
+const urls = import.meta.glob(['../assets/*/*.webp', '!../assets/logo/large.webp'], {
   eager: true,
   import: 'default',
   query: '?url',
