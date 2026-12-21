@@ -23,7 +23,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - **What can it hold?** Only things that no other tab shows. Ideas: the streak prizes (see Ideas: badges at 5, 10, 20, 50, 100 and 365 days, with the next one in sight), your longest streak, your household with a way to switch or leave, "member since".
   - **Should the settings open on Profile itself?** Proposal: name and color right there, as they are about you. Email, password, leave and delete stay behind "Account", so nobody taps Delete by accident. This would change the decision "account settings on their own page" of 2026-12-18.
   - **Is the streak in the right place?** Proposal: yes, it is about you. The other choice is a small flame on Chores, where you log and keep it alive. Not on both.
-- **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the household name on Household and your name on Profile break after each letter, and Profile scrolls 24 px to the side. The picture beside the name takes the room: put the name under it there.
+- **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the household name on Household, your name on Profile and the chore names in the rows on Chores (found 2026-12-21) break after each letter, and Profile scrolls 24 px to the side. The picture beside the name takes the room: put the name under it there.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
