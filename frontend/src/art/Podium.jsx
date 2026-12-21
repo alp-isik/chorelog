@@ -1,4 +1,4 @@
-// The podium next to the "Points" heading of the Household page. One step for
+// The podium next to the "Points" heading of the Points page. One step for
 // each of the top 3 with points, in that person's color and with their
 // letters (markOf.js), so 1, 2 or 3 steps and no empty ones. The height is the
 // place: people with the same points share it. The points list under it has the

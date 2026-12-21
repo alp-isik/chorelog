@@ -205,9 +205,8 @@ export function ChoresIcon() {
   )
 }
 
-// A podium: the Household page is where everyone's points are. Not a house,
-// because a house on a tab bar reads as "home", the main page.
-export function HouseholdIcon() {
+// A podium: everyone's points.
+export function PointsIcon() {
   return (
     <LineIcon size={TAB_SIZE}>
       <path d="M3 20.5 L21 20.5" />

@@ -1,4 +1,5 @@
 // The top of a page under a tab: an arrow back, and the page's h1 beside it.
+// With large text the h1 goes under the arrow: it has no room beside it.
 
 import { Link, useLocation, useNavigate } from 'react-router'
 import { backLabel } from './backLabel'
@@ -23,24 +24,26 @@ export default function PageHeading({ heading, back, children }) {
   }
 
   return (
-    <div className="mt-4 flex items-start gap-3">
-      <Link
-        to={back}
-        replace={Boolean(state?.back)}
-        onClick={handleClick}
-        aria-label={label}
-        title={label}
-        className="button-icon"
-      >
-        <BackIcon />
-      </Link>
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="min-w-0 font-marker text-4xl font-bold break-words"
-      >
-        {children}
-      </h1>
+    <div className="@container mt-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <Link
+          to={back}
+          replace={Boolean(state?.back)}
+          onClick={handleClick}
+          aria-label={label}
+          title={label}
+          className="button-icon"
+        >
+          <BackIcon />
+        </Link>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="min-w-0 flex-1 font-marker text-4xl font-bold break-words @max-[14rem]:basis-full"
+        >
+          {children}
+        </h1>
+      </div>
     </div>
   )
 }

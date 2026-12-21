@@ -1,5 +1,5 @@
 // The period a page counts logs in: all time, this year, month or week, today,
-// or a range of days. The points (the note on Chores and the Household page),
+// or a range of days. The points (the note on Chores and the Points page),
 // How often and a chore's page share it. The days start in the household's
 // time zone, as the API counts them.
 

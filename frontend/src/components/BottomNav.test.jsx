@@ -25,23 +25,23 @@ function expectTabs(bar, names) {
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores, Household, Stats and Profile, with Chores open on the home page', async () => {
+  it('shows a member Chores, Points, Stats and Profile, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Household', 'Stats', 'Profile'])
+    expectTabs(bar, ['Chores', 'Points', 'Stats', 'Profile'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
-    expect(bar.getByRole('link', { name: 'Household' })).not.toHaveAttribute('aria-current')
+    expect(bar.getByRole('link', { name: 'Points' })).not.toHaveAttribute('aria-current')
   })
 
   it('shows an admin the same tabs, and moves the open tab on a tap', async () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Household', 'Stats', 'Profile'])
+    expectTabs(bar, ['Chores', 'Points', 'Stats', 'Profile'])
 
-    await user.click(bar.getByRole('link', { name: 'Household' }))
-    expect(bar.getByRole('link', { name: 'Household' })).toHaveAttribute('aria-current', 'page')
+    await user.click(bar.getByRole('link', { name: 'Points' }))
+    expect(bar.getByRole('link', { name: 'Points' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Chores' })).not.toHaveAttribute('aria-current')
   })
 

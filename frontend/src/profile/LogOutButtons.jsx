@@ -33,8 +33,9 @@ export default function LogOutButtons() {
   }
 
   return (
-    <div className="mt-8">
-      <div className="flex flex-wrap gap-2">
+    <section className="card mt-4">
+      <h2 className="font-marker text-2xl font-bold">Log out</h2>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
         <button type="button" onClick={logout} className="button-outline">
           Log out
         </button>
@@ -59,6 +60,6 @@ export default function LogOutButtons() {
         </ConfirmStep>
       )}
       <ErrorMessage text={error} className="mt-3" />
-    </div>
+    </section>
   )
 }

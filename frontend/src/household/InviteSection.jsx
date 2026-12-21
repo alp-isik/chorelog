@@ -1,6 +1,5 @@
 // Admins only: the invite code with a button that copies it, "Share invite"
-// for the join link, and a new code that stops the old one. Loads the code
-// itself: the API sends it only to admins.
+// for the join link, and a new code that stops the old one.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -8,38 +7,12 @@ import { apiRequest } from '../api'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import InviteCode from '../components/InviteCode'
-import LoadFailed from '../components/LoadFailed'
 import ShareInvite from '../components/ShareInvite'
 import { useMessages } from '../messages'
-import { useFetch } from '../useFetch'
 import { useSave } from '../useSave'
 
-export default function InviteSection() {
-  const household = useFetch('/group')
-
-  if (household.error) {
-    return (
-      <section className="mt-10">
-        <LoadFailed
-          title="The invite code did not load."
-          error={household.error}
-          onRetry={household.reload}
-        />
-      </section>
-    )
-  }
-  if (household.loading) {
-    return null
-  }
-  // No code: the role changed to member just now, and the page follows soon.
-  const { name, inviteCode } = household.data.group
-  if (!inviteCode) {
-    return null
-  }
-  return <Invite name={name} code={inviteCode} onChanged={household.reload} />
-}
-
-function Invite({ name, code, onChanged }) {
+// name: the household's. onChanged loads the code again.
+export default function InviteSection({ name, code, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const { showBriefly } = useMessages()
@@ -68,9 +41,9 @@ function Invite({ name, code, onChanged }) {
   }
 
   return (
-    <section className="mt-10">
+    <section className="card mt-4">
       <h2 className="font-marker text-2xl font-bold">Invite code</h2>
-      <p className="mt-1 text-muted">New people join with this code. Only admins see it.</p>
+      <p className="mt-1 text-muted">New people join with it. Only admins see it.</p>
       <div className="mt-4">
         {/* A new code starts with an empty status line. */}
         <InviteCode key={code} code={code} />

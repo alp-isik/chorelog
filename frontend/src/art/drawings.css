@@ -47,6 +47,13 @@
   flex: 0 1 auto;
 }
 
+/* With large text on a small screen, the heading leaves it no room. */
+@container (max-width: 14rem) {
+  .podium {
+    display: none;
+  }
+}
+
 .podium svg {
   display: block;
   width: 100%;
@@ -54,10 +61,13 @@
   transform: translateY(calc(10 / 144 * 100%));
 }
 
-/* The cottage at the left of the household's name, on the Household page. */
+/* The cottage at the top of the Household page, in the place of a painted
+   picture on the other pages, with sizes in px like those. */
 .cottage {
-  width: 5rem;
-  flex: none;
+  display: block;
+  width: 134px;
+  max-width: 100%;
+  height: auto;
 }
 
 /* The painted picture of a chore category, and the paw prints of a pet
@@ -89,4 +99,72 @@
 .step {
   --step-top: color-mix(in srgb, var(--step), #fff 55%);
   --step-side: color-mix(in srgb, var(--step), var(--pencil) 22%);
+}
+
+/* A prize on Profile. Won: gold with a red and a blue ribbon. */
+.rosette {
+  --gold: #ffb527;
+  --ribbon-red: #f46c55;
+  --ribbon-blue: #6f9ee8;
+  display: block;
+  width: 100%;
+  max-width: 3.25rem;
+  height: auto;
+  stroke-width: 2.6;
+}
+
+:root[data-theme='dark'] .rosette {
+  --gold: #ffc64a;
+  --ribbon-red: #ea6d5e;
+  --ribbon-blue: #7ea3e6;
+}
+
+.rosette text {
+  font-family: var(--font-marker);
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--color-ink);
+  stroke: none;
+}
+
+.rosette[data-state='won'] .petals {
+  fill: var(--gold);
+}
+
+.rosette[data-state='won'] .tail-left {
+  fill: var(--ribbon-red);
+}
+
+.rosette[data-state='won'] .tail-right {
+  fill: var(--ribbon-blue);
+}
+
+.rosette[data-state='won'] .middle {
+  fill: var(--cream);
+  stroke-width: 2;
+}
+
+/* Dark on the cream middle in both modes. */
+.rosette[data-state='won'] text {
+  fill: #3a2a24;
+}
+
+.rosette[data-state='next'] {
+  stroke: var(--color-ink);
+}
+
+.rosette[data-state='next'] .petals,
+.rosette[data-state='next'] .tail-left,
+.rosette[data-state='next'] .tail-right {
+  fill: var(--color-paper);
+}
+
+.rosette[data-state='ahead'] {
+  stroke: var(--color-muted);
+  stroke-dasharray: 4 4;
+}
+
+.rosette[data-state='ahead'] text {
+  fill: var(--color-muted);
 }

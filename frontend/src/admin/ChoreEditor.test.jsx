@@ -312,7 +312,9 @@ describe('categories', () => {
     await user.type(await screen.findByLabelText('New category'), '  Pets ')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([{ name: 'Pets' }])
+    expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([
+      { name: 'Pets', picture: null },
+    ])
     expect(await findMessage('status', 'Added the category Pets.')).toBeInTheDocument()
     expect(screen.getByLabelText('New category')).toHaveValue('')
     expect(sentBodies(fetchMock, 'GET', '/api/categories')).toHaveLength(2)
@@ -358,7 +360,7 @@ describe('categories', () => {
     routes['PATCH /api/categories/1'] = { body: { category: { id: 1, name: 'Kitchen stuff' } } }
     await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Rename Kitchen' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit Kitchen' }))
     const field = screen.getByLabelText('New name for Kitchen')
     expect(field).toHaveFocus()
     await user.type(field, ' stuff')
@@ -366,16 +368,119 @@ describe('categories', () => {
 
     expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([{ name: 'Kitchen stuff' }])
     expect(await findMessage('status', 'Renamed Kitchen to Kitchen stuff.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Kitchen' })).toHaveFocus()
   })
 
-  it('goes back to the pencil when a rename is cancelled', async () => {
+  it('goes back to the pencil when an edit is cancelled', async () => {
     const { user } = setUp()
     await startEditing(user)
 
-    await user.click(await screen.findByRole('button', { name: 'Rename Kitchen' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit Kitchen' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(screen.getByRole('button', { name: 'Rename Kitchen' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Edit Kitchen' })).toHaveFocus()
+  })
+
+  describe('its picture', () => {
+    function pictureIn(element) {
+      return element.querySelector('img')?.getAttribute('src') ?? null
+    }
+
+    async function openPictures(user, buttonName) {
+      await user.click(screen.getByRole('button', { name: buttonName }))
+      return within(screen.getByRole('dialog', { name: 'Pick a picture' }))
+    }
+
+    it('is picked from the whole library, saved alone, and shown by the name', async () => {
+      const { routes, fetchMock, user } = setUp()
+      const picked = { ...kitchen, picture: 'pantry' }
+      routes['PATCH /api/categories/1'] = () => {
+        routes['GET /api/tasks'].body.tasks = [{ ...dishes, category: picked }]
+        routes['GET /api/categories'].body.categories = [garden, picked]
+        return { body: { category: picked } }
+      }
+      await startEditing(user)
+      await user.click(await screen.findByRole('button', { name: 'Edit Kitchen' }))
+
+      const sheet = await openPictures(user, 'Picture: Kitchen')
+      expect(sheet.getAllByRole('radio')).toHaveLength(53)
+      expect(sheet.getByRole('radio', { name: 'By the name' })).toBeChecked()
+      await user.click(sheet.getByRole('radio', { name: 'Pantry' }))
+
+      // One tap picks and closes. Nothing is saved before "Save".
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      const button = screen.getByRole('button', { name: 'Picture: Pantry' })
+      expect(button).toHaveFocus()
+      expect(pictureIn(button)).toMatch(/pantry/)
+      expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([])
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await findMessage('status', 'Saved Kitchen.')).toBeInTheDocument()
+      expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([{ picture: 'pantry' }])
+      const heading = screen.getByRole('heading', { name: 'Kitchen' })
+      await waitFor(() => expect(pictureIn(heading)).toMatch(/pantry/))
+      // Out of edit mode too.
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+      expect(pictureIn(screen.getByRole('heading', { name: 'Kitchen' }))).toMatch(/pantry/)
+    })
+
+    it('goes back to the one by the name', async () => {
+      const picked = { ...kitchen, picture: 'dog' }
+      const { routes, fetchMock, user } = setUp({ tasks: [{ ...dishes, category: picked }] })
+      routes['GET /api/categories'].body.categories = [picked]
+      routes['PATCH /api/categories/1'] = { body: { category: kitchen } }
+      await startEditing(user)
+      await user.click(await screen.findByRole('button', { name: 'Edit Kitchen' }))
+
+      const sheet = await openPictures(user, 'Picture: Dog')
+      expect(sheet.getByRole('radio', { name: 'Dog' })).toBeChecked()
+      await user.click(sheet.getByRole('radio', { name: 'By the name' }))
+      expect(screen.getByRole('button', { name: 'Picture: Kitchen' })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([{ picture: null }])
+    })
+
+    it('follows what is typed for a new category, until one is picked', async () => {
+      const { routes, fetchMock, user } = setUp()
+      routes['POST /api/categories'] = { status: 201, body: { category: { id: 3, name: 'Rex' } } }
+      await startEditing(user)
+      const field = await screen.findByLabelText('New category')
+      // No picture fits an empty name.
+      expect(screen.getByRole('button', { name: 'Pick a picture' })).toBeInTheDocument()
+
+      await user.type(field, 'Dog walks')
+      expect(screen.getByRole('button', { name: 'Picture: Dog' })).toBeInTheDocument()
+
+      const sheet = await openPictures(user, 'Picture: Dog')
+      await user.click(sheet.getByRole('radio', { name: 'Outdoors' }))
+      await user.clear(field)
+      await user.type(field, 'Rex')
+      expect(screen.getByRole('button', { name: 'Picture: Outdoors' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+
+      expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([
+        { name: 'Rex', picture: 'outdoors' },
+      ])
+      // The next category starts without it.
+      expect(await screen.findByRole('button', { name: 'Pick a picture' })).toBeInTheDocument()
+    })
+
+    it('is picked with the keyboard: the arrows look around, Enter closes and saves nothing', async () => {
+      const { fetchMock, user } = setUp()
+      await startEditing(user)
+      await user.click(await screen.findByRole('button', { name: 'Edit Kitchen' }))
+      const sheet = await openPictures(user, 'Picture: Kitchen')
+
+      sheet.getByRole('radio', { name: 'By the name' }).focus()
+      await user.keyboard('{ArrowDown}{ArrowDown}')
+      expect(sheet.getByRole('radio', { name: 'Anything' })).toBeChecked()
+      await user.keyboard('{Enter}')
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Picture: Anything' })).toHaveFocus()
+      expect(sentBodies(fetchMock, 'PATCH', '/api/categories/1')).toEqual([])
+    })
   })
 
   it('deletes a category only after a second tap that says where its chores go', async () => {

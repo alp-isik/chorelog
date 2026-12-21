@@ -1,4 +1,4 @@
-// [{ id, name, tasks }]. The API sorts by category name; tasks with no
+// [{ id, name, picture, tasks }]. The API sorts by category name; tasks with no
 // category go last, under "Other".
 export function groupByCategory(tasks) {
   const groups = []
@@ -11,7 +11,8 @@ export function groupByCategory(tasks) {
     }
     let group = groups.find((existing) => existing.id === task.category.id)
     if (!group) {
-      group = { id: task.category.id, name: task.category.name, tasks: [] }
+      const { id, name, picture } = task.category
+      group = { id, name, picture, tasks: [] }
       groups.push(group)
     }
     group.tasks.push(task)

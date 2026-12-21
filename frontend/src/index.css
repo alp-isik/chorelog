@@ -123,9 +123,24 @@
     @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
+  /* A word that is too long for its button breaks, with large text on a small phone. */
+  .button-primary,
+  .button-outline,
+  .button-danger {
+    @apply max-w-full break-words;
+  }
+
   /* An outline button for a remove, a leave or a delete. */
   .button-danger {
     @apply border-danger text-danger;
+  }
+
+  /* A box of paper around a small part of a page: the parts of the Household
+     page, and a form that opens in a page. The padding is in px, so large text
+     keeps its room. */
+  .card {
+    @apply rounded-xl border-2 border-ink bg-paper p-[16px];
+    background-image: var(--grain);
   }
 
   /* A label around a hidden radio button: one pick in a row of choices. */

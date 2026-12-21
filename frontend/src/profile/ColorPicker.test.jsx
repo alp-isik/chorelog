@@ -1,4 +1,4 @@
-// "Your color" in the account settings, through the whole app with a fake API: the
+// "Your color" on the profile page, through the whole app with a fake API: the
 // picks, the colors that others have, a failed save and the keyboard.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -21,6 +21,7 @@ function setUp({ members = [me, nora], routes: extra = {} } = {}) {
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group': groupAnswer(members),
+    'GET /api/completions': { body: { completions: [] } },
     'PATCH /api/group/my-color': ({ body }) => {
       saveColor(JSON.parse(body).color)
       return { body: {} }
@@ -32,7 +33,7 @@ function setUp({ members = [me, nora], routes: extra = {} } = {}) {
     routes['GET /api/group'] = groupAnswer([{ ...me, color }, ...members.slice(1)])
   }
   const fetchMock = mockApi(routes)
-  renderApp('/profile/settings')
+  renderApp('/profile')
   const sent = () => sentBodies(fetchMock, 'PATCH', '/api/group/my-color').map(({ color }) => color)
   return { routes, sent, saveColor, user: userEvent.setup() }
 }

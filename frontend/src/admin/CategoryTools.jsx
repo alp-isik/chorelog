@@ -1,77 +1,55 @@
-// Admin, in edit mode on Chores: a category heading with rename and
-// delete, and the form to add a category. A delete asks once more,
-// because the chores in it move to "Other".
+// Admin, in edit mode on Chores: a category heading with edit and delete, and
+// the form to add a category. Both forms have the name and the picture. A
+// delete asks once more, because the chores in it move to "Other".
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { changedFields } from '../changedFields'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon, TrashIcon } from '../components/icons'
 import CategoryHeading from '../tasks/CategoryHeading'
 import { useSave } from '../useSave'
+import CategoryPicture from './CategoryPicture'
 import { MAX_CATEGORY_NAME } from './choreInput'
 
-// onRename(name) and onDelete() run the API call, and throw when it failed.
+const NO_NAME = 'Give the category a name.'
+
+// onSave(changes) and onDelete() run the API call, and throw when it failed.
 // After a delete, the heading is gone: the part that draws it moves the focus
 // on.
-export function CategoryHeadingEditor({ category, onRename, onDelete }) {
-  // 'show', 'rename' or 'delete'
+export function CategoryHeadingEditor({ category, onSave, onDelete }) {
+  // 'show', 'edit' or 'delete'
   const [mode, setMode] = useState('show')
-  const [name, setName] = useState(category.name)
-  const { error, setError, saving, save } = useSave()
+  const { error, setError, save } = useSave()
   const heading = useRef(null)
-  const renameButton = useRef(null)
+  const editButton = useRef(null)
   const deleteButton = useRef(null)
-  const errorId = useId()
 
   // The form or the question goes away: the focus goes back to the button
   // that opened it.
   function close(button) {
     flushSync(() => {
       setMode('show')
-      setName(category.name)
       setError(null)
     })
     button.current.focus()
   }
 
-  async function handleRename(event) {
-    event.preventDefault()
-    if (!name.trim()) {
-      setError('Give the category a name.')
-      return
-    }
-    if (await save(() => onRename(name.trim()), `Could not rename ${category.name}.`)) {
-      flushSync(() => setMode('show'))
-      heading.current?.focus()
-    }
+  function handleSaved() {
+    flushSync(() => setMode('show'))
+    heading.current.focus()
   }
 
-  if (mode === 'rename') {
+  if (mode === 'edit') {
     return (
-      <form onSubmit={handleRename} className="py-1">
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <FormField
-              label={`New name for ${category.name}`}
-              required
-              autoFocus
-              maxLength={MAX_CATEGORY_NAME}
-              errorId={error ? errorId : undefined}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
-          <button type="submit" aria-disabled={saving} className="button-outline h-12">
-            Save
-          </button>
-          <button type="button" onClick={() => close(renameButton)} className="button-outline h-12">
-            Cancel
-          </button>
-        </div>
-        <ErrorMessage id={errorId} text={error} className="mt-1" />
-      </form>
+      <EditCategoryForm
+        category={category}
+        onSave={onSave}
+        onSaved={handleSaved}
+        onCancel={() => close(editButton)}
+      />
     )
   }
 
@@ -93,13 +71,18 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
 
   return (
     <div className="flex items-center gap-2">
-      <CategoryHeading ref={heading} tabIndex={-1} name={category.name} />
+      <CategoryHeading
+        ref={heading}
+        tabIndex={-1}
+        name={category.name}
+        picture={category.picture}
+      />
       <button
-        ref={renameButton}
+        ref={editButton}
         type="button"
-        onClick={() => setMode('rename')}
-        aria-label={`Rename ${category.name}`}
-        title="Rename"
+        onClick={() => setMode('edit')}
+        aria-label={`Edit ${category.name}`}
+        title="Edit"
         className="button-icon"
       >
         <PencilIcon />
@@ -118,39 +101,95 @@ export function CategoryHeadingEditor({ category, onRename, onDelete }) {
   )
 }
 
-// onAdd(name) runs the API call, and throws when it failed.
+function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
+  // What the API had when the form opened.
+  const [before] = useState({ name: category.name, picture: category.picture ?? null })
+  const [name, setName] = useState(before.name)
+  const [picture, setPicture] = useState(before.picture)
+  const { error, setError, saving, save } = useSave()
+  const errorId = useId()
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    if (!name.trim()) {
+      setError(NO_NAME)
+      return
+    }
+    const changes = changedFields(before, { name: name.trim(), picture })
+    if (await save(() => onSave(changes), `Could not save ${before.name}.`)) {
+      onSaved()
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="py-1">
+      {/* With large text, the name goes under the picture. */}
+      <div className="flex flex-wrap items-end gap-2">
+        <CategoryPicture name={name} picked={picture} onPick={setPicture} />
+        <div className="min-w-0 flex-1 basis-40">
+          <FormField
+            label={`New name for ${before.name}`}
+            required
+            autoFocus
+            maxLength={MAX_CATEGORY_NAME}
+            errorId={error ? errorId : undefined}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      </div>
+      <ErrorMessage id={errorId} text={error} className="mt-1" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
+          Save
+        </button>
+        <button type="button" onClick={onCancel} className="button-outline px-4">
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+// onAdd({ name, picture }) runs the API call, and throws when it failed.
 export function AddCategoryForm({ onAdd }) {
   const [name, setName] = useState('')
+  const [picture, setPicture] = useState(null)
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
 
   async function handleAdd(event) {
     event.preventDefault()
     if (!name.trim()) {
-      setError('Give the category a name.')
+      setError(NO_NAME)
       return
     }
-    if (await save(() => onAdd(name.trim()), `Could not add ${name.trim()}.`)) {
+    const added = { name: name.trim(), picture }
+    if (await save(() => onAdd(added), `Could not add ${added.name}.`)) {
       setName('')
+      setPicture(null)
     }
   }
 
   return (
-    <form onSubmit={handleAdd} className="mt-8 flex items-end gap-2">
-      <div className="min-w-0 flex-1">
-        <FormField
-          label="New category"
-          required
-          maxLength={MAX_CATEGORY_NAME}
-          errorId={error ? errorId : undefined}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <ErrorMessage id={errorId} text={error} className="mt-1" />
+    <form onSubmit={handleAdd} className="mt-8">
+      <div className="flex flex-wrap items-end gap-2">
+        <CategoryPicture name={name} picked={picture} onPick={setPicture} />
+        <div className="min-w-0 flex-1 basis-32">
+          <FormField
+            label="New category"
+            required
+            maxLength={MAX_CATEGORY_NAME}
+            errorId={error ? errorId : undefined}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <button type="submit" aria-disabled={saving} className="button-outline h-12">
+          Add
+        </button>
       </div>
-      <button type="submit" aria-disabled={saving} className="button-outline h-12">
-        Add
-      </button>
+      <ErrorMessage id={errorId} text={error} className="mt-1" />
     </form>
   )
 }

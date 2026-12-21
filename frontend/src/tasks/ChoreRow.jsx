@@ -183,9 +183,15 @@ export default function ChoreRow({
           {...chorePageFromList(task)}
           className="-ml-3 min-h-11 min-w-0 flex-1 rounded-lg py-2 pl-3 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10"
         >
-          <span className="flex items-center">
-            <span className="min-w-0 font-marker text-lg font-bold break-words">{task.name}</span>
-            <ForwardIcon />
+          {/* The arrow stands in one spot in every row: at the end, level with the
+              first line of the name. */}
+          <span className="flex items-start">
+            <span className="min-w-0 flex-1 font-marker text-lg font-bold break-words">
+              {task.name}
+            </span>
+            <span className="grid h-7 place-items-center">
+              <ForwardIcon />
+            </span>
           </span>{' '}
           {/* One line of fixed height, so the row keeps its height when the
               list loads again. With under 8rem left for who and when, that

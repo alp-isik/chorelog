@@ -1,10 +1,11 @@
 // Delete your account, with the current password. It leaves the household
-// first, like Leave. An owner with others must hand it over first: then
-// this section stays away, and the Leave section says so. The logs stay in
-// the household. After it, the app logs out.
+// first. An owner with others must hand it over first, on the Household page:
+// then this section says so. The logs stay in the household. After it, the app
+// logs out.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Link } from 'react-router'
 import { apiRequest } from '../api'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -39,28 +40,39 @@ export default function DeleteAccountSection({ group }) {
     }, 'Could not delete your account.')
   }
 
-  if (mustHandOver(user, group)) {
-    return null
+  if (mustHandOver(user, group.members)) {
+    return (
+      <section className="card mt-4">
+        <h2 className="font-marker text-2xl font-bold">Delete account</h2>
+        <p className="mt-1 text-muted">
+          You own {group.name}. To delete your account, make someone else the owner first.
+        </p>
+        <Link
+          to="/household"
+          state={{ back: '/profile/settings' }}
+          className="button-outline mt-3 block text-center"
+        >
+          Go to the household
+        </Link>
+      </section>
+    )
   }
 
   return (
-    <section className="mt-12">
+    <section className="card mt-4">
       <h2 className="font-marker text-2xl font-bold">Delete account</h2>
       {!open && (
         <button
           ref={openButton}
           type="button"
           onClick={() => setOpen(true)}
-          className="button-danger mt-3 block"
+          className="button-danger mt-3 w-full"
         >
           Delete account
         </button>
       )}
       {open && (
-        <form
-          onSubmit={handleSubmit}
-          className="mt-3 space-y-4 rounded-lg border-2 border-ink bg-paper p-4"
-        >
+        <form onSubmit={handleSubmit} className="mt-3 space-y-4">
           <p id={warningId} className="break-words">
             Your account closes for good, and you leave {group.name}. Your logs and their points
             stay there, under the name "Deleted member". Your email is removed, so you can sign up

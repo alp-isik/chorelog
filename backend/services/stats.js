@@ -156,7 +156,7 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
       where: { id: taskId, groupId },
       include: [
         { model: TaskOption, as: 'options' },
-        { model: Category, as: 'category', attributes: ['id', 'name'] },
+        { model: Category, as: 'category', attributes: ['id', 'name', 'picture'] },
       ],
     }),
   ])

@@ -1,11 +1,11 @@
 {
   "cats/stretch-day": {
-    "width": 350,
-    "height": 220
+    "width": 280,
+    "height": 176
   },
   "cats/sleep-night": {
-    "width": 303,
-    "height": 220
+    "width": 243,
+    "height": 176
   },
   "pages/login-door": {
     "width": 300,
@@ -20,18 +20,18 @@
     "height": 176
   },
   "pages/profile-trophies": {
-    "width": 352,
-    "height": 200
+    "width": 310,
+    "height": 176
   },
   "pages/manage-toolbox": {
-    "width": 245,
-    "height": 208
+    "width": 207,
+    "height": 176
   },
   "pages/stats-clipboard": {
     "width": 155,
     "height": 176
   },
-  "pages/household-fridge": {
+  "pages/points-fridge": {
     "width": 183,
     "height": 176
   },
@@ -244,7 +244,7 @@
     "height": 104
   },
   "logo/header": {
-    "width": 64,
+    "width": 63,
     "height": 64
   }
 }
