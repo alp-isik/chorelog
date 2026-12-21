@@ -4,7 +4,7 @@ const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
-const POINTS_PERIODS = ['week', 'last-week', 'month', 'all', 'range']
+const POINTS_PERIODS = ['day', 'week', 'month', 'all', 'range']
 
 // The only place where points are calculated. They are never stored.
 // option: null on a chore without options, and for a log with no pick.
@@ -19,9 +19,9 @@ function withPoints(completion) {
   return json
 }
 
-// Points per current member, with their role and color, since the start of this week
-// (from Monday) or this month, in last week, all time, or in a range of days
-// (from and to, both included).
+// Points per current member, with their role and color, since the start of today,
+// this week (from Monday) or this month, all time, or in a range of days (from and
+// to, both included).
 // The days start in the household's time zone, so everyone in it sees the same totals,
 // wherever they are.
 async function pointsPerMember(groupId, period = 'week', from = null, to = null) {

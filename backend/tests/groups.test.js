@@ -7,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  fakeClock,
 } = require('./helpers')
 const { User, Group, TaskCompletion } = require('../models')
 
@@ -572,6 +573,35 @@ describe('points per member', () => {
 
     expect(plain.body.period).toBe('week')
     expect(wrong.status).toBe(400)
+  })
+
+  test("today starts at midnight in the household's time zone", async () => {
+    // 00:05 on Saturday 16 January 2027 in Oslo (UTC+1). In UTC it is 23:05 on the 15th.
+    fakeClock('2027-01-15T23:05:00Z')
+    try {
+      const owner = await newUser('owner')
+      const member = await newMemberOf(owner, 'kid')
+      // 2 points x low priority (1) = 2 points per log.
+      const task = await createTask(owner, { name: 'Dishes', basePoints: 2, priority: 'low' })
+      await complete(owner, task, { completedAt: '2027-01-15T23:00:00Z', quantity: 2 }) // 00:00: 4 points
+      await complete(member, task, { completedAt: '2027-01-15T23:04:00Z' }) // 00:04: 2 points
+      await complete(member, task, { completedAt: '2027-01-15T22:59:00Z' }) // 23:59 Friday: not today
+
+      const res = await as(owner).get('/api/group/points?period=day')
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        period: 'day',
+        since: '2027-01-15T23:00:00.000Z',
+        until: null,
+      })
+      expect(res.body.members.map(({ username, points }) => ({ username, points }))).toEqual([
+        { username: 'owner', points: 4 },
+        { username: 'kid', points: 2 },
+      ])
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test("a range of days counts whole days in the household's time zone, both ends included", async () => {
