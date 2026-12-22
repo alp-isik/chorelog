@@ -323,10 +323,18 @@ describe('the page of a chore', () => {
     since: '2026-11-30T23:00:00.000Z',
     until: null,
     timeZone: 'Europe/Oslo',
-    times: 0,
-    people: [],
+    times: 1,
+    people: [
+      {
+        id: 2,
+        username: 'Mia',
+        isMember: true,
+        lastLoggedAt: '2026-12-18T10:00:00.000Z',
+        times: 1,
+      },
+    ],
     options: [],
-    days: [{ day: '2026-12-18', people: [] }],
+    days: [{ day: '2026-12-18', people: [{ id: 2, times: 1 }] }],
   }
   const choreRoutes = {
     'GET /api/stats/chores/10?period=month': { body: dishesStats },

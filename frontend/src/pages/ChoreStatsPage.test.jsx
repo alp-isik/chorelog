@@ -149,6 +149,73 @@ describe('the top of a chore page', () => {
   })
 })
 
+describe('your own log of today', () => {
+  const alp = { id: 1, username: 'Alp' }
+  const now = () => new Date().toISOString()
+  const undo = () => screen.findByRole('button', { name: 'Undo Make dinner' })
+
+  it('is on the page with Undo, and one tap takes it back', async () => {
+    const mine = makeLog(77, alp, { completedAt: now(), quantity: 2 })
+    const { routes, fetchMock, user } = setUp({ logs: [mine] })
+    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+
+    const button = await undo()
+    expect(screen.getByText(/^You logged Tacos 2× at \d/)).toBeInTheDocument()
+    await user.click(button)
+
+    expect(await findMessage('status', 'Undo: Make dinner: Tacos')).toBeInTheDocument()
+    expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
+    expect(within(await sectionOf('Logs')).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Make dinner' })).toHaveFocus()
+    await waitFor(() => expect(sentBodies(fetchMock, 'GET', STATS)).toHaveLength(2))
+  })
+
+  it('takes your last one, under a newer log of someone else', async () => {
+    const byMia = makeLog(79, { id: 2, username: 'Mia' }, { completedAt: now() })
+    const last = makeLog(78, alp, { completedAt: now(), option: { id: 40, label: 'Pasta' } })
+    const first = makeLog(77, alp, { completedAt: now() })
+    const { routes, user } = setUp({ logs: [byMia, last, first] })
+    routes['DELETE /api/completions/78'] = { body: { message: 'Completion deleted.' } }
+
+    await undo()
+    expect(screen.getByText(/^You logged Pasta at/)).toBeInTheDocument()
+    await user.click(await undo())
+
+    expect(await screen.findByText(/^You logged Tacos at/)).toBeInTheDocument()
+  })
+
+  it('is not there for a log of an earlier day, or of someone else', async () => {
+    const byMia = makeLog(78, { id: 2, username: 'Mia' }, { completedAt: now() })
+    setUp({ logs: [byMia, makeLog(77, alp)] })
+
+    await sectionOf('Logs')
+    expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
+  })
+
+  it('goes away with the reason when it is gone already', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(77, alp, { completedAt: now() })] })
+    routes['DELETE /api/completions/77'] = {
+      status: 404,
+      body: { error: 'This log is gone already.' },
+    }
+    await user.click(await undo())
+
+    expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
+    expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
+  })
+
+  it('shows the error when Undo fails, and can be tried again', async () => {
+    const { routes, user } = setUp({ logs: [makeLog(77, alp, { completedAt: now() })] })
+    routes['DELETE /api/completions/77'] = { status: 503, body: { error: 'Try again later.' } }
+    await user.click(await undo())
+    expect(await findMessage('alert', 'Try again later.')).toBeInTheDocument()
+
+    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+    await user.click(await undo())
+    expect(await findMessage('status', 'Undo: Make dinner: Tacos')).toBeInTheDocument()
+  })
+})
+
 describe('last done', () => {
   it('lists each person, newest first, and who never did it', async () => {
     setUp()
@@ -285,17 +352,31 @@ describe('how often', () => {
     expect(screen.queryByRole('heading', { name: 'What it was' })).not.toBeInTheDocument()
   })
 
-  it('says so when nothing was logged', async () => {
-    const stats = dinnerStats({
+  // lastLoggedAt: Alp's last time, or null when nobody ever did it.
+  function emptyWeek(lastLoggedAt) {
+    return dinnerStats({
       times: 0,
-      people: [person(1, 'Alp', true, null, 0), person(2, 'Mia', true, null, 0)],
+      people: [person(1, 'Alp', true, lastLoggedAt, 0), person(2, 'Mia', true, null, 0)],
       options: [],
       days: lastDayKeys(10).map((day) => ({ day, people: [] })),
     })
-    setUp({ stats })
+  }
+
+  it('says so when nothing was logged in the period', async () => {
+    const mine = makeLog(1, { id: 1, username: 'Alp' }, { completedAt: daysAgo(40) })
+    setUp({ stats: emptyWeek(daysAgo(40)), logs: [mine] })
 
     expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
-    expect(screen.getByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing logged yet.')).not.toBeInTheDocument()
+  })
+
+  it('says once that a chore was never logged, with no period to pick', async () => {
+    setUp({ stats: emptyWeek(null) })
+
+    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(screen.getAllByText(/^Nothing logged/)).toHaveLength(1)
+    expect(screen.queryByRole('heading', { name: 'How often' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getAllByText('never')).toHaveLength(2)
   })
 })

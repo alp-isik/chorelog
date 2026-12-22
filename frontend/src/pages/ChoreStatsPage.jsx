@@ -1,5 +1,5 @@
-// The page of one chore, opened from Chores or How often: who did it last and the
-// last 10 days, how often it was done in a period, by whom and with which
+// The page of one chore, opened from Chores or How often: your log of today with Undo, who
+// did it last and the last 10 days, how often it was done in a period, by whom and with which
 // option, and all its logs, with the same pencil as on Stats to remove one. Also for
 // an archived chore. The tab it was opened from stays open: /chores/:id from Chores,
 // /stats/chores/:id from How often.
@@ -18,6 +18,7 @@ import { backLabel } from '../layout/backLabel'
 import PageHeading from '../layout/PageHeading'
 import { canRemoveSome } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
+import UndoMyLog from '../logbook/UndoMyLog'
 import { useLogPages } from '../logbook/useLogPages'
 import LoadFailed from '../messages/LoadFailed'
 import StatusMessage from '../messages/StatusMessage'
@@ -25,12 +26,16 @@ import { usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import ChoreLastDone from '../stats/ChoreLastDone'
 import ChoreShares from '../stats/ChoreShares'
+import { dayKey } from '../time/time'
+import { useToday } from '../time/useToday'
 
 export default function ChoreStatsPage() {
   const { user } = useAuth()
+  const { timeZone } = user.group
+  const todayKey = useToday(timeZone)
   const { id } = useParams()
   const { state, pathname } = useLocation()
-  const period = usePeriod(user.group.timeZone)
+  const period = usePeriod(timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
@@ -39,13 +44,21 @@ export default function ChoreStatsPage() {
   const editing = editOn && canEdit
   const name = stats.data?.chore.name ?? state?.choreName ?? 'Chore'
   const heading = usePageTitle(name)
+  // Newest first, so this is your last one.
+  const myLog = logs.logs.find(
+    (log) => log.user.id === user.id && dayKey(new Date(log.completedAt), timeZone) === todayKey,
+  )
+
+  function handleMyLogGone() {
+    logs.remove(myLog)
+    stats.reload()
+    // No heading when the person went to another page before the answer.
+    heading.current?.focus({ preventScroll: true })
+  }
 
   function logsContent(members) {
     if (logs.error) {
       return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
-    if (logs.loading) {
-      return <p className="mt-4 text-muted">Loading…</p>
     }
     return (
       <LogBook
@@ -82,25 +95,34 @@ export default function ChoreStatsPage() {
     if (stats.error) {
       return <LoadFailed error={stats.error} onRetry={stats.reload} />
     }
-    if (stats.loading) {
+    // Both at once: a late list of logs would push the page down.
+    if (stats.loading || logs.loading) {
       return <p className="mt-6 text-muted">Loading…</p>
     }
     const { chore, people } = stats.data
     const members = people.filter((person) => person.isMember)
+    const everLogged = people.some((person) => person.lastLoggedAt !== null)
 
     return (
       <>
         <ChoreTags chore={chore} />
+        {/* key: after an undo, the line of the log before it is a new one. */}
+        {myLog && (
+          <UndoMyLog key={myLog.id} log={myLog} timeZone={timeZone} onGone={handleMyLogGone} />
+        )}
         <ChoreLastDone stats={stats.data} members={members} userId={user.id} />
 
-        <section className="mt-10">
-          {/* The period is the heading on screen, as on How often. */}
-          <h2 className="sr-only">How often</h2>
-          <PeriodHeading state={period} label="Show stats for" />
-          <Reloading on={stats.changing}>
-            <ChoreShares stats={stats.data} members={members} userId={user.id} />
-          </Reloading>
-        </section>
+        {/* A chore that nobody ever logged has nothing to count: the logs say so. */}
+        {everLogged && (
+          <section className="mt-10">
+            {/* The period is the heading on screen, as on How often. */}
+            <h2 className="sr-only">How often</h2>
+            <PeriodHeading state={period} label="Show stats for" />
+            <Reloading on={stats.changing}>
+              <ChoreShares stats={stats.data} members={members} userId={user.id} />
+            </Reloading>
+          </section>
+        )}
 
         <section className="mt-6 flow-root">
           <EditBar editing={editing}>

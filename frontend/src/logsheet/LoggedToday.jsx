@@ -1,11 +1,11 @@
-// The way back from a wrong log, in the log sheet: "You logged it at 18:16", with Undo. Your
-// last log of the chore, only today, like the row of the chore, whose Undo is gone after a
-// few seconds. An older log is removed on Stats.
+// The way back from a wrong log, in the log sheet and on the page of the chore: "You logged
+// it at 18:16", with Undo. Your last log of the chore, only today, like the row of the
+// chore, whose Undo is gone after a few seconds.
 
 import { TickIcon, UndoIcon } from '../components/icons'
 import { makeTimeFormat } from '../time/time'
 
-// "You logged Pasta 2× at 18:16". log: myLogToday of the chore, from GET /tasks.
+// "You logged Pasta 2× at 18:16". log: with its option, quantity and completedAt.
 function loggedAtText({ option, quantity, completedAt }, timeZone) {
   const amount = quantity > 1 ? ` ${quantity}×` : ''
   const time = makeTimeFormat(undefined, timeZone).format(new Date(completedAt))
