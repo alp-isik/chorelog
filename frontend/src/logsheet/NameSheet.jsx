@@ -5,11 +5,11 @@
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { checkLabelIsFree, checkOption, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { pointsFor } from '../chores/chorePoints'
+import { checkLabelIsFree, checkOption, MAX_OPTION_LABEL } from '../chores/optionNames'
 import ConfirmStep from '../components/ConfirmStep'
 import FormField from '../components/FormField'
 import { TrashIcon } from '../components/icons'

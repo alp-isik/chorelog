@@ -9,23 +9,25 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { isSameLabel, MAX_OPTION_LABEL } from '../admin/choreInput'
 import { apiRequest } from '../api/request'
-import { activeOptions, earnedLabel, pointsFor } from '../chores/chorePoints'
+import { activeOptions } from '../chores/chorePoints'
+import { isSameLabel } from '../chores/optionNames'
 import { EditSwitch } from '../components/EditMode'
-import { FoldIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
 import { addSheetStep } from '../components/sheetHistory'
 import ErrorMessage from '../messages/ErrorMessage'
-import StatusMessage from '../messages/StatusMessage'
 import Toast from '../messages/Toast'
 import { useStatusText } from '../messages/useStatusText'
+import Fold from './Fold'
 import { ideasForChore, ideasForKind } from './ideas'
 import LogDetails from './LogDetails'
 import { checkDetails, detailsBody, pickedDayText, useLogDetails } from './logInput'
 import { NameChips, NameTiles } from './NameButtons'
-import { countUses, findNames, firstNames, namesUnder, OTHER_KIND } from './nameOrder'
+import { countUses, firstNames, namesUnder, OTHER_KIND } from './nameOrder'
 import NameSheet from './NameSheet'
+import OwnName from './OwnName'
+import { buttonText, pickText } from './sheetWords'
+import SteadyLine from './SteadyLine'
 
 const TILE_COUNT = 8
 // Ideas fill a kind up to this many chips. The household's own dishes take their place.
@@ -33,24 +35,10 @@ const IDEA_COUNT = 4
 // These log at once, until an admin moves a dish into them.
 const ONE_TAP_KINDS = ['takeaway', 'leftovers']
 
-// "4 pts", "12 pts for 3" or "Just counted".
-function worthText(points, quantity) {
-  if (points === 0) {
-    return 'Just counted'
-  }
-  return quantity > 1 ? `${points} pts for ${quantity}` : `${points} pts`
-}
-
 // What every name of a fixed list is worth, or null when they differ. The points of the
 // chore itself count only where a log needs no name.
 function samePoints(options) {
   return options.every((option) => option.points === options[0].points) ? options[0].points : null
-}
-
-// "Pasta" in a sentence: "pasta". "BBQ" stays.
-function inSentence(label) {
-  const rest = label.slice(1)
-  return rest === rest.toLowerCase() ? label.toLowerCase() : label
 }
 
 // canEdit: an admin. error: the API's answer to the last log, from ChoreRow. onLog(body)
@@ -87,7 +75,6 @@ export default function LogSheet({
   const heading = useRef(null)
   const nameField = useRef(null)
   const morePart = useRef(null)
-  const addButton = useRef(null)
   const editSwitch = useRef(null)
   const id = useId()
   const errorId = `${id}-error`
@@ -108,10 +95,6 @@ export default function LogSheet({
   const isEmpty = names.length === 0 && ideas().length === 0
   // A chore with no names and no ideas: the sheet is for its fields.
   const nothingToPick = isEmpty && !kind
-
-  const searching = ownOpen && typed.trim() !== ''
-  const found = searching ? findNames(options, typed) : []
-  const isNew = searching && !options.some((option) => isSameLabel(option.label, typed))
 
   function ideas() {
     if (isFixed) {
@@ -160,13 +143,6 @@ export default function LogSheet({
     }
     return addSheetStep(() => handleBack())
   }, [isInKind])
-
-  // Low in the sheet, the button that adds the typed name would be out of view.
-  useEffect(() => {
-    if (isNew) {
-      addButton.current.scrollIntoView({ block: 'nearest' })
-    }
-  }, [isNew])
 
   // The names under "More" are low in the sheet: they come into view.
   function toggleMore() {
@@ -248,18 +224,6 @@ export default function LogSheet({
     onLog({ ...detailsBody(details, timeZone), selectedOptionId: added.id })
   }
 
-  // Enter: the typed name when it is on the list, or a new one when nothing is like it.
-  // With names that are only like it, the person picks.
-  function handleEnter(event) {
-    event.preventDefault()
-    const same = options.find((option) => isSameLabel(option.label, typed))
-    if (same) {
-      tapName(same)
-    } else if (searching && found.length === 0) {
-      addName(typed)
-    }
-  }
-
   function openOwn() {
     flushSync(() => setOwnOpen(true))
     nameField.current.focus()
@@ -280,14 +244,9 @@ export default function LogSheet({
   if (kind) {
     usualPoints = kind.points
   }
-  const pick = `Pick one${dayText}.`
-  let firstLine = pick
-  if (usualPoints !== null) {
-    const worth = pointsFor(task, { points: usualPoints }, details.quantity)
-    firstLine = `${worthText(worth, details.quantity)}. ${pick}`
-  }
+  const firstLine = pickText(task, usualPoints, details.quantity, dayText)
   const editLine = 'Tap one to change it.'
-  let pickLine = kind ? pick : firstLine
+  let pickLine = kind ? pickText(task, null, details.quantity, dayText) : firstLine
   if (isEmpty) {
     pickLine = ''
   }
@@ -311,11 +270,12 @@ export default function LogSheet({
       return null
     }
     const isMain = kind !== null || nothingToPick
-    let words = nothingToPick ? 'Log it' : 'Just log it'
-    if (option) {
-      words = `Just ${inSentence(option.label)}`
-    }
-    const earned = isMain ? earnedLabel(pointsFor(task, option, details.quantity)) : null
+    const words = buttonText(task, option, {
+      onlyWay: nothingToPick,
+      showPoints: isMain,
+      quantity: details.quantity,
+      dayText,
+    })
     return (
       <button
         type="button"
@@ -324,13 +284,12 @@ export default function LogSheet({
         inert={editing}
         className={`${isMain ? 'button-primary' : 'button-outline w-full'} min-h-12 inert:opacity-40`}
       >
-        {sending ? 'Logging…' : [`${words}${dayText}`, earned].filter(Boolean).join(', ')}
+        {sending ? 'Logging…' : words}
       </button>
     )
   }
 
-  // The chips of what is not on the list yet, and under "Your own" the field, the names
-  // it finds and the button that adds.
+  // The chips of what is not on the list yet.
   const newChips = mayAdd && (
     <>
       {ideas().map((name) => (
@@ -353,38 +312,14 @@ export default function LogSheet({
     </>
   )
   const ownPart = mayAdd && ownOpen && (
-    <>
-      <form onSubmit={handleEnter} className="mt-3">
-        <input
-          ref={nameField}
-          type="search"
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={MAX_OPTION_LABEL}
-          aria-label="What was it?"
-          placeholder="What was it?"
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          className="field-input"
-        />
-      </form>
-      <StatusMessage
-        text={searching ? `${found.length || 'None'} found.` : null}
-        className="sr-only"
-      />
-      {found.length > 0 && <NameChips options={found} {...nameProps} className="mt-3" />}
-      {isNew && (
-        <button
-          ref={addButton}
-          type="button"
-          onClick={() => addName(typed)}
-          aria-disabled={busy}
-          className="name-new mt-3 mb-1 w-full scroll-mb-2 py-2.5 text-left"
-        >
-          Add “{typed.trim()}”{editing ? '' : ' and log it'}
-        </button>
-      )}
-    </>
+    <OwnName
+      fieldRef={nameField}
+      options={options}
+      typed={typed}
+      onType={setTyped}
+      nameProps={nameProps}
+      onAdd={addName}
+    />
   )
 
   return (
@@ -474,35 +409,5 @@ export default function LogSheet({
         />
       )}
     </Sheet>
-  )
-}
-
-// The line under the title. It has the room of the longest text it can show, so with
-// large text, where some take two lines, what is under it stays in its place.
-function SteadyLine({ shown, others, bold }) {
-  return (
-    <div className={`grid min-h-6 ${bold ? 'font-bold' : 'text-muted'}`}>
-      <p className="[grid-area:1/1]">{shown}</p>
-      {others.map((text) => (
-        <span key={text} aria-hidden="true" className="invisible [grid-area:1/1]">
-          {text}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function Fold({ open, onToggle, controls, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-controls={controls}
-      className="mb-1 flex min-h-12 w-full items-center justify-between gap-3 rounded-lg text-left font-bold focus-visible:outline-3 focus-visible:outline-marker"
-    >
-      {children}
-      <FoldIcon open={open} />
-    </button>
   )
 }
