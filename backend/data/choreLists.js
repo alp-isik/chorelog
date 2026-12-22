@@ -78,9 +78,8 @@ const STARTER_CHORES = [
   },
 ]
 
-// Our own household: the chores from the older PHP app (78 chores),
-// cleaned up. Chores done every day stay one tap. Rare steps of the same job
-// are one chore with options (Log opens the log sheet).
+// The chores of our own household. Chores done every day stay one tap. Rare
+// steps of the same job are one chore with options (Log opens the log sheet).
 const HOME_CHORES = [
   {
     category: 'Kitchen',

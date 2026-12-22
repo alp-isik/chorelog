@@ -1,8 +1,8 @@
 // The page of one chore, opened from Chores or How often: who did it last and the
 // last 10 days, how often it was done in a period, by whom and with which
 // option, and all its logs, with the same pencil as on Stats to remove one. Also for
-// an archived chore. The tab it was opened
-// from stays open: /chores/:id from Chores, /stats/chores/:id from How often.
+// an archived chore. The tab it was opened from stays open: /chores/:id from Chores,
+// /stats/chores/:id from How often.
 
 import { useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'

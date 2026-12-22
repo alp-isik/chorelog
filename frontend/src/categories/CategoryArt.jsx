@@ -1,10 +1,9 @@
 // The small picture right after the name of a chore category, from the library
 // of pictures (categoryLibrary.js): the one an admin picked, else the one by the
-// name. And the cat's paw prints, drawn in code, for
-// a pet category (Cats, or one a household made, like "Dog walks"). A name with
-// no known word gets an empty box. The box has the same height for every
-// category, so the headings line up and the list does not jump while a picture
-// loads.
+// name. A pet category (Cats, or one a household made, like "Dog walks") gets the
+// cat's paw prints too, drawn in code. A name with no known word gets an empty
+// box. The box has the same height for every category, so the headings line up and
+// the list does not jump while a picture loads.
 
 import '../art/drawings.css'
 import PageArt from '../art/PageArt'
