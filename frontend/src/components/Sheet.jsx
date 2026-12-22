@@ -18,7 +18,8 @@ import { addSheetStep } from './sheetHistory'
 
 // tall: one height for every step, and only the part in the middle scrolls. onBack: an
 // arrow before the title. titleRef: to move the focus to the title. tools: a button beside
-// the cross. line: under the title. footer: the last button.
+// the cross. line: under the title. footer: the last button. toast: a message over the
+// sheet, outside the part that scrolls, which would hide it.
 export default function Sheet({
   title,
   onClose,
@@ -28,6 +29,7 @@ export default function Sheet({
   tools,
   line,
   footer,
+  toast,
   children,
 }) {
   const dialog = useRef(null)
@@ -153,6 +155,7 @@ export default function Sheet({
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-footer">{footer}</div>}
       </div>
+      {toast}
     </dialog>
   )
 }
