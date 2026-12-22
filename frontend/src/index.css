@@ -177,7 +177,7 @@
   }
 
   .sheet-back {
-    @apply mr-3;
+    @apply mr-3 self-start;
     grid-area: back;
   }
 
@@ -187,7 +187,7 @@
   }
 
   .sheet-tools {
-    @apply flex gap-[8px] pl-2;
+    @apply flex gap-[8px] self-start pl-2;
     grid-area: tools;
   }
 
