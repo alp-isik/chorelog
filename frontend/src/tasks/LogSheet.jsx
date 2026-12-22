@@ -266,7 +266,7 @@ export default function LogSheet({
   }
 
   // The small sheet saved or removed a name. The button of the name may go away with
-  // the next list, so the focus goes to "Done", which stays.
+  // the next list, so the focus goes to the crossed-out pencil, which stays.
   function handleNameChanged(text) {
     flushSync(() => setChangedName(null))
     message.showBriefly(text)
@@ -397,12 +397,7 @@ export default function LogSheet({
       tools={
         canEdit &&
         names.length > 0 && (
-          <EditSwitch
-            ref={editSwitch}
-            editing={editing}
-            onToggle={() => setEditing((on) => !on)}
-            small
-          />
+          <EditSwitch ref={editSwitch} editing={editing} onToggle={() => setEditing((on) => !on)} />
         )
       }
       line={

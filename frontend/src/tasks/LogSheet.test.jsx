@@ -641,7 +641,7 @@ describe('changing a name', () => {
     expect(button('Edit Bolognese')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Carbonara' })).not.toBeInTheDocument()
     // Its button is gone with the next list: the focus is on one that stays.
-    expect(button('Done')).toHaveFocus()
+    expect(button('Stop editing')).toHaveFocus()
   })
 
   it('a kind says where its dishes go, Other stays, and an admin adds a kind', async () => {

@@ -282,14 +282,14 @@ describe('edit mode', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
   }
 
-  it('shows no button in the rows before the pencil, and none after "Done"', async () => {
+  it('shows no button in the rows before the pencil, and none after the crossed-out pencil', async () => {
     const { user } = setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 2)] })
     await screen.findAllByRole('listitem')
     expect(rowButtons()).toEqual([null, null])
 
     await startEditing(user)
     // The same words as on Chores. "How often" steps aside, as "Show" does there.
-    const done = screen.getByRole('button', { name: 'Done' })
+    const done = screen.getByRole('button', { name: 'Stop editing' })
     expect(done).toHaveFocus()
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'How often' })).not.toBeInTheDocument()
@@ -399,7 +399,7 @@ describe('edit mode', () => {
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Stats' })).toHaveFocus()
-    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop editing' })).not.toBeInTheDocument()
   })
 
   it('keeps the log when a remove fails, with the error in its row, until "Cancel"', async () => {
@@ -417,13 +417,13 @@ describe('edit mode', () => {
     expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
   })
 
-  it('closes an open question with "Done"', async () => {
+  it('closes an open question with the crossed-out pencil', async () => {
     const { user } = setUp({ logs: [makeLog(1, alp, 1)] })
     await startEditing(user)
     await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
     expect(screen.getByText(/^Remove your "Dishes"/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Stop editing' }))
     expect(screen.queryByText(/^Remove your "Dishes"/)).not.toBeInTheDocument()
 
     await startEditing(user)

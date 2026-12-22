@@ -3,7 +3,7 @@
 // this phone, here or on Points), one row of tools
 // ("Show", the search behind its icon, and the pencil for admins), and the
 // chores to log (with your usual ones on top). Admins also set up the chores
-// here: the pencil ("Edit list") turns on edit mode (ChoreEditor), and "Done"
+// here: the pencil ("Edit list") turns on edit mode (ChoreEditor), and the crossed-out pencil
 // in its place turns it off. A search with no match offers to add the chore,
 // or says who can.
 // After a log the search field is empty again, and the found chores stay, so

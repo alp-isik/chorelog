@@ -113,23 +113,23 @@ describe('who can edit the list', () => {
     expect(row.getByRole('button', { name: 'Edit list' }).textContent).toBe('')
   })
 
-  it('keeps the search and "Done" in one row at the top of the screen in edit mode', async () => {
+  it('keeps the search and the crossed-out pencil in one row at the top of the screen in edit mode', async () => {
     const { user } = setUp()
     await startEditing(user)
 
     const search = await openSearch(user)
-    const done = screen.getByRole('button', { name: 'Done' })
+    const done = screen.getByRole('button', { name: 'Stop editing' })
     const row = done.closest('.sticky')
     expect(row).toContainElement(search)
   })
 
-  it('turns edit mode on with "Edit list", and off with "Done" in its place', async () => {
+  it('turns edit mode on with "Edit list", and off with the crossed-out pencil in its place', async () => {
     const { user } = setUp()
 
     const toggle = await screen.findByRole('button', { name: 'Edit list' })
     await user.click(toggle)
 
-    expect(toggle).toHaveAccessibleName('Done')
+    expect(toggle).toHaveAccessibleName('Stop editing')
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
@@ -144,7 +144,7 @@ describe('who can edit the list', () => {
     setUp({ path: '/admin' })
 
     expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Stop editing' })).toBeInTheDocument()
   })
 })
 
@@ -214,8 +214,8 @@ describe('the list in edit mode', () => {
     ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
     expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
-    // The row and its button go away: the focus moves to "Done".
-    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
+    // The row and its button go away: the focus moves to the crossed-out pencil.
+    expect(screen.getByRole('button', { name: 'Stop editing' })).toHaveFocus()
   })
 
   it('shows the error of a failed archive in the row of the chore', async () => {
@@ -420,7 +420,7 @@ describe('categories', () => {
       const heading = screen.getByRole('heading', { name: 'Kitchen' })
       await waitFor(() => expect(pictureIn(heading)).toMatch(/pantry/))
       // Out of edit mode too.
-      await user.click(screen.getByRole('button', { name: 'Done' }))
+      await user.click(screen.getByRole('button', { name: 'Stop editing' }))
       expect(pictureIn(screen.getByRole('heading', { name: 'Kitchen' }))).toMatch(/pantry/)
     })
 
@@ -502,7 +502,7 @@ describe('categories', () => {
     await user.click(confirm)
     answerDelete({ body: { message: 'Category deleted.' } })
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop editing' })).toHaveFocus())
     expect(sentBodies(fetchMock, 'DELETE', '/api/categories/1')).toHaveLength(1)
   })
 

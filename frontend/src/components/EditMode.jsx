@@ -1,12 +1,12 @@
 // Edit mode of a list, the same on Chores, on Stats, on the page of a chore and in
 // the log sheet:
-// one round pencil at the right end of the row over the list ("Edit list"), and
-// "Done" in its place while it is on.
+// one round pencil at the right end of the row over the list ("Edit list"). While it
+// is on, the same button is filled and its pencil is crossed out ("Stop editing").
 
-import { PencilIcon } from './icons'
+import { PencilIcon, PencilOffIcon } from './icons'
 
 // The row over the list, with the switch at its end. While edit mode is on, it
-// stays at the top of the screen, so "Done" is never far. It takes the same height
+// stays at the top of the screen, so the switch is never far. It takes the same height
 // in both modes, so nothing under it moves. With large text it wraps.
 export function EditBar({ editing, children }) {
   return (
@@ -22,22 +22,18 @@ export function EditBar({ editing, children }) {
   )
 }
 
-// small: in a sheet, as high as the round button that it takes the place of.
-export function EditSwitch({ ref, editing, onToggle, small = false }) {
+export function EditSwitch({ ref, editing, onToggle }) {
+  const name = editing ? 'Stop editing' : 'Edit list'
   return (
     <button
       ref={ref}
       type="button"
       onClick={onToggle}
-      aria-label={editing ? undefined : 'Edit list'}
-      title={editing ? undefined : 'Edit list'}
-      className={
-        editing
-          ? `button-outline shrink-0 border-marker bg-marker text-on-marker ${small ? 'h-10 px-[12px]' : 'h-12 px-6'}`
-          : 'button-icon'
-      }
+      aria-label={name}
+      title={name}
+      className={`button-icon ${editing ? 'border-marker bg-marker text-on-marker' : ''}`}
     >
-      {editing ? 'Done' : <PencilIcon />}
+      {editing ? <PencilOffIcon /> : <PencilIcon />}
     </button>
   )
 }
