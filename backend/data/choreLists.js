@@ -25,9 +25,10 @@ const STARTER_CHORES = [
         priority: 'medium',
       },
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
+      { name: 'Wash the dishes', basePoints: 2, priority: 'medium' },
       { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
-      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...DINNER },
+      { name: 'Make dinner', basePoints: 3, priority: 'medium', ...DINNER },
       { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
     ],
   },
@@ -37,19 +38,21 @@ const STARTER_CHORES = [
       { name: 'Tidy up', basePoints: 3, priority: 'low' },
       { name: 'Vacuum', basePoints: 4, priority: 'low' },
       { name: 'Mop the floors', basePoints: 6, priority: 'low' },
+      { name: 'Dust', basePoints: 3, priority: 'low' },
     ],
   },
   {
     category: 'Bathroom',
     chores: [
       { name: 'Clean the toilet', basePoints: 2, priority: 'medium' },
-      { name: 'Clean the shower', basePoints: 1, priority: 'medium' },
+      { name: 'Clean the shower', basePoints: 2, priority: 'medium' },
     ],
   },
   {
     category: 'Laundry',
     chores: [
       { name: 'Start a wash', basePoints: 1, priority: 'medium' },
+      { name: 'Hang up the laundry', basePoints: 1, priority: 'medium' },
       { name: 'Fold the laundry', basePoints: 3, priority: 'medium' },
       { name: 'Change the bed sheets', basePoints: 3, priority: 'medium' },
     ],
@@ -64,6 +67,7 @@ const STARTER_CHORES = [
   {
     category: null,
     chores: [
+      { name: 'Water the plants', basePoints: 1, priority: 'low' },
       {
         name: 'Fix something',
         basePoints: 3,
