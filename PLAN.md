@@ -4,16 +4,11 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 ## Now
 
-- **The dish list of "Make dinner" gets crowded fast** (2026-12-19; `frontend/src/tasks/LogSheet.jsx`). Members add dishes, so after 8 the sheet is one long list, with "4 pts" on every row. Wanted: split it, or groups. First a mockup of both, with 8 and with 40 dishes, then pick:
-  - A. The 6 dishes you make most as small tiles in 2 columns, then a search field that also adds a new dish, then "All dishes".
-  - B. Groups such as Pasta, Meat, Fish and Vegetarian, which fold. Each new dish then needs a group.
-  - In both: the points show once at the top, and on a dish only when it differs. A dish is easy to rename or remove in that sheet, so tests and typing mistakes do not stay. The same for every chore where members add options.
-- **A new user sets up a list alone, with suggestions** (2026-12-19). Today "Has a list to pick from" is only in the form of a new chore, so "Gym time" from our own list can never get Push, Pull and Legs, and nothing tells a new user that lists exist. The goal: mildly open. The app suggests, and people still write their own ("Full body workout").
-  - **Suggestions as chips**, by the name of the chore. Gym: Push, Pull, Legs, Full body, Cardio. Dinner: kinds such as Pasta, Soup, Tacos, Salad. A tap adds one, and "Your own" is always the last chip. A chore with no suggestion shows only "Your own". Nothing is added before a tap.
-  - **Where:** in the sheet when you log ("What kind?"), so nobody needs to find the edit mode, and in Edit for a chore that exists already. A chore with no list keeps its one tap on "Log": its chips are behind "⋯".
-  - **Everyone in the household can add their own** (decided 2026-12-19). An admin can remove a wrong one.
-  - To decide in the mockup: what do the points of the chore mean for past logs with no option? Past logs stay as they are.
-  - Make it together with the dish list above: it is the same sheet. Then test it with a new user who gets no help: "log a leg day", "log a dish that is not there".
+- **After the kinds of dinner** (built 2026-12-22, see the devlog):
+  - Run `npm run sort-dishes` in `backend/` once per database with an old "Make dinner": it prints where each dish goes. Then `-- --write`.
+  - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
+  - Let a new person log "a leg day" and "a dish that is not there", with no help.
+  - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
 - **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:
   - "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. To decide first: it reverses "Category buttons that wrap, folded away".
   - Empty states in one shape: a chore never logged says "Nothing logged yet." twice on its page.
@@ -41,7 +36,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
   - Check the painted pictures and the points notes on a real iPhone in both modes.
 - **One Chores page, then a Statistics tab** (decided 2026-12-18). Step 1 and step 2 (the Stats tab) are done (see the devlog). Open:
-  - Dish groups (pasta, soup, takeaway, ...) once the list of dishes grows; decide after some real use.
   - Later: a calendar of gym days, a year-in-review card.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
 - **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; a short glossary (group = household, task = chore, completion = log).
@@ -71,6 +65,14 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
 
 ## Decisions
+
+- **Dinner shows kinds first, with the dishes under them** (2026-12-22). One list of dishes was too long after 8. Not picked: the 6 dishes made most, a search and "All dishes", which was calm but still a list of 40. Now the first screen has at most 8 kinds, and naming the dish is never needed: "Just pasta" is one big button.
+- **The kind comes before the log, not after it** (2026-12-22). To log at the first tap and then ask "Which one?" saves nothing: the sheet still needs a tap to close, and a look inside Pasta would be a wrong log. A kind that needs no dish (Takeaway, Leftovers) does log at once.
+- **A dish goes by its form, then by its main thing** (2026-12-22). A chicken wrap could be a wrap or chicken: one rule for all says a wrap. So curry and stew are one kind, noodles go with soup (ramen, pho), and Veggies is a kind, so a home without meat has its own. A kind that nobody makes sinks under "More" by itself.
+- **Kinds only for dinner** (2026-12-22). Breakfast, lunch and the gym get ideas with one level: a home does the same few things. A chore like "Clean the bathroom" gets no ideas: its parts happen together, and a list is for "pick one".
+- **A name follows the points of the chore until an admin sets its own** (2026-12-22). Each name had a copy of the points, so a change of the chore would have shown "4 pts" on every dish. The points of a name are in the small sheet of the pencil, and the long list left "Edit chore": 55 rows there were too much.
+- **Past logs with no name keep the points of the chore** (2026-12-22). They always did. So a chore that gets its first name ("Gym time") changes no past log.
+- **A sheet has one title size** (2026-12-22), a bit smaller, with the room of two lines beside the round buttons. So nothing under it moves from one step to the next. At night the page behind a sheet gets darker, not lighter.
 
 - **One look** (2026-12-22). The same kind of thing looks the same, stands in the same spot and works the same on every page:
   - The header is 80 px high everywhere, also on a page with no picture. Its height went by the picture, so the logo and the light/dark button jumped from page to page. The pictures are 88 px high, and with large text on a 320 px phone the header has only the logo and the button.
