@@ -59,6 +59,7 @@ export default function ChoreEditor({
   const categories = useFetch('/categories')
   const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
+  // The category that was added just now, until its heading shows.
   const [newCategoryId, setNewCategoryId] = useState(null)
 
   // A change can change the chores and the categories: a deleted category
@@ -182,6 +183,7 @@ export default function ChoreEditor({
                 <CategoryHeadingEditor
                   category={category}
                   isNew={category.id === newCategoryId}
+                  onShown={() => setNewCategoryId(null)}
                   onSave={(changes) => saveCategory(category, changes)}
                   onDelete={() => deleteCategory(category)}
                 />
@@ -240,10 +242,7 @@ export default function ChoreEditor({
                 type="radio"
                 name="edit-view"
                 checked={view === option.id}
-                onChange={() => {
-                  setView(option.id)
-                  setNewCategoryId(null)
-                }}
+                onChange={() => setView(option.id)}
                 className="sr-only"
               />
               {option.name}

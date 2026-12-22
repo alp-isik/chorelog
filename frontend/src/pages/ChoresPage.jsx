@@ -191,7 +191,7 @@ export default function ChoresPage() {
           initialSheet={startSheet}
           onChanged={handleEdited}
           onMissingAdded={handleMissingAdded}
-          onFocusLost={() => editSwitch.current.focus({ preventScroll: true })}
+          onFocusLost={() => editSwitch.current?.focus({ preventScroll: true })}
         />
       )
     }

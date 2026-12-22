@@ -2,7 +2,7 @@
 // the form to add a category. Both forms have the name and the picture. A
 // delete asks once more, because the chores in it move to "Other".
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { changedFields } from '../api/changedFields'
 import { useSave } from '../api/useSave'
@@ -19,8 +19,8 @@ const NO_NAME = 'Give the category a name.'
 // onSave(changes) and onDelete() run the API call, and throw when it failed.
 // After a delete, the heading is gone: the part that draws it moves the focus
 // on. isNew: it was added just now. The list goes by the names, so it can stand far from the
-// form: it comes into view, with the focus.
-export function CategoryHeadingEditor({ category, isNew, onSave, onDelete }) {
+// form: it comes into view, with the focus. onShown runs then, so that happens once.
+export function CategoryHeadingEditor({ category, isNew, onShown, onSave, onDelete }) {
   // 'show', 'edit' or 'delete'
   const [mode, setMode] = useState('show')
   const { error, setError, save } = useSave()
@@ -28,10 +28,15 @@ export function CategoryHeadingEditor({ category, isNew, onSave, onDelete }) {
   const editButton = useRef(null)
   const deleteButton = useRef(null)
 
+  const handleNew = useEffectEvent(() => {
+    heading.current.focus({ preventScroll: true })
+    heading.current.scrollIntoView({ block: 'center' })
+    onShown()
+  })
+
   useEffect(() => {
     if (isNew) {
-      heading.current.focus({ preventScroll: true })
-      heading.current.scrollIntoView({ block: 'center' })
+      handleNew()
     }
   }, [isNew])
 
@@ -47,7 +52,8 @@ export function CategoryHeadingEditor({ category, isNew, onSave, onDelete }) {
 
   function handleSaved() {
     flushSync(() => setMode('show'))
-    heading.current.focus()
+    // Not there after a slow save, when the person left the page.
+    heading.current?.focus()
   }
 
   if (mode === 'edit') {

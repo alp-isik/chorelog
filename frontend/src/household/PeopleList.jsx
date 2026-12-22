@@ -22,7 +22,7 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
     flushSync(() => setPicked((current) => (current === member ? null : current)))
     // The row went away while the sheet was open, with the button that had the focus.
     if (document.activeElement === document.body) {
-      focusAfterChange.current.focus({ preventScroll: true })
+      focusAfterChange.current?.focus({ preventScroll: true })
     }
   }
 

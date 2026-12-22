@@ -1,7 +1,7 @@
 // Edit mode on Chores: who sees it, the edit rows, categories, the chips
 // and the archived chores, through the whole app with a fake API.
 
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -217,6 +217,24 @@ describe('the list in edit mode', () => {
     expect(screen.getByRole('button', { name: 'Stop editing' })).toHaveFocus()
   })
 
+  it('says nothing is wrong when a slow archive works after the person left the page', async () => {
+    const { routes, fetchMock, user } = setUp()
+    let answer
+    routes['PATCH /api/tasks/10/archive'] = () => new Promise((resolve) => (answer = resolve))
+    await startEditing(user)
+    await user.click(await screen.findByRole('button', { name: 'Archive Dishes' }))
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    await screen.findByRole('heading', { level: 1, name: 'People' })
+
+    await act(async () => answer({ body: { task: dishes } }))
+
+    expect(
+      await findMessage('status', 'Archived Dishes. It is under Archived.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Could not archive/)).not.toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+  })
+
   it('shows the error of a failed archive in the row of the chore', async () => {
     const { routes, user } = setUp({ tasks: [dishes, walk] })
     routes['PATCH /api/tasks/11/archive'] = {
@@ -333,6 +351,15 @@ describe('categories', () => {
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(await screen.findByRole('heading', { name: 'Garage' })).toHaveFocus()
+
+    // Only once: a search that hides it and shows it again keeps the focus.
+    await user.click(screen.getByRole('button', { name: 'Search chores' }))
+    const search = screen.getByRole('searchbox', { name: 'Search chores' })
+    await user.type(search, 'v')
+    expect(screen.queryByRole('heading', { name: 'Garage' })).not.toBeInTheDocument()
+    await user.clear(search)
+    expect(screen.getByRole('heading', { name: 'Garage' })).toBeInTheDocument()
+    expect(search).toHaveFocus()
   })
 
   it('shows the API text for a name that is taken, and keeps what was typed', async () => {

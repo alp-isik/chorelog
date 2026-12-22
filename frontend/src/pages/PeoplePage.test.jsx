@@ -2,7 +2,7 @@
 // their confirm step, and the invite sheet. Through the whole app with a fake API. The
 // colors are in src/household/ColorPicker.test.jsx, leaving in SettingsPage.test.jsx.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api/request'
@@ -309,6 +309,28 @@ describe('the People page', () => {
     await user.click(sheet.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Flat 4B' })).toHaveFocus()
+  })
+
+  it('says that a slow change worked, also after the person left the page', async () => {
+    const { routes, user } = setUp({
+      role: 'owner',
+      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
+    })
+    let answer
+    routes['PATCH /api/group/members/3/role'] = () => new Promise((resolve) => (answer = resolve))
+    const sheet = await openActions(user, 'Sam')
+    await user.click(sheet.getByRole('button', { name: 'Make admin' }))
+    await user.click(sheet.getByRole('button', { name: 'Make admin' }))
+    await user.click(sheet.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('link', { name: 'Points' }))
+    await screen.findByRole('heading', { level: 1, name: 'Points' })
+    // A tap on an empty spot.
+    document.activeElement.blur()
+
+    await act(async () => answer({ body: {} }))
+
+    expect(await findMessage('status', 'Sam is an admin now.')).toBeInTheDocument()
+    expect(screen.queryByText(/Could not make Sam/)).not.toBeInTheDocument()
   })
 
   it('clears the error of an action on "Cancel"', async () => {
