@@ -7,6 +7,7 @@ const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
 const { optionWithKind, withPoints } = require('./points')
+const { findInGroup } = require('./task')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -107,10 +108,7 @@ async function pageForGroup(groupId, userId, after) {
 
 // The logs of one chore, also of an archived one.
 async function pageForTask(groupId, taskId, after) {
-  const task = await Task.findOne({ where: { id: taskId, groupId }, attributes: ['id'] })
-  if (!task) {
-    throw new AppError(404, 'This chore is gone already.')
-  }
+  const task = await findInGroup(taskId, groupId, { attributes: ['id'] })
   return listPage(groupId, { taskId: task.id }, after)
 }
 

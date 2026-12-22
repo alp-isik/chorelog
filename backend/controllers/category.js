@@ -1,7 +1,13 @@
 const { Category } = require('../models')
+const AppError = require('../utils/AppError')
 
-function findInGroup(id, groupId) {
-  return Category.findOne({ where: { id, groupId } })
+// Throws a 404 when the category is not there, or is in another group.
+async function findInGroup(id, groupId) {
+  const category = await Category.findOne({ where: { id, groupId } })
+  if (!category) {
+    throw new AppError(404, 'This category is gone already.')
+  }
+  return category
 }
 
 // POST /api/categories
@@ -33,10 +39,6 @@ async function listCategories(req, res) {
 async function updateCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId)
 
-  if (!category) {
-    return res.status(404).json({ error: 'This category is gone already.' })
-  }
-
   for (const field of ['name', 'picture']) {
     if (req.body[field] !== undefined) {
       category[field] = req.body[field]
@@ -51,10 +53,6 @@ async function updateCategory(req, res) {
 // Admin only. Tasks in the category become uncategorized.
 async function deleteCategory(req, res) {
   const category = await findInGroup(req.params.id, req.user.groupId)
-
-  if (!category) {
-    return res.status(404).json({ error: 'This category is gone already.' })
-  }
 
   await category.destroy()
 

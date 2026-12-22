@@ -96,13 +96,9 @@ async function renewInviteCode(currentUser) {
 
 const NO_SUCH_CODE = 'No household has this invite code.'
 
-function tidyInviteCode(text) {
-  return text.trim().toUpperCase()
-}
-
-// The household behind an invite code, for someone who has no account yet.
+// The household behind an invite code. Capitals and spaces around it do not matter.
 async function findByInviteCode(inviteCode) {
-  const code = tidyInviteCode(inviteCode)
+  const code = inviteCode.trim().toUpperCase()
   const group = await Group.findOne({ where: { inviteCode: code } })
   // MySQL also finds a code with other accents: only the same letters count.
   if (group?.inviteCode !== code) {
@@ -113,23 +109,15 @@ async function findByInviteCode(inviteCode) {
 
 async function joinGroup(currentUser, inviteCode) {
   requireText(inviteCode, 'The invite code')
-  const code = tidyInviteCode(inviteCode)
-
   // Find the id first, then lock by id like every other change does.
   // Locking through the invite code index instead deadlocked with a leave
   // that closes the household at the same moment.
-  const found = await Group.findOne({
-    where: { inviteCode: code },
-    attributes: ['id'],
-  })
-  if (!found) {
-    throw new AppError(404, NO_SUCH_CODE)
-  }
+  const found = await findByInviteCode(inviteCode)
 
   return sequelize.transaction(async (t) => {
     const group = await lockGroup(found.id, t)
     // Read again under the lock: the code may have changed or been closed.
-    if (group.inviteCode !== code) {
+    if (group.inviteCode !== found.inviteCode) {
       throw new AppError(404, NO_SUCH_CODE)
     }
 

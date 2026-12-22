@@ -5,10 +5,10 @@
 const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, Category, User, Group } = require('../models')
-const AppError = require('../utils/AppError')
 const { shownPerson } = require('../utils/shownPerson')
 const { countTimes } = require('./countTimes')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
+const { findInGroup } = require('./task')
 
 const STEPS = {
   day: { days: 1 },
@@ -156,17 +156,13 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
 
   const [group, task] = await Promise.all([
     Group.findByPk(groupId),
-    Task.findOne({
-      where: { id: taskId, groupId },
+    findInGroup(taskId, groupId, {
       include: [
         { model: TaskOption, as: 'options' },
         { model: Category, as: 'category', attributes: ['id', 'name', 'picture'] },
       ],
     }),
   ])
-  if (!task) {
-    throw new AppError(404, 'This chore is gone already.')
-  }
 
   const range = readPeriod(period, from, to, group.timeZone)
   const [rows, days, lastLoggedAt] = await Promise.all([

@@ -28,7 +28,7 @@ router.patch('/:id/reactivate', requireAdmin, reactivateTask)
 // Owner only: it deletes the task's history too, and can't be undone.
 router.delete('/:id', requireOwner, deleteTask)
 
-// Members too, on a chore that allows it: the controller checks.
+// Members too, on a chore that allows it: the service checks.
 router.post('/:id/options', addOption)
 router.patch('/:id/options/:optionId', requireAdmin, updateOption)
 router.delete('/:id/options/:optionId', requireAdmin, deleteOption)
