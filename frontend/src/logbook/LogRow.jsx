@@ -3,7 +3,7 @@
 // log, remove it and log it again.
 
 import { useRef } from 'react'
-import { earnedLabel } from '../chores/chorePoints'
+import { earnedLabel, pointsText } from '../chores/chorePoints'
 import ConfirmStep from '../components/ConfirmStep'
 import { TrashIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -20,15 +20,14 @@ function whatText(log, showChore) {
   return `${names.join(': ')}${amount}`
 }
 
-// 'Remove Mia's "Dishes" from yesterday? They lose 4 pts.'
-function removeQuestion(log, isMine, timeZone) {
-  const day = dayInText(dayKey(new Date(log.completedAt), timeZone), timeZone)
+// 'Remove Mia's "Make dinner: Tacos" from yesterday, 18:05? They lose 4 pts.'
+function removeQuestion(log, isMine, when) {
   const whose = isMine ? 'your' : `${log.user.username}'s`
-  const question = `Remove ${whose} "${log.task.name}" from ${day}?`
+  const question = `Remove ${whose} "${whatText(log, true)}" from ${when}?`
   if (log.pointsEarned === 0) {
     return question
   }
-  return `${question} ${isMine ? 'You' : 'They'} lose ${log.pointsEarned} pts.`
+  return `${question} ${isMine ? 'You' : 'They'} lose ${pointsText(log.pointsEarned)}.`
 }
 
 // ref: the row, which can take the focus. showChore: the name of the chore too.
@@ -58,6 +57,8 @@ export default function LogRow({
   const time = hasRealTime(doneAt, timeZone)
     ? makeTimeFormat(undefined, timeZone).format(doneAt)
     : null
+  const day = dayInText(dayKey(doneAt, timeZone), timeZone)
+  const when = [day, time].filter(Boolean).join(', ')
   const timeAndPoints = [time, earnedLabel(log.pointsEarned)].filter(Boolean).join(', ')
 
   // Back to the button that opened the question.
@@ -87,7 +88,7 @@ export default function LogRow({
                 onClick={onAsk}
                 aria-disabled={busy}
                 aria-expanded={asking}
-                aria-label={`Remove ${log.task.name} by ${log.user.username}`}
+                aria-label={`Remove ${whatText(log, true)} by ${log.user.username}, ${when}`}
                 title="Remove"
                 className="button-icon border-danger text-danger"
               >
@@ -99,7 +100,7 @@ export default function LogRow({
       </div>
       {asking && (
         <ConfirmStep confirmLabel="Remove" danger onConfirm={onDelete} onCancel={cancel}>
-          {removeQuestion(log, isMine, timeZone)}
+          {removeQuestion(log, isMine, when)}
         </ConfirmStep>
       )}
       {hasButton && (

@@ -335,7 +335,7 @@ describe('the logs of the chore', () => {
 
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
-    await user.click(screen.getByRole('button', { name: 'Remove Make dinner by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Make dinner.* by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()

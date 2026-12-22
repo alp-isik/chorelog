@@ -284,8 +284,9 @@ describe('edit mode', () => {
     const done = screen.getByRole('button', { name: 'Stop editing' })
     expect(done).toHaveFocus()
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'How often' })).not.toBeInTheDocument()
-    expect(rowButtons()).toEqual(['Remove Dishes by Alp', null])
+    // Nothing leaves its place.
+    expect(screen.getByRole('link', { name: 'How often' })).toBeInTheDocument()
+    expect(rowButtons()).toEqual([expect.stringMatching(/^Remove Dishes by Alp/), null])
 
     await user.click(done)
     expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus()
@@ -323,13 +324,8 @@ describe('edit mode', () => {
     })
     await startEditing(user)
 
-    expect(rowButtons()).toEqual([
-      'Remove Dishes by Alp',
-      null,
-      'Remove Dishes by Alp',
-      'Remove Dishes by Alp',
-      null,
-    ])
+    const ownLog = expect.stringMatching(/^Remove Dishes by Alp/)
+    expect(rowButtons()).toEqual([ownLog, null, ownLog, ownLog, null])
   })
 
   it('lets an admin remove the logs of everyone up to 30 days', async () => {
@@ -343,7 +339,63 @@ describe('edit mode', () => {
     })
     await startEditing(user)
 
-    expect(rowButtons()).toEqual(['Remove Dishes by Mia', 'Remove Dishes by Mia', null])
+    const miasLog = expect.stringMatching(/^Remove Dishes by Mia/)
+    expect(rowButtons()).toEqual([miasLog, miasLog, null])
+  })
+
+  it('has the pencil when your own log can come with "Show more", and says where it is', async () => {
+    const next = '2026-12-01T10:00:00.000Z_2'
+    const { user } = setUp({
+      logs: [makeLog(3, mia, 2)],
+      next,
+      routes: {
+        [`GET ${PAGE}?after=${next}`]: { body: { completions: [makeLog(1, alp, 80)], next: null } },
+        [`GET ${PAGE}?userId=2`]: { body: { completions: [makeLog(3, mia, 2)], next } },
+      },
+    })
+
+    await startEditing(user)
+    expect(rowButtons()).toEqual([null])
+    const hint = 'You can remove only your own logs. "Show more" has the older ones.'
+    expect(screen.getByText(hint)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    await waitFor(() =>
+      expect(rowButtons()).toEqual([null, expect.stringMatching(/^Remove Dishes by Alp/)]),
+    )
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+
+    // Among the logs of Mia none can be yours.
+    await user.click(screen.getByRole('radio', { name: 'Mia' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+    expect(screen.queryByRole('button', { name: 'Stop editing' })).not.toBeInTheDocument()
+  })
+
+  it('says which log each trash can removes, also of one chore on one day', async () => {
+    const dinner = { task: { id: 18, name: 'Make dinner' }, pointsEarned: 1 }
+    const { user } = setUp({
+      logs: [
+        makeLog(1, alp, 1, {
+          ...dinner,
+          option: { id: 41, label: 'Tacos' },
+          quantity: 2,
+          // 18:05 on Wednesday 4 March 2026 in Oslo.
+          completedAt: '2026-03-04T17:05:00.000Z',
+        }),
+        // Only the day is known.
+        makeLog(2, alp, 1, { ...dinner, completedAt: '2026-03-04T11:00:00.000Z' }),
+      ],
+    })
+    await startEditing(user)
+
+    const [first, second] = rowButtons()
+    expect(first).toMatch(/^Remove Make dinner: Tacos ×2 by Alp, .*Wednesday.*, (18:05|6:05\sPM)$/)
+    expect(second).toMatch(/^Remove Make dinner by Alp, .*Wednesday((?!\d:\d).)*$/)
+
+    await user.click(screen.getByRole('button', { name: first }))
+    expect(screen.getByText(/^Remove your "Make dinner: Tacos ×2" from/)).toHaveTextContent(
+      /Wednesday.*, (18:05|6:05\sPM)\? You lose 1 pt\.$/,
+    )
   })
 
   it('asks first, with the chore and the day, then removes the log and says so', async () => {
@@ -353,7 +405,7 @@ describe('edit mode', () => {
     routes['DELETE /api/completions/3'] = { body: { message: 'Completion deleted.' } }
     await startEditing(user)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
 
     const question = screen.getByText(/^Remove your "Dishes" from/)
     expect(question).toHaveTextContent(
@@ -371,7 +423,7 @@ describe('edit mode', () => {
     routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
     await startEditing(user)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
@@ -386,7 +438,7 @@ describe('edit mode', () => {
     routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
     await startEditing(user)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
@@ -398,7 +450,7 @@ describe('edit mode', () => {
     const { routes, user } = setUp({ logs: [makeLog(3, alp, 5), makeLog(1, mia, 30)] })
     routes['DELETE /api/completions/3'] = { status: 503, body: { error: 'The database is down.' } }
     await startEditing(user)
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     const error = await findMessage('alert', 'The database is down.')
@@ -412,7 +464,7 @@ describe('edit mode', () => {
   it('closes an open question with the crossed-out pencil', async () => {
     const { user } = setUp({ logs: [makeLog(1, alp, 1)] })
     await startEditing(user)
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     expect(screen.getByText(/^Remove your "Dishes"/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Stop editing' }))
@@ -430,7 +482,7 @@ describe('edit mode', () => {
     }
     await startEditing(user)
 
-    await user.click(screen.getByRole('button', { name: 'Remove Dishes by Alp' }))
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
     expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
@@ -450,10 +502,10 @@ describe('edit mode', () => {
     routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
     await startEditing(user)
 
-    const remove = screen.getByRole('button', { name: 'Remove Dishes by Mia' })
+    const remove = screen.getByRole('button', { name: /^Remove Dishes by Mia/ })
     await user.click(remove)
     expect(
-      screen.getByText('Remove Mia\'s "Dishes" from yesterday? They lose 4 pts.'),
+      screen.getByText(/^Remove Mia's "Dishes" from yesterday, .*\? They lose 4 pts\.$/),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(remove).toHaveFocus()
