@@ -10,7 +10,7 @@ const AppError = require('../utils/AppError')
 const { checkLabelIsFree, isSameLabel, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
-const { findOther, hasKinds, isKind, kindForLabel, moveUnder } = require('./dinnerKinds')
+const { findOther, hasKinds, isKind, kindForLabel, kindOf, moveUnder } = require('./dinnerKinds')
 const { lockGroup } = require('./groupLocks')
 const { optionPoints, pointsFields, toOptionResponse } = require('./points')
 const { findInGroup } = require('./task')
@@ -47,7 +47,7 @@ function checkMayAdd(user, task, points) {
 
 // The columns for the points of an option. Only where members add options can one
 // follow the chore: a fixed list has its own points for each name.
-// kind: the one it is under, or null. points: undefined or null for "follows".
+// kind: the one it is under, or none. points: undefined or null for "follows".
 function newPoints(task, kind, points) {
   if (!task.membersAddOptions) {
     return { points: points === undefined ? task.basePoints : points, followsPoints: false }
@@ -85,7 +85,8 @@ function pickKind(user, { label, parentId }, options) {
 }
 
 // Brings an archived option back, for a person who adds its name again. It keeps its
-// logs, and its points when none are sent. A kind stays a kind.
+// logs, and its points when none are sent. A kind stays a kind. kind: where the new name
+// would go, or null.
 function bringBack(user, task, option, kind, points, options) {
   const isOldKind = hasKinds(options) && option.parentId === null
   if (isOldKind && !isAdminRole(user.role)) {
@@ -96,7 +97,7 @@ function bringBack(user, task, option, kind, points, options) {
     moveUnder(task, option, kind, options)
   }
   if (points !== undefined) {
-    option.set(newPoints(task, kind, points))
+    option.set(newPoints(task, kindOf(option, options), points))
   }
 }
 
@@ -119,8 +120,7 @@ async function addOption(currentUser, taskId, input) {
     if (archived) {
       bringBack(currentUser, task, archived, kind, points, options)
       await archived.save({ transaction: t })
-      const parent = options.find((other) => other.id === archived.parentId)
-      return answerOf(archived, task, parent)
+      return answerOf(archived, task, kindOf(archived, options))
     }
 
     checkLabelIsFree(label, options)
@@ -173,7 +173,7 @@ async function updateOption(currentUser, taskId, optionId, input) {
       }
       moveUnder(task, option, findKind(parentId, options), options)
     }
-    const kind = options.find((opt) => opt.id === option.parentId)
+    const kind = kindOf(option, options)
     if (points !== undefined) {
       option.set(newPoints(task, kind, points))
     }
@@ -228,8 +228,7 @@ async function deleteOption(currentUser, taskId, optionId) {
     if (timesLogged > 0) {
       option.isActive = false
       await option.save({ transaction: t })
-      const kind = options.find((opt) => opt.id === option.parentId)
-      return { option: answerOf(option, task, kind), archived: true }
+      return { option: answerOf(option, task, kindOf(option, options)), archived: true }
     }
 
     await option.destroy({ transaction: t })

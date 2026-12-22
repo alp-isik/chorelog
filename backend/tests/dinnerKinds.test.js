@@ -214,6 +214,27 @@ describe('adding a dish', () => {
     expect(byMember.status).toBe(403)
     expect(byAdmin.body.option).toMatchObject({ id: pizza.id, kindKey: 'pizza', parentId: null })
   })
+
+  test('a removed name comes back with the points an admin sends, wherever it stands', async () => {
+    await change(await named('Pasta'), { points: 5 })
+    const carbonara = await addDish('Carbonara', 'Pasta')
+    const pizza = await named('Pizza')
+    for (const option of [carbonara, pizza]) {
+      await complete(member, dinner, { selectedOptionId: option.id })
+      await remove(option)
+    }
+
+    // The dish stays under Pasta (5 points), and the kind at the top (the chore has 2).
+    const dish = await add(owner, { label: 'Carbonara', parentId: null, points: 2 })
+    const kind = await add(owner, {
+      label: 'Pizza',
+      parentId: (await named('Pasta')).id,
+      points: 5,
+    })
+
+    expect(dish.body.option).toMatchObject({ id: carbonara.id, points: 2 })
+    expect(kind.body.option).toMatchObject({ id: pizza.id, parentId: null, points: 5 })
+  })
 })
 
 describe('moving a dish', () => {
@@ -295,6 +316,31 @@ describe('the points of a dish', () => {
     const res = await change(carbonara, { points: 2 })
 
     expect(res.body.option.followsPoints).toBe(true)
+  })
+
+  test('a new chore: a name with the number of the chore follows it, on a fixed list none does', async () => {
+    const fields = {
+      name: 'Gym',
+      basePoints: 5,
+      hasOptions: true,
+      options: [
+        { label: 'Push', points: 5 },
+        { label: 'Cardio', points: 3 },
+      ],
+    }
+    const open = await createTask(owner, { ...fields, membersAddOptions: true })
+    const fixed = await createTask(owner, fields)
+
+    const pointsAfterChange = []
+    for (const task of [open, fixed]) {
+      const res = await as(owner).patch(`/api/tasks/${task.id}`).send({ basePoints: 8 })
+      pointsAfterChange.push(res.body.task.options.map((option) => option.points))
+    }
+
+    expect(pointsAfterChange).toEqual([
+      [8, 3],
+      [5, 3],
+    ])
   })
 
   test('a wrong number is refused, and a fixed list needs one', async () => {

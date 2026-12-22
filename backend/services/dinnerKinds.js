@@ -4,7 +4,7 @@
 
 const { TaskOption } = require('../models')
 const { DINNER_KINDS, OTHER_KIND, kindKeyOf } = require('../data/dinnerKinds')
-const { optionPoints, pointsFields } = require('./points')
+const { optionPoints } = require('./points')
 const { isSameLabel } = require('../utils/optionLabels')
 
 function hasKinds(options) {
@@ -27,15 +27,20 @@ function kindForLabel(label, options) {
   return options.find((option) => option.kindKey === key && isKind(option)) ?? findOther(options)
 }
 
-// Gives a chore the kinds it does not have yet, in their order, each worth the same
-// as the chore. An option that has the name of a kind becomes that kind, with its logs.
-// options: all options of the chore, also the archived ones. Returns them with the kinds.
-async function addKinds(task, options, transaction) {
-  const all = [...options]
+// The kind a dish is under, or undefined for a name at the top. options: all options of
+// the chore.
+function kindOf(option, options) {
+  return options.find((other) => other.id === option.parentId)
+}
+
+// Gives a new chore the kinds, in their order, each worth the same as the chore. A name
+// that is the one of a kind becomes that kind. Returns the names and the kinds.
+async function addKinds(task, names, transaction) {
+  const all = [...names]
   for (const { key, label } of DINNER_KINDS) {
-    const same = all.find((option) => isSameLabel(option.label, label))
+    const same = names.find((option) => isSameLabel(option.label, label))
     if (same) {
-      await same.update({ kindKey: key, isActive: true }, { transaction })
+      await same.update({ kindKey: key }, { transaction })
       continue
     }
     const fields = { taskId: task.id, label, points: task.basePoints, followsPoints: true }
@@ -48,8 +53,7 @@ async function addKinds(task, options, transaction) {
 // changes: when the kind has other points, the option gets its own.
 // options: all options of the chore.
 function moveUnder(task, option, kind, options) {
-  const oldKind = options.find((other) => other.id === option.parentId)
-  const worth = optionPoints(task, { ...option.get(), parent: oldKind })
+  const worth = optionPoints(task, { ...option.get(), parent: kindOf(option, options) })
   option.parentId = kind.id
   if (optionPoints(task, { ...option.get(), parent: kind }) !== worth) {
     option.points = worth
@@ -57,34 +61,14 @@ function moveUnder(task, option, kind, options) {
   }
 }
 
-// Gives a chore its kinds and puts every name on its list under one of them, also the
-// archived names. A name worth the same as the chore follows it from now on. Every log
-// keeps its option and its points. A chore that has kinds stays as it is, so a second
-// run changes nothing. Returns the moves: [{ label, kind }].
-async function sortUnderKinds(task, transaction) {
-  const old = await TaskOption.findAll({
-    where: { taskId: task.id },
-    order: [['id', 'ASC']],
-    transaction,
-  })
-  if (hasKinds(old)) {
-    return []
+// Gives a new chore the kinds, and puts the names it was made with under them. names: its
+// options, just saved.
+async function sortUnderKinds(task, names, transaction) {
+  const options = await addKinds(task, names, transaction)
+  for (const dish of names.filter((option) => option.kindKey === null)) {
+    moveUnder(task, dish, kindForLabel(dish.label, options), options)
+    await dish.save({ transaction })
   }
-  for (const option of old) {
-    option.set(pointsFields(option.points, task.basePoints))
-  }
-  const options = await addKinds(task, old, transaction)
-
-  const moves = []
-  for (const option of old) {
-    if (option.kindKey === null) {
-      const kind = kindForLabel(option.label, options)
-      moveUnder(task, option, kind, options)
-      moves.push({ label: option.label, kind: kind.label })
-    }
-    await option.save({ transaction })
-  }
-  return moves
 }
 
-module.exports = { findOther, hasKinds, isKind, kindForLabel, moveUnder, sortUnderKinds }
+module.exports = { findOther, hasKinds, isKind, kindForLabel, kindOf, moveUnder, sortUnderKinds }

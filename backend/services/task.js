@@ -9,7 +9,7 @@ const { toWholeNumber } = require('../utils/wholeNumber')
 const { sortUnderKinds } = require('./dinnerKinds')
 const { lockGroup } = require('./groupLocks')
 const { withLastLogs } = require('./lastLogs')
-const { toTaskResponse } = require('./points')
+const { pointsFields, toTaskResponse } = require('./points')
 
 // The fields that updateTask can change.
 const EDITABLE_FIELDS = [
@@ -133,12 +133,15 @@ async function saveNewTask(fields, { options, withKinds }, transaction) {
     { transaction },
   )
 
-  // One at a time, in order: their ids decide the order they are shown in.
+  // One at a time, in order: their ids decide the order they are shown in. Where members
+  // add options, one worth the same as the chore follows it, like one that is added later.
+  const names = []
   for (const { label, points } of options ?? []) {
-    await TaskOption.create({ taskId: task.id, label, points }, { transaction })
+    const worth = task.membersAddOptions ? pointsFields(points, task.basePoints) : { points }
+    names.push(await TaskOption.create({ taskId: task.id, label, ...worth }, { transaction }))
   }
   if (withKinds) {
-    await sortUnderKinds(task, transaction)
+    await sortUnderKinds(task, names, transaction)
   }
   return task
 }
