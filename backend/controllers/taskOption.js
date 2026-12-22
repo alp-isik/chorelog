@@ -1,6 +1,6 @@
 const { sequelize, Task, TaskOption, TaskCompletion } = require('../models')
 const { findOther, hasKinds, isKind, kindForLabel, moveUnder } = require('../services/dinnerKinds')
-const { lockGroup } = require('../services/group')
+const { lockGroup } = require('../services/groupLocks')
 const { optionPoints, pointsFields, toOptionResponse } = require('../services/points')
 const AppError = require('../utils/AppError')
 const { checkLabelIsFree, isSameLabel, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
@@ -37,7 +37,7 @@ function answerOf(option, task, kind) {
 }
 
 // Every change to an option runs in a transaction that first locks the
-// household row, like the member changes in services/group.js. Two at the
+// household row, like the member changes in services/members.js. Two at the
 // same time then run one after the other, so the second one sees what the
 // first one saved. Logs never lock the household, so they don't wait.
 

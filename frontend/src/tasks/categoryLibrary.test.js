@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import sizes from '../assets/sizes.json'
 import { CATEGORY_LIBRARY, entryFor } from './categoryLibrary'
-import { CATEGORY_PICTURES } from '../../../backend/utils/categoryPictures'
+import { CATEGORY_PICTURES } from '../../../backend/data/categoryPictures'
 
 function pictureFor(name, picked) {
   return entryFor(name, picked)?.picture ?? null

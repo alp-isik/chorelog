@@ -5,7 +5,7 @@ function findInGroup(id, groupId) {
 }
 
 // POST /api/categories
-// Admin only. picture is optional: a name from utils/categoryPictures.js.
+// Admin only. picture is optional: a name from data/categoryPictures.js.
 async function createCategory(req, res) {
   const category = await Category.create({
     name: req.body.name,

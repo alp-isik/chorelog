@@ -4,7 +4,7 @@
 const { sequelize, Task, TaskOption } = require('../models')
 const { isDinner } = require('../data/dinnerKinds')
 const { hasKinds, sortUnderKinds } = require('./dinnerKinds')
-const { lockGroup } = require('./group')
+const { lockGroup } = require('./groupLocks')
 
 // The moves of one chore, or null when it has kinds already. The same lock as every
 // change to an option, then the chore is read under it.

@@ -1,6 +1,6 @@
 const { newAccount, newUser, newMemberOf, as } = require('./helpers')
 const { User } = require('../models')
-const { giveMissingColors } = require('../services/group')
+const { giveMissingColors } = require('../services/colors')
 
 // In the order in which people get them.
 const COLORS = ['blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'teal', 'brown']

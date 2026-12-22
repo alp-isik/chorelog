@@ -52,7 +52,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
 - **README GIF**, when the look is final (after the touch-up): the main flow, next to the pictures. Show a log, the points of the month that change, and Undo.
 - **Before a deploy:**
-  - Replace `sync({ alter: true })` with migrations. Put `giveMissingColors` (`backend/services/group.js`, run by `server.js` at each start) in one of them: it gives a color to the accounts from before people had one.
+  - Replace `sync({ alter: true })` with migrations. Put `giveMissingColors` (`backend/services/colors.js`, run by `server.js` at each start) in one of them: it gives a color to the accounts from before people had one.
   - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
   - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
   - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth. A cookie is sent with every request, also one that another site starts, so add CSRF protection in the same change: `SameSite=Strict` or `Lax` on the cookie, and a CSRF token if that is not enough.

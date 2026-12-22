@@ -1,6 +1,6 @@
 const app = require('./app')
 const { sequelize } = require('./models')
-const { giveMissingColors } = require('./services/group')
+const { giveMissingColors } = require('./services/colors')
 
 const PORT = process.env.PORT || 3000
 

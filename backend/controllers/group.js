@@ -1,4 +1,6 @@
+const colorService = require('../services/colors')
 const groupService = require('../services/group')
+const memberService = require('../services/members')
 const { pointsPerMember } = require('../services/points')
 
 function groupSummary(group) {
@@ -60,35 +62,35 @@ async function joinGroup(req, res) {
 
 // PATCH /api/group/my-color
 async function pickColor(req, res) {
-  const user = await groupService.pickColor(req.user, req.body.color)
+  const user = await colorService.pickColor(req.user, req.body.color)
 
   res.json({ member: memberSummary(user) })
 }
 
 // POST /api/group/leave
 async function leaveGroup(req, res) {
-  await groupService.leaveGroup(req.user)
+  await memberService.leaveGroup(req.user)
 
   res.json({ message: 'You have left the household.' })
 }
 
 // DELETE /api/group/members/:id
 async function removeMember(req, res) {
-  const member = await groupService.removeMember(req.user, req.params.id)
+  const member = await memberService.removeMember(req.user, req.params.id)
 
   res.json({ message: `${member.username} has been removed.` })
 }
 
 // PATCH /api/group/members/:id/role
 async function setRole(req, res) {
-  const member = await groupService.setRole(req.user, req.params.id, req.body.role)
+  const member = await memberService.setRole(req.user, req.params.id, req.body.role)
 
   res.json({ member: memberSummary(member) })
 }
 
 // POST /api/group/members/:id/make-owner
 async function makeOwner(req, res) {
-  const member = await groupService.makeOwner(req.user, req.params.id)
+  const member = await memberService.makeOwner(req.user, req.params.id)
 
   res.json({
     message: `${member.username} is now the owner. You are an admin.`,

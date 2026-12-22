@@ -4,7 +4,7 @@
 // picture (admin/CategoryPicture.jsx). With no pick, a category gets the first
 // picture with a word in its name: a whole word, in any case, also with -s or
 // -es at the end. No word, no picture. Two categories may share a picture.
-// The API has the same names (backend/utils/categoryPictures.js).
+// The API has the same names (backend/data/categoryPictures.js).
 
 // The order is the order of the search, so the more exact pictures come first:
 // "Lunch box" is the lunch box, not cooking, and "Car wash" the car.

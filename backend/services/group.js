@@ -1,86 +1,20 @@
-const { Op } = require('sequelize')
+// A household: showing it, starting one, its name and time zone, its invite code, and
+// joining it. Leaving and the roles are in members.js, the colors in colors.js.
+
 const { sequelize, User, Group } = require('../models')
-const AppError = require('../utils/AppError')
-const { parseId } = require('../utils/wholeNumber')
-const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
-const { newInviteCode } = require('../utils/inviteCode')
-const { PERSON_COLORS, colorFor } = require('../utils/personColors')
-const { addChoreList } = require('./choreList')
 const { STARTER_CHORES } = require('../data/choreLists')
+const { colorFor } = require('../data/personColors')
+const AppError = require('../utils/AppError')
+const { newInviteCode } = require('../utils/inviteCode')
+const { isAdminRole } = require('../utils/roles')
+const { addChoreList } = require('./choreList')
+const { takenColors } = require('./colors')
+const { lockAsAdmin, lockGroup, lockSelf } = require('./groupLocks')
 
 function requireText(value, label) {
   if (typeof value !== 'string' || value.trim() === '') {
     throw new AppError(400, `${label} is required and must be text.`)
   }
-}
-
-// Every change to who is in a household, or to their role, starts by
-// locking the household's row (SELECT ... FOR UPDATE). Two changes to the
-// same household then run one after the other, and each one sees the
-// result of the one before. Without this, an owner could leave at the same
-// moment someone joins, and the household would be left without an owner.
-// A change to a chore or to its options uses it too (controllers/task.js and
-// controllers/taskOption.js).
-async function lockGroup(groupId, transaction) {
-  return Group.findByPk(groupId, { lock: true, transaction })
-}
-
-// The user who sends the request, read again under the lock: another
-// request may have changed their role or removed them since verifyToken.
-async function lockActor(currentUser, groupId, transaction) {
-  const actor = await User.findOne({
-    where: { id: currentUser.id, groupId },
-    lock: true,
-    transaction,
-  })
-  if (!actor) {
-    throw new AppError(403, 'You are no longer in this household.')
-  }
-  return actor
-}
-
-// The user who sends the request, read again under a lock, for a change
-// made while they are in no household. A delete of the account at the same
-// moment may have closed it since verifyToken.
-async function lockSelf(currentUser, transaction) {
-  const user = await User.findByPk(currentUser.id, { lock: true, transaction })
-  if (!user.isActive) {
-    throw new AppError(401, 'Invalid or expired token.')
-  }
-  return user
-}
-
-// Locks the household and checks that the user is still an admin of it.
-// If a leave closed it a moment ago, the user is gone and gets 403, so a
-// closed household never gets a working code again.
-async function lockAsAdmin(currentUser, transaction) {
-  const group = await lockGroup(currentUser.groupId, transaction)
-  const actor = await lockActor(currentUser, group.id, transaction)
-  if (!isAdminRole(actor.role)) {
-    throw new AppError(403, ADMIN_ONLY)
-  }
-  return { group, actor }
-}
-
-async function lockAsOwner(currentUser, transaction) {
-  const group = await lockGroup(currentUser.groupId, transaction)
-  const actor = await lockActor(currentUser, group.id, transaction)
-  if (actor.role !== 'owner') {
-    throw new AppError(403, OWNER_ONLY)
-  }
-  return { group, actor }
-}
-
-async function lockMember(targetId, groupId, transaction) {
-  const member = await User.findOne({
-    where: { id: targetId, groupId, isActive: true },
-    lock: true,
-    transaction,
-  })
-  if (!member) {
-    throw new AppError(404, 'That person is not in your household.')
-  }
-  return member
 }
 
 async function getGroup(currentUser) {
@@ -216,188 +150,11 @@ async function joinGroup(currentUser, inviteCode) {
   })
 }
 
-// Read it after lockGroup, so no one else comes in or picks a color meanwhile.
-async function takenColors(groupId, transaction) {
-  const members = await User.findAll({
-    where: { groupId, isActive: true },
-    attributes: ['color'],
-    transaction,
-  })
-  return members.map((member) => member.color)
-}
-
-// Under the lock, two people who pick the same color at the same moment come one
-// after the other: the second one finds it taken.
-async function pickColor(currentUser, color) {
-  if (!PERSON_COLORS.includes(color)) {
-    throw new AppError(400, `The color must be one of these: ${PERSON_COLORS.join(', ')}.`)
-  }
-
-  return sequelize.transaction(async (t) => {
-    const group = await lockGroup(currentUser.groupId, t)
-    const user = await lockActor(currentUser, group.id, t)
-    // Nothing changes: the pick was sent twice, or this person shares the color in a
-    // household of more than 8.
-    if (user.color === color) {
-      return user
-    }
-
-    const holder = await User.findOne({
-      where: { groupId: group.id, isActive: true, color, id: { [Op.ne]: user.id } },
-      transaction: t,
-    })
-    if (holder) {
-      throw new AppError(409, `${holder.username} has that color.`)
-    }
-    user.color = color
-    await user.save({ transaction: t })
-    return user
-  })
-}
-
-// Gives a color to everyone in a household who has none: accounts from before
-// people had colors. In the order of the accounts, as the app showed them then.
-// server.js runs it at each start. It finds nobody when all have one.
-async function giveMissingColors() {
-  const withoutColor = { groupId: { [Op.ne]: null }, isActive: true, color: null }
-  const rows = await User.findAll({ where: withoutColor, attributes: ['groupId'] })
-  const groupIds = new Set(rows.map((row) => row.groupId))
-
-  for (const groupId of groupIds) {
-    await sequelize.transaction(async (t) => {
-      await lockGroup(groupId, t)
-      const members = await User.findAll({
-        where: { groupId, isActive: true },
-        order: [['id', 'ASC']],
-        transaction: t,
-      })
-      for (const member of members.filter((member) => member.color === null)) {
-        member.color = colorFor(
-          null,
-          members.map((other) => other.color),
-        )
-        await member.save({ transaction: t })
-      }
-    })
-  }
-}
-
-function takeOutOfGroup(user, transaction) {
-  user.groupId = null
-  user.role = null
-  return user.save({ transaction })
-}
-
-// The owner must hand the household to someone first, unless they are
-// the last one in it. The last one out closes it: the invite code stops
-// working, so nobody can join an empty household. Its history is kept.
-async function leaveGroup(currentUser) {
-  return sequelize.transaction((t) => leaveInTransaction(currentUser, t))
-}
-
-// The steps of a leave, in a transaction the caller runs.
-async function leaveInTransaction(currentUser, t) {
-  const group = await lockGroup(currentUser.groupId, t)
-  const user = await lockActor(currentUser, group.id, t)
-
-  const memberCount = await User.count({
-    where: { groupId: group.id, isActive: true },
-    transaction: t,
-  })
-
-  if (user.role === 'owner' && memberCount > 1) {
-    throw new AppError(400, 'You own this household. Make another member the owner first.')
-  }
-
-  if (memberCount === 1) {
-    group.inviteCode = null
-    await group.save({ transaction: t })
-  }
-
-  await takeOutOfGroup(user, t)
-}
-
-// Admins can remove members. Only the owner can remove an admin.
-// Nobody can remove the owner.
-async function removeMember(currentUser, targetUserId) {
-  const targetId = parseId(targetUserId)
-  if (targetId === currentUser.id) {
-    throw new AppError(400, 'To leave the household, use leave instead.')
-  }
-
-  return sequelize.transaction(async (t) => {
-    const { group, actor } = await lockAsAdmin(currentUser, t)
-
-    const member = await lockMember(targetId, group.id, t)
-    if (member.role === 'owner') {
-      throw new AppError(403, "The owner can't be removed.")
-    }
-    if (member.role === 'admin' && actor.role !== 'owner') {
-      throw new AppError(403, 'Only the owner can remove an admin.')
-    }
-
-    await takeOutOfGroup(member, t)
-    return member
-  })
-}
-
-// Only the owner gives or takes the admin role, so two admins can never
-// demote each other.
-async function setRole(currentUser, targetUserId, role) {
-  const targetId = parseId(targetUserId)
-  if (role !== 'admin' && role !== 'member') {
-    throw new AppError(
-      400,
-      "role must be 'admin' or 'member'. To hand over the household, use make-owner.",
-    )
-  }
-  if (targetId === currentUser.id) {
-    throw new AppError(400, "You can't change your own role.")
-  }
-
-  return sequelize.transaction(async (t) => {
-    const { group } = await lockAsOwner(currentUser, t)
-
-    const member = await lockMember(targetId, group.id, t)
-    member.role = role
-    await member.save({ transaction: t })
-    return member
-  })
-}
-
-// The old owner stays as an admin.
-async function makeOwner(currentUser, targetUserId) {
-  const targetId = parseId(targetUserId)
-  if (targetId === currentUser.id) {
-    throw new AppError(400, 'You are already the owner.')
-  }
-
-  return sequelize.transaction(async (t) => {
-    const { group, actor } = await lockAsOwner(currentUser, t)
-
-    const member = await lockMember(targetId, group.id, t)
-    actor.role = 'admin'
-    member.role = 'owner'
-    await actor.save({ transaction: t })
-    await member.save({ transaction: t })
-    return member
-  })
-}
-
 module.exports = {
-  lockGroup,
   getGroup,
   createGroup,
   updateGroup,
   renewInviteCode,
   findByInviteCode,
   joinGroup,
-  pickColor,
-  giveMissingColors,
-  leaveGroup,
-  leaveInTransaction,
-  lockSelf,
-  removeMember,
-  setRole,
-  makeOwner,
 }

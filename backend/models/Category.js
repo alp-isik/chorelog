@@ -1,7 +1,7 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
 const { nameField } = require('./fields')
-const { CATEGORY_PICTURES } = require('../utils/categoryPictures')
+const { CATEGORY_PICTURES } = require('../data/categoryPictures')
 
 // A label for grouping tasks, e.g. "Bathroom" or "Meals". Each group has its own list.
 const Category = sequelize.define(
