@@ -2,7 +2,7 @@
 // the form to add a category. Both forms have the name and the picture. A
 // delete asks once more, because the chores in it move to "Other".
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { changedFields } from '../api/changedFields'
 import { useSave } from '../api/useSave'
@@ -18,14 +18,22 @@ const NO_NAME = 'Give the category a name.'
 
 // onSave(changes) and onDelete() run the API call, and throw when it failed.
 // After a delete, the heading is gone: the part that draws it moves the focus
-// on.
-export function CategoryHeadingEditor({ category, onSave, onDelete }) {
+// on. isNew: it was added just now. The list goes by the names, so it can stand far from the
+// form: it comes into view, with the focus.
+export function CategoryHeadingEditor({ category, isNew, onSave, onDelete }) {
   // 'show', 'edit' or 'delete'
   const [mode, setMode] = useState('show')
   const { error, setError, save } = useSave()
   const heading = useRef(null)
   const editButton = useRef(null)
   const deleteButton = useRef(null)
+
+  useEffect(() => {
+    if (isNew) {
+      heading.current.focus({ preventScroll: true })
+      heading.current.scrollIntoView({ block: 'center' })
+    }
+  }, [isNew])
 
   // The form or the question goes away: the focus goes back to the button
   // that opened it.

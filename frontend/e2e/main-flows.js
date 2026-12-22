@@ -1,5 +1,6 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
-// open it as a visitor, join with the new code, log a chore, Undo, see the streak, double tap in a
+// open it as a visitor, join with the new code, log a chore, Undo, see the streak, add a category
+// with a chore, double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday, remove a
 // wrong log on Stats, look at high contrast, and delete both accounts.
 //
@@ -287,6 +288,33 @@ step('a log adds its points, and Undo takes them back', async () => {
     .filter({ hasText: CHORE })
     .waitFor()
   await sheet.getByRole('button', { name: 'Close' }).click()
+})
+
+// True when a finger can tap the middle of the part: it is on the screen, and nothing is over it.
+function isInReach(part) {
+  return part.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  })
+}
+
+step('a new category comes into view, and gets a chore', async () => {
+  await openTab(ownerPage, 'Chores')
+  await ownerPage.getByRole('button', { name: 'Edit list' }).click()
+  // In the middle of the list by its name, and the form is at the end.
+  await ownerPage.getByLabel('New category').fill('Garden')
+  await ownerPage.getByRole('button', { name: 'Add', exact: true }).click()
+  const add = ownerPage.getByRole('button', { name: 'Add a chore to Garden' })
+  await ownerPage.waitForFunction(() => document.activeElement.textContent === 'Garden')
+  assert.ok(await isInReach(add), 'the new category is out of view')
+
+  await add.click()
+  const sheet = ownerPage.getByRole('dialog', { name: 'Add a chore' })
+  await sheet.getByLabel('Name').fill('Mow the lawn')
+  await sheet.getByLabel('Points', { exact: true }).fill('3')
+  await sheet.getByRole('button', { name: 'Add chore' }).click()
+  await ownerPage.getByRole('status').filter({ hasText: 'Added Mow the lawn.' }).waitFor()
+  await ownerPage.getByRole('button', { name: 'Stop editing' }).click()
 })
 
 step('a double tap on "Just log it" logs once, and nothing on the page behind it', async () => {

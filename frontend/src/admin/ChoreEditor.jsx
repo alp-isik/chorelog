@@ -59,6 +59,7 @@ export default function ChoreEditor({
   const categories = useFetch('/categories')
   const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
+  const [newCategoryId, setNewCategoryId] = useState(null)
 
   // A change can change the chores and the categories: a deleted category
   // moves its chores to "Other".
@@ -109,10 +110,10 @@ export default function ChoreEditor({
 
   async function addCategory(category) {
     try {
-      await save(
-        () => apiRequest('/categories', { method: 'POST', body: category }),
-        `Added the category ${category.name}.`,
-      )
+      await save(async () => {
+        const added = await apiRequest('/categories', { method: 'POST', body: category })
+        setNewCategoryId(added.category.id)
+      }, `Added the category ${category.name}.`)
     } catch (error) {
       // It may be saved, and only the answer got lost: then the list shows it.
       categories.reload()
@@ -180,6 +181,7 @@ export default function ChoreEditor({
               {category ? (
                 <CategoryHeadingEditor
                   category={category}
+                  isNew={category.id === newCategoryId}
                   onSave={(changes) => saveCategory(category, changes)}
                   onDelete={() => deleteCategory(category)}
                 />
@@ -238,7 +240,10 @@ export default function ChoreEditor({
                 type="radio"
                 name="edit-view"
                 checked={view === option.id}
-                onChange={() => setView(option.id)}
+                onChange={() => {
+                  setView(option.id)
+                  setNewCategoryId(null)
+                }}
                 className="sr-only"
               />
               {option.name}

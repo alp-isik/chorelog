@@ -40,7 +40,7 @@ What each page and each shared part does, and the small rules behind it. The map
 
 ## Edit mode (`src/admin/`)
 
-- `ChoreEditor` has the edit rows, the chips, `CategoryTools`, `CategoryPicture` (the chooser: the whole library in a sheet, loaded when it opens) and `ArchivedChores`.
+- `ChoreEditor` has the edit rows, the chips, `CategoryTools`, `CategoryPicture` (the chooser: the whole library in a sheet, loaded when it opens) and `ArchivedChores`. A new category stands in the order of the names, so its heading takes the focus and comes into view.
 - `ChoreSheet` holds the add and edit forms (`NewChoreForm`, `EditChoreForm`, `ChoreFields`, the checks in `choreInput.js`). The names on a list change in the log sheet.
 - `AddMissingChore` is the button under a search with no match, also outside edit mode.
 - `EditMode.jsx` in `src/components/` has the pencil and the row that stays at the top, for Chores, Stats, the page of a chore and the log sheet.

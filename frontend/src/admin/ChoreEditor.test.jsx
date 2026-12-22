@@ -319,6 +319,22 @@ describe('categories', () => {
     expect(sentBodies(fetchMock, 'GET', '/api/categories')).toHaveLength(2)
   })
 
+  it('goes to the new category, which stands in the order of the names', async () => {
+    const { routes, user } = setUp()
+    const garage = { id: 3, name: 'Garage' }
+    routes['POST /api/categories'] = () => {
+      const [first, ...rest] = routes['GET /api/categories'].body.categories
+      routes['GET /api/categories'] = { body: { categories: [first, garage, ...rest] } }
+      return { status: 201, body: { category: garage } }
+    }
+    await startEditing(user)
+
+    await user.type(await screen.findByLabelText('New category'), 'Garage')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByRole('heading', { name: 'Garage' })).toHaveFocus()
+  })
+
   it('shows the API text for a name that is taken, and keeps what was typed', async () => {
     const { routes, user } = setUp()
     routes['POST /api/categories'] = {
