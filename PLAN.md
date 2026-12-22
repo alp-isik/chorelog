@@ -1,210 +1,74 @@
-# ChoreLog: plan
+# Plan
 
-What comes next. Done work moves to the [devlog](devlog/README.md). The design decisions of the API are in [docs/decisions.md](docs/decisions.md).
+What comes next. Why things are as they are: [docs/decisions.md](docs/decisions.md). What was done: [devlog](devlog/README.md).
 
 ## Now
 
-- **After the kinds of dinner** (built 2026-12-22, see the devlog):
-  - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
-  - A chore that got the kinds by its name alone, before the tick box, can't lose them: Other always stays. Archive it and add it again, or build a way.
-  - A name that was removed after a log stays in the archive, so its chore keeps the list, also when that log is removed later. The same for a chore whose only name went before 2026-12-22: add a name and remove it again. A one-time clean-up before a deploy could take both.
-  - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
-- **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:
-  - "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. To decide first: it reverses "Category buttons that wrap, folded away".
-  - Empty states in one shape: a chore never logged says "Nothing logged yet." twice on its page.
-- **More of "One look", each needs a choice** (found 2026-12-22):
-  - The first heading of the 4 tabs starts at 128, 143, 112 and 110 px: Chores has the household's name over it, Points the podium beside it.
-  - The buttons of "Show" and of edit mode on Chores are the last boxes for a pick on a page. It goes with "Show" as the phone's own list (see the map above).
-- **After the calmer buttons** (built 2026-12-22, see the devlog), each needs a choice:
-  - Somebody who sees the app for the first time finds an amount and a note behind the three dots only by a guess. The note on Chores names yesterday, but only before the first points of the month.
-  - Nothing says that the three dots also hold the Undo of your log. Whoever taps "You, 18:16" lands on the page of the chore, where a remove still takes the pencil. Maybe an Undo there too.
-  - An open check can look like a chore that is done already, to somebody who sees the app for the first time. The note on Chores explains the check, but only before the first points of the month.
-  - The arrow is gone from the rows on Chores, so nothing shows that the name opens a page.
-- **After the 8 choices for the first days** (built 2026-12-22, see the devlog), each needs a choice:
-  - The very first evening still has 3 taps and 4 swipes for 3 logs: nobody has logged anything, so nothing is on top.
-  - "Feed" and "Walk" say little on Stats, where no category is near. "Feed the pet" would.
-  - Somebody with an account on a new phone finds "Log in" under the form for a new account, one swipe down.
-- **After People and Points** (built 2026-12-22, see the devlog), each needs a choice:
-  - A member can't invite: only admins see the code. The page says who to ask.
-  - Your name changes in the settings, not on the card with your color.
-- **Not checked yet:**
-  - The focus moves and page titles with a real screen reader (NVDA).
-  - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
+Nothing is half done: everything on `main` works. The next step is a pick from "To decide".
+
+## To decide
+
+Each one needs a choice before it is built.
+
+**In the first days**
+
+1. The first evening takes 3 taps and 4 swipes for 3 logs, because nobody has logged anything and nothing is on top.
+2. "Feed" and "Walk" say little on Stats, where no category is near. "Feed the pet" would say more.
+3. Someone with an account on a new phone finds "Log in" under the form for a new account, one swipe down.
+4. Someone who made an account but is in no household can't delete it: `/start` has no link for it.
+
+**On Chores**
+
+5. Nothing says what is behind the three dots: an amount, a note, an earlier day, and Undo for the rest of the day. The note on top says "for yesterday", and only before the first points of the month.
+6. An open check can look like "done already" to someone new. The same note explains it.
+7. A row has no arrow, so nothing shows that the name opens a page.
+8. "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. They are the last boxes for a pick on a page.
+
+**On the other pages**
+
+9. Undo on the page of a chore too, for your own log of today. Now a remove there takes the pencil first.
+10. Your name on the card with your color, not only in the settings.
+11. The headings of the 4 tabs do not start at the same height (110 to 143 px): Chores has the household's name over it, Points the podium beside it.
+12. A chore that was never logged says "Nothing logged yet." twice on its page.
+
+**Under the hood**
+
+13. Register tells if an email has an account ("That email is already registered."). Login does not. Decide if that is fine for a household app.
+14. Ask for `/auth/me` before the script has loaded: about 0.6 s faster on Slow 4G, but it touches the login.
+15. Fixed weights of Shantell Sans in place of the variable font: a smaller download, one more package.
+16. Wrong fields in a form: the browser's own bubble comes before the words of the app. Pick one for all forms.
 
 ## Next
 
-- **Decided in the review of 2026-12-11:**
-  - Ask for `/auth/me` before the script has loaded (about 0.6 s on Slow 4G).
-- **Register still tells if an email has an account** (409 "That email is already registered."), at 10 new accounts per address in 15 minutes. Login no longer does. Decide if that is fine for a household app.
-- **Accounts deleted before 2026-12-16** keep the real name and the old email form in the database. A one-time update would clean them.
-- **Look at the limits again** after some real use. Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
-- **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
-  - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile, now People, the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
-  - The first open of Points has one frame of 50 to 80 ms there (2026-12-22): the first layout of all its text, a third of it the points list. Without the note, the podium, the cards, the prizes or the second font it stays about the same, so there is no cheap fix. The first open of Stats went from 170 to 85 ms: each date made its own format.
-  - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
-- **Look touch-up, what is left** (next, after the current Pull the Lever round):
-  - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
-  - Check the painted pictures and the points notes on a real iPhone in both modes.
-- **One Chores page, then a Statistics tab** (decided 2026-12-18). Step 1 and step 2 (the Stats tab) are done (see the devlog). Open:
-  - Later: a calendar of gym days, a year-in-review card.
-- **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household.
+- **Back to Stats after "Show more"** stops at the end of the first page of logs: the later pages do not load again.
+- **The limits of the forms** are copied from the API by hand: names, points, passwords. One shared list, or a test that compares them. No form checks that a password has at most 72 bytes.
+- **A chore that got the kinds of dinner by mistake** can't lose them, because Other always stays. Now: archive it and add it again.
+- **A name that was logged once** keeps its chore a list, also when that log is removed later.
+- **After some weeks of real use:** look at the limits (100 points, 10 in one log), and at the dishes under Other. Some dinners fit two kinds, like sushi: add a word only when it is clear.
+- **Not checked yet:** a real screen reader (NVDA).
+- **The first open of Points** has one frame of 50 to 80 ms on a slow phone, and the floor is 17. It is the first layout of all its text. Without the note, the podium, the cards or the second font it stays the same, so there is no cheap fix.
+- **A GIF in the README** when the look is final: a log, the points that change, and Undo.
+
+## Before a deploy
+
+- Migrations in place of `sync({ alter: true })`. In them: `giveMissingColors` (a color for old accounts, now run at each start), the real name and email of accounts that were deleted before 2026-12-16, and the index `task_completions_last_log` without `selectedOptionId`.
+- Hosting: Railway with its MySQL, EU West. Sign its data agreement (DPA) before real people's data goes in.
+- Express `trust proxy` for that host. Without it all users share one address, and so one limit.
+- The token in an httpOnly cookie, not in `localStorage`, so a script on the page can't read it. In the same change: protection against requests from other sites (CSRF).
+- Forgot password, by mail: a link that works once and for a short time. The answer never says if the email has an account.
+- A `JWT_SECRET` of at least 32 random bytes, and `CORS_ORIGIN` if the app gets its own address.
+- In Docker Compose, a MySQL user with rights on one database, not `root`.
+- Load our own chore list: `npm run load-chores -- <email> home`.
+
+## Ideas
+
+- **The household's own pets on Chores:** pick them in the settings (cat, dog, fish, several or none). Each has a few painted poses, one pet a day, and prints that fit it. With no pet a broom and dustpan, or a robot vacuum for a home that has one (painted already: `no-pet-options.png` in `art-source/`).
+- **The logo changes with the season.**
+- **A calendar of gym days**, and a card with the year in review.
 - **A jump to a day on Stats**, for a household with months of logs.
-- **Back to Stats after "Show more"** (found 2026-12-18): the later pages of logs are not loaded again, so the page stops at the end of the first one.
-- **Ideas:**
-  - The household's own pets on the Chores page: the household picks them in its settings (cat, dog, fish, several, or none), because a category name cannot tell which pets a home has. Each pet gets a few painted poses (by day and night). With several pets, one pet a day in turn, so the picture stays calm. The prints by a pet category heading stay, and follow the pet: cat paws, dog paws, and something that fits a pet with no paws (fish). With no pet: the broom and dustpan (art-source `no-pet-options.png`, 2nd). Keep the robot vacuum (1st) as a pick of its own in the same setting, for a home that has one: it needs cleaning too.
-  - Skeleton loaders: while a page loads, show its shape in grey blocks, so nothing jumps when the data comes. Where it makes sense: the chores, the points board and the profile. Not for a load so short that it only flashes.
-  - A short celebration when you win a prize.
-  - Flag unfair points: a member flags a chore's points as unfair, with a note. Admins see the flags, and change the points or answer.
-  - A reminder for a chore.
-  - A note to the person whose log an admin removed, so a log never goes away without a word.
-- **Form checks, ideas from the new form rule** (2026-12-09):
-  - The browser's own bubble for `required` and `min` comes before the code checks, in other words than the app, and without `aria-invalid`. Pick one: `noValidate` and the app's own messages, or the bubble for every limit.
-  - The limits are copied by hand: names (50, 255, 30), points (100), the amount in one log (10), passwords (8 characters, 72 bytes). No form checks the 72-byte password limit. One shared list, or a test that compares them with the API.
-- **README GIF**, when the look is final (after the touch-up): the main flow, next to the pictures. Show a log, the points of the month that change, and Undo.
-- **Before a deploy:**
-  - Replace `sync({ alter: true })` with migrations. Put `giveMissingColors` (`backend/services/colors.js`, run by `server.js` at each start) in one of them: it gives a color to the accounts from before people had one.
-  - The index `task_completions_last_log` can lose `selectedOptionId`: the API asks only for the last log of a chore now (`backend/services/lastLogs.js`).
-  - Set `CORS_ORIGIN` in the server's `.env` to the frontend's address, if the frontend gets its own host.
-  - Set Express `trust proxy` to match the host, so the rate limits count each phone's real address. Without it, every request through a proxy has one address, so the register limit, the login limit per address and the general limit count all users together.
-  - Move the token from `localStorage` to an httpOnly cookie, so a script on the page can't read it. Changes the backend auth. A cookie is sent with every request, also one that another site starts, so add CSRF protection in the same change: `SameSite=Strict` or `Lax` on the cookie, and a CSRF token if that is not enough.
-  - Forgot password, by mail: a link that works once and for a short time. The answer never says if the email has an account. Needs a mail service.
-  - Hosting: Railway Hobby with its MySQL template, EU West (picked 2026-12-11). Sign Railway's DPA before real people's data goes in. Not SQLite: the app locks single rows when two people change the same thing, and SQLite cannot do that.
-  - A `JWT_SECRET` of at least 32 random bytes: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
-  - In `docker-compose.yml`, let the API use its own MySQL user with rights only on `DB_NAME`, not `root`.
-- **Parked ideas:**
-  - Before and after photos on a completion, optional. Needs file upload, image storage, size limits and cleanup on delete.
-
-## Decisions
-
-- **The log sheet takes back your own log of today** (2026-12-22): "You logged it at 18:16", with Undo in icon and word. Only your last one, because the row names one time too, and the one before it shows after the Undo. Only today, like the row. It asks nothing first, because the line says which log it is. Someone else's log, and one of an earlier day, are still removed on Stats, which asks.
-- **A list that loses its only name is gone** (2026-12-22), when nobody logged that name: the chore logs with one tap again. A name with logs keeps the list, because the page of the chore shows it. Also for a chore that an admin made with an empty list, like Make breakfast: the data can't tell them apart, the ideas are still behind the three dots, and the next name gives the list back.
-- **A tick box for the kinds of dinner** (2026-12-22), on by default: "Ask what the dinner was", only when the name has the word. "Clean up after dinner" says no with one tap. Not a longer list of words: the app can't know if a chore makes the dinner or only has it in its name.
-- **"What was it?" only where there is something to pick** (2026-12-22): a list, or ideas of the app (the gym, breakfast, lunch). On Vacuum it had only "Your own". An admin still finds it in edit mode, so the pencil is in every log sheet of an admin. The price: a member can't start a list on such a chore, and asks an admin. An empty list that an admin made still asks everyone.
-- **"Usual at home" until you have 3 usual chores of your own** (2026-12-22). Yours come first, then what the household does most, 6 in all. One log is enough there: with 2 it would still be empty on the second evening. The heading is true: these are not yours yet. Not from the first own chore on: then the group would shrink from 6 chores to 1 on the day you log one twice. From 3 on, it is as before.
-- **A phone where nobody logged in before opens on "Make an account"** (2026-12-22). The phone remembers that there was a login, never who. It stays after a log out, so the next visit opens on "Log in". A browser that blocks site data can't tell and opens on "Log in", as before: there, a person logs in at every visit.
-- **"We have a pet" at the start** (2026-12-22): one tap in place of 11 for a category Pets with Feed and Walk. Off by default, because a home without a pet would have to clean up. One question for every pet, not a list of animals: the names fit all, and a home with a cat archives Walk. Feed is high priority, like the other chores that an animal needs (3 pts), Walk is 4 pts.
-- **"Add a chore" stands under the last chore, also outside edit mode** (2026-12-22), for admins. A new person looks through the whole list before they try the pencil. After the add, the list stays in log mode and goes to the new row, because the next thing is to log it.
-- **A box only around the main action** (2026-12-22). Big buttons with a word in every row made the pages loud: "Log" 20 times on Chores, "Manage" on each person. Now a box with a word is for the main action of a form, a question or an empty page. The rest is an icon, a row or a word with an arrow (docs/look.md, "Buttons and icons"). These keep their words: "Make an account" and "Join with a code", because a new person has no other way in; "Invite someone" while you are alone; "Bring back", because no icon says it.
-- **The check logs a chore** (2026-12-22), in place of the word "Log". It is open, not filled: filled looks like "done already". It fills at the tap and stays filled as long as Undo is there, then it is open again, because a dog eats twice a day. The check and not a plus: a plus adds a chore. Before the first points, the note on Chores says "Tap ✓ to log a chore, ⋯ for yesterday.": it is the only line that can say what the dots hold, and it has room for one more thing.
-- **The three dots stay on Chores, without a circle** (2026-12-22). They are the only way to an amount, a note or an earlier day. On the page of the chore they would be one page further away, and a late log is common.
-- **People to pick are their marks with the names under them** (2026-12-22), as in the logs under them. Only the letters would be a riddle for a new person.
-
-- **Nobody on the first 3 places is left off the podium** (2026-12-22). With two people on the 3rd place, one of them was missing. Now a tie can give 4 steps or more, and all are narrower. A period that does not load has an empty podium: the old steps would be the winners of another period.
-- **Days and months are always in English** (2026-12-22), as all words in the app. In the language of the phone, a Norwegian phone wrote "Since mandag 7. des..". The clock (18:05 or 6:05 PM) still goes by the phone.
-- **"How often" stays in edit mode** (2026-12-22): what was there keeps its spot.
-- **A typed new name has one button** (2026-12-22). The blue button at the bottom ("Just tacos and wraps") was still there, bigger, and logged the dinner without the name.
-- **Dinner shows kinds first, with the dishes under them** (2026-12-22). One list of dishes was too long after 8. Not picked: the 6 dishes made most, a search and "All dishes", which was calm but still a list of 40. Now the first screen has at most 8 kinds, and naming the dish is never needed: "Just pasta" is one big button.
-- **The kind comes before the log, not after it** (2026-12-22). To log at the first tap and then ask "Which one?" saves nothing: the sheet still needs a tap to close, and a look inside Pasta would be a wrong log. A kind that needs no dish (Takeaway, Leftovers) does log at once.
-- **A dish goes by its form, then by its main thing** (2026-12-22). A chicken wrap could be a wrap or chicken: one rule for all says a wrap. So curry and stew are one kind, noodles go with soup (ramen, pho), and Veggies is a kind, so a home without meat has its own. A kind that nobody makes sinks under "More" by itself.
-- **Kinds only for dinner** (2026-12-22). Breakfast, lunch and the gym get ideas with one level: a home does the same few things. A chore like "Clean the bathroom" gets no ideas: its parts happen together, and a list is for "pick one".
-- **A name follows the points of the chore until an admin sets its own** (2026-12-22). Each name had a copy of the points, so a change of the chore would have shown "4 pts" on every dish. The points of a name are in the small sheet of the pencil, and the long list left "Edit chore": 55 rows there were too much.
-- **Past logs with no name keep the points of the chore** (2026-12-22). They always did. So a chore that gets its first name ("Gym time") changes no past log.
-- **A sheet has one title size** (2026-12-22), a bit smaller, with the room of two lines beside the round buttons. So nothing under it moves from one step to the next. At night the page behind a sheet gets darker, not lighter.
-
-- **One look** (2026-12-22). The same kind of thing looks the same, stands in the same spot and works the same on every page:
-  - The header is 80 px high everywhere, also on a page with no picture. Its height went by the picture, so the logo and the light/dark button jumped from page to page. The pictures are 88 px high, and with large text on a 320 px phone the header has only the logo and the button.
-  - The four tabs have a word under the icon. Icons only was a rule for 5 tabs.
-  - Owner, Admin and Member are the same quiet word: a role is a fact, not an alarm.
-  - The settings are cards too, with rows of one height. "Log out" has its own card, away from the email and the password. A form ends with the wide blue button and "Cancel".
-- **Points is the competition, People is everyone at home** (2026-12-22). Two pages were about people: Profile (you) and Household (the others), and the second one was behind a name that few tap. Now every person is on one tab, and each thing has one clear place:
-  - **People:** you on top with your color, the others with their role, and a plus to invite someone. The row of a person opens what you may do with them, and only a row with something to do has the arrow. No "⋯": a small menu hid what the owner needs. A member reads who to ask for an invite, because only admins see the code.
-  - **Settings, behind the gear,** has all the forms in two groups, "You" and "The household". A name or a time zone saves on its own, so nobody opens a form first.
-  - **Points** has the race: the podium, everyone's points and streak, your prizes, and the winners of the past months. A page with only a list felt empty, and a streak and prizes are more fun next to those of the others.
-  - The last 7 days stand in the card of your streak, right over the prizes: they show which days made the streak, and what a missed day costs. Not in the list: 7 boxes for each person are too much to read. In the sheet of a person they are there too.
-  - Points has the trophies in its header, because the prizes are there now. People has the fridge of the home, and the settings the cottage.
-- **Past winners go by the points that the logs are worth now** (2026-12-22), like every number in the app. So a chore that gets more points can change who won a past month. A saved winner would not match the points of that month any more. The month that runs is not in the list, and a month with no points is left out.
-- **Alone, an invitation in place of a race** (2026-12-22): no podium of one and no "Top". It stands under your own points, so someone who lives alone still sees those first.
-- **"Copy the link" is back, next to "Share invite"** (2026-12-22). A computer has no good share menu, and a link that you paste in a chat is the shortest way there.
-- **Prizes** (2026-12-22) at 5, 10, 20, 50, 100 and 365 days in a row, with a bar to the next one. The longest streak shows only when it is longer than this one, or the same number would stand there twice. No flame on Chores: the streaks are on Points.
-- **A new household is a fresh start** (2026-12-22): the streak and the prizes come from the logs of the household you are in, so they start again in the next one. Why: whoever leaves a home may want nothing from it to follow.
-- **A prize stays won** (2026-12-22), also after the streak breaks: the longest streak wins it, and the bar goes by the streak of now. It is worked out from the logs, like the points, and not saved. So a log that is undone takes its day back.
-- **A category's picture goes by its name, until an admin picks one** (2026-12-21). The pick is saved with the category (`picture`), so everyone sees it, and a rename keeps it. "By the name" is the first choice in the chooser, so the way back is always there. A tap picks and closes, and "Save" saves it with the name. The chooser shows only pictures, with their words for a screen reader: 52 labels would be a wall of text. One basket for every category and fillers ("Car" got a box) were a no: different categories need different pictures, and no match shows no picture.
-- **Cards only on pages of small facts** (2026-12-21): People, the settings and the lower part of Points have their parts in paper cards (`.card`). A page with one long list stays open, and the pinned note is for the points alone.
-- **The Chores note has no "Pick dates"** (2026-12-21): 5 choices, no date fields and no calendar button. A second control for the same thing breaks "one look per kind of choice", and dates are one tap away on Points.
-
-- **One look per kind of choice** (2026-12-21, from the map of the app). The period is always the heading of its numbers, with the phone's own list: the same 6 choices and words on every page, big to small (All time, This year, This month, This week, Today, Pick dates). A row of buttons is only for people. Why: one look meant "who" on two pages and "when" on a third, and a sixth period would make two rows of buttons on every phone. The note on Chores has no "Pick dates": no room for the date fields. A cross at the end of the period line closes the dates and goes back to the period before. One muted line under the heading says the days and the count; all time needs no words.
-- **One period for the points** (2026-12-21). The note on Chores and the Points page share one pick on this phone, so they never show two numbers for one fact. A new phone starts on this month: a race that starts again is more fun than a total that never moves.
-- **One tools row on Chores** (2026-12-21): "Show" at the left, the magnifying glass and the pencil at the right. The glass opens the search field in the place of "Show", with the focus in it, and becomes the cross that closes and clears it. A tool for now and then gets no row of its own. In a sheet with a long list the field stays open: the sheet is there to find one name. The pencil has no word; "Done" keeps its word.
-- **A chore's page stays under the tab it was opened from** (2026-12-21): `/chores/:id` from Chores, `/stats/chores/:id` from How often. A tap in tab 1 landed in tab 3.
-- **Counts stay "4×" everywhere** (2026-12-21), also on a chore's page ("15×, 50%"). In a sentence the word stays ("Done 30 times."). "4 times" on How often only was a no: Alp wants one style for every count ("keep it consistent"), and the tight rows on Chores need the short one.
-
-- **How often: people as buttons, the period as a heading** (2026-12-18). The page had 6 period buttons, a line of text and a change on each row: too much to read. Now the buttons are the people, the same as on Stats, and the bars show who did what, in their colors. The period is a heading with a list ("All time"), like the points note on Chores, and the page of a chore has the same one. The change is only in the line for everyone together: "+2" on each row was noise. So a chore that was not done in the period is not in the list. A picked person stays on the way to Stats and back. A bar is never shorter than 24 px, so its colors show.
-- **A calendar stands next to "Your usual"** (2026-12-18), painted like the category pictures and set the same way: chores with a picture, and the group on top without one, looked unfinished.
-- **Stats opens on the logs** (2026-12-18). The page had notes, buttons, counts and a link: too much at once. Now it has what people look for first, what was done and by whom, day by day. "How often" is behind a link by the heading, so nobody scrolls past the logs to find it. Stats with "You" has all your logs.
-- **No "Done lately" notes** (2026-12-18). The logs show the newest first, with the chore and what was picked. The page of a chore says who did it last, and "Not done in a while" on Chores has the old ones.
-- **You pick the period, and the app remembers it** (2026-12-18), on each phone and for each person, so it needs no setting: one pick for the points (Points and the note on Chores), one on How often. The heading of the note is the choice, where you see the number. A range of dates is not remembered: next week, its old numbers would look wrong. The address comes first, so Back and a reload show what was there.
-- **One button turns edit mode on and off** (2026-12-22): the pencil stays in its spot, and while edit mode is on it is filled and crossed out. Before, a wide "Done" came in its place and moved what stands next to it.
-- **A page to look at has no buttons in its rows** (2026-12-22). Stats and the logs on the page of a chore had a trash can or Undo on almost every row, for a thing that people do now and then. Now one pencil turns on edit mode, with the words, the place and the crossed-out pencil of Chores, and only then the rows that you may remove show a trash can. The room for it is always there, so no row moves. Someone who can remove none of the logs sees no pencil. Every remove asks first, also for a log of today: the one-tap Undo is in the row on Chores, right after a log.
-- **An icon in place of a small word** (2026-12-18), where the icon says it as well: a trash can for Remove (in edit mode), the arrow that turns back for Undo (in the row on Chores). A small button with only an icon is round, with its word for a screen reader and as a tooltip. "Bring back" keeps its word, because no icon says it to a new person. A confirm step keeps its words too.
-- **A request stops after 15 seconds** (2026-12-18), and the app says "ChoreLog did not answer in time. Try again." The API may have done the work, so each save can be sent again: the same result, or a message and fresh data. One case is not smooth: a password change with a lost answer logs this phone out, and the new password works.
-- **The name of a chore opens its page, only the check logs** (2026-12-18). Before, a tap anywhere on the row logged 1 (2026-12-08). On Stats the same name opens the page of the chore, so one tap did two different things, and one of them gave points. A log is one tap still. The name is a real link, at least 44 px high. Since 2026-12-22 it has no arrow: with the dots and the check, three things in a row were too much. The arrow on that page goes back to the same place in the list. In edit mode the name is only text: the pencil and the box are the two things to do there.
-- **A second tap is stopped by what changed under the finger** (2026-12-18), with one rule for the whole app. A tap within half a second on about the same spot (48 px) is ignored when the button tapped first is gone, or the one there now is new. Before, some parts had their own pause: a quick aimed tap on Undo did nothing, and a double tap on "Archive" took two chores. A tap anywhere else counts at once, so a quick tap on "Yesterday" does too.
-- **The same log sent twice is one log** (2026-12-18). A lost answer looks like a failed log, and the second try made a second log, or a second chore. Each new log and chore has a random id, and a retry sends the same one. The same tap within 10 minutes after a failed try is a retry. After a try that worked, the next one is a new log.
-- **Someone else did it too: say it, do not block it** (2026-12-18). "Logged Dishes, +4 pts. Maya did it too, at 18:20." For another day: "You did it yesterday too." The person decides: Undo is in the row. No block and no polling, because two logs on a day are often right (a dog eats twice).
-- **A sheet with typed text asks before it closes** (2026-12-18), from its cross, a tap outside, Escape and the phone's Back. Without text it closes at once. Back closes the sheet and stays on the page: an open sheet has its own step in the browser history. A search, a pick and a tick are one tap to do again, so they do not ask.
-- **"Not done in a while" is for everyone** (2026-12-18), in the same buttons as the categories. It was in edit mode only, but "what needs to be done?" is a question of the person who does the chores. A log there moves no row.
-- **After a log the search is empty, and the found chores stay** (2026-12-18), with "Show all chores" under them. The whole list at once would move the row with Undo away.
-- **The login page says why** (2026-12-18): "You were logged out. Log in again.", when the login ended or another tab logged out. Not after your own "Log out".
-- **A chore where members add options can be logged without one** (2026-12-18), also when its list has names. Before, the first log of "Make dinner" had to add a dish, and a person who did not want to name it had no way to log. Such a log gets the chore's own points and shows as the plain chore; on the page of the chore it counts as "Not named". A fixed list (Push, Pull, Legs) still needs a pick, because the pick is the point of it. The question is "What was it?", because that fits a meal, a game and a trip. The app never says "option" to a person: it is "the list".
-- **A late log has a day, not a time** (2026-12-18): Today, Yesterday or Pick a day. The time field started at now, so a chore of yesterday was easy to save as today, and nobody needs the minute. An earlier day is stored as 12:00 in the household's zone, and a log at noon sharp shows no time. Today sends no time at all, so it can't be in the future. The day is set at the tap: after midnight, "Yesterday" is still the day the person meant.
-- **The row says who did it last, when and how often, only today** (2026-12-18): "You, 18:16 2× today" on the line of the points, so the row keeps its height and place. It said only "You, today", and a dog that eats two times a day needs the time and the count. The count is for everyone in the household, an amount of 3 counts as 3, and the day starts at midnight in the household's time zone. On a full line, the word "today" goes first, then the points: who, when and how often matter more for a chore that is done, and the message after a log has the points. The time and the count are never cut. Older days would make the list noisy; Stats has them.
-- **The day is on the log button** (2026-12-18): "Log it for yesterday", and right over the names where one tap logs. There it stays in view in a long list. So a chore of yesterday is not logged on today without a word.
-- **A wrong log can be fixed for 30 days** (2026-12-18), by the person who logged it and by an admin. Was 24 hours, "for a misclick, not to rewrite history later". But a wrong day is often found later, and then the points stayed wrong. 30 days lets a home fix its mistakes, and the history before that stays. The fix is to remove the log and log it again: no edit form, because it is rare. Remove is in edit mode on Stats and on the page of a chore, and asks first, with the chore and the day.
-- **An invite link shows whose household it is, without a login** (2026-12-18). Who holds a working code learns the name of the household and nothing else. A guess costs one of 10 wrong tries in 15 minutes per address, as on join, and there are about 200 billion codes. A name can hold the names of people, and a new code stops the old link.
-- **Starting a household comes first on /start** (2026-12-18), and joining comes first with a code from a link. One form is open and a button opens the other, so both choices fit on a phone.
-- **A new chore: the name first, the list last** (2026-12-18). "How points work, you can't change this later" was the first thing in the form, for a choice that few chores need. The total ("= 9 pts") stands by the priority and changes as you type.
-- **Every save says it in the same way** (2026-12-18): the form closes, and the message is at the top, like after a log. The list in the edit sheet saves one by one, so that sheet stays open. An error shows where the tap was. When the person went on before a save failed, the error shows at the top of any page and stays until it is closed. What is gone already is not an error: the app says "This log is gone already." and takes it off the screen.
-- **An edit sends only what changed** (2026-12-18), so two admins can change one chore at the same time. Two changes of the same field: the last one counts.
-- **An open page loads again when the app comes back to the front** (2026-12-18), at most every 5 seconds and not while a sheet is open. No polling: it costs battery, and a row must not change while someone reads it. "Your usual" stays as it was, so no row moves.
-- **A number shows in one place** (2026-12-18). Your points, streak and prizes are on Points, your usual chores on Chores, your logs on Stats, your name and color on People.
-- **A page opens on the long view** (2026-12-18): How often and the page of a chore open on All the first time. After a quiet Monday a week says little. The points are the exception: they start on this month (see "One period for the points").
-- **The picture of a category stands right after its name** (2026-12-18), in the list, in edit mode and on the page of a chore. At the far right it had no room beside the edit buttons, so it went away in edit mode. Not before the name: the names would not line up with the chores under them, and a category with no picture would leave a gap. The picture is level with the name, by its weight (the cup, not the steam over it).
-- **Each tab has one job** (2026-12-18): Chores is to log, Points is who is ahead, Stats is what was done, People is who lives here. Why: the same numbers showed in several places, and each row of Stats held too much. So:
-  - A row on How often has only the name, the count and the bar. The comparison with the period before does not show while the household has no log before it: "1 more" in the first week says nothing. The numbers of each person and the options are on the page of the chore, one tap away. That page has its own address, so back and a reload work.
-  - Everyone's logs are one list, on Stats, with a choice of one person. It took the place of two lists with other rules for the same logs.
-  - Two people on one day are two squares, one on the other, not one square cut in half: each keeps room for its letter, so the color is never the only sign.
-  - The page of a chore opens on the period that was picked on How often, so the numbers match the row that was tapped.
-  - The logs on the page of a chore have the same edit mode as Stats: the same row works the same everywhere.
-- **Undo is in the row that was logged** (2026-12-18). It takes the place of "⋯" for 8 seconds, with a ring that shows the time left. Undo in the message at the top covered the button of another chore, so a quick tap there took the log back. The message is only text now, and taps go through it. Each row has its own Undo, so two quick logs can each be undone. After a failed undo, the error is in the row and the 8 seconds start again.
-- **The "⋯" form opens in the bottom sheet** (2026-12-18), like the options, also for a chore that needs a note. Under the row, it opened behind the tab bar near the bottom of the screen.
-- **A person has one color, and picks it** (2026-12-18), everywhere the app shows a person: the points bar, the podium and the points list, the row of people to pick, the bars on How often, the 10 days, the shares, the logs and the letter on People. 8 colors, on People. The color is saved with the account: before, it went by the order of the accounts, and a pick by one person would have moved the colors of the others. Each color is for one person, because the color says who it is. So a taken one can't be picked, and it shows the mark of its owner. Who picks nothing has the first free color. Who comes into another household keeps their color when it is free there. From 9 people on, the colors come round again: the letters or the name are with it, or one tap away on the page of the chore (How often). Someone who left is grey, and their color is free again.
-- **Stats tab** (2026-12-18). Between Points and People; its icon is a line chart, because bars would look like the podium. The change on How often compares with the period before up to the same moment (this week so far with last week up to the same day and time), so the middle of a week is not always "fewer". The periods go from big to small. A new API route counts in SQL, because a year of logs is too much to load on a phone.
-- **A log with an amount of 3 counts as 3 chores done** (2026-12-18), on Stats and in the points: 3 trash bags are 3 times the work, and the points count them too. So the total says "23 chores done", not "23 logs". Days stay days: a streak needs one log a day. "Your usual" shows and sorts by the amounts, but still needs 2 logs: one log of 3 is not a habit.
-
-- **One Chores page** (2026-12-18). Admins set up the chores in edit mode on Chores, and the Manage tab is gone. The forms open in a sheet (a native `<dialog>`), so the place in the list stays. Archive has no "are you sure": Archived brings it back. Every row has one button that logs. On a chore with a list it opens the log sheet: one tap on a name logs it (what it shows: see the decisions of 2026-12-22). Option buttons on the row were tried first: with 45 dishes, the row would be a mess. Members add options only where the chore allows it, at the chore's points, so members still never set points. The ready-made lists get no Gym and no dishes: "Gym time" (5 points) is our own choice, and the dishes differ per home. So the meal chores start with a list that everyone adds to, and no dishes. Since 2026-12-22 dinner starts with its kinds, and the first name gives any chore a list. Not picked: a starter dish per meal.
-
-- **The invite code is a code and a share button** (2026-12-18): the code large with a round copy button, then "Share invite". The QR code is gone (2026-12-18): the phone's share menu sends the link straight to a chat, and the QR code looked heavy. Since 2026-12-22 it all opens from "Invite someone", the link first. The icon of the Points tab is the podium: a house on a tab bar reads as "home", the main page.
-- **uuid stays at 11** (2026-12-16): the npm override lifts it to 11.1.1, the first patched version. uuid 12 and newer ship only as ES modules, and Jest 30 cannot load them through Sequelize's `require("uuid")`: every test suite failed. Try again when Jest or Sequelize can load it.
-- **Two chores may have the same name** (2026-12-11): no check for it. A block was considered and dropped.
-
-- **A deleted account frees its email** (2026-12-10): the email becomes `deleted-<id>-<random>@deleted.invalid` and the name "Deleted member", so neither is stored any more and the person can register again. The random part is made at the delete, so nobody can take the address first (changed 2026-12-16). The row stays, archived, so the household's logs keep their points, under "Deleted member".
-
-- **Fair limits** (2026-12-10): at most 100 points for a chore or an option, and at most 10 in one log (more: log it again). Why: the points must stay fair. A second option with the same name on one chore is refused, "Push" and " push " too. A second tap on the same chore within 1 second is ignored, so quick taps send one log.
-- **Name: ChoreLog** (2026-12-10). At first it had the name of the older PHP app. A new app needs its own. Checked online: no app is called ChoreLog. The databases are `chorelog_dev` and `chorelog_test`.
-- **"Your usual" on the chores page** (2026-12-10, 6 chores in kept places since 2026-12-18): an idea from the older PHP app. Your top 6 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. It was 3, but a normal day has more than 3 chores. **Places:** a chore keeps its place from the last visit, so a thumb that knows the place hits the right one. It moves up past another chore only when it is clearly ahead: at least 3 more than that one in those 30 days (8 against 5, not 7 against 5). A new one starts last. With "most done first", two chores with about the same count changed places after every log. The phone keeps the order. They show in their category too. Loaded once per visit, so a log never moves a row under your finger, and the list waits for it. (`usualChores` in `src/chores/usualChores.js`.)
-- **Shantell Sans for names too** (2026-12-08): chores, people and the household, like the headings. Atkinson Hyperlegible stays for small details, times, points and forms: it was picked to be easy for kids to read. Tried Shantell everywhere first, then took the middle way. Why Shantell: it looks handwritten, like a note on the fridge.
-- **Category buttons that wrap, folded away** (2026-12-08). A row that scrolled sideways came first, then a dropdown. The buttons fit the look best. They fold: a "Show: Kitchen" row with a chevron at the side opens them, so closed they take one line. A pick keeps them open, for a person who looks through several. It says "Show", because "Not done in a while" is in it too, and that is no category. Since 2026-12-21 it is at the left of the tools row.
-- **Painted pictures, not drawings in code** (2026-12-17). Two rounds of SVG drawings missed the feel of the picked mockup: its soft watercolor fill and pencil line do not come out of flat shapes. Painted WebP pictures with a clear background replace the page drawings and the cats. Only the Chores cat and the cottage in the settings have a night picture (it sleeps, and the lights are on); the others get a little less light and a soft shadow at night in CSS, which looked right on the dark board, so a second image per page was not needed. While a picture loads, or if it fails, a soft block of the same size keeps its place. No SVG fallback. The podium, the rosettes, the paw prints, the grain and the icons stay in code. The cottage was the last flat drawing between painted headers, and is painted since 2026-12-22. The chore categories got painted pictures too (2026-12-17), and Household a painted puppy in place of the podium cat. A fridge with a star chart replaced the puppy (2026-12-18): it fits a chore app, and it has no pet, so it fits every household. The paw prints show only by a pet category: by every category they did not fit the theme.
-- **Keep the podium, with each step in the color of the person on it** (2026-12-17, colors 2026-12-18). A long name does not fit on a step, so the steps show letters. The same letters and color before each name in the points list explain them. The height is the place, and a tie shares it. The steps were gold, silver and bronze: next to the colors of the people, gold looked like the person with yellow. The podium stands beside the "Points" heading, and the page picture has the spot at the top alone, so Points has the same shape as the other pages.
-- **Paper backgrounds** (changed 2026-12-17). SVG noise keeps both themes small. Every page has the fine grain of Chores on the same board color. The wrinkled paper is gone: its lighting filter does not repeat without seams, so it showed a lighter column on a laptop and a line at 480 px on a phone. Torn paper notes with two pins hold the points on Chores and Points. The note is light in both modes, so it uses the light colors (`.note-colors`).
-- **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
-
-- **Tabs: Chores, Points, Stats, People** (2026-12-08, Points in place of Household 2026-12-21, People in place of Profile 2026-12-22), with their words since 2026-12-22. Admins set up the chores in edit mode on Chores: one list for logging and setting up, so the filters and the search serve both. What each page holds: see "Each tab has one job".
-- **Starter chores** (2026-12-08): a new household can start with 22 common chores, by a tick box that is on by default. Households that exist keep their chores, Demo Household too.
-- **Our own chore list** (2026-12-08): `HOME_CHORES` is the list of the older PHP app (78 chores) cleaned up to 54, in 9 categories with short names and Other. A chore done every day stays one tap; rare steps of the same job are one chore with options. The priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Choices in it: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix or install something" is 3 points and "Make dinner" 2. "Clean the toilet" was missing and is added.
-- **The API counts the streaks** (2026-12-22), for everyone at once. The browser did it before, from every log of the household: 16 MB for 2 years of 4 busy people. Now it is 1 KB.
-
-- **A tab bar at the bottom, and no text links** (2026-12-08). Pages in a household are reached from the bar (see the tabs decision above), not from "Back to..." links. Actions are buttons.
-
-- **One tap logs a simple chore** (2026-12-08): 1, now. The "⋯" button next to it opens a sheet for an amount, an earlier day or a note. A chore with options or a required note has no default, so the tap opens its sheet. Undo is the safety net for a stray tap, in the row after a log. Later, a log can be removed on Stats.
-- **The admin page comes before points** (2026-12-08). Nobody can add chores in the app until it exists.
-
-- **The frontend comes before more backend features.** The app has a real user (a rebuild of our household's older PHP chore app), so a working frontend has the most value. The backend gets only what the frontend needs to start.
-- **Households: own accounts, household optional** (2026-12-08). Simpler than one-person groups that were deleted on join, and that design had a race that could delete a user. Not the Netflix model (one login, profiles inside): each person has their own login on their own phone.
-- **Owner, admins, members** (2026-12-08). Everyone equal was the first idea, but a parent with a kid needs control. One owner who can't be removed or demoted, and only the owner gives the admin role, so admins can't demote each other and a household never loses its owner. Details in [docs/decisions.md](docs/decisions.md).
-- **Frontend stack: Vite, React, React Router, Tailwind, plain JavaScript and `fetch`** (2026-12-08). The plain tools are enough for an app of this size. No React Query or axios until plain `fetch` hurts.
-- **Invite codes come with the rebuild.** Joining by group id lets anyone in.
-- **Times are stored in UTC; a day is the household's day** (2026-12-08). The phone sends exact moments with a time zone. "This week" and "this month" start in the household's time zone, so a member who travels sees the same scoreboard. The time to remove a log is counted in hours from when it was typed in, not in days on the calendar, so it needs no time zone.
-- **Left as it is:** no time limit on database queries.
-- **No license on purpose.** People can read the code, but not reuse it.
+- **A short celebration** when you win a prize.
+- **Flag unfair points:** a member says why, and an admin changes them or answers.
+- **A reminder** for a chore.
+- **A note to the person** whose log an admin removed.
+- **Grey shapes while a page loads**, where a load takes longer than a flash.
+- **Before and after photos** on a log. Needs uploads, storage and size limits.
