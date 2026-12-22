@@ -42,6 +42,14 @@ describe('rate limits', () => {
     expect((await login(user.email.toUpperCase(), user.password)).status).toBe(429)
   })
 
+  // MySQL finds "limits" for "limìts" too. Each spelling would have 10 tries of its own.
+  test('an email with other accents is no way around the limit', async () => {
+    const user = await userInDatabase()
+    const withAccent = user.email.replace('limits', 'limìts')
+
+    expect((await login(withAccent, user.password)).status).toBe(401)
+  })
+
   test("one person's wrong passwords don't lock out another person on the same address", async () => {
     const kid = await userInDatabase()
     const parent = await userInDatabase()

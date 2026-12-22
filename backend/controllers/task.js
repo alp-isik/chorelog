@@ -10,13 +10,14 @@ const AppError = require('../utils/AppError')
 
 // A task can only use a category from the user's own group. The id must be
 // a whole number (12 or "12"): MySQL would read "12abc" as 12.
-async function categoryInGroup(categoryId, groupId) {
+async function categoryInGroup(categoryId, groupId, transaction) {
   if (toWholeNumber(categoryId) === null) {
     return false
   }
 
   const category = await Category.findOne({
     where: { id: categoryId, groupId },
+    transaction,
   })
   return !!category
 }
@@ -263,7 +264,7 @@ async function updateTask(req, res) {
 
     // null removes the category. Every other value is checked, also 0, false and "".
     const categorySent = categoryId !== undefined && categoryId !== null
-    if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId))) {
+    if (categorySent && !(await categoryInGroup(categoryId, req.user.groupId, transaction))) {
       throw new AppError(400, 'Category not found.')
     }
 

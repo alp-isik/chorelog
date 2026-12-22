@@ -78,6 +78,12 @@ async function register(req, res) {
   })
 }
 
+// MySQL also finds an email with other accents: "álp@..." for "alp@...". Only the
+// same letters count, or each spelling would get its own 10 tries from loginLimit.
+function isSameEmail(a, b) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase()
+}
+
 // POST /api/auth/login
 async function login(req, res) {
   const { email, password } = req.body
@@ -93,7 +99,7 @@ async function login(req, res) {
   }
 
   const user = await User.scope('withPassword').findOne({ where: { email } })
-  const hasAccount = Boolean(user && user.isActive)
+  const hasAccount = Boolean(user && user.isActive && isSameEmail(user.email, email))
 
   // The password is checked also when the email has no account (see
   // NO_ACCOUNT_HASH). That check never lets anyone in.
@@ -135,14 +141,13 @@ async function updateMe(req, res) {
     return res.status(400).json({ error: 'Username is required.' })
   }
 
-  const user = await User.findByPk(req.user.id)
-
-  if (!user) {
-    return res.status(404).json({ error: 'User not found.' })
-  }
-
-  user.username = username
-  await user.save()
+  // Under a row lock: a delete of the account at the same moment waits, and then
+  // takes the new name away too.
+  const user = await sequelize.transaction(async (transaction) => {
+    const user = await groupService.lockSelf(req.user, transaction)
+    user.username = username
+    return user.save({ transaction })
+  })
 
   res.json({ user: userSummary(user) })
 }
