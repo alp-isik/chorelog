@@ -1,4 +1,4 @@
-// The one sheet for a log with more to say than one tap: "Log" on a chore with a list or
+// The one sheet for a log with more to say than one tap: the check of a chore with a list or
 // a needed note, and "⋯" on every other. The first screen has at most 8 tiles, the ones
 // used most first. The rest, the ideas and "Your own" are under "More", or right there
 // when there are few tiles. On a dinner the tiles are kinds: one with the arrow (Pasta)

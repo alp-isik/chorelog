@@ -46,7 +46,7 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
           {/* aria-disabled, not disabled: at 1 or 10 the button keeps the focus. */}
           <button
             type="button"
-            className="button-icon size-11"
+            className="button-icon"
             aria-label="One less"
             title="One less"
             aria-disabled={!canLower}
@@ -63,7 +63,7 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
           </output>
           <button
             type="button"
-            className="button-icon size-11"
+            className="button-icon"
             aria-label="One more"
             title="One more"
             aria-disabled={!canRaise}

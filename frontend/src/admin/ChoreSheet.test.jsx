@@ -429,7 +429,7 @@ describe('editing a chore', () => {
     const { user } = setUp()
     await openEditSheet(user, 'Gym')
 
-    expect(await screen.findByText(/tap "Log", then the pencil\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/tap its check, then the pencil\.$/)).toBeInTheDocument()
     expect(within(screen.getByRole('dialog')).getAllByRole('textbox')).toHaveLength(1)
   })
 

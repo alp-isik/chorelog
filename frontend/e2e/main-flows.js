@@ -197,6 +197,8 @@ step('a new invite link replaces the old one and still waits for Join', async ()
 
   const renew = ownerPage.getByRole('button', { name: 'Make a new code' })
   await renew.click()
+  // The same words on the question, on about the same spot.
+  await waitOutSecondTap(ownerPage)
   await renew.click()
   await ownerPage.getByText(oldCode, { exact: true }).waitFor({ state: 'detached' })
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
@@ -437,11 +439,11 @@ step('a wrong log is removed on Stats, and the question opens over the tab bar',
 step('the open tab and the picked person show in high contrast', async () => {
   await memberPage.emulateMedia({ forcedColors: 'active' })
   const icon = memberPage.getByRole('link', { name: 'Stats', exact: true }).locator('.tab-icon')
-  const everyone = memberPage.locator('.choice').filter({ hasText: 'Everyone' })
+  const everyone = memberPage.locator('.person-choice').filter({ hasText: 'Everyone' })
   const openIcon = await icon.screenshot()
   const pickedPerson = await everyone.screenshot()
 
-  await memberPage.locator('.choice').filter({ hasText: 'You' }).click()
+  await memberPage.locator('.person-choice').filter({ hasText: 'You' }).click()
   assert.ok(!pickedPerson.equals(await everyone.screenshot()), 'a pick looks like no pick')
   await openTab(memberPage, 'Chores')
   assert.ok(!openIcon.equals(await icon.screenshot()), 'the open tab looks like the others')

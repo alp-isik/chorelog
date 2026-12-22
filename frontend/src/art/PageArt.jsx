@@ -19,9 +19,8 @@ const urls = import.meta.glob(['../assets/*/*.webp', '!../assets/logo/large.webp
 // when it shows, for a picture that is hidden in one theme.
 export default function PageArt({ name, className = '', lazy = false }) {
   const [state, setState] = useState('loading')
-  // The files are twice the size they are shown at, for sharp screens.
-  const width = sizes[name].width / 2
-  const height = sizes[name].height / 2
+  // The size on the page: the file has more pixels, for sharp screens.
+  const { width, height } = sizes[name]
 
   return (
     <span className={`page-art ${className}`} data-state={state} aria-hidden="true">

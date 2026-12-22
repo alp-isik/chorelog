@@ -1,20 +1,19 @@
 // The Stats page, tab 3: every log of the household, day by day, newest first,
 // for everyone or for one person. The picked person is in the address
-// (?person=2), so a reload keeps the pick. The button by the heading opens how
+// (?person=2), so a reload keeps the pick. The link by the heading opens how
 // often each chore was done (HowOftenPage), for the same person. The pencil
 // ("Edit list") turns on edit mode, where a log can be removed. Someone who can
 // remove none of the logs sees no pencil. When the logs do not load, the buttons
 // stay: another person may load.
 
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
 import { usePageTitle } from '../browser/usePageTitle'
 import { EditBar, EditSwitch } from '../components/EditMode'
-import { ForwardIcon } from '../components/icons'
+import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { canRemoveSome } from '../logbook/canRemove'
@@ -98,14 +97,13 @@ export default function StatsPage() {
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Stats
         </h1>
-        <Link
+        <PageLink
           to={`/stats/how-often${personSearch(person)}`}
           state={{ back: `/stats${personSearch(person)}` }}
-          className="button-outline flex items-center px-2.5 pr-1 min-[360px]:ml-1"
+          className="ml-0 max-[359px]:pl-0 max-[359px]:text-base"
         >
           How often
-          <ForwardIcon />
-        </Link>
+        </PageLink>
         {canEdit && (
           <div className="ml-auto">
             <EditSwitch editing={editing} onToggle={() => setEditOn((on) => !on)} />

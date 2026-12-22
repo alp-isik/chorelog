@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useSave } from '../api/useSave'
 import ConfirmStep from '../components/ConfirmStep'
+import { ForwardIcon, TrashIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import { ACTIONS } from './memberActions'
@@ -28,15 +29,16 @@ export default function PersonSheet({ member, actions, onAction, onClose }) {
   return (
     <Sheet title={member.username} onClose={onClose}>
       {!picked && (
-        <div ref={list} className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
+        <div ref={list} className="mt-2 divide-y-2 divide-ink/15">
           {actions.map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => setPicked(key)}
-              className={`py-2.5 ${ACTIONS[key].danger ? 'button-danger' : 'button-outline'}`}
+              className={`button-row ${ACTIONS[key].danger ? 'text-danger' : ''}`}
             >
               {ACTIONS[key].label}
+              {ACTIONS[key].danger ? <TrashIcon /> : <ForwardIcon />}
             </button>
           ))}
         </div>

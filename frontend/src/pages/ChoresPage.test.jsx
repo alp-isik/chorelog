@@ -1179,6 +1179,22 @@ describe('Undo after a log', () => {
     expect(screen.getAllByRole('button', { name: /^Undo/ })).toEqual([undo])
   })
 
+  it('shows the points on the check, which is filled as long as Undo is there', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
+    routes['DELETE /api/completions/99'] = deleted
+    const check = await screen.findByRole('button', { name: 'Log Dishes' })
+    expect(check).not.toHaveClass('button-check-done')
+
+    const undo = await logChore(user, 'Dishes')
+    expect(check).toHaveClass('button-check-done')
+    expect(within(logRow('Dishes')).getByText('+4')).toBeInTheDocument()
+
+    await user.click(undo)
+    await waitFor(() => expect(check).not.toHaveClass('button-check-done'))
+    expect(within(logRow('Dishes')).queryByText('+4')).not.toBeInTheDocument()
+  })
+
   it('takes the log back, says so, loads the points again and brings "⋯" back', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
@@ -1275,7 +1291,7 @@ describe('Undo after a log', () => {
     expect(search).toHaveFocus()
   })
 
-  it('moves the focus to Log when Undo takes the place of a focused "⋯"', async () => {
+  it('moves the focus to the check when Undo takes the place of a focused "⋯"', async () => {
     const { routes, user } = setUp()
     let answerLog
     routes['POST /api/tasks/10/complete'] = () =>
@@ -1284,7 +1300,7 @@ describe('Undo after a log', () => {
       })
 
     await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
-    await user.tab()
+    await user.tab({ shift: true })
     expect(screen.getByRole('button', { name: 'More for Dishes' })).toHaveFocus()
     answerLog(completionFor(dishes, 4))
 

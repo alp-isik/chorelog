@@ -84,7 +84,7 @@ const sheetClosed = () =>
   waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
 describe('a sheet', () => {
-  it('a double tap on "Log" opens the sheet, and picks nothing in it', async () => {
+  it('a double tap on the check of a chore opens the sheet, and picks nothing in it', async () => {
     const { fetchMock } = setUp()
 
     tapAt(await button('Log Gym'), 300, 500)
@@ -162,17 +162,17 @@ describe('a sheet', () => {
 })
 
 describe('Undo after a log', () => {
-  it('a double tap on "Log" never hits Undo, and an aimed tap on Undo counts at once', async () => {
+  it('a double tap on the check never hits Undo, and an aimed tap on Undo counts at once', async () => {
     const { routes, fetchMock } = setUp()
     routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
 
-    // The right edge of "Log", and the left edge of Undo.
-    tapAt(await button('Log Dishes'), 300, 300)
+    // Undo stands at the left of the check: their edges, and then the middle of Undo.
+    tapAt(await button('Log Dishes'), 348, 300)
     const undo = await button('Undo Dishes')
-    tapAt(undo, 318, 300)
+    tapAt(undo, 325, 300)
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
 
-    tapAt(undo, 360, 300)
+    tapAt(undo, 296, 300)
     expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
   })
@@ -181,9 +181,9 @@ describe('Undo after a log', () => {
     const { routes } = setUp()
     routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
 
-    tapAt(await button('Log Dishes'), 290, 300)
-    tapAt(await button('Undo Dishes'), 360, 300)
-    tapAt(await button('More for Dishes'), 360, 300)
+    tapAt(await button('Log Dishes'), 348, 300)
+    tapAt(await button('Undo Dishes'), 296, 300)
+    tapAt(await button('More for Dishes'), 296, 300)
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

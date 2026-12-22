@@ -124,11 +124,11 @@ describe('the choice of a person', () => {
     })
 
     const group = within(await screen.findByRole('group', { name: 'Show logs of' }))
-    expect(group.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
-      'Everyone',
-      'You',
-      'Mia',
-    ])
+    // The mark over a name is only for the eye.
+    const names = ['Everyone', 'You', 'Mia']
+    expect(group.getAllByRole('radio')).toEqual(
+      names.map((name) => group.getByRole('radio', { name })),
+    )
     expect(group.getByRole('radio', { name: 'Everyone' })).toBeChecked()
     expect(rowTexts()).toHaveLength(2)
 
@@ -329,7 +329,7 @@ describe('edit mode', () => {
   it('keeps the room of the button in every row, so nothing moves', async () => {
     const { user } = setUp({ logs: [makeLog(1, alp, 1), makeLog(2, mia, 2)] })
     const rooms = () =>
-      screen.getAllByRole('listitem').map((row) => row.querySelectorAll('.size-10').length)
+      screen.getAllByRole('listitem').map((row) => row.querySelectorAll('.size-11').length)
     await screen.findByRole('button', { name: 'Edit list' })
 
     expect(rooms()).toEqual([1, 1])

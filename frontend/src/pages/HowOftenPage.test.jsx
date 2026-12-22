@@ -248,12 +248,11 @@ describe('the choice of a person', () => {
     const { user } = setUp()
 
     const group = within(await screen.findByRole('group', { name: 'Show chores of' }))
-    expect(group.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
-      'Everyone',
-      'You',
-      'Mia',
-      'Leo',
-    ])
+    // The mark over a name is only for the eye.
+    const names = ['Everyone', 'You', 'Mia', 'Leo']
+    expect(group.getAllByRole('radio')).toEqual(
+      names.map((name) => group.getByRole('radio', { name })),
+    )
     expect(group.getByRole('radio', { name: 'Everyone' })).toBeChecked()
 
     await user.click(group.getByRole('radio', { name: 'Mia' }))

@@ -25,7 +25,7 @@ export default function UndoButton({
       aria-disabled={disabled}
       aria-label={`Undo ${choreName}`}
       title="Undo"
-      className="countdown button-icon relative size-11"
+      className="countdown button-icon"
     >
       <UndoIcon />
       <svg

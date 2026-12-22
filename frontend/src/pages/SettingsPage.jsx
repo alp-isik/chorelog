@@ -5,7 +5,7 @@
 import { useRef } from 'react'
 import { apiRequest } from '../api/request'
 import { useFetch } from '../api/useFetch'
-import Cottage from '../art/Cottage'
+import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
 import AppHeader from '../layout/AppHeader'
@@ -47,7 +47,15 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader art={<Cottage />} />
+      {/* At night the cottage has its lights on. */}
+      <AppHeader
+        art={
+          <>
+            <PageArt name="pages/settings-cottage-day" className="day-only" lazy />
+            <PageArt name="pages/settings-cottage-night" className="night-only" lazy />
+          </>
+        }
+      />
       <PageHeading heading={heading} back="/people">
         Settings
       </PageHeading>
@@ -65,10 +73,12 @@ export default function SettingsPage() {
             emptyText="Your name needs at least one letter."
             onSave={saveUsername}
           />
-          <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
-          <PasswordForm
-            onSaved={() => showBriefly('Password changed. Other phones are logged out.')}
-          />
+          <div className="mt-2 -mb-[12px] divide-y-2 divide-ink/15">
+            <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
+            <PasswordForm
+              onSaved={() => showBriefly('Password changed. Other phones are logged out.')}
+            />
+          </div>
         </section>
         <LogOutButtons />
         {!household.error && (

@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
+import { FoldIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { dayHeading, dayKey } from '../time/time'
@@ -169,9 +170,10 @@ export default function LogBook({
           type="button"
           onClick={showMore}
           aria-disabled={loadingMore}
-          className="button-outline mt-4 w-full"
+          className="button-text mx-auto mt-4"
         >
           {loadingMore ? 'Loading…' : 'Show more'}
+          <FoldIcon open={false} />
         </button>
       )}
     </>

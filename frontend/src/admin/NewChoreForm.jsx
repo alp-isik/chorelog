@@ -8,7 +8,7 @@ import { postOnce } from '../api/postOnce'
 import { useSave } from '../api/useSave'
 import { MAX_OPTION_LABEL } from '../chores/optionNames'
 import CheckboxField from '../components/CheckboxField'
-import { TrashIcon } from '../components/icons'
+import { PlusIcon, TrashIcon } from '../components/icons'
 import { isDinner } from '../logsheet/ideas'
 import ErrorMessage from '../messages/ErrorMessage'
 import ChoreFields, { MembersAddField } from './ChoreFields'
@@ -147,7 +147,7 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
                     onClick={() => removeOption(option.key)}
                     aria-label={`Remove row ${index + 1}`}
                     title="Remove"
-                    className="button-icon mb-1 border-danger text-danger"
+                    className="button-icon mb-0.5 border-danger text-danger"
                   >
                     <TrashIcon />
                   </button>
@@ -159,8 +159,9 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
             ref={addOptionButton}
             type="button"
             onClick={() => setOptions((current) => [...current, newOptionRow()])}
-            className="button-outline mt-3 mb-5"
+            className="button-text mt-2 mb-3"
           >
+            <PlusIcon />
             Add a row
           </button>
           <MembersAddField checked={values.membersAddOptions} onChange={changeValue} />

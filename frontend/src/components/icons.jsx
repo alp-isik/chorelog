@@ -5,10 +5,12 @@
 // left goes back, two pages copy, the box with a lid archives (it can come
 // back), the trash can deletes or removes, the cross closes, the three dots open
 // more actions, plus and minus change an amount (plus also adds), the
-// magnifying glass searches, the arrow that turns back undoes, the tick says
-// done or picked.
-// The arrow to the right has no circle: it says that a row or a button opens a
-// page. The arrow down opens and closes a part of the page.
+// magnifying glass searches, the arrow that turns back undoes, the check logs a
+// chore, and small it says done or picked, the arrow out of a door logs out.
+// Each icon has its weight in the middle of its grid, so it stands in the middle of a round button.
+// The arrow to the right has no circle: it says that a row or a word opens a
+// page, a sheet or a question. The arrow down opens and closes a part of the page, or
+// shows more of it.
 
 // size and line: an icon that is not 24 px needs another line to get 2 px on the
 // screen.
@@ -76,9 +78,9 @@ export function CopyIcon() {
 export function ArchiveIcon() {
   return (
     <LineIcon>
-      <rect x="3" y="4" width="18" height="5" rx="1" />
-      <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" />
-      <path d="M10 13h4" />
+      <rect x="3" y="4.7" width="18" height="5" rx="1" />
+      <path d="M5 9.7v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9" />
+      <path d="M10 13.7h4" />
     </LineIcon>
   )
 }
@@ -175,7 +177,28 @@ export function MinusIcon() {
   )
 }
 
-// Small, for a line of text.
+// On the button that logs a chore. Its box is a bit higher than the middle, so its weight is
+// in the middle of the circle.
+export function CheckIcon() {
+  return (
+    <LineIcon>
+      <path d="M4.3 11.6 L9.6 16.9 L19.5 6" />
+    </LineIcon>
+  )
+}
+
+// An arrow that goes out of a door to the right.
+export function LogOutIcon() {
+  return (
+    <LineIcon>
+      <path d="M11.3 4h-4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+      <path d="M10.8 12h10.5" />
+      <path d="M16.8 7.5l4.5 4.5-4.5 4.5" />
+    </LineIcon>
+  )
+}
+
+// The check, small, for a line of text.
 export function TickIcon() {
   return (
     <LineIcon size="size-4" line="stroke-3">
@@ -187,7 +210,7 @@ export function TickIcon() {
 export function MoonIcon() {
   return (
     <LineIcon fill="fill-sticky">
-      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+      <path d="M21 13.5A8 8 0 0 1 10.5 3a8 8 0 1 0 10.5 10.5Z" />
     </LineIcon>
   )
 }

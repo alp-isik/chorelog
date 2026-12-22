@@ -151,7 +151,7 @@ describe('you', () => {
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, email: 'new@test.com' } } }
     await user.click(screen.getByRole('button', { name: 'Save email' }))
 
-    expect(await screen.findByText('Email: new@test.com')).toBeInTheDocument()
+    expect(await screen.findByText('new@test.com')).toBeInTheDocument()
     expect(await findMessage('status', 'Saved new@test.com.')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/email')).toEqual([
       { email: 'new@test.com', currentPassword: 'my-pass-12' },

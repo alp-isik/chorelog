@@ -18,7 +18,7 @@ export function NoChoresYet({ canEdit, members, onAddFirst }) {
       <button
         type="button"
         onClick={onAddFirst}
-        className="button-outline mt-3 block w-fit text-base text-ink"
+        className="button-primary mt-3 block w-fit text-base"
       >
         Add the first one
       </button>

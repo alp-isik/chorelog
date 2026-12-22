@@ -1,7 +1,7 @@
 // Makes the pictures in src/assets/ from the painted originals in art-source/ (not in
 // git): each original is painted on a flat green screen. This cuts the green out with a soft
-// edge, trims the picture to what it shows, scales it to twice the size it is shown at, and saves
-// it as WebP with a clear background. It also writes sizes.json, the size of each picture, so the
+// edge, trims the picture to what it shows, scales it to 3 times the size it is shown at (SCALE), and
+// saves it as WebP with a clear background. It also writes sizes.json, the size of each picture, so the
 // page can keep the room for a picture before it loads.
 //
 // Run it after a change to an original: node scripts/cut-art.js
@@ -16,8 +16,8 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 
 // name: the picture's folder and file in src/assets/. source: the original's name. A sheet holds
 // several pictures in a row: parts is how many, part which one (0 is the first from the left).
-// height: the height in pixels of the saved picture, twice the height it is shown at. onPage:
-// false for a picture that no page shows: it does not go in sizes.json.
+// height: the height it is shown at, in px. onPage: false for a picture that no page shows: it
+// does not go in sizes.json.
 // centered: the picture's weight is in the middle of the file, so a page can set it level with a
 // text. The steam over a cup weighs little, so the cup itself is in the middle. height is then the
 // height of the whole row on the sheet, so the pictures keep their sizes next to each other. A
@@ -25,9 +25,12 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // onCard: the drawing stands on a light card, as on an app icon. The card is cut out too, up to the
 // dark line around the drawing.
 
+// The files have 3 pixels for each px on the page, so they are sharp on the best phones.
+const SCALE = 3
+
 // The category pictures on one original, in a row, level with the text. names: from left to
 // right, in src/assets/categories/.
-function categories(source, names, height = 112) {
+function categories(source, names, height = 56) {
   return names.map((name, part) => ({
     name: `categories/${name}`,
     source,
@@ -39,19 +42,28 @@ function categories(source, names, height = 112) {
 }
 
 const PICTURES = [
-  { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 176 },
-  { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 176 },
-  { name: 'pages/login-door', source: 'login-door', height: 208 },
-  { name: 'pages/register-key', source: 'register-key-2', height: 208 },
-  { name: 'pages/start-boxes', source: 'start-boxes', height: 176 },
-  { name: 'pages/points-trophies', source: 'profile-trophies', height: 176 },
-  { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 176 },
+  { name: 'cats/stretch-day', source: 'cat-stretch-day', height: 88 },
+  { name: 'cats/sleep-night', source: 'cat-sleep-night', height: 88 },
+  { name: 'pages/login-door', source: 'login-door', height: 104 },
+  { name: 'pages/register-key', source: 'register-key-2', height: 104 },
+  { name: 'pages/start-boxes', source: 'start-boxes', height: 88 },
+  { name: 'pages/points-trophies', source: 'profile-trophies', height: 88 },
+  { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 88 },
   // The clipboard with ticks and a pencil, on Stats: the household's log book.
-  { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
-  // The fridge with the star chart, the first of the two on its sheet.
-  { name: 'pages/people-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
+  { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 88 },
+  // The fridge with the star chart.
+  { name: 'pages/people-fridge', source: 'people-fridge', height: 88 },
+  // The cottage in the settings, by day and at night with its lights on.
+  { name: 'pages/settings-cottage-day', source: 'settings-cottage', parts: 2, part: 0, height: 88 },
+  {
+    name: 'pages/settings-cottage-night',
+    source: 'settings-cottage',
+    parts: 2,
+    part: 1,
+    height: 88,
+  },
   // The sheets of category pictures, from left to right.
-  ...categories('categories-a', ['cleaning', 'kitchen', 'bathroom', 'laundry']),
+  ...categories('categories-a-2', ['cleaning', 'kitchen', 'bathroom', 'laundry']),
   ...categories('categories-b', ['trash', 'cats', 'errands', 'outdoors']),
   // The armchair with a blanket and a plant, next to "Home".
   ...categories('category-home', ['home']),
@@ -63,7 +75,7 @@ const PICTURES = [
   ...categories('category-general-lamp', ['lights']),
   ...categories('category-general-books', ['homework']),
   // Lower: a full box at the full height looked heavier than the others.
-  ...categories('category-general-box', ['mail'], 100),
+  ...categories('category-general-box', ['mail'], 50),
   ...categories('categories-c', [
     'dishes',
     'cooking',
@@ -83,20 +95,28 @@ const PICTURES = [
     source: 'usual-options',
     parts: 4,
     part: 0,
-    height: 112,
+    height: 56,
     centered: true,
   },
-  // The clipboard house, the third of the logo options: in the header with no card, so it shows no
-  // light box on the dark board, and big for the icons.
-  { name: 'logo/header', source: 'logos', parts: 3, part: 2, height: 64, onCard: true },
-  { name: 'logo/large', source: 'logos', parts: 3, part: 2, height: 512, onPage: false },
+  // The clipboard house, the third of the logo options, with no card, so it shows no light box: in
+  // the header, and big for the icons (scripts/make-icons.js).
+  { name: 'logo/header', source: 'logos', parts: 3, part: 2, height: 32, onCard: true },
+  {
+    name: 'logo/large',
+    source: 'logos',
+    parts: 3,
+    part: 2,
+    height: 140,
+    onCard: true,
+    onPage: false,
+  },
 ]
 
 // The biggest file we accept, in bytes. The quality goes down until the picture fits.
 const MAX_BYTES = 60 * 1024
 
 // Runs in the page. Takes a data URL of the original, returns the WebP as base64 and its size.
-async function cutPicture({ url, height, maxBytes, part, parts, centered, onCard }) {
+async function cutPicture({ url, height, pixelRatio, maxBytes, part, parts, centered, onCard }) {
   const image = new Image()
   image.src = url
   await image.decode()
@@ -278,8 +298,9 @@ async function cutPicture({ url, height, maxBytes, part, parts, centered, onCard
   let sw = cutWidth
   let sh = cutHeight
   scale ??= height / cutHeight
-  const outWidth = Math.round(cutWidth * scale)
-  const outHeight = Math.round(cutHeight * scale)
+  // The size on the page is in whole px.
+  const outWidth = Math.round((cutWidth * scale) / pixelRatio) * pixelRatio
+  const outHeight = Math.round((cutHeight * scale) / pixelRatio) * pixelRatio
   while (sh / 2 > outHeight) {
     const half = new OffscreenCanvas(Math.round(sw / 2), Math.round(sh / 2))
     const halfContext = half.getContext('2d')
@@ -324,14 +345,23 @@ try {
   } of PICTURES) {
     const png = await readFile(new URL(`${source}.png`, SOURCE_FOLDER))
     const url = 'data:image/png;base64,' + png.toString('base64')
-    const options = { url, height, maxBytes: MAX_BYTES, part, parts, centered, onCard }
+    const options = {
+      url,
+      height: height * SCALE,
+      pixelRatio: SCALE,
+      maxBytes: MAX_BYTES,
+      part,
+      parts,
+      centered,
+      onCard,
+    }
     const result = await page.evaluate(cutPicture, options)
     const webp = Buffer.from(result.base64, 'base64')
     if (webp.length > MAX_BYTES) throw new Error(`${name} is ${webp.length} bytes, over the limit`)
     const file = new URL(`${name}.webp`, OUTPUT_FOLDER)
     await mkdir(new URL('.', file), { recursive: true })
     await writeFile(file, webp)
-    if (onPage) sizes[name] = { width: result.width, height: result.height }
+    if (onPage) sizes[name] = { width: result.width / SCALE, height: result.height / SCALE }
     const kilobytes = (webp.length / 1024).toFixed(1)
     console.log(
       `${name}: ${result.width} x ${result.height}, ${kilobytes} KB, quality ${result.quality.toFixed(2)}`,

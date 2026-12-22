@@ -89,7 +89,7 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
       </ChoreFields>
       <p className="text-muted">
         Changing points or priority also changes past logs.
-        {task.hasOptions && ' To change a name on the list, tap "Log", then the pencil.'}
+        {task.hasOptions && ' To change a name on the list, tap its check, then the pencil.'}
       </p>
       <ErrorMessage id={errorId} text={error?.text} />
       <button type="submit" aria-disabled={saving} className="button-primary">

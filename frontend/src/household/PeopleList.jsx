@@ -1,10 +1,12 @@
-// The other people in the household, each with their color, name and role. "Manage" opens a
-// sheet with what the user may do with that person: it shows only for those with something
-// to do. The API checks the same rules.
+// The other people in the household, each with their color, name and role. A tap anywhere on a
+// row opens a sheet with what the user may do with that person: the button is the name, and
+// it covers the row. Where there is nothing to do, the row is only text, with no arrow. The
+// API checks the same rules.
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ROLE_NAMES } from '../auth/roles'
+import { ForwardIcon } from '../components/icons'
 import PersonMark from '../people/PersonMark'
 import { ACTIONS, actionsFor } from './memberActions'
 import PersonSheet from './PersonSheet'
@@ -53,30 +55,13 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
     <>
       <ul aria-label="At home" className="@container mt-1 divide-y-2 divide-ink/15">
         {others.map((member) => (
-          <li
+          <PersonRow
             key={member.id}
-            className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 @max-[12rem]:gap-x-1"
-          >
-            <PersonMark person={member} members={members} className="size-9" />
-            {/* With large text, the name has no room beside the mark: it goes under it. */}
-            <p className="min-w-0 flex-1 @max-[12rem]:order-last @max-[12rem]:basis-full">
-              <span className="block font-marker text-lg leading-snug font-bold break-words">
-                {member.username}
-              </span>
-              <span className="block text-sm text-muted">{ROLE_NAMES[member.role]}</span>
-            </p>
-            {actionsFor(me, member).length > 0 && (
-              <button
-                type="button"
-                onClick={() => setPicked(member)}
-                aria-label={`Manage ${member.username}`}
-                aria-haspopup="dialog"
-                className="button-outline ml-auto min-h-11"
-              >
-                Manage
-              </button>
-            )}
-          </li>
+            member={member}
+            members={members}
+            canManage={actionsFor(me, member).length > 0}
+            onOpen={() => setPicked(member)}
+          />
         ))}
       </ul>
       {picked && (
@@ -88,5 +73,38 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
         />
       )}
     </>
+  )
+}
+
+function PersonRow({ member, members, canManage, onOpen }) {
+  const nameStyle = 'block max-w-full font-marker text-lg leading-snug font-bold break-words'
+
+  return (
+    <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 has-[button:focus-visible]:outline-3 has-[button:focus-visible]:outline-marker has-[button:hover]:bg-ink/5">
+      <PersonMark person={member} members={members} className="size-9" />
+      {/* With large text, the name has no room beside the mark: it goes under it. */}
+      <div className="min-w-0 flex-1 @max-[12rem]:order-last @max-[12rem]:basis-full">
+        {canManage ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`Manage ${member.username}`}
+            aria-haspopup="dialog"
+            title={`Manage ${member.username}`}
+            className={`${nameStyle} text-left after:absolute after:inset-0 focus-visible:outline-none`}
+          >
+            {member.username}
+          </button>
+        ) : (
+          <p className={nameStyle}>{member.username}</p>
+        )}
+        <p className="text-sm text-muted">{ROLE_NAMES[member.role]}</p>
+      </div>
+      {canManage && (
+        <span className="-mr-1 @max-[12rem]:ml-auto">
+          <ForwardIcon />
+        </span>
+      )}
+    </li>
   )
 }

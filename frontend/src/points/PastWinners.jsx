@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { pointsText } from '../chores/chorePoints'
+import { FoldIcon } from '../components/icons'
 import LoadFailed from '../messages/LoadFailed'
 import PersonMark from '../people/PersonMark'
 import { today } from '../time/time'
@@ -78,8 +79,9 @@ function MonthList({ months, members, todayKey }) {
         ))}
       </ol>
       {months.length > count && (
-        <button type="button" onClick={showMore} className="button-outline mt-2 w-full">
+        <button type="button" onClick={showMore} className="button-text mx-auto mt-2">
           Show more
+          <FoldIcon open={false} />
         </button>
       )}
     </>

@@ -5,12 +5,13 @@
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link } from 'react-router'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import FormField from '../components/FormField'
+import { TrashIcon } from '../components/icons'
+import PageLink from '../components/PageLink'
 import ErrorMessage from '../messages/ErrorMessage'
 
 // members: everyone in the household, or undefined while they load.
@@ -48,9 +49,23 @@ export default function DeleteAccountSection({ members }) {
         <p className="mt-1 text-muted">
           You own {user.group.name}. To delete your account, make someone else the owner first.
         </p>
-        <Link to="/people" className="button-outline mt-3 block text-center">
-          Go to People
-        </Link>
+        <PageLink to="/people">Go to People</PageLink>
+      </section>
+    )
+  }
+
+  if (!open) {
+    return (
+      <section className="card mt-4 py-[4px]">
+        <button
+          ref={openButton}
+          type="button"
+          onClick={() => setOpen(true)}
+          className="button-row text-danger"
+        >
+          Delete account
+          <TrashIcon />
+        </button>
       </section>
     )
   }
@@ -58,47 +73,35 @@ export default function DeleteAccountSection({ members }) {
   return (
     <section className="card mt-4">
       <h3 className="font-marker text-xl font-bold">Delete account</h3>
-      {!open && (
-        <button
-          ref={openButton}
-          type="button"
-          onClick={() => setOpen(true)}
-          className="button-danger mt-3 w-full"
-        >
-          Delete account
-        </button>
-      )}
-      {open && (
-        <form onSubmit={handleSubmit} className="mt-3 space-y-4">
-          <p id={warningId} className="break-words">
-            Your account closes for good, and you leave {user.group.name}. Your logs and their
-            points stay there, under the name "Deleted member". Your email is removed, so you can
-            sign up with it again.
-          </p>
-          <FormField
-            label="Current password"
-            type="password"
-            autoComplete="current-password"
-            required
-            // The form opens after a tap on "Delete account", which goes away. The focus skips the
-            // warning, so the field points to it, and a screen reader reads it with the field.
-            autoFocus
-            describedBy={warningId}
-            errorId={error ? errorId : undefined}
-            value={current}
-            onChange={(event) => setCurrent(event.target.value)}
-          />
-          <ErrorMessage id={errorId} text={error?.text} />
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={saving} className="button-danger">
-              {saving ? 'Deleting…' : 'Delete my account'}
-            </button>
-            <button type="button" onClick={close} className="button-outline">
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
+      <form onSubmit={handleSubmit} className="mt-3 space-y-4">
+        <p id={warningId} className="break-words">
+          Your account closes for good, and you leave {user.group.name}. Your logs and their points
+          stay there, under the name "Deleted member". Your email is removed, so you can sign up
+          with it again.
+        </p>
+        <FormField
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          required
+          // The form opens after a tap on "Delete account", which goes away. The focus skips the
+          // warning, so the field points to it, and a screen reader reads it with the field.
+          autoFocus
+          describedBy={warningId}
+          errorId={error ? errorId : undefined}
+          value={current}
+          onChange={(event) => setCurrent(event.target.value)}
+        />
+        <ErrorMessage id={errorId} text={error?.text} />
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" aria-disabled={saving} className="button-danger">
+            {saving ? 'Deleting…' : 'Delete my account'}
+          </button>
+          <button type="button" onClick={close} className="button-outline">
+            Cancel
+          </button>
+        </div>
+      </form>
     </section>
   )
 }

@@ -1,7 +1,8 @@
 // The buttons that send the join link of a household: "Share invite" with the phone's
-// share menu, where there is one, and "Copy the link".
+// share menu, where there is one, and "Copy the link", quiet beside it.
 
 import { useHref } from 'react-router'
+import { CopyIcon } from '../components/icons'
 import StatusMessage from '../messages/StatusMessage'
 import { useStatusText } from '../messages/useStatusText'
 import { joinPath } from './joinLink'
@@ -13,8 +14,7 @@ export default function ShareInvite({ name, code, isMain = false }) {
   // useHref adds the folder the app is served from, if it has one.
   const link = window.location.origin + useHref(joinPath(code))
   const canShare = Boolean(navigator.share)
-  const plainClass = 'button-outline w-full py-2.5'
-  const mainClass = isMain ? 'button-primary' : plainClass
+  const mainClass = isMain ? 'button-primary' : 'button-outline w-full py-2.5'
 
   async function handleShare() {
     status.show(null)
@@ -49,7 +49,12 @@ export default function ShareInvite({ name, code, isMain = false }) {
             Share invite
           </button>
         )}
-        <button type="button" onClick={handleCopy} className={canShare ? plainClass : mainClass}>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={canShare ? 'button-text mx-auto gap-2' : mainClass}
+        >
+          {canShare && <CopyIcon />}
           Copy the link
         </button>
       </div>

@@ -4,15 +4,15 @@
 // the note opens that page: its link covers the whole note.
 
 import { Link } from 'react-router'
-import { ForwardIcon } from '../components/icons'
+import { ForwardIcon, TickIcon } from '../components/icons'
 import PersonDot from '../people/PersonDot'
 import ShareBar from '../people/ShareBar'
 import PeriodSelect from '../period/PeriodSelect'
 import './points-note.css'
 import { NOTE_PERIODS } from './pointsPeriod'
-import { EMPTY_TEXTS } from './words'
 
-export default function PointsBar({ members, userId, period, onPeriodChange }) {
+// canLog: there is a chore to log. Before the first points, the note says how.
+export default function PointsBar({ members, userId, period, onPeriodChange, canLog }) {
   const scorers = members.filter((member) => member.points > 0)
   const shares = scorers.map((member) => ({ person: member, amount: member.points }))
 
@@ -42,7 +42,22 @@ export default function PointsBar({ members, userId, period, onPeriodChange }) {
 
       <ShareBar shares={shares} members={members} />
 
-      {scorers.length === 0 && <p className="mt-2">{EMPTY_TEXTS[period]}</p>}
+      {/* One line, like the names that come after the first log, so nothing jumps. */}
+      {scorers.length === 0 && (
+        <p className="mt-2">
+          No points yet.
+          {canLog && (
+            <>
+              {' '}
+              Tap{' '}
+              <span className="inline-block align-[-2px]">
+                <TickIcon />
+              </span>
+              <span className="sr-only">the check</span> to log a chore.
+            </>
+          )}
+        </p>
+      )}
       {scorers.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member) => (

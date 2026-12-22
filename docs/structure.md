@@ -63,7 +63,7 @@ Paths in this part are inside `frontend/`. A test sits next to the file it tests
 | `src/start/` | The page for someone with no household: start one, or join with a code. |
 | `src/invite/` | Inviting someone: the button, its sheet with the link and the code, sharing them, and reading a code from a link. |
 | `src/chores/` | The Chores page: the list, a row with its Log and Undo buttons, "Show", the search, "Your usual", and what a chore is worth. |
-| `src/logsheet/` | The sheet behind "Log" and "⋯": the names to pick, the amount, the note and the day, and the pencil for one name. |
+| `src/logsheet/` | The sheet behind the check and "⋯": the names to pick, the amount, the note and the day, and the pencil for one name. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories and the chooser for their picture, archived chores, and the form checks. |
 | `src/categories/` | A category: its heading, its picture (`categoryLibrary.js` has all of them), and the chores in groups. |
 | `src/points/` | The points note on the Chores page, the period they share, and the parts of the Points page: the list, the streak with its prizes, the sheet of a person, the past winners. |
@@ -82,7 +82,7 @@ Paths in this part are inside `frontend/`. A test sits next to the file it tests
 | `src/time/` | Days and times in the household's time zone, also in words. |
 | **Pictures** | |
 | `src/assets/` | The painted pictures, in folders by what they are: `categories/`, `cats/`, `logo/` and `pages/`. `sizes.json` has the size of each. |
-| `src/art/` | The part that shows a painted picture, and the small drawings in code: the podium, the cottage, the rosettes of the prizes and the paw prints. |
+| `src/art/` | The part that shows a painted picture, and the small drawings in code: the podium, the rosettes of the prizes and the paw prints. |
 | **Tests and tools** | |
 | `src/test/` | Test setup and helpers. |
 | `e2e/` | The main flows in Chrome (`npm run test:flows`), and the browser steps they share with the speed check and the README pictures. |

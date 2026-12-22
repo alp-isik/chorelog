@@ -80,7 +80,7 @@ export default function LogRow({
           {log.comment && <p className="mt-1 break-words text-muted italic">{log.comment}</p>}
         </div>
         {keepsRoom && (
-          <div className="ml-auto size-10 shrink-0">
+          <div className="ml-auto size-11 shrink-0">
             {hasButton && (
               <button
                 ref={removeButton}

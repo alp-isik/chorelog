@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import ChoreEditor from '../admin/ChoreEditor'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
@@ -25,7 +25,8 @@ import ListTools from '../chores/ListTools'
 import { NoChoreMatches, NoChoresYet } from '../chores/NoChores'
 import { matchesSearch } from '../chores/search'
 import { useUsualChores } from '../chores/useUsualChores'
-import { ForwardIcon } from '../components/icons'
+import { FoldIcon } from '../components/icons'
+import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { loggedText, undoneText } from '../logbook/logMessages'
@@ -167,6 +168,7 @@ export default function ChoresPage() {
             userId={user.id}
             period={pointsPeriod}
             onPeriodChange={pickPointsPeriod}
+            canLog={tasks.data?.tasks.length > 0 && !editing}
           />
         </Reloading>
       </div>
@@ -226,8 +228,9 @@ export default function ChoresPage() {
           onListChanged={reloadList}
         />
         {!search.text && search.found && (
-          <button type="button" onClick={showAllChores} className="button-outline mt-4 w-full">
+          <button type="button" onClick={showAllChores} className="button-text mx-auto mt-4">
             Show all chores
+            <FoldIcon open={false} />
           </button>
         )}
       </>
@@ -250,13 +253,9 @@ export default function ChoresPage() {
         }
       />
       {/* 44 px high for a finger, with the words where a line of text would be. */}
-      <Link
-        to="/people"
-        className="-mb-2 flex w-fit max-w-full items-center gap-1 rounded-lg py-2 font-marker text-lg font-bold focus-visible:outline-3 focus-visible:outline-marker"
-      >
-        <span className="min-w-0 break-words">{user.group.name}</span>
-        <ForwardIcon />
-      </Link>
+      <PageLink to="/people" className="-mb-2">
+        {user.group.name}
+      </PageLink>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Chores
       </h1>

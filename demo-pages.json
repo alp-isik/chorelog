@@ -1,6 +1,6 @@
 [
   { "name": "Log in", "path": "/login" },
-  { "name": "Chores", "path": "/" },
+  { "name": "Chores", "path": "/", "note": "Tap the round check to log a chore. The three dots are for another day, an amount or a note, and the name opens the page of the chore." },
   {
     "name": "Points",
     "path": "/points",
@@ -24,7 +24,7 @@
   {
     "name": "People",
     "path": "/people",
-    "note": "You with your color, everyone at home with their role, and the button to invite someone."
+    "note": "You with your color, then everyone at home with their role. Tap a person to change their role, and the plus to invite someone."
   },
   {
     "name": "Settings",

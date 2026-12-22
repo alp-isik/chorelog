@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useFetch } from '../api/useFetch'
+import { PlusIcon } from '../components/icons'
 import ChoreSheet from './ChoreSheet'
 
 // onAdded gets the new chore. The button goes away with the search: the part
@@ -24,9 +25,10 @@ export default function AddMissingChore({ name, onAdded }) {
         type="button"
         onClick={() => setSheet({ mode: 'new', name })}
         aria-haspopup="dialog"
-        className="button-outline mt-3 max-w-full break-words"
+        className="button-text mt-1"
       >
-        Add "{name}"
+        <PlusIcon />
+        <span className="min-w-0 break-words">Add "{name}"</span>
       </button>
       {sheet && <AddSheet sheet={sheet} onAdded={handleAdded} onClose={() => setSheet(null)} />}
     </>

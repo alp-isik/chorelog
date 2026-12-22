@@ -272,7 +272,7 @@ function AddChoreButton({ category, onClick }) {
       type="button"
       onClick={onClick}
       aria-label={category ? `Add a chore to ${category.name}` : 'Add a chore'}
-      className="button-outline mt-2 flex w-full items-center gap-1.5 border-dashed py-2"
+      className="button-text mt-1"
     >
       <PlusIcon />
       Add a chore

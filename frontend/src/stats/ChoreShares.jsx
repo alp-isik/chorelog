@@ -72,9 +72,10 @@ export default function ChoreShares({ stats, members, userId }) {
                 type="button"
                 onClick={() => setShowAll((open) => !open)}
                 aria-expanded={showAll}
-                className="button-outline shrink-0"
+                className="button-text mr-0 shrink-0 pr-0"
               >
                 {showAll ? 'Show fewer' : `Show all ${allOptions.length}`}
+                <FoldIcon open={showAll} />
               </button>
             )}
           </div>

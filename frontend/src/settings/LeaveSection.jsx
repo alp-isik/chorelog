@@ -3,12 +3,13 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link } from 'react-router'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
+import { ForwardIcon } from '../components/icons'
+import PageLink from '../components/PageLink'
 import ErrorMessage from '../messages/ErrorMessage'
 
 // members: everyone in the household, or undefined while they load.
@@ -19,7 +20,6 @@ export default function LeaveSection({ members }) {
   const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
   const isLastOne = members?.length === 1
-  const handOverFirst = mustHandOver(user, members)
 
   // After the leave, the user has no household, and the guards send them
   // to the start page.
@@ -39,35 +39,26 @@ export default function LeaveSection({ members }) {
     leaveButton.current.focus()
   }
 
+  if (mustHandOver(user, members)) {
+    return (
+      <section className="card mt-4">
+        <h3 className="font-marker text-xl font-bold">Leave household</h3>
+        <p className="mt-1 text-muted">
+          You own this household. To leave it, make someone else the owner first.
+        </p>
+        <PageLink to="/people">Go to People</PageLink>
+      </section>
+    )
+  }
+
   let question = `Leave ${name}? Your logs stay, but you leave the points list.`
   if (isLastOne) {
     question = `You are the last one here. Leave, and ${name} closes: nobody can join it again.`
   }
 
   return (
-    <section className="card mt-4">
-      <h3 className="font-marker text-xl font-bold">Leave</h3>
-      {handOverFirst && (
-        <>
-          <p className="mt-1 text-muted">
-            You own this household. To leave it, make someone else the owner first.
-          </p>
-          <Link to="/people" className="button-outline mt-3 block text-center">
-            Go to People
-          </Link>
-        </>
-      )}
-      {!handOverFirst && !confirming && (
-        <button
-          ref={leaveButton}
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="button-danger mt-3 w-full"
-        >
-          Leave household
-        </button>
-      )}
-      {!handOverFirst && confirming && (
+    <section className={`card mt-4 pt-[4px] ${confirming ? '' : 'pb-[4px]'}`}>
+      {confirming ? (
         <ConfirmStep
           confirmLabel="Leave household"
           danger
@@ -76,6 +67,16 @@ export default function LeaveSection({ members }) {
         >
           {question}
         </ConfirmStep>
+      ) : (
+        <button
+          ref={leaveButton}
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="button-row text-danger"
+        >
+          Leave household
+          <ForwardIcon />
+        </button>
       )}
       <ErrorMessage text={error?.text} className="mt-3" />
     </section>

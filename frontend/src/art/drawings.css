@@ -4,14 +4,10 @@
    "day-only" or "night-only". The painted pictures are in page-art.css. */
 .drawing {
   --pencil: #503932;
-  --stripe: #e58c42;
   --paw: #f49961;
   --cream: #fff5df;
   --grass: #76a57c;
   --glint: #ffb527;
-  --blue: #9fbeef;
-  --window: #cfe0f7;
-  --smoke: #9c8a80;
   fill: none;
   stroke: var(--pencil);
   stroke-width: 3.6;
@@ -22,14 +18,10 @@
 
 :root[data-theme='dark'] .drawing {
   --pencil: #342b44;
-  --stripe: #e2834b;
   --paw: #e69671;
   --cream: #ffe5cd;
   --grass: #9cbb8b;
   --glint: #ffda77;
-  --blue: #507dc0;
-  --window: #ffda77;
-  --smoke: #bdb5d3;
 }
 
 :root[data-theme='dark'] .drawing .day-only,
@@ -59,15 +51,6 @@
   width: 100%;
   height: auto;
   transform: translateY(calc(10 / 144 * 100%));
-}
-
-/* The cottage at the top of the settings, in the place of a painted
-   picture on the other pages, with sizes in px like those. */
-.cottage {
-  display: block;
-  width: 134px;
-  max-width: 100%;
-  height: auto;
 }
 
 /* The painted picture of a chore category, and the paw prints of a pet

@@ -8,6 +8,7 @@ import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
+import { ForwardIcon, LogOutIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 
 export default function LogOutButtons() {
@@ -33,20 +34,21 @@ export default function LogOutButtons() {
   }
 
   return (
-    <section className="card mt-4">
-      <h3 className="font-marker text-xl font-bold">Log out</h3>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
-        <button type="button" onClick={logout} className="button-outline">
+    <section aria-label="Log out" className={`card mt-4 pt-[4px] ${confirming ? '' : 'pb-[4px]'}`}>
+      <div className="divide-y-2 divide-ink/15">
+        <button type="button" onClick={logout} className="button-row">
           Log out
+          <LogOutIcon />
         </button>
         {!confirming && (
           <button
             ref={everywhereButton}
             type="button"
             onClick={() => setConfirming(true)}
-            className="button-outline"
+            className="button-row"
           >
             Log out everywhere
+            <ForwardIcon />
           </button>
         )}
       </div>

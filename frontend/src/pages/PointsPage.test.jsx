@@ -769,14 +769,30 @@ describe('the points note on the Chores page', () => {
     expect(screen.getByRole('list', { name: 'Points' })).toBeInTheDocument()
   })
 
+  const noPoints = pointsAnswer('month', [{ id: 1, username: 'Alp', role: 'member', points: 0 }])
+
   it('says so when nobody has points this month', async () => {
+    setUp('/', { 'GET /api/group/points?period=month': noPoints })
+
+    expect(await findNote()).toHaveTextContent(/No points yet\.$/)
+  })
+
+  it('says how to log before the first points, when there is a chore', async () => {
+    const dishes = {
+      id: 10,
+      name: 'Dishes',
+      basePoints: 2,
+      priority: 'medium',
+      hasOptions: false,
+      requiresComment: false,
+      options: [],
+    }
     setUp('/', {
-      'GET /api/group/points?period=month': pointsAnswer('month', [
-        { id: 1, username: 'Alp', role: 'member', points: 0 },
-      ]),
+      'GET /api/group/points?period=month': noPoints,
+      'GET /api/tasks': { body: { tasks: [dishes] } },
     })
 
-    expect(await findNote()).toHaveTextContent('No points yet this month.')
+    expect(await findNote()).toHaveTextContent('No points yet. Tap the check to log a chore.')
   })
 
   it('shows another period, and opens on it the next time', async () => {

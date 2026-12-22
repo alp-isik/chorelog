@@ -32,7 +32,7 @@ export function EditSwitch({ ref, editing, onToggle }) {
       onClick={onToggle}
       aria-label={name}
       title={name}
-      className={`button-icon ${editing ? 'border-marker bg-marker text-on-marker' : ''}`}
+      className={`button-icon ${editing ? 'button-icon-on' : ''}`}
     >
       {editing ? <PencilOffIcon /> : <PencilIcon />}
     </button>

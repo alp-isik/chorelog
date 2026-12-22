@@ -116,7 +116,7 @@ async function openSheet(user, task) {
   return screen.getByRole('dialog', { name: task.name })
 }
 
-// "⋯" of a chore whose "Log" logs at once.
+// "⋯" of a chore whose check logs at once.
 async function openMore(user, task) {
   await user.click(await screen.findByRole('button', { name: `More for ${task.name}` }))
   return screen.getByRole('dialog', { name: task.name })

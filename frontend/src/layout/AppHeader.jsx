@@ -7,6 +7,7 @@
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
+import { LogOutIcon } from '../components/icons'
 import ThemeToggle from './ThemeToggle'
 
 export default function AppHeader({ withLogout = false, art = null }) {
@@ -32,11 +33,17 @@ export default function AppHeader({ withLogout = false, art = null }) {
             {art}
           </div>
         )}
-        <div className="flex items-center gap-3 whitespace-nowrap">
+        <div className="flex items-center gap-2">
           <ThemeToggle />
           {withLogout && (
-            <button type="button" onClick={logout} className="button-outline">
-              Log out
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Log out"
+              title="Log out"
+              className="button-icon size-[44px] [&_svg]:size-[24px]"
+            >
+              <LogOutIcon />
             </button>
           )}
         </div>

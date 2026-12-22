@@ -2,6 +2,20 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, calmer buttons and clean pictures
+
+- A chore is logged with a round check. It is open, fills at the tap, and the points rise from it. The three dots beside it are quiet, and the arrow in the row is gone.
+- "Manage" is gone: the whole row of a person opens what you may do. A plus over the list invites someone. Someone who is alone still reads "Invite someone".
+- "How often" on Stats and the ways to other pages are words with an arrow, with no box. The people to pick are their marks with the names under them.
+- The settings and the sheet of a person are lists of rows, in place of a wall of buttons. "Show more" and "Add a chore" have no box any more.
+- Every round button is 44 px, every icon has a line of 2 px, and its weight is in the middle. The lists in the forms have the app's own arrow.
+- With 200% text the names of the chores have a line of their own, so they no longer break after each letter.
+- The pictures: the fridge on People is whole, with its lower door and its feet. The cottage in the settings is painted like the rest, by day and at night. The bucket, the cup, the duck and the towels have the same line and shadow as the other categories. Every picture is sharp on a phone with 3 pixels per dot, and the app icon has no pale box in its tile.
+- A blind test on four screens, with no word about the app before: the check, the plus, the rows of the people and the gear were found. "Yesterday" behind the three dots was only a guess.
+- Tested in Chrome at 320, 390 and 1280 px, light and dark, with 200% text and with the keyboard.
+
+![Chores and Stats by day, People and the settings by night](images/2026-12-22-calm-buttons.webp)
+
 ## 2026-12-22, a review of the new code
 
 - Fixed in the API: an edit of a chore that waits checks the role again, so someone who was just removed changes nothing. Names on the list of a new chore follow its points. A removed name comes back with the points an admin gives it. A date like 2026-13-01 gets a clear answer, not an error 500. The server log no longer holds the values of a failed query, like an email.

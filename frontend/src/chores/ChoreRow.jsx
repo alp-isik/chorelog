@@ -1,7 +1,7 @@
-// One chore in the list. A tap on its name opens its page. Only "Log" logs: 1,
-// now, and more taps in the next second are ignored. "⋯" opens LogSheet for an
-// amount, an earlier day, a note or a name. A chore with a list or a required note
-// has no default, so its "Log" opens LogSheet. After a log, Undo takes the
+// One chore in the list. A tap on its name opens its page. Only the round check logs
+// (LogButton): 1, now, and more taps in the next second are ignored. "⋯" opens LogSheet for
+// an amount, an earlier day, a note or a name. A chore with a list or a required note
+// has no default, so its check opens LogSheet. After a log, Undo takes the
 // place of "⋯" until its time is up. A chore that was done today shows who did
 // it last, when, and how often, on the line of the points.
 
@@ -11,16 +11,17 @@ import { Link } from 'react-router'
 import { postOnce } from '../api/postOnce'
 import { apiRequest } from '../api/request'
 import { isAdmin } from '../auth/roles'
-import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
+import { MoreIcon, TickIcon } from '../components/icons'
 import LogSheet from '../logsheet/LogSheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { chorePageFromList } from '../stats/chorePage'
 import { dayKey, lastDoneText, makeTimeFormat } from '../time/time'
 import { pointsLabel } from './chorePoints'
+import LogButton from './LogButton'
 import UndoButton from './UndoButton'
 
-// After a log or an undo, "Log" ignores taps in this time, so quick taps send
+// After a log or an undo, the check ignores taps in this time, so quick taps send
 // one log. Undo is there for a tap that was not meant.
 const TAP_PAUSE_MS = 1000
 
@@ -74,7 +75,7 @@ export default function ChoreRow({
   const changedAt = useRef(0)
 
   // Shows Undo for a log, or takes Undo away with null. The button that is
-  // there now goes away: if it has the focus, the focus goes to Log.
+  // there now goes away: if it has the focus, the focus goes to the check.
   function changeSideButton(log) {
     if (sideBox.current?.contains(document.activeElement)) {
       logButton.current.focus({ preventScroll: true })
@@ -150,7 +151,7 @@ export default function ChoreRow({
   }
 
   // The sheet gives the focus back to the button that opened it, but Undo
-  // takes the place of "⋯": then the focus goes to Log.
+  // takes the place of "⋯": then the focus goes to the check.
   async function handleSheetLog(body) {
     if (await logNow(body)) {
       flushSync(() => setSheetOpen(false))
@@ -166,24 +167,16 @@ export default function ChoreRow({
   }
 
   return (
-    <li className="py-1">
+    <li className="@container py-1">
       {/* A link and two buttons side by side, not one inside the other:
-          screen readers and keyboards can't use a button inside a link. */}
-      <div className="flex items-center gap-2">
+          screen readers and keyboards can't use a button inside a link. With large text the
+          buttons go under the name: it has no room beside them. */}
+      <div className="flex flex-wrap items-center gap-x-2">
         <Link
           {...chorePageFromList(task)}
-          className="-ml-3 min-h-11 min-w-0 flex-1 rounded-lg py-2 pl-3 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10"
+          className="-ml-3 min-h-11 min-w-0 flex-1 @max-[14rem]:basis-full rounded-lg py-2 pl-3 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10"
         >
-          {/* The arrow stands in one spot in every row: at the end, level with the
-              first line of the name. */}
-          <span className="flex items-start">
-            <span className="min-w-0 flex-1 font-marker text-lg font-bold break-words">
-              {task.name}
-            </span>
-            <span className="grid h-7 place-items-center">
-              <ForwardIcon />
-            </span>
-          </span>{' '}
+          <span className="block font-marker text-lg font-bold break-words">{task.name}</span>{' '}
           {/* One line of fixed height, so the row keeps its height when the
               list loads again. With under 8rem left for who and when, that
               part wraps onto the line and the points go out of view. */}
@@ -199,21 +192,9 @@ export default function ChoreRow({
             {doneToday && !showLastDone && <DoneToday {...doneToday} />}
           </span>
         </Link>
-        <button
-          ref={logButton}
-          type="button"
-          onClick={opensSheet ? openSheet : () => logNow({})}
-          aria-disabled={busy}
-          aria-label={`Log ${task.name}`}
-          aria-describedby={detailId}
-          aria-haspopup={opensSheet ? 'dialog' : undefined}
-          className="min-h-11 rounded-lg bg-marker px-4 font-bold text-on-marker focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker aria-disabled:opacity-60"
-        >
-          Log
-        </button>
-        {/* Always the same size, also when empty: every Log button lines up,
-            and nothing in the row moves when Undo comes and goes. */}
-        <div ref={sideBox} className="size-11 shrink-0">
+        {/* Always the same size, also when empty: the names have the same room, and nothing
+            in the row moves when Undo comes and goes. */}
+        <div ref={sideBox} className="ml-auto size-11 shrink-0">
           {lastLog && (
             <UndoButton
               choreName={task.name}
@@ -230,13 +211,23 @@ export default function ChoreRow({
               onClick={openSheet}
               aria-label={`More for ${task.name}`}
               aria-haspopup="dialog"
-              title="More"
-              className="button-icon size-11"
+              title="Another day, amount or note"
+              className="button-icon button-icon-quiet"
             >
               <MoreIcon />
             </button>
           )}
         </div>
+        <LogButton
+          ref={logButton}
+          choreName={task.name}
+          describedBy={detailId}
+          opensSheet={opensSheet}
+          sending={sending}
+          disabled={busy}
+          log={lastLog}
+          onTap={opensSheet ? openSheet : () => logNow({})}
+        />
       </div>
       <div className="relative">
         {/* An open sheet shows the error itself. */}

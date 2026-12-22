@@ -5,12 +5,13 @@
 // /stats/chores/:id from How often.
 
 import { useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { useFetch } from '../api/useFetch'
 import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
 import { CategoryArt } from '../categories/CategoryArt'
 import { EditBar, EditSwitch } from '../components/EditMode'
+import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { backLabel } from '../layout/backLabel'
@@ -72,9 +73,9 @@ export default function ChoreStatsPage() {
           <p role="alert" className="font-bold text-danger">
             {stats.error.message}
           </p>
-          <Link to={back} className="button-outline mt-3 inline-block">
+          <PageLink to={back} className="mt-1">
             {backLabel(back)}
-          </Link>
+          </PageLink>
         </div>
       )
     }

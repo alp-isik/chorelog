@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import ConfirmStep from '../components/ConfirmStep'
+import { ForwardIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import LoadFailed from '../messages/LoadFailed'
@@ -95,9 +96,10 @@ function NewCode({ onChanged }) {
           ref={newCodeButton}
           type="button"
           onClick={() => setConfirming(true)}
-          className="button-outline mt-2 w-full py-2.5"
+          className="button-text mt-1"
         >
           Make a new code
+          <ForwardIcon />
         </button>
       )}
       <StatusMessage text={status.text} className="mt-2" />

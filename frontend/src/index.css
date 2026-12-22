@@ -71,6 +71,15 @@
   --backdrop: rgb(0 0 0 / 0.5);
 }
 
+/* FoldIcon as a picture, in ink: a background can't take the color of the text. */
+:root {
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2430' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f7f0e3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+}
+
 /* The paper of every page: fine grain, SVG noise made in code, over the
    board color. The tile repeats without seams (stitchTiles). The same grain
    is on the pinned notes (src/points/points-note.css). */
@@ -124,17 +133,51 @@
     @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
-  /* A round button or link with only an icon (icons.jsx). It needs an
-     aria-label, and a title as the tooltip. */
+  /* A round button or link with only an icon (icons.jsx): 44 px everywhere, for a finger. It
+     needs an aria-label, and a title as the tooltip. */
   .button-icon {
-    @apply relative grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink;
+    @apply relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink;
+    @apply hover:bg-ink/5 active:bg-ink/10;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
     @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
-  /* It takes a tap 4 px around it too: 44 px for a finger. */
-  .button-icon::after {
-    @apply absolute -inset-[4px] rounded-full content-[''];
+  /* An icon with less to say than its neighbor: no circle. */
+  .button-icon-quiet {
+    @apply border-transparent text-muted;
+  }
+
+  /* A switch that is on, like edit mode. */
+  .button-icon-on {
+    @apply border-marker bg-marker text-on-marker hover:bg-marker active:bg-marker;
+  }
+
+  /* The check that logs a chore: open while there is something to do, filled when the log is
+     in (LogButton.jsx). */
+  .button-check {
+    @apply border-marker bg-paper text-marker hover:bg-marker/15 active:bg-marker/25;
+  }
+
+  .button-check-done {
+    @apply bg-marker text-on-marker hover:bg-marker active:bg-marker;
+  }
+
+  /* A word with an icon and no box: it opens a place, or shows more of the page. The room
+     around the words is for the finger, so the words keep the edge of the page. */
+  .button-text {
+    @apply -mx-2 flex min-h-11 w-fit max-w-[calc(100%+1rem)] items-center gap-1 rounded-lg px-2 text-left font-bold;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* One row in a list of things to do, in a card or a sheet: the words at the left, an icon
+     at the right. */
+  .button-row {
+    @apply flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left font-bold break-words;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
   }
 
   /* A word that is too long for its button breaks, with large text on a small phone. */
@@ -155,6 +198,36 @@
   .card {
     @apply rounded-xl border-2 border-ink bg-paper p-[16px];
     background-image: var(--grain);
+  }
+
+  /* A list that the phone opens has the arrow of the app (FoldIcon). */
+  select.field-input {
+    @apply appearance-none pr-10;
+    background-image: var(--fold-arrow);
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 24px 24px;
+  }
+
+  /* The app has its own cross beside the search field. */
+  [type='search']::-webkit-search-cancel-button {
+    @apply appearance-none;
+  }
+
+  /* A person to pick (PersonPicker.jsx): their mark with the name under it. The picked one has
+     a ring, as a picked color has. */
+  .person-choice {
+    @apply relative flex max-w-20 min-w-12 cursor-pointer flex-col items-center gap-2 rounded-lg px-1 pt-1.5 text-center text-sm/4 text-muted;
+    @apply has-checked:font-bold has-checked:text-ink;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-marker;
+
+    > .person-choice-mark {
+      @apply size-9 text-base;
+    }
+
+    &:has(:checked) > .person-choice-mark {
+      @apply outline-2 outline-offset-2 outline-ink;
+    }
   }
 
   /* A label around a hidden radio button: one pick in a row of choices. */
@@ -192,7 +265,7 @@
      are as high as a button, so what is under it stays in its place. */
   .sheet-head {
     @apply grid shrink-0 items-center pt-4;
-    grid-template: 'back title tools' minmax(2.5rem, auto) / auto 1fr auto;
+    grid-template: 'back title tools' minmax(2.75rem, auto) / auto 1fr auto;
   }
 
   .sheet-back {
@@ -201,7 +274,7 @@
   }
 
   .sheet-title {
-    @apply min-w-0 font-marker text-[1.375rem]/5 font-bold break-words;
+    @apply min-w-0 font-marker text-[1.375rem]/5.5 font-bold break-words;
     grid-area: title;
   }
 
@@ -214,8 +287,8 @@
   @container (max-width: 14rem) {
     .sheet-head {
       grid-template:
-        'back tools' 2.5rem
-        'title title' minmax(2.5rem, auto) / 1fr auto;
+        'back tools' 2.75rem
+        'title title' minmax(2.75rem, auto) / 1fr auto;
       row-gap: 0.25rem;
     }
 
@@ -276,8 +349,9 @@
   .name-tile {
     @apply flex h-full min-h-16 w-full items-center justify-between pr-[6px] pl-[12px];
 
+    /* A line of 2 px on the screen, like every icon. */
     svg {
-      @apply size-[20px];
+      @apply size-[20px] [stroke-width:2.4];
     }
   }
 
@@ -294,10 +368,10 @@
 
   /* The pencil of edit mode, on the corner, so the name keeps its room. */
   .name-pencil {
-    @apply absolute -top-2.5 -right-2.5 grid size-6.5 place-items-center rounded-full border-2 border-ink bg-board;
+    @apply absolute -top-2.5 -right-2.5 grid size-7 place-items-center rounded-full border-2 border-ink bg-board;
 
     svg {
-      @apply size-4 stroke-2;
+      @apply size-4.5 [stroke-width:2.67];
     }
   }
 }
@@ -339,6 +413,53 @@
   animation-play-state: paused;
 }
 
+/* A chore was just logged (LogButton.jsx): the check fills with a small pop, and its points
+   rise from it. */
+.log-pop {
+  animation: log-pop 0.3s ease-out;
+}
+
+.log-points {
+  animation: log-points 1.5s ease-out both;
+}
+
+@keyframes log-pop {
+  40% {
+    scale: 1.15;
+  }
+}
+
+@keyframes log-points {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
+/* The same without the way up, for reduced motion. */
+@keyframes log-points-still {
+  from,
+  to {
+    opacity: 0;
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+  }
+}
+
 /* While another period loads (Reloading). The wait at the start keeps a quick
    answer from flashing. */
 .reloading-old {
@@ -362,6 +483,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .log-pop {
+    animation: none;
+  }
+
+  .log-points {
+    animation-name: log-points-still;
+  }
+
   .tick-draw {
     animation: none;
     stroke-dashoffset: 0;

@@ -5,7 +5,7 @@
 A phone app for the chores of a household. Log a chore with one tap, earn points for it, and see who did what. A React app on a REST API with Express and MySQL.
 
 <p align="center">
-  <img src="docs/screenshot.webp" width="400" alt="The Chores page on a phone, by day and by night: the points of this month in the color of each person, and a Log button on each chore with who did it today">&nbsp;
+  <img src="docs/screenshot.webp" width="400" alt="The Chores page on a phone, by day and by night: the points of this month in the color of each person, and a round check on each chore to log it, with who did it today">&nbsp;
   <img src="docs/dinner.webp" width="400" alt="Logging a dinner: first the kinds, like Pasta, Pizza and Soup, then the dishes under Pasta">
 </p>
 
@@ -22,7 +22,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
 Every feature, with its small rules: [docs/features.md](docs/features.md).
 
 <p align="center">
-  <img src="docs/household.webp" width="400" alt="The Points page by day: a podium, everyone's points this month and their streaks. The People page by night: your color, everyone at home with their role, and the button to invite someone">&nbsp;
+  <img src="docs/household.webp" width="400" alt="The Points page by day: a podium, everyone's points this month and their streaks. The People page by night: your color, everyone at home with their role, and a plus to invite someone">&nbsp;
   <img src="docs/stats.webp" width="400" alt="How often each chore was done, with bars in the colors of the people, and the page of one chore: who did it last, the last 10 days and the share of each person">
 </p>
 

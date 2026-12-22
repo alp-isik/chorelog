@@ -1,250 +1,258 @@
 {
   "cats/stretch-day": {
-    "width": 280,
-    "height": 176
-  },
-  "cats/sleep-night": {
-    "width": 243,
-    "height": 176
-  },
-  "pages/login-door": {
-    "width": 300,
-    "height": 208
-  },
-  "pages/register-key": {
-    "width": 260,
-    "height": 208
-  },
-  "pages/start-boxes": {
-    "width": 241,
-    "height": 176
-  },
-  "pages/points-trophies": {
-    "width": 310,
-    "height": 176
-  },
-  "pages/manage-toolbox": {
-    "width": 207,
-    "height": 176
-  },
-  "pages/stats-clipboard": {
-    "width": 155,
-    "height": 176
-  },
-  "pages/people-fridge": {
-    "width": 183,
-    "height": 176
-  },
-  "categories/cleaning": {
-    "width": 116,
-    "height": 122
-  },
-  "categories/kitchen": {
-    "width": 101,
-    "height": 148
-  },
-  "categories/bathroom": {
-    "width": 110,
-    "height": 116
-  },
-  "categories/laundry": {
-    "width": 128,
-    "height": 101
-  },
-  "categories/trash": {
-    "width": 82,
-    "height": 100
-  },
-  "categories/cats": {
-    "width": 125,
-    "height": 79
-  },
-  "categories/errands": {
-    "width": 105,
-    "height": 130
-  },
-  "categories/outdoors": {
-    "width": 119,
-    "height": 104
-  },
-  "categories/home": {
-    "width": 150,
-    "height": 124
-  },
-  "categories/other": {
-    "width": 107,
-    "height": 124
-  },
-  "categories/repairs": {
-    "width": 116,
-    "height": 127
-  },
-  "categories/plants": {
-    "width": 102,
-    "height": 119
-  },
-  "categories/lights": {
-    "width": 87,
-    "height": 120
-  },
-  "categories/homework": {
-    "width": 121,
-    "height": 115
-  },
-  "categories/mail": {
-    "width": 132,
-    "height": 104
-  },
-  "categories/dishes": {
-    "width": 103,
-    "height": 87
-  },
-  "categories/cooking": {
-    "width": 113,
-    "height": 92
-  },
-  "categories/pantry": {
-    "width": 108,
-    "height": 112
-  },
-  "categories/lunch-box": {
-    "width": 106,
-    "height": 97
-  },
-  "categories/recycling": {
-    "width": 105,
-    "height": 119
-  },
-  "categories/compost": {
-    "width": 106,
-    "height": 112
-  },
-  "categories/vacuum": {
-    "width": 74,
-    "height": 137
-  },
-  "categories/mopping": {
-    "width": 82,
-    "height": 140
-  },
-  "categories/dusting": {
-    "width": 92,
-    "height": 104
-  },
-  "categories/windows": {
-    "width": 100,
-    "height": 97
-  },
-  "categories/ironing": {
-    "width": 96,
-    "height": 114
-  },
-  "categories/bed": {
-    "width": 103,
-    "height": 98
-  },
-  "categories/shoes": {
-    "width": 137,
-    "height": 91
-  },
-  "categories/kids": {
-    "width": 112,
-    "height": 116
-  },
-  "categories/toys": {
-    "width": 112,
-    "height": 112
-  },
-  "categories/sewing": {
-    "width": 113,
-    "height": 123
-  },
-  "categories/baby": {
-    "width": 91,
-    "height": 134
-  },
-  "categories/elderly-care": {
-    "width": 131,
-    "height": 131
-  },
-  "categories/dog": {
-    "width": 110,
-    "height": 107
-  },
-  "categories/fish": {
-    "width": 100,
-    "height": 95
-  },
-  "categories/bird": {
-    "width": 90,
-    "height": 136
-  },
-  "categories/rabbit": {
-    "width": 98,
-    "height": 126
-  },
-  "categories/litter-box": {
-    "width": 104,
-    "height": 73
-  },
-  "categories/vet": {
-    "width": 103,
-    "height": 108
-  },
-  "categories/garden": {
-    "width": 114,
-    "height": 118
-  },
-  "categories/lawn": {
-    "width": 104,
-    "height": 128
-  },
-  "categories/firewood": {
-    "width": 99,
-    "height": 97
-  },
-  "categories/snow": {
-    "width": 98,
-    "height": 149
-  },
-  "categories/pool": {
-    "width": 99,
-    "height": 113
-  },
-  "categories/bike": {
-    "width": 125,
-    "height": 117
-  },
-  "categories/car": {
-    "width": 98,
-    "height": 113
-  },
-  "categories/hallway": {
-    "width": 78,
-    "height": 116
-  },
-  "categories/paperwork": {
-    "width": 89,
-    "height": 91
-  },
-  "categories/gym": {
-    "width": 94,
-    "height": 106
-  },
-  "categories/holidays": {
-    "width": 89,
+    "width": 140,
     "height": 88
   },
-  "categories/tech": {
-    "width": 102,
-    "height": 91
+  "cats/sleep-night": {
+    "width": 121,
+    "height": 88
   },
-  "categories/your-usual": {
-    "width": 99,
+  "pages/login-door": {
+    "width": 150,
     "height": 104
   },
-  "logo/header": {
-    "width": 63,
+  "pages/register-key": {
+    "width": 130,
+    "height": 104
+  },
+  "pages/start-boxes": {
+    "width": 120,
+    "height": 88
+  },
+  "pages/points-trophies": {
+    "width": 155,
+    "height": 88
+  },
+  "pages/manage-toolbox": {
+    "width": 104,
+    "height": 88
+  },
+  "pages/stats-clipboard": {
+    "width": 78,
+    "height": 88
+  },
+  "pages/people-fridge": {
+    "width": 67,
+    "height": 88
+  },
+  "pages/settings-cottage-day": {
+    "width": 104,
+    "height": 88
+  },
+  "pages/settings-cottage-night": {
+    "width": 105,
+    "height": 88
+  },
+  "categories/cleaning": {
+    "width": 51,
+    "height": 58
+  },
+  "categories/kitchen": {
+    "width": 56,
+    "height": 73
+  },
+  "categories/bathroom": {
+    "width": 51,
+    "height": 54
+  },
+  "categories/laundry": {
+    "width": 59,
+    "height": 48
+  },
+  "categories/trash": {
+    "width": 41,
+    "height": 50
+  },
+  "categories/cats": {
+    "width": 62,
+    "height": 39
+  },
+  "categories/errands": {
+    "width": 53,
+    "height": 65
+  },
+  "categories/outdoors": {
+    "width": 59,
+    "height": 52
+  },
+  "categories/home": {
+    "width": 75,
+    "height": 62
+  },
+  "categories/other": {
+    "width": 53,
+    "height": 62
+  },
+  "categories/repairs": {
+    "width": 58,
+    "height": 63
+  },
+  "categories/plants": {
+    "width": 51,
+    "height": 59
+  },
+  "categories/lights": {
+    "width": 44,
+    "height": 60
+  },
+  "categories/homework": {
+    "width": 60,
+    "height": 58
+  },
+  "categories/mail": {
+    "width": 66,
+    "height": 52
+  },
+  "categories/dishes": {
+    "width": 52,
+    "height": 44
+  },
+  "categories/cooking": {
+    "width": 56,
+    "height": 46
+  },
+  "categories/pantry": {
+    "width": 54,
+    "height": 56
+  },
+  "categories/lunch-box": {
+    "width": 53,
+    "height": 48
+  },
+  "categories/recycling": {
+    "width": 52,
+    "height": 59
+  },
+  "categories/compost": {
+    "width": 53,
+    "height": 56
+  },
+  "categories/vacuum": {
+    "width": 37,
+    "height": 68
+  },
+  "categories/mopping": {
+    "width": 41,
+    "height": 70
+  },
+  "categories/dusting": {
+    "width": 46,
+    "height": 52
+  },
+  "categories/windows": {
+    "width": 50,
+    "height": 49
+  },
+  "categories/ironing": {
+    "width": 48,
+    "height": 57
+  },
+  "categories/bed": {
+    "width": 51,
+    "height": 49
+  },
+  "categories/shoes": {
+    "width": 68,
+    "height": 46
+  },
+  "categories/kids": {
+    "width": 56,
+    "height": 58
+  },
+  "categories/toys": {
+    "width": 56,
+    "height": 56
+  },
+  "categories/sewing": {
+    "width": 57,
+    "height": 61
+  },
+  "categories/baby": {
+    "width": 46,
+    "height": 67
+  },
+  "categories/elderly-care": {
+    "width": 65,
+    "height": 65
+  },
+  "categories/dog": {
+    "width": 55,
+    "height": 54
+  },
+  "categories/fish": {
+    "width": 50,
+    "height": 48
+  },
+  "categories/bird": {
+    "width": 45,
+    "height": 68
+  },
+  "categories/rabbit": {
+    "width": 49,
+    "height": 63
+  },
+  "categories/litter-box": {
+    "width": 52,
+    "height": 36
+  },
+  "categories/vet": {
+    "width": 51,
+    "height": 54
+  },
+  "categories/garden": {
+    "width": 57,
+    "height": 59
+  },
+  "categories/lawn": {
+    "width": 52,
     "height": 64
+  },
+  "categories/firewood": {
+    "width": 50,
+    "height": 49
+  },
+  "categories/snow": {
+    "width": 49,
+    "height": 75
+  },
+  "categories/pool": {
+    "width": 50,
+    "height": 56
+  },
+  "categories/bike": {
+    "width": 63,
+    "height": 58
+  },
+  "categories/car": {
+    "width": 49,
+    "height": 57
+  },
+  "categories/hallway": {
+    "width": 39,
+    "height": 58
+  },
+  "categories/paperwork": {
+    "width": 44,
+    "height": 46
+  },
+  "categories/gym": {
+    "width": 47,
+    "height": 53
+  },
+  "categories/holidays": {
+    "width": 44,
+    "height": 44
+  },
+  "categories/tech": {
+    "width": 51,
+    "height": 46
+  },
+  "categories/your-usual": {
+    "width": 50,
+    "height": 52
+  },
+  "logo/header": {
+    "width": 32,
+    "height": 32
   }
 }

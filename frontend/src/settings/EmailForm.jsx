@@ -1,12 +1,13 @@
 // Your email, and a form to change it. The API asks for the current
 // password too, so a phone left logged in can't take over the account.
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { useAuth } from '../auth/useAuth'
 import FormField from '../components/FormField'
+import { ForwardIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 
 // onSaved gets the new email.
@@ -17,6 +18,7 @@ export default function EmailForm({ onSaved }) {
   const [current, setCurrent] = useState('')
   const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
+  const emailId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -46,10 +48,10 @@ export default function EmailForm({ onSaved }) {
   }
 
   return (
-    <div className="mt-4">
-      <p className="break-words text-muted">Email: {user.email}</p>
+    <div>
       {open ? (
-        <form onSubmit={handleSubmit} className="mt-2 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+          <p className="break-words text-muted">Email: {user.email}</p>
           <FormField
             label="New email"
             type="email"
@@ -83,9 +85,20 @@ export default function EmailForm({ onSaved }) {
           ref={openButton}
           type="button"
           onClick={() => setOpen(true)}
-          className="button-outline mt-2 w-full"
+          aria-describedby={emailId}
+          className="button-row"
         >
-          Change email
+          <span className="min-w-0">
+            Change email
+            <span
+              id={emailId}
+              aria-hidden="true"
+              className="block font-normal break-words text-muted"
+            >
+              {user.email}
+            </span>
+          </span>
+          <ForwardIcon />
         </button>
       )}
     </div>

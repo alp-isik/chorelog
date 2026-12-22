@@ -1,6 +1,6 @@
 // The People page, tab 4: you on top with your color, then everyone at home with their role
-// and what the user may do with them, and one big button to invite someone. The gear opens
-// the settings (SettingsPage). The points and the streaks are on Points: each fact shows in
+// and what the user may do with them. The plus over them invites someone; for someone who is
+// alone it is a big button in words. The gear opens the settings (SettingsPage). The points and the streaks are on Points: each fact shows in
 // one place.
 
 import { useRef } from 'react'
@@ -25,6 +25,8 @@ export default function PeoplePage() {
   const homeHeading = useRef(null)
   const household = useFetch('/group')
   const { showBriefly } = useMessages()
+  const members = household.data?.group.members
+  const isAlone = members?.length === 1
 
   // changedMe: the change is in the user from /auth/me too: your own role.
   // message: what was done, in words, or null after an error.
@@ -45,12 +47,9 @@ export default function PeoplePage() {
     if (household.loading) {
       return <p className="mt-1 text-muted">Loading…</p>
     }
-    const { members } = household.data.group
     return (
       <>
-        {members.length === 1 && (
-          <p className="mt-1 text-muted">Only you so far. Invite who you live with.</p>
-        )}
+        {isAlone && <p className="mt-1 text-muted">Only you so far. Invite who you live with.</p>}
         <PeopleList
           members={members}
           me={user}
@@ -62,7 +61,7 @@ export default function PeoplePage() {
             To invite someone, ask {adminNames(members)}.
           </p>
         )}
-        {isAdmin(user) && <InviteButton household={household} />}
+        {isAlone && isAdmin(user) && <InviteButton household={household} />}
       </>
     )
   }
@@ -94,9 +93,17 @@ export default function PeoplePage() {
       <YouCard household={household} />
 
       <section className="card mt-4">
-        <h2 ref={homeHeading} tabIndex={-1} className="font-marker text-2xl font-bold break-words">
-          {user.group.name}
-        </h2>
+        {/* As high as the plus, so the list stays in its place when it comes. */}
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h2
+            ref={homeHeading}
+            tabIndex={-1}
+            className="min-w-0 font-marker text-2xl font-bold break-words"
+          >
+            {user.group.name}
+          </h2>
+          {members && !isAlone && isAdmin(user) && <InviteButton household={household} round />}
+        </div>
         {peopleAtHome()}
       </section>
     </main>

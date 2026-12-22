@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api/request'
 import { useSave } from '../api/useSave'
 import FormField from '../components/FormField'
+import { ForwardIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 
 const MIN_PASSWORD = 8
@@ -61,9 +62,9 @@ export default function PasswordForm({ onSaved }) {
   }
 
   return (
-    <div className="mt-2">
+    <div>
       {open ? (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
           <FormField
             label="Current password"
             type="password"
@@ -104,13 +105,9 @@ export default function PasswordForm({ onSaved }) {
           </div>
         </form>
       ) : (
-        <button
-          ref={openButton}
-          type="button"
-          onClick={() => setOpen(true)}
-          className="button-outline w-full"
-        >
+        <button ref={openButton} type="button" onClick={() => setOpen(true)} className="button-row">
           Change password
+          <ForwardIcon />
         </button>
       )}
     </div>
