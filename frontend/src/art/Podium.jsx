@@ -1,7 +1,7 @@
 // The podium next to the "Points" heading of the Points page. One step for
-// each of the top 3 with points, in that person's color and with their
-// letters (markOf.js), so 1, 2 or 3 steps and no empty ones. The height is the
-// place: people with the same points share it. The points list under it has the
+// each person on the first 3 places with points, in that person's color and with
+// their letters (markOf.js), so no empty steps. The height is the place: people with
+// the same points share it. After a tie there can be more than 3: then all are narrower. The points list under it has the
 // same color and letters before each name and says the place in words, so the
 // drawing is hidden from screen readers.
 //
@@ -33,6 +33,7 @@ const BOTTOM = GROUND + 10
 
 function Step({ person, left, right, members }) {
   const { letters, text } = markOf(person, members)
+  const fontSize = (Array.from(letters).length > 1 ? 26 : 32) * Math.min(1, (right - left) / STEP)
   const top = STEP_TOPS[person.place]
   const back = top - DEPTH
   return (
@@ -51,8 +52,8 @@ function Step({ person, left, right, members }) {
       />
       <text
         x={(left + right) / 2}
-        y={(top + GROUND) / 2 + 11}
-        fontSize={Array.from(letters).length > 1 ? 26 : 32}
+        y={(top + GROUND) / 2 + fontSize * 0.35}
+        fontSize={fontSize}
         textAnchor="middle"
       >
         {letters}
@@ -64,8 +65,12 @@ function Step({ person, left, right, members }) {
 // The steps side by side, each with its edges, ending at the right side of
 // the drawing.
 function placeSteps(people) {
-  const widths = people.map((person) => (person.place === 1 ? WIDE_STEP : STEP))
-  const stepsWidth = widths.reduce((sum, width) => sum + width, 0)
+  const room = WIDTH - LEFT_EDGE - RIGHT_EDGE
+  const fullWidths = people.map((person) => (person.place === 1 ? WIDE_STEP : STEP))
+  const fullWidth = fullWidths.reduce((sum, width) => sum + width, 0)
+  const scale = people.length > 3 ? room / fullWidth : 1
+  const widths = fullWidths.map((width) => width * scale)
+  const stepsWidth = fullWidth * scale
   let left = WIDTH - RIGHT_EDGE - stepsWidth
   return people.map((person, index) => {
     const step = { person, left, right: left + widths[index] }

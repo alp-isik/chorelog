@@ -1,19 +1,20 @@
-// Who stands on the podium of the Points page (Podium.jsx): the top 3
-// with points and their place, in the order the steps stand from left to right.
-
-// The spots in the points list, from left to right: 2nd, 1st, 3rd, so the
-// winner stands in the middle. With 2 people: 2nd, 1st.
-const LEFT_TO_RIGHT = [1, 0, 2]
+// Who stands on the podium of the Points page (Podium.jsx): everyone with points on
+// the first 3 places, in the order the steps stand from left to right. A tie shares a
+// place, so more than 3 people can stand there.
 
 // members: [{ id, username, points }], highest first, from /group/points. Gives
 // them back with their place.
 export function podiumPeople(members) {
-  const scorers = members.filter((member) => member.points > 0).slice(0, 3)
-  const people = scorers.map((member) => {
-    // 1 + the number of people with more points: a tie shares a place.
-    const place = 1 + members.filter((other) => other.points > member.points).length
-    return { ...member, place }
-  })
+  const scorers = members.filter((member) => member.points > 0)
+  const people = scorers
+    // 1 + the number of people with more points.
+    .map((member) => ({
+      ...member,
+      place: 1 + scorers.filter((other) => other.points > member.points).length,
+    }))
+    .filter((person) => person.place <= 3)
 
-  return LEFT_TO_RIGHT.filter((spot) => spot < people.length).map((spot) => people[spot])
+  // The second in the list stands at the left of the first, the rest at the right.
+  const [first, second, ...rest] = people
+  return [second, first, ...rest].filter(Boolean)
 }

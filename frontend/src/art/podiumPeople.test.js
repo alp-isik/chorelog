@@ -46,6 +46,17 @@ describe('podiumPeople', () => {
     expect(podiumPeople(members).map((person) => person.place)).toEqual([2, 1, 2])
   })
 
+  test('a tie for 3rd leaves nobody out', () => {
+    const members = [
+      member(1, 'Jo', 11),
+      member(2, 'Max', 6),
+      member(3, 'Lee', 4),
+      member(4, 'Kim', 4),
+      member(5, 'Ann', 1),
+    ]
+    expect(stepsOf(members)).toEqual(['Max 2', 'Jo 1', 'Lee 3', 'Kim 3'])
+  })
+
   test('two people with a tie for 1st get two steps of the 1st height', () => {
     const members = [member(1, 'Jo', 4), member(2, 'Max', 4)]
     expect(podiumPeople(members).map((person) => person.place)).toEqual([1, 1])
