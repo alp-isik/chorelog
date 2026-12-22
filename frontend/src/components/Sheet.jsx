@@ -5,14 +5,31 @@
 // phone's Back (sheetHistory.js). When the person typed something, the sheet
 // asks first. The focus goes back to the button that opened it, if that is
 // still on the page; else the part that draws it moves the focus on.
+//
+// A sheet with steps (the log sheet) is tall: it has one height, and its heading and
+// its last button stay in view, so nothing in it moves from one step to the next.
+// A small sheet can open on top of it: events of that one are not for this one.
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import ConfirmStep from './ConfirmStep'
-import { CloseIcon } from './icons'
+import { BackIcon, CloseIcon } from './icons'
 import { addSheetStep } from './sheetHistory'
 
-export default function Sheet({ title, onClose, children }) {
+// tall: one height for every step, and only the part in the middle scrolls. onBack: an
+// arrow before the title. titleRef: to move the focus to the title. tools: a button beside
+// the cross. line: under the title. footer: the last button.
+export default function Sheet({
+  title,
+  onClose,
+  tall = false,
+  titleRef,
+  onBack,
+  tools,
+  line,
+  footer,
+  children,
+}) {
   const dialog = useRef(null)
   const [asking, setAsking] = useState(false)
   // The text each field had when the person came to it.
@@ -49,7 +66,7 @@ export default function Sheet({ title, onClose, children }) {
 
   // A search is not something to lose.
   function handleFocus({ target }) {
-    if (target.type !== 'text') {
+    if (target.type !== 'text' || target.closest('dialog') !== dialog.current) {
       return
     }
     lastField.current = target
@@ -60,6 +77,10 @@ export default function Sheet({ title, onClose, children }) {
 
   // Escape: React closes the sheet, so it is not left open in the page.
   function handleCancel(event) {
+    // React sends it here too from a small sheet on top.
+    if (event.target !== dialog.current) {
+      return
+    }
     event.preventDefault()
     tryToClose()
   }
@@ -92,29 +113,45 @@ export default function Sheet({ title, onClose, children }) {
       onClose={handleClosedByBrowser}
       onClick={handleClick}
       onFocus={handleFocus}
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border-2 border-b-0 border-ink bg-board bg-(image:--grain) p-0 text-ink backdrop:bg-ink/40"
+      className={`mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border-2 border-b-0 border-ink bg-board bg-(image:--grain) p-0 text-ink backdrop:bg-(--backdrop) ${tall ? 'sheet-tall' : ''}`}
     >
-      <div className="px-5 pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="min-w-0 pt-1 font-marker text-3xl font-bold break-words">
+      <div className="sheet-content">
+        <div className="sheet-head">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              title="Back"
+              className="sheet-back button-icon"
+            >
+              <BackIcon />
+            </button>
+          )}
+          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="sheet-title">
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={tryToClose}
-            aria-label="Close"
-            title="Close"
-            className="button-icon"
-          >
-            <CloseIcon />
-          </button>
+          <div className="sheet-tools">
+            {tools}
+            <button
+              type="button"
+              onClick={tryToClose}
+              aria-label="Close"
+              title="Close"
+              className="button-icon"
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </div>
+        {line}
         {asking && (
           <ConfirmStep confirmLabel="Throw away" danger onConfirm={onClose} onCancel={keepTyping}>
             Throw away what you typed?
           </ConfirmStep>
         )}
-        {children}
+        <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-footer">{footer}</div>}
       </div>
     </dialog>
   )

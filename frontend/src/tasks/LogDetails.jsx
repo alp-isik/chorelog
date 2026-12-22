@@ -1,6 +1,5 @@
 // The fields for the parts of a log that one tap leaves at their defaults:
-// how many, a note, and today or an earlier day. LogFormSheet (a chore with
-// no options) and LogSheet (a chore with options) both use them, with the
+// how many, a note, and today or an earlier day. LogSheet uses them, with the
 // values from useLogDetails (logInput.js).
 
 import { useId } from 'react'
