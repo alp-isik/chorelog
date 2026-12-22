@@ -108,7 +108,7 @@ async function addOption(currentUser, taskId, input) {
   const { label, points } = input
   return sequelize.transaction(async (t) => {
     const group = await lockGroup(currentUser.groupId, t)
-    const actor = await lockActor(currentUser, group.id, t)
+    const actor = await lockActor(currentUser, group.id, t, t.LOCK.SHARE)
     const task = await findInGroup(taskId, group.id, { transaction: t })
     checkMayAdd(actor, task, points)
     const options = await TaskOption.findAll({

@@ -379,6 +379,28 @@ describe('a chore deleted while it is being logged', () => {
   })
 })
 
+// The hook starts a log at the worst moment for an edit by the same person: after the edit
+// has locked their row, before it saves the chore. A log needs both rows too.
+test('an admin who edits a chore while a log of their own is on its way keeps both', async () => {
+  const task = await createTask(admin, { name: 'Edited while logged', basePoints: 1 })
+  let log
+  Task.addHook('beforeUpdate', 'logAtTheSameMoment', async () => {
+    log = complete(admin, task).then((res) => res)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  })
+
+  let edit
+  try {
+    edit = await as(admin).patch(`/api/tasks/${task.id}`).send({ basePoints: 5 })
+  } finally {
+    Task.removeHook('beforeUpdate', 'logAtTheSameMoment')
+  }
+
+  expect((await log).status).toBe(201)
+  expect(edit.status).toBe(200)
+  expect(edit.body.task.basePoints).toBe(5)
+})
+
 describe('listing completions', () => {
   test("shows the whole group's completions, newest chore date first", async () => {
     const owner = await newUser('owner')

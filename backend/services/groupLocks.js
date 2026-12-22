@@ -18,10 +18,12 @@ async function lockGroup(groupId, transaction) {
 
 // The user who sends the request, read again under the lock: another
 // request may have changed their role or removed them since verifyToken.
-async function lockActor(currentUser, groupId, transaction) {
+// A log locks the person who logs it with LOCK.SHARE, and the chore. A change to a chore
+// takes the same shared lock: with a full one, it deadlocks with the person's own log.
+async function lockActor(currentUser, groupId, transaction, lock = transaction.LOCK.UPDATE) {
   const actor = await User.findOne({
     where: { id: currentUser.id, groupId },
-    lock: true,
+    lock,
     transaction,
   })
   if (!actor) {
@@ -43,10 +45,11 @@ async function lockSelf(currentUser, transaction) {
 
 // Locks the household and checks that the user is still an admin of it.
 // If a leave closed it a moment ago, the user is gone and gets 403, so a
-// closed household never gets a working code again.
+// closed household never gets a working code again. The lock on the user is shared
+// (lockActor), so a change that writes the admin's own row can't start here.
 async function lockAsAdmin(currentUser, transaction) {
   const group = await lockGroup(currentUser.groupId, transaction)
-  const actor = await lockActor(currentUser, group.id, transaction)
+  const actor = await lockActor(currentUser, group.id, transaction, transaction.LOCK.SHARE)
   if (!isAdminRole(actor.role)) {
     throw new AppError(403, ADMIN_ONLY)
   }
