@@ -2,25 +2,10 @@
 // once. The API checks every value again.
 
 import { pointsLabel } from '../chores/chorePoints'
-
-// The most points a chore or an option can be worth, like the API.
-const MAX_POINTS = 100
-const BAD_POINTS = `Points must be a whole number from 0 to ${MAX_POINTS}.`
+import { BAD_POINTS, checkLabelIsFree, checkOption, isValidPoints } from '../chores/optionNames'
 
 export const MAX_CHORE_NAME = 255
-export const MAX_OPTION_LABEL = 255
 export const MAX_CATEGORY_NAME = 50
-
-// Points come from a text field: a whole number from 0, as text.
-function isValidPoints(text) {
-  if (!/^\d+$/.test(String(text).trim())) {
-    return false
-  }
-  if (Number(text) > MAX_POINTS) {
-    return false
-  }
-  return true
-}
 
 // The form values of a chore when it is opened for editing.
 export function choreValues(task) {
@@ -86,50 +71,6 @@ export function checkChore(values, hasPoints) {
     return { field: 'basePoints', text: BAD_POINTS }
   }
   return null
-}
-
-// One name on a list, with its points as text. The first problem, or null. field
-// is 'label' or 'points'.
-export function checkOption(label, points) {
-  if (!label.trim()) {
-    return { field: 'label', text: 'Each one on the list needs a name.' }
-  }
-  if (!isValidPoints(points)) {
-    return { field: 'points', text: BAD_POINTS }
-  }
-  return null
-}
-
-// Names are compared trimmed and without case: "Push" and " push " are the
-// same.
-export function isSameLabel(a, b) {
-  if (a.trim() === '') {
-    return false
-  }
-  if (a.trim().toLowerCase() === b.trim().toLowerCase()) {
-    return true
-  }
-  return false
-}
-
-// Two options of one chore can't have the same name, like in the API.
-// otherOptions: [{ label, isActive }], isActive false for an archived one and
-// left out for a new one. The problem, or null.
-export function checkLabelIsFree(label, otherOptions) {
-  const clash = otherOptions.find((option) => isSameLabel(label, option.label))
-  if (!clash) {
-    return null
-  }
-  if (clash.isActive === false) {
-    return {
-      field: 'label',
-      text: `"${clash.label}" was removed from this list. Add it again to get it back.`,
-    }
-  }
-  return {
-    field: 'label',
-    text: `"${label.trim()}" is on the list already.`,
-  }
 }
 
 // options: [{ label, points }] with points as text, all new. The first

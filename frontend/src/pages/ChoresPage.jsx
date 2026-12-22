@@ -11,10 +11,9 @@
 // The old admin addresses open edit mode, with the sheet for /admin/chores/new
 // and /admin/chores/:id (location state from App.jsx).
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
-import AddMissingChore from '../admin/AddMissingChore'
 import ChoreEditor from '../admin/ChoreEditor'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
@@ -24,46 +23,18 @@ import { useKeptScroll, useKeptState } from '../browser/keptPlace'
 import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
 import { usePageTitle } from '../browser/usePageTitle'
 import ChoreList from '../chores/ChoreList'
-import { choreViews } from '../chores/choreViews'
+import ListTools from '../chores/ListTools'
+import { NoChoreMatches, NoChoresYet } from '../chores/NoChores'
 import { matchesSearch } from '../chores/search'
-import { USUAL_COUNT, USUAL_DAYS, keepPlaces, usualChores } from '../chores/usualChores'
-import { ViewButton, ViewChoices } from '../chores/ViewPicker'
-import { EditBar, EditSwitch } from '../components/EditMode'
-import { CloseIcon, ForwardIcon, SearchIcon } from '../components/icons'
+import { useUsualChores } from '../chores/useUsualChores'
+import { ForwardIcon } from '../components/icons'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { loggedText, undoneText } from '../logbook/logMessages'
 import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
-import StatusMessage from '../messages/StatusMessage'
 import PointsBar from '../points/PointsBar'
 import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/pointsPeriod'
-
-// The order of "Your usual", as chore ids, so a chore has the same place on the
-// next visit.
-const USUAL_ORDER = 'chorelog.usual'
-
-// The ids of "Your usual" (see usualChores and keepPlaces), in their order. A
-// chore archived since is left out, so it takes no place. While something
-// loads, or without the logs (they failed to load), there is no "Your usual".
-function findUsualIds(monthLogs, tasks, userId, lastOrder) {
-  if (!monthLogs || !tasks) {
-    return []
-  }
-  const myLogs = monthLogs.completions.filter((log) => log.user.id === userId)
-  const usual = usualChores(myLogs).filter((chore) => tasks.some((task) => task.id === chore.id))
-  return keepPlaces(usual, lastOrder).map((chore) => chore.id)
-}
-
-// "Kim or Sam": who can add a chore, for a member. members: the people in
-// the household, or undefined when they did not load.
-function adminNames(members = []) {
-  const names = members.filter(isAdmin).map((member) => member.username)
-  if (names.length === 0) {
-    return 'an admin'
-  }
-  return new Intl.ListFormat('en', { type: 'disjunction' }).format(names)
-}
 
 export default function ChoresPage() {
   const { user } = useAuth()
@@ -77,9 +48,7 @@ export default function ChoresPage() {
     return Object.hasOwn(NOTE_PERIODS, remembered) ? remembered : FIRST_POINTS_PERIOD
   })
   const points = useFetch(`/group/points?period=${pointsPeriod}`)
-  // Loaded once: a log does not change "Your usual" until the next visit,
-  // so no row moves under your finger.
-  const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
+  const usual = useUsualChores(tasks.data?.tasks, user.id)
   const { showBriefly } = useMessages()
   // found: the search before the last log. Its chores stay until the person
   // types again or taps "Show all chores".
@@ -87,10 +56,6 @@ export default function ChoresPage() {
   const [searchOpen, setSearchOpen] = useKeptState('searchOpen', false)
   // What "Show" picked: 'all', 'stale' or the id of a category.
   const [view, setView] = useKeptState('view', 'all')
-  const [viewsOpen, setViewsOpen] = useKeptState('viewsOpen', false)
-  const viewChoices = useId()
-  const [lastUsualOrder] = useState(() => readFromPhone(USUAL_ORDER, user.id) ?? [])
-  const usualIds = findUsualIds(monthLogs.data, tasks.data?.tasks, user.id, lastUsualOrder)
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
   const editing = editOn && canEdit
@@ -100,7 +65,7 @@ export default function ChoresPage() {
   const searchField = useRef(null)
   // The list waits for "Your usual" and the points bar above it, so no row
   // moves under a finger after it shows.
-  const loading = tasks.loading || monthLogs.loading || points.loading
+  const loading = tasks.loading || usual.loading || points.loading
   useKeptScroll(!loading)
 
   // An old address opens edit mode once: the browser would keep the state, and
@@ -111,14 +76,6 @@ export default function ChoresPage() {
       navigate('/', { replace: true })
     }
   }, [openedByAddress, navigate])
-
-  // For the next visit. As a text, so it runs only when the order changes.
-  const usualOrder = JSON.stringify(usualIds)
-  useEffect(() => {
-    if (usualOrder !== '[]') {
-      keepOnPhone(USUAL_ORDER, user.id, JSON.parse(usualOrder))
-    }
-  }, [user.id, usualOrder])
 
   function pickPointsPeriod(value) {
     setPointsPeriod(value)
@@ -197,28 +154,6 @@ export default function ChoresPage() {
     setEditOn(true)
   }
 
-  function emptyMessage() {
-    if (!canEdit) {
-      return (
-        <p className="mt-4 text-lg break-words text-muted">
-          No chores yet. Ask {adminNames(points.data?.members)} to add some.
-        </p>
-      )
-    }
-    return (
-      <div className="mt-4 text-lg text-muted">
-        No chores yet.
-        <button
-          type="button"
-          onClick={addFirstChore}
-          className="button-outline mt-3 block w-fit text-base text-ink"
-        >
-          Add the first one
-        </button>
-      </div>
-    )
-  }
-
   function pointsContent() {
     if (points.error) {
       return <LoadFailed error={points.error} onRetry={points.reload} />
@@ -263,25 +198,24 @@ export default function ChoresPage() {
       )
     }
     if (allTasks.length === 0) {
-      return emptyMessage()
+      return (
+        <NoChoresYet canEdit={canEdit} members={points.data?.members} onAddFirst={addFirstChore} />
+      )
     }
     const filter = search.text.trim() || search.found
     const shownTasks = allTasks.filter((task) => matchesSearch(task, filter))
     if (shownTasks.length === 0) {
       return (
-        <div className="mt-4">
-          <p className="text-lg break-words text-muted">
-            No chores match.
-            {!canEdit && ` Ask ${adminNames(points.data?.members)} to add it.`}
-          </p>
-          {canEdit && <AddMissingChore name={filter.trim()} onAdded={handleMissingAdded} />}
-        </div>
+        <NoChoreMatches
+          name={filter.trim()}
+          canEdit={canEdit}
+          members={points.data?.members}
+          onAdded={handleMissingAdded}
+        />
       )
     }
     // "Your usual" waits while a search shows: it would show the same chores twice.
-    const usualTasks = usualIds
-      .slice(0, USUAL_COUNT)
-      .map((id) => allTasks.find((task) => task.id === id))
+    const usualTasks = usual.ids.map((id) => allTasks.find((task) => task.id === id))
     return (
       <>
         <ChoreList
@@ -298,72 +232,6 @@ export default function ChoresPage() {
             Show all chores
           </button>
         )}
-      </>
-    )
-  }
-
-  // One row of tools over the list: "Show" (or the search field in its place),
-  // the search icon, and for admins the pencil of edit mode. A member sees no
-  // row while the chores load or when there are none.
-  function listTools() {
-    const allTasks = tasks.data?.tasks ?? []
-    const hasChores = allTasks.length > 0
-    if (!hasChores && !canEdit) {
-      return null
-    }
-    // Edit mode has its own chips, and one chore needs no choice.
-    const showViews = !editing && allTasks.length > 1
-    const views = choreViews(allTasks)
-    // A picked category that is gone after a reload shows all of them again.
-    const pickedView = views.find((item) => item.id === view) ?? views[0]
-
-    return (
-      <>
-        <EditBar editing={editing}>
-          {searchOpen && (
-            <input
-              ref={searchField}
-              type="search"
-              aria-label="Search chores"
-              placeholder="Search chores"
-              value={search.text}
-              onChange={(event) => setSearch({ text: event.target.value, found: '' })}
-              className="field-input min-w-0 flex-1 basis-40"
-            />
-          )}
-          {!searchOpen && showViews && (
-            <ViewButton
-              picked={pickedView}
-              open={viewsOpen}
-              onToggle={() => setViewsOpen((open) => !open)}
-              choicesId={viewChoices}
-            />
-          )}
-          <div className="ml-auto flex gap-2">
-            {hasChores && (
-              <button
-                type="button"
-                onClick={toggleSearch}
-                aria-label={searchOpen ? 'Close search' : 'Search chores'}
-                title={searchOpen ? 'Close search' : 'Search chores'}
-                className="button-icon"
-              >
-                {searchOpen ? <CloseIcon /> : <SearchIcon />}
-              </button>
-            )}
-            {canEdit && <EditSwitch ref={editSwitch} editing={editing} onToggle={toggleEditing} />}
-          </div>
-        </EditBar>
-        {showViews && !searchOpen && (
-          <ViewChoices
-            id={viewChoices}
-            open={viewsOpen}
-            views={views}
-            picked={pickedView}
-            onPick={setView}
-          />
-        )}
-        {canEdit && <StatusMessage text={editing ? 'Edit mode is on.' : null} className="mt-2" />}
       </>
     )
   }
@@ -396,7 +264,19 @@ export default function ChoresPage() {
         Chores
       </h1>
       {pointsContent()}
-      {listTools()}
+      <ListTools
+        tasks={tasks.data?.tasks ?? []}
+        view={view}
+        onPickView={setView}
+        search={{
+          isOpen: searchOpen,
+          text: search.text,
+          field: searchField,
+          onType: (text) => setSearch({ text, found: '' }),
+          onToggle: toggleSearch,
+        }}
+        editMode={canEdit ? { isOn: editing, onToggle: toggleEditing, button: editSwitch } : null}
+      />
       {choresContent()}
     </main>
   )

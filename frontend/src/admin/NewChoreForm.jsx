@@ -5,19 +5,13 @@
 
 import { useId, useRef, useState } from 'react'
 import { postOnce } from '../api/postOnce'
+import { MAX_OPTION_LABEL } from '../chores/optionNames'
 import { TrashIcon } from '../components/icons'
 import { isDinner } from '../logsheet/ideas'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useTellIfGone } from '../messages/messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
-import {
-  MAX_OPTION_LABEL,
-  checkChore,
-  checkOptions,
-  choreBody,
-  emptyChoreValues,
-  totalText,
-} from './choreInput'
+import { checkChore, checkOptions, choreBody, emptyChoreValues, totalText } from './choreInput'
 
 let nextOptionKey = 1
 
