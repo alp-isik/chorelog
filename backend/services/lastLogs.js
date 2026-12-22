@@ -5,29 +5,26 @@ const { Op, fn, col } = require('sequelize')
 const { DateTime } = require('luxon')
 const { TaskCompletion, User } = require('../models')
 const { shownName } = require('../utils/shownPerson')
+const { countTimes } = require('./countTimes')
 const { readPeriod } = require('./period')
 const { toTaskResponse } = require('./points')
 
 // The log sheet shows the options used most in this time first.
 const LATELY_DAYS = 90
 
-// How often each option was picked in the last 90 days: Map(option id -> times). A log
-// with an amount of 3 counts as 3. startOfToday: in the household's time zone.
-async function countLately(taskIds, startOfToday, timeZone) {
+// How often each option was picked in the last 90 days: Map(option id -> times).
+// startOfToday: in the household's time zone.
+async function countLately(groupId, taskIds, startOfToday, timeZone) {
   const since = DateTime.fromJSDate(startOfToday, { zone: timeZone })
     .minus({ days: LATELY_DAYS - 1 })
     .toJSDate()
-  const rows = await TaskCompletion.findAll({
-    attributes: ['selectedOptionId', [fn('SUM', col('quantity')), 'times']],
-    where: {
-      taskId: taskIds,
-      selectedOptionId: { [Op.ne]: null },
-      completedAt: { [Op.gte]: since },
-    },
-    group: ['selectedOptionId'],
-    raw: true,
-  })
-  return new Map(rows.map((row) => [row.selectedOptionId, Number(row.times)]))
+  const where = {
+    taskId: taskIds,
+    selectedOptionId: { [Op.ne]: null },
+    completedAt: { [Op.gte]: since },
+  }
+  const rows = await countTimes(groupId, where, ['selectedOptionId'])
+  return new Map(rows.map((row) => [row.selectedOptionId, row.times]))
 }
 
 // Who logged each task last, and how often it was done since the start of
@@ -85,11 +82,12 @@ async function withLastLogs(tasks) {
   })
   const taskTimes = new Map(lastLogs.map((log) => [log.taskId, new Date(log.lastLoggedAt)]))
 
+  const { groupId } = tasks[0]
   const { timeZone } = tasks[0].group
   const today = readPeriod('day', null, null, timeZone)
   const [{ lastLoggers, timesToday }, timesLately] = await Promise.all([
     readLastAndToday(taskTimes, today.since),
-    countLately([...taskTimes.keys()], today.since, timeZone),
+    countLately(groupId, [...taskTimes.keys()], today.since, timeZone),
   ])
 
   return tasks.map((task) => {
