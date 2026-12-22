@@ -41,6 +41,21 @@ function pickOption(task, selectedOptionId) {
   return option
 }
 
+// The note, or null for none. A blank one counts as none.
+function pickComment(task, comment) {
+  const isSent = comment !== undefined && comment !== null
+  if (isSent && typeof comment !== 'string') {
+    throw new AppError(400, 'The note must be text.')
+  }
+  if (isSent && comment.trim() !== '') {
+    return comment
+  }
+  if (task.requiresComment) {
+    throw new AppError(400, 'This chore needs a note.')
+  }
+  return null
+}
+
 // A number or a text like "2", from 1 to MAX_QUANTITY.
 function pickQuantity(quantity) {
   const finalQuantity = toWholeNumber(quantity ?? 1)
@@ -118,6 +133,35 @@ async function findSentLog(currentUser, taskId, requestId) {
   })
 }
 
+async function findActiveTask(groupId, taskId) {
+  const task = await Task.findOne({
+    where: { id: taskId, groupId, isActive: true },
+    include: [{ model: TaskOption, as: 'options' }],
+  })
+  if (!task) {
+    throw new AppError(404, 'This chore is not on the list any more.')
+  }
+  return task
+}
+
+// The id of the new log, or null when another try with the same requestId was saved at the
+// same moment.
+async function writeLog(fields) {
+  try {
+    const log = await TaskCompletion.create(fields)
+    return log.id
+  } catch (error) {
+    // Someone deleted the task or the option just before the write.
+    if (error instanceof ForeignKeyConstraintError) {
+      throw new AppError(404, JUST_DELETED)
+    }
+    if (error instanceof UniqueConstraintError) {
+      return null
+    }
+    throw error
+  }
+}
+
 // Another log of the same chore on the same day, in the household's time
 // zone, or null: the app says "Mia did it too, at 18:20". The last one by
 // someone else, else the person's own last one.
@@ -153,6 +197,7 @@ async function logCompletion(currentUser, taskId, input) {
   }
 }
 
+// Saves the log, or finds the one this person sent before with the same requestId.
 async function saveLog(currentUser, taskId, input) {
   const requestId = input.requestId ?? null
   const sentLog = await findSentLog(currentUser, taskId, requestId)
@@ -160,63 +205,26 @@ async function saveLog(currentUser, taskId, input) {
     return sentLog
   }
 
-  const task = await Task.findOne({
-    where: { id: taskId, groupId: currentUser.groupId, isActive: true },
-    include: [{ model: TaskOption, as: 'options' }],
+  const task = await findActiveTask(currentUser.groupId, taskId)
+  const newId = await writeLog({
+    taskId: task.id,
+    userId: currentUser.id,
+    selectedOptionId: pickOption(task, input.selectedOptionId)?.id ?? null,
+    comment: pickComment(task, input.comment),
+    quantity: pickQuantity(input.quantity),
+    completedAt: pickCompletedAt(input.completedAt),
+    requestId,
   })
 
-  if (!task) {
-    throw new AppError(404, 'This chore is not on the list any more.')
-  }
-
-  const option = pickOption(task, input.selectedOptionId)
-
-  const comment = input.comment ?? null
-  if (comment !== null && typeof comment !== 'string') {
-    throw new AppError(400, 'The note must be text.')
-  }
-  const hasComment = comment !== null && comment.trim() !== ''
-  if (task.requiresComment && !hasComment) {
-    throw new AppError(400, 'This chore needs a note.')
-  }
-
-  // Someone can delete the task or the option at the same moment: before
-  // the write (the foreign key fails), or right after it (deleting a task
-  // deletes its logs). Both mean the chore is gone.
-  let completion
-  try {
-    completion = await TaskCompletion.create({
-      taskId: task.id,
-      userId: currentUser.id,
-      selectedOptionId: option ? option.id : null,
-      quantity: pickQuantity(input.quantity),
-      comment: hasComment ? comment : null,
-      completedAt: pickCompletedAt(input.completedAt),
-      requestId,
-    })
-  } catch (error) {
-    if (error instanceof ForeignKeyConstraintError) {
-      throw new AppError(404, JUST_DELETED)
-    }
-    if (!(error instanceof UniqueConstraintError)) {
-      throw error
-    }
-    // Two tries with one id at the same moment: the other one was first.
-    const firstLog = await findSentLog(currentUser, taskId, requestId)
-    if (!firstLog) {
-      throw new AppError(404, JUST_DELETED)
-    }
-    return firstLog
-  }
-
-  const fullCompletion = await TaskCompletion.findByPk(completion.id, {
-    include: completionIncludes(currentUser.groupId),
-  })
-  if (!fullCompletion) {
+  const log =
+    newId === null
+      ? await findSentLog(currentUser, taskId, requestId)
+      : await TaskCompletion.findByPk(newId, { include: completionIncludes(currentUser.groupId) })
+  // Someone deleted the task right after the write, and its logs went with it.
+  if (!log) {
     throw new AppError(404, JUST_DELETED)
   }
-
-  return fullCompletion
+  return log
 }
 
 const REMOVE_DAYS = 30
