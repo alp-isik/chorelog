@@ -29,7 +29,7 @@ const STARTER_CHORES = [
       { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make dinner', basePoints: 3, priority: 'medium', ...DINNER },
-      { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
+      { name: 'Grocery shopping', basePoints: 3, priority: 'medium' },
     ],
   },
   {
@@ -94,7 +94,7 @@ const HOME_CHORES = [
       { name: 'Empty the dishwasher', basePoints: 1, priority: 'medium' },
       { name: 'Make breakfast', basePoints: 1, priority: 'medium', ...MEAL },
       { name: 'Make lunch', basePoints: 1, priority: 'medium', ...MEAL },
-      { name: 'Make dinner', basePoints: 2, priority: 'medium', ...DINNER },
+      { name: 'Make dinner', basePoints: 3, priority: 'medium', ...DINNER },
       { name: 'Bake bread or a cake', basePoints: 3, priority: 'low' },
       {
         name: 'Kitchen deep clean',
@@ -133,8 +133,8 @@ const HOME_CHORES = [
         name: 'Mop the floors',
         priority: 'low',
         options: [
-          { label: 'Upstairs', points: 10 },
-          { label: 'Downstairs', points: 10 },
+          { label: 'Upstairs', points: 6 },
+          { label: 'Downstairs', points: 6 },
         ],
       },
       { name: 'Vacuum and mop the entrance', basePoints: 3, priority: 'low' },
@@ -144,9 +144,9 @@ const HOME_CHORES = [
         name: 'Hilda (robot vacuum)',
         priority: 'low',
         options: [
-          { label: 'Run her', points: 3 },
-          { label: 'Fill and empty the water', points: 3 },
-          { label: 'Replace the dust bin', points: 3 },
+          { label: 'Run her', points: 1 },
+          { label: 'Fill and empty the water', points: 2 },
+          { label: 'Replace the dust bin', points: 1 },
         ],
       },
       {
@@ -163,7 +163,7 @@ const HOME_CHORES = [
     category: 'Bathroom',
     chores: [
       { name: 'Clean the toilet', basePoints: 2, priority: 'medium' },
-      { name: 'Clean the shower', basePoints: 1, priority: 'medium' },
+      { name: 'Clean the shower', basePoints: 2, priority: 'medium' },
       { name: 'Mop the bathroom floor', basePoints: 2, priority: 'medium' },
       { name: 'Tidy the bathroom', basePoints: 1, priority: 'low' },
       { name: 'Empty the bathroom bin', basePoints: 1, priority: 'low' },
@@ -190,8 +190,8 @@ const HOME_CHORES = [
         priority: 'medium',
         options: [
           { label: 'Top up the sand', points: 1 },
-          { label: 'Scoop it', points: 2 },
-          { label: 'Empty it', points: 2 },
+          { label: 'Scoop it', points: 1 },
+          { label: 'Empty it', points: 3 },
           { label: 'Deep clean, floor too', points: 6 },
         ],
       },
@@ -223,13 +223,13 @@ const HOME_CHORES = [
   {
     category: 'Errands',
     chores: [
-      { name: 'Grocery shopping', basePoints: 2, priority: 'medium' },
+      { name: 'Grocery shopping', basePoints: 3, priority: 'medium' },
       { name: 'Get the mail', basePoints: 1, priority: 'low' },
       {
         name: 'Parcels',
         priority: 'low',
         options: [
-          { label: 'Take in a delivery at home', points: 3 },
+          { label: 'Take in a delivery at home', points: 1 },
           { label: 'Pick up a parcel', points: 4 },
           { label: 'Send off a parcel', points: 4 },
         ],
@@ -262,12 +262,12 @@ const HOME_CHORES = [
       },
       {
         name: 'Other garden work',
-        basePoints: 1,
+        basePoints: 3,
         priority: 'low',
         requiresComment: true,
       },
       { name: 'Sweep the garage', basePoints: 3, priority: 'low' },
-      { name: 'Clear the snow', basePoints: 2, priority: 'medium' },
+      { name: 'Clear the snow', basePoints: 3, priority: 'medium' },
       { name: 'Wash the car', basePoints: 7, priority: 'low' },
     ],
   },
@@ -281,13 +281,14 @@ const HOME_CHORES = [
         priority: 'low',
         requiresComment: true,
       },
-      { name: 'Charge the doorbell', basePoints: 3, priority: 'low' },
+      { name: 'Charge the doorbell', basePoints: 1, priority: 'low' },
       { name: 'Fill the soda fridge', basePoints: 1, priority: 'low' },
     ],
   },
   {
     category: null,
-    chores: [{ name: 'Gym time', basePoints: 5, priority: 'low' }],
+    // Not a chore for the home, so it gives no points and is only counted.
+    chores: [{ name: 'Gym time', basePoints: 0, priority: 'low' }],
   },
 ]
 
