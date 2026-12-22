@@ -2,6 +2,19 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, People, and Points as a competition
+
+- Tab 4 is People: you on top with your color, everyone at home with their role, and one big "Invite someone" button with the link and the code. "Manage" is a word now, not "⋯".
+- One settings page behind the gear, in two groups: "You" and "The household". A name or a time zone saves on its own. The Household page and Profile are gone, and their old addresses go to the new places.
+- Points has the streak of everyone, your prizes with the last 7 days, and the winner of each past month. A tap on a person opens their prizes and their top 3 chores.
+- Someone who is alone gets an invitation in place of a podium of one.
+- The API counts the streaks, the winners and the top chores. On 2 years of logs of 4 busy people (27,687 logs): the streaks took 700 ms and 16 MB on the phone, and now take 115 ms and 1 KB. The points of all time went from 600 to 30 ms.
+- Every button is at least 44 px high, and a round one takes a tap 4 px around it. Nothing jumps while Points, People and the settings load.
+- Gone, because nothing used them: `/stats/logs`, `/admin/chores/new`, `/admin/chores/:id`, and the last log of each name on a list in `GET /tasks`.
+- Tried in Chrome as an owner on day one, a member of a home of 4, and somebody who invites the partner: 3 taps from Chores to the phone's share menu.
+
+![People and Points by day, the sheet of a person and the settings by night](images/2026-12-22-people-points.webp)
+
 ## 2026-12-22, the code in order
 
 - Fixed: five changes of a chore's category at the same moment froze the whole API for 50 seconds. A new name could come back into an account that was deleted at that moment. An email with other accents logged in too, with 10 tries of its own.

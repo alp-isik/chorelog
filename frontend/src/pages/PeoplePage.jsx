@@ -62,6 +62,7 @@ export default function PeoplePage() {
             To invite someone, ask {adminNames(members)}.
           </p>
         )}
+        {isAdmin(user) && <InviteButton household={household} />}
       </>
     )
   }
@@ -97,7 +98,6 @@ export default function PeoplePage() {
           {user.group.name}
         </h2>
         {peopleAtHome()}
-        {isAdmin(user) && <InviteButton household={household} />}
       </section>
     </main>
   )

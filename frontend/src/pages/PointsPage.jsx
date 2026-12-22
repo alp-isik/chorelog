@@ -104,24 +104,28 @@ export default function PointsPage() {
 
       {pointsContent()}
       {isAlone && <InviteCard />}
-
-      <section className="card mt-4">
-        {streaks.error ? (
-          <LoadFailed
-            title="Your streak did not load."
-            error={streaks.error}
-            onRetry={streaks.reload}
-          />
-        ) : (
-          <StreakAndPrizes
-            streak={streaks.data?.members.find((member) => member.id === user.id)}
-            title="Your streak"
-            Heading="h2"
-            PrizesHeading="h3"
-          />
-        )}
-      </section>
-      {(!isAlone || othersWon) && <PastWinners winners={winners} members={members} />}
+      {/* They wait for the list, so it does not push them down. */}
+      {!points.loading && (
+        <>
+          <section className="card mt-4">
+            {streaks.error ? (
+              <LoadFailed
+                title="Your streak did not load."
+                error={streaks.error}
+                onRetry={streaks.reload}
+              />
+            ) : (
+              <StreakAndPrizes
+                streak={streaks.data?.members.find((member) => member.id === user.id)}
+                title="Your streak"
+                Heading="h2"
+                PrizesHeading="h3"
+              />
+            )}
+          </section>
+          {(!isAlone || othersWon) && <PastWinners winners={winners} members={members} />}
+        </>
+      )}
 
       {picked && (
         <PersonPointsSheet
