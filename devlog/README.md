@@ -6,6 +6,8 @@ One short entry per work session, newest first, with a picture when the look cha
 
 - Fixed: an admin who changed a chore while a log of their own was on its way got "Something went wrong.", and the change was not saved. The two waited for each other in the database.
 - Fixed: a day with a year typed as 26, not 2026, made the buttons in the log sheet do nothing. Now the sheet says that the time must be from the year 2000.
+- Fixed: a phone that still showed a chore that was just archived could add a name to it. Now it says that the chore is not on the list any more.
+- Fixed: the points typed for a new chore with a fixed list were saved as 0. They count when everyone may add to the list later.
 - Simpler: saving a log is split into finding the chore, checking the note and writing the log. The old and the new code gave the same answer for 3584 inputs.
 - A test compares the points formula and the limit of 10 of the app with the API. Both stand in `backend/utils/logPoints.js` for the API.
 - `householdDays.js` shows an example of the query it makes.

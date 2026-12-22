@@ -72,7 +72,13 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
       return
     }
 
-    const body = { ...choreBody(values, hasOptions), hasOptions }
+    // The points go along also with a fixed list, where they do not count yet: they do once
+    // everyone may add to the list.
+    const body = {
+      ...choreBody(values, hasOptions),
+      hasOptions,
+      basePoints: Number(values.basePoints),
+    }
     if (withKinds) {
       Object.assign(body, { hasOptions: true, membersAddOptions: true, withKinds, options: [] })
     }

@@ -92,8 +92,8 @@ export function checkOptions(options, membersAddOptions) {
 }
 
 // The fields both create and edit send. "No category" is null: the API
-// refuses an empty text. A chore with options has no points of its own,
-// unless members add options.
+// refuses an empty text. The chore's own points go along only where they
+// count (usesOwnPoints).
 export function choreBody(values, hasOptions) {
   const body = {
     name: values.name.trim(),

@@ -181,8 +181,8 @@ describe('adding a chore', () => {
 
     await findMessage('status', 'Added Vacuum.')
     const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
-    expect(body.hasOptions).toBe(true)
-    expect(body.basePoints).toBeUndefined()
+    // The chore's own points are kept for the day when everyone may add to the list.
+    expect(body).toMatchObject({ hasOptions: true, membersAddOptions: false, basePoints: 6 })
     expect(body.options).toEqual([
       { label: 'Push', points: 4 },
       { label: 'Pull', points: 6 },
