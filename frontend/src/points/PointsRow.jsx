@@ -16,6 +16,7 @@ const PLACE_NAMES = { 1: '1st place', 2: '2nd place', 3: '3rd place' }
 export default function PointsRow({ member, members, top, isMe, place, streak, onOpen }) {
   // Alone, nobody is ahead of anybody.
   const isTop = members.length > 1 && top > 0 && member.points === top
+  const hasEnd = member.points > 0 && member.points < top
 
   return (
     <li className="relative flex flex-wrap items-center gap-x-3 gap-y-1 py-3 has-[button:focus-visible]:outline-3 has-[button:focus-visible]:outline-marker">
@@ -51,8 +52,9 @@ export default function PointsRow({ member, members, top, isMe, place, streak, o
           aria-hidden="true"
           className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-ink"
         >
+          {/* The ink line at its end shows where a light color stops. */}
           <div
-            className={`h-full ${markOf(member, members).fill}`}
+            className={`box-content h-full border-ink ${hasEnd ? 'border-r-2' : ''} ${markOf(member, members).fill}`}
             style={{ width: `${top > 0 ? (member.points / top) * 100 : 0}%` }}
           />
         </div>
