@@ -237,7 +237,7 @@ describe('option names', () => {
       .send({ label: 'legs' })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('"Legs" is archived. Bring it back instead.')
+    expect(res.body.error).toBe('"Legs" was removed from this list. Add it again to get it back.')
   })
 
   test('two adds of the same name at the same moment save one', async () => {
