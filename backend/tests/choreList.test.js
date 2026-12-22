@@ -1,6 +1,7 @@
 const { newUser, as, createTask } = require('./helpers')
 const { sequelize } = require('../models')
 const { addChoreList } = require('../services/choreList')
+const { HOME_CHORES } = require('../data/choreLists')
 
 const LIST = [
   {
@@ -24,6 +25,24 @@ async function taskNames(user) {
 }
 
 describe('loading a chore list', () => {
+  test('the home list loads whole, and cardio gives less than a day with weights', async () => {
+    const owner = await newUser()
+
+    const added = await sequelize.transaction((t) =>
+      addChoreList(HOME_CHORES, { groupId: owner.groupId, userId: owner.id }, t),
+    )
+
+    const tasks = (await as(owner).get('/api/tasks')).body.tasks
+    expect(tasks).toHaveLength(added)
+    const gym = tasks.find((task) => task.name === 'Gym time')
+    expect(gym.options.map(({ label, points }) => [label, points])).toEqual([
+      ['Push', 5],
+      ['Pull', 5],
+      ['Legs', 5],
+      ['Cardio', 3],
+    ])
+  })
+
   test('loading it twice adds each chore once', async () => {
     const owner = await newUser()
 

@@ -287,8 +287,20 @@ const HOME_CHORES = [
   },
   {
     category: null,
-    // Not a chore for the home, so it gives no points and is only counted.
-    chores: [{ name: 'Gym time', basePoints: 0, priority: 'low' }],
+    chores: [
+      {
+        name: 'Gym time',
+        basePoints: 5,
+        priority: 'low',
+        options: [
+          { label: 'Push', points: 5 },
+          { label: 'Pull', points: 5 },
+          { label: 'Legs', points: 5 },
+          { label: 'Cardio', points: 3 },
+        ],
+        membersAddOptions: true,
+      },
+    ],
   },
 ]
 
