@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import { forDay } from '../logbook/logMessages'
+import { EARLIEST_DAY } from '../period/period'
 import { noonIn, today } from '../time/time'
 
 // The most times one log can count, like the API. More: log it again.
@@ -34,6 +35,10 @@ export function checkDetails(task, details, timeZone) {
   }
   if (details.day > today(timeZone)) {
     return { field: 'day', text: 'Pick a day that is not in the future.' }
+  }
+  // A year typed with 2 digits: "26" is the year 26. The API has the same text.
+  if (details.day < EARLIEST_DAY) {
+    return { field: 'day', text: 'The time must be from the year 2000 up to now.' }
   }
   return null
 }

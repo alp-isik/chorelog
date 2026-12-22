@@ -676,6 +676,12 @@ describe('logging a chore', () => {
     expect(logIt).toHaveTextContent(/^Log it, \+4/)
     await user.click(logIt)
     expect(day).toBeInvalid()
+    // A year typed with 2 digits is the year 26. No tap here goes through the browser's own check.
+    fireEvent.change(day, { target: { value: '0026-03-04' } })
+    await user.click(logIt)
+    expect(
+      await findMessage('alert', 'The time must be from the year 2000 up to now.'),
+    ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
 
     fireEvent.change(day, { target: { value: '2026-03-04' } })
