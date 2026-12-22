@@ -9,7 +9,7 @@ const {
   complete,
   fakeClock,
 } = require('./helpers')
-const { User, Group, TaskCompletion } = require('../models')
+const { sequelize, User, Group, TaskCompletion } = require('../models')
 
 async function me(user) {
   return (await as(user).get('/api/auth/me')).body.user
@@ -456,6 +456,64 @@ describe('removing someone', () => {
     const res = await as(member).delete(`/api/group/members/${other.id}`)
 
     expect(res.status).toBe(403)
+  })
+})
+
+describe('someone who stops being an admin while their edit waits', () => {
+  // Holds the lock of the household, as a removal or a role change does, until change() is
+  // saved. The edit passed the check of the token before it.
+  async function editDuring(admin, edit, change) {
+    const lock = await sequelize.transaction()
+    await Group.findByPk(admin.groupId, { lock: true, transaction: lock })
+    const answer = edit().then((res) => res)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await User.update(change, { where: { id: admin.id }, transaction: lock })
+    await lock.commit()
+    return answer
+  }
+
+  test.each([
+    ['a member', { role: 'member' }],
+    ['someone who left', { role: null, groupId: null }],
+  ])('changes no chore and no list any more, as %s', async (_name, change) => {
+    const owner = await newUser()
+    const admin = await newMemberOf(owner, 'admin')
+    const gym = await createTask(owner, {
+      name: 'Gym',
+      hasOptions: true,
+      options: [
+        { label: 'Push', points: 5 },
+        { label: 'Pull', points: 5 },
+      ],
+    })
+    const old = await createTask(owner, { name: 'Old', basePoints: 1 })
+    await as(owner).patch(`/api/tasks/${old.id}/archive`)
+    const path = `/api/tasks/${gym.id}`
+    const push = `${path}/options/${gym.options[0].id}`
+    const edits = [
+      () => as(admin).patch(path).send({ name: 'Nope' }),
+      () => as(admin).patch(`${path}/archive`),
+      () => as(admin).patch(`/api/tasks/${old.id}/reactivate`),
+      () => as(admin).post(`${path}/options`).send({ label: 'Nope', points: 100 }),
+      () => as(admin).patch(push).send({ points: 100 }),
+      () => as(admin).delete(push),
+    ]
+    const before = (await as(owner).get('/api/tasks')).body
+
+    for (const edit of edits) {
+      await User.update({ role: 'admin', groupId: owner.groupId }, { where: { id: admin.id } })
+      expect((await editDuring(admin, edit, change)).status).toBe(403)
+    }
+    expect((await as(owner).get('/api/tasks')).body).toEqual(before)
+  })
+
+  test('deletes no chore for good after the household has another owner', async () => {
+    const owner = await newUser()
+    const old = await createTask(owner, { name: 'Old', basePoints: 1 })
+    await as(owner).patch(`/api/tasks/${old.id}/archive`)
+    const edit = () => as(owner).delete(`/api/tasks/${old.id}`).send({ confirmName: 'Old' })
+
+    expect((await editDuring(owner, edit, { role: 'admin' })).status).toBe(403)
   })
 })
 

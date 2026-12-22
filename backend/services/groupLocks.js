@@ -10,7 +10,7 @@ const { isAdminRole, ADMIN_ONLY, OWNER_ONLY, NOT_IN_HOUSEHOLD } = require('../ut
 // same household then run one after the other, and each one sees the
 // result of the one before. Without this, an owner could leave at the same
 // moment someone joins, and the household would be left without an owner.
-// A change to a chore or to its options uses it too (services/task.js and
+// A change to a chore or to its options does too (services/task.js and
 // services/taskOption.js).
 async function lockGroup(groupId, transaction) {
   return Group.findByPk(groupId, { lock: true, transaction })

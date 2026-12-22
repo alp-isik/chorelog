@@ -7,7 +7,7 @@ const AppError = require('../utils/AppError')
 const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { sortUnderKinds } = require('./dinnerKinds')
-const { lockGroup } = require('./groupLocks')
+const { lockAsAdmin, lockAsOwner } = require('./groupLocks')
 const { withLastLogs } = require('./lastLogs')
 const { pointsFields, toTaskResponse } = require('./points')
 
@@ -235,7 +235,7 @@ async function updateTask(currentUser, taskId, input) {
   // Under the household lock, like every change to an option: the last name
   // can't go at the moment this makes the list fixed.
   await sequelize.transaction(async (transaction) => {
-    await lockGroup(groupId, transaction)
+    await lockAsAdmin(currentUser, transaction)
     const task = await findInGroup(taskId, groupId, { transaction })
     await checkCategory(categoryId, groupId, transaction)
     checkFlags({ requiresComment, membersAddOptions })
@@ -260,9 +260,12 @@ async function updateTask(currentUser, taskId, input) {
 
 // isActive false archives a task, true brings it back.
 async function setTaskActive(currentUser, taskId, isActive) {
-  const task = await findInGroup(taskId, currentUser.groupId)
-  task.isActive = isActive
-  await task.save()
+  await sequelize.transaction(async (transaction) => {
+    await lockAsAdmin(currentUser, transaction)
+    const task = await findInGroup(taskId, currentUser.groupId, { transaction })
+    task.isActive = isActive
+    await task.save({ transaction })
+  })
 
   return readTask(taskId, currentUser.groupId)
 }
@@ -270,10 +273,11 @@ async function setTaskActive(currentUser, taskId, isActive) {
 // Deletes a task with its options and its logs. Only an archived one can go, and
 // confirmName must be its exact name. Returns the name.
 async function deleteTask(currentUser, taskId, confirmName) {
-  // Check and delete under a row lock: a "Bring back" at the same moment
+  // Check and delete under the household lock: a "Bring back" at the same moment
   // either comes first, so this check refuses, or waits and finds no task.
   return sequelize.transaction(async (transaction) => {
-    const task = await findInGroup(taskId, currentUser.groupId, { lock: true, transaction })
+    await lockAsOwner(currentUser, transaction)
+    const task = await findInGroup(taskId, currentUser.groupId, { transaction })
     if (task.isActive) {
       throw new AppError(400, 'Task must be archived before it can be permanently deleted.')
     }

@@ -11,7 +11,7 @@ const { checkLabelIsFree, isSameLabel, LIST_NEEDS_A_NAME } = require('../utils/o
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { findOther, hasKinds, isKind, kindForLabel, kindOf, moveUnder } = require('./dinnerKinds')
-const { lockGroup } = require('./groupLocks')
+const { lockActor, lockAsAdmin, lockGroup } = require('./groupLocks')
 const { optionPoints, pointsFields, toOptionResponse } = require('./points')
 const { findInGroup } = require('./task')
 
@@ -107,18 +107,19 @@ function bringBack(user, task, option, kind, points, options) {
 async function addOption(currentUser, taskId, input) {
   const { label, points } = input
   return sequelize.transaction(async (t) => {
-    await lockGroup(currentUser.groupId, t)
-    const task = await findInGroup(taskId, currentUser.groupId, { transaction: t })
-    checkMayAdd(currentUser, task, points)
+    const group = await lockGroup(currentUser.groupId, t)
+    const actor = await lockActor(currentUser, group.id, t)
+    const task = await findInGroup(taskId, group.id, { transaction: t })
+    checkMayAdd(actor, task, points)
     const options = await TaskOption.findAll({
       where: { taskId: task.id },
       transaction: t,
     })
-    const kind = pickKind(currentUser, input, options)
+    const kind = pickKind(actor, input, options)
 
     const archived = options.find((option) => !option.isActive && isSameLabel(option.label, label))
     if (archived) {
-      bringBack(currentUser, task, archived, kind, points, options)
+      bringBack(actor, task, archived, kind, points, options)
       await archived.save({ transaction: t })
       return answerOf(archived, task, kindOf(archived, options))
     }
@@ -154,7 +155,7 @@ async function updateOption(currentUser, taskId, optionId, input) {
   }
 
   return sequelize.transaction(async (t) => {
-    await lockGroup(currentUser.groupId, t)
+    await lockAsAdmin(currentUser, t)
     const task = await findInGroup(taskId, currentUser.groupId, { transaction: t })
     const options = await TaskOption.findAll({
       where: { taskId: task.id },
@@ -194,7 +195,7 @@ async function updateOption(currentUser, taskId, optionId, input) {
 // Returns { option, archived }.
 async function deleteOption(currentUser, taskId, optionId) {
   return sequelize.transaction(async (t) => {
-    await lockGroup(currentUser.groupId, t)
+    await lockAsAdmin(currentUser, t)
     // This waits for a log that is being saved with one of these options.
     // Keep it before the first read without a lock: that one fixes what the
     // transaction sees, and the count below would miss the log.
