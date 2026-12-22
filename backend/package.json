@@ -13,8 +13,6 @@
     "lint": "oxlint",
     "format": "prettier --write ."
   },
-  "keywords": [],
-  "author": "",
   "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
