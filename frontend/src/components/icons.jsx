@@ -39,6 +39,18 @@ export function PencilIcon() {
   )
 }
 
+// The pencil of an edit mode that is on: crossed out, because a tap stops it. The pencil lies in two parts, with
+// a gap around the slash, so it still reads as a pencil and not as a cross.
+export function PencilOffIcon() {
+  return (
+    <LineIcon>
+      <path d="M12.6 7.9l3.6-3.6a2.2 2.2 0 0 1 3.1 3.1l-3.6 3.6" />
+      <path d="M9.4 11.1l-4.6 4.4-1.2 4.4 4.4-1.2 4.5-4.5" />
+      <path d="M4 4l16 16" />
+    </LineIcon>
+  )
+}
+
 export function GearIcon() {
   return (
     <LineIcon>

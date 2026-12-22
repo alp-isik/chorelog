@@ -53,7 +53,7 @@ export default function LogBook({
   const tellIfGone = useTellIfGone()
   const rows = useRef({})
 
-  // "Done" takes an open question along.
+  // The crossed-out pencil takes an open question along.
   if (!editing && confirmId !== null) {
     setConfirmId(null)
     setError(null)
