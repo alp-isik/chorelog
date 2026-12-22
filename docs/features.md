@@ -1,31 +1,55 @@
 # What the app does
 
-Every feature of ChoreLog, with its small rules. The short version is in the [README](../README.md).
+Every feature, with its small rules. The short version is in the [README](../README.md), and the reasons are in [decisions.md](decisions.md).
 
-- **Log a chore with one tap** on its round check. It fills, and the points rise from it. The three dots next to it open a sheet for an amount, a note, yesterday or an earlier day, or a name for what it was. The button in it says the day when it is not today ("Log it for yesterday, +4 pts"). Undo shows in the row for 8 seconds after a log. For the rest of the day it is in the sheet ("You logged it at 18:16"), so a wrong log is gone in two taps. A tap on the name of a chore opens its page.
-- **See what is done already.** A chore that was done today says who did it last, when, and how often ("You, 18:16 2× today"), so you know if the dog got its evening food. When two people log the same chore, the message says so ("Maya did it too, at 18:20"). An open page loads its data again when you come back to the app.
-- **Nothing twice, nothing lost.** A double tap logs once. After a lost connection, a second try does not log it twice. With no answer after 15 seconds, the app says so. Two admins can edit one chore at the same time. A sheet with typed text asks before it closes, also with the phone's Back.
-- **Dinner in two taps.** The check of "Make dinner" shows kinds: Pasta, Tacos and wraps, Pizza, Soup and noodles, and 11 more. A tap opens the dishes of that kind in the same sheet: tap one, or "Just pasta". Never more than 8 kinds show, also with 100 dishes. The rest are under "More", and a kind that nobody makes goes there by itself. A new household has the kinds and no dishes, only ideas with a dashed edge: one joins the list when you tap it. A new chore with "dinner" in its name gets the kinds too, by a tick box that "Clean up after dinner" clears with one tap.
-- **Nobody sorts a dish.** A new dish goes under the kind where you add it. From the first screen, its words place it, in English and Norwegian ("Fiskesuppe" is a soup). First the form on the plate counts, then the main thing: "Chicken wraps" is a wrap. A dish with no clear word goes under Other.
-- **Pick one, also in one tap.** The check of a chore with names (Push, Pull, Legs) opens the same sheet with one level: one tap on a name logs it. Where the app has ideas or the chore has a list, everyone adds a name with "Your own". On every other chore the sheet asks for no name, and an admin gives it a list with the pencil. An admin can also keep a list fixed. When the only name is removed and nobody logged it, the chore has no list any more and logs with one tap again.
-- **The pencil in the log sheet (admins)** opens a small sheet for a name: rename it, move it to another kind, give it its own points, or remove it. A name without points of its own follows its kind or the chore, and shows its points only when they differ.
-- **Things that are only counted**, like the gym: a chore worth 0 points shows "Just counted".
-- **Search** the chores, the names on their lists and the categories. The magnifying glass in the tools row on Chores opens the field, and a second tap closes it and clears the search. With no match, an admin adds the chore from there, and a member reads who can. **Your usual chores on top**: the 6 you log most often, each in the same place from visit to visit. In your first days it is "Usual at home": your own first, then what the household does most. **Not done in a while** puts the chore that waited longest first.
-- **Points:** everyone's points in a period, highest first, with a podium of the top 3 and each person's streak. The note on Chores and the Points page show the points of one period, picked on either, so they never show two numbers. A new phone starts on this month. A tap on a person opens their streak, their prizes and the 3 chores that gave them the most points in the period.
-- **Streak:** the days in a row with a log. Today does not break it until the day is over. Your card on Points has the last 7 days and your longest streak.
-- **One way to pick a period:** the period is the heading of its numbers, and a tap opens the phone's own list, with the same 6 choices on every page, from big to small: All time, This year, This month, This week, Today, Pick dates (the note on Chores has no room for dates). A cross at the end of the line closes the dates and goes back to the period before. Each page opens on the period that you picked last on this phone.
-- **Stats:** what everyone did, day by day, or one person's logs. The pencil at the top ("Edit list", the same as on Chores) turns on edit mode: then the logs that you may remove show a trash can, which asks first. You can remove your own logs for 30 days, and an admin those of others too. So a log on the wrong day can be fixed: remove it, and log it again on the right day. The logs on the page of a chore have the same pencil.
-- **How often**, one tap from Stats: how often each chore was done, by everyone or by one person, in all time, this year, month or week, today or any range of days. Each bar is split in the colors of the people who did the chore. A line compares the total with the period before, once there are logs before it: today with the same part of yesterday. A log with an amount of 3 counts as 3.
-- **Your own color.** Pick one of 8 on People. It is yours in the points, the podium, the bars, the logs and the row of people to pick, by day and by night. A color that someone in the household has shows their letter, and you can't pick it. Who picks nothing gets a free one.
-- **A page per chore:** tap the name of a chore on Chores or on How often. Its tab stays open. It shows who did it last and who never did, the last 10 days as small squares in the color and letter of the person, each person's share, what it was, and every log. A kind of dinner is one line there, and a tap shows its dishes.
-- **People:** you on top with your color, then everyone at home with their role. A tap on a person opens what you may do: the owner makes admins and hands the household over, admins remove members. The gear opens the settings.
-- **Settings** in two groups. You: name, email, password, log out, delete the account. The household: its name and time zone (admins change them), and leaving it.
-- **Prizes** for 5, 10, 20, 50, 100 and 365 days in a row, with a bar to the next one. A prize stays when the streak breaks: then the bar starts again. The prizes come from the logs in your household, so an undone log does not count, and another household starts with none.
-- **Past winners:** who had the most points in each month that is over, newest first. A tie has both. A month with no points is left out, and someone who left still has their months, in grey.
-- **Add a chore (admins)** at the end of the list, where a new person looks first. The new chore comes into view, ready to log.
-- **Edit the list (admins):** the pencil ("Edit list") on the Chores page turns each chore into edit and archive buttons, and each category gets edit, delete and "Add a chore". The forms open in a sheet over the list, so the place stays. Chips show the archived chores, the ones with no points, and the ones not done in a while. A new household can start with 22 common chores, and with Feed and Walk for a pet.
-- **A picture for each category.** The app picks one of 52 painted pictures by the words in the name ("Dog walks" gets the dog). An admin can pick another one from the whole library, for a new category or in "Edit", and "By the name" goes back to the app's own pick.
-- **The first page fits who you are.** A phone where nobody logged in before opens on "Make an account", every other one on "Log in". One tap goes to the other.
-- **Invite someone.** The plus over the people at home, and a big button in words on People and Points while you live there alone. An admin shares a join link from the phone's share menu, copies it, or reads out the 8-character code. Who opens the link sees whose household it is, and makes an account or logs in. The code is filled in then. The person still taps **Join household**. A code has no vowels, so it can't spell a word. A new code stops the old code and link at once.
-- **Light and dark mode**, from the phone's setting or the toggle. The pages fit a 320 px screen and 200% text without sideways scrolling, and the words under the tabs grow with the text.
-- **Full screen from the Home Screen.** "Add to Home Screen" on a phone or a tablet gives ChoreLog its own icon, and it opens without the browser bars.
+## Chores (tab 1)
+
+- **Log with one tap** on the round check. It fills, and the points rise from it. The three dots next to it are for an amount, a note, yesterday or an earlier day.
+- **Undo** shows in the row for 8 seconds. For the rest of the day it is in the log sheet: "You logged it at 18:16".
+- **See what is done already.** A chore of today says who did it last, when and how often: "You, 18:16 2× today". When two people log the same chore, the message says so.
+- **Your usual chores on top:** the 6 you log most, each in the same place from visit to visit. In your first days it is "Usual at home".
+- **Show** one category, or "Not done in a while" with the oldest first. **Search** finds chores, the names on their lists and categories.
+- **The points note** shows everyone's share. A tap opens Points.
+- **A chore worth 0 points** is only counted, like the gym.
+
+## Dinner and other lists
+
+- **Dinner in two taps.** The check of "Make dinner" shows kinds, such as Pasta, Pizza or Soup and noodles. A tap opens the dishes of that kind: tap one, or "Just pasta". At most 8 kinds show. The rest are under "More", and a kind that nobody makes goes there by itself.
+- **Nobody sorts a dish.** A new one goes under the kind where you add it, or its words place it, in English and Norwegian ("Fiskesuppe" is a soup). With no clear word it goes under Other.
+- **Other chores with a list** (Push, Pull, Legs) open the same sheet: one tap on a name logs it. "Your own" adds a name, and the gym, breakfast and lunch have ideas.
+- **The pencil in the sheet (admins)** renames a name, moves it to another kind, gives it its own points or removes it.
+
+## Points (tab 2)
+
+- **The race:** a podium, and everyone's points and streak in the period you pick. A tap on a person opens their streak, their prizes and their top 3 chores.
+- **Your streak:** the days in a row with a log, with the last 7 days. Today does not break it until the day is over.
+- **Prizes** for 5, 10, 20, 50, 100 and 365 days in a row, with a bar to the next one.
+- **Past winners:** who had the most points in each month that is over.
+
+## Stats (tab 3)
+
+- **Every log, day by day**, of everyone or of one person. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first.
+- **How often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
+- **A page for each chore**, also from its name on Chores: who did it last, the last 10 days, each person's share, what it was, and its logs.
+
+A period is always one of the same six: all time, this year, month or week, today, or any range of days.
+
+## People (tab 4)
+
+- **You on top**, with one of 8 colors. It is yours in the points, the bars and the logs.
+- **Everyone at home with their role.** The owner makes admins and hands the household over. Admins remove members.
+- **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
+- **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it.
+
+## Setting up the chores (admins)
+
+- **Start with 22 common chores**, and with Feed and Walk for a pet. "Add a chore" is at the end of the list.
+- **Edit mode**, with the pencil on Chores: edit and archive a chore, and add, edit and delete categories. Chips show the archived chores, the ones with no points, and the ones not done in a while.
+- **A picture for each category.** The app picks one of 52 by the words in the name, or an admin picks one.
+
+## Everywhere
+
+- **Nothing twice, nothing lost.** A double tap logs once, and a second try after a lost connection too. After 15 seconds with no answer, the app says so. A sheet with typed text asks before it closes.
+- **Light and dark**, from the phone's setting or the button in the header.
+- **Small phones and large text.** Everything fits a 320 px screen and 200% text, with no sideways scrolling.
+- **Full screen from the Home Screen**, with its own icon.

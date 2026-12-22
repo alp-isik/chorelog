@@ -1,45 +1,34 @@
 # Setup
 
-The long version of "Run it" in the [README](../README.md): the settings, every command, the tests, a phone on your Wi-Fi, and Docker.
+The long version of "Run it" in the [README](../README.md).
 
-You need Node.js 22.22 or newer (React Router 8 asks for it) and a running MySQL server. The browser checks and the README pictures also need Chrome.
+You need Node.js 22.22 or newer and a running MySQL server. The checks in the browser and the README pictures also need Chrome.
 
 ## The API
 
-1. Install the packages:
+1. Make an empty database, for example `chorelog_dev`.
+2. Copy `backend/.env.example` to `backend/.env` and fill it in:
+
+   | Variable | What it is |
+   | --- | --- |
+   | `PORT` | The port of the API. Empty: 3000. |
+   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. `DB_PORT` may be empty: then 3306. |
+   | `JWT_SECRET` | A long random text that signs the logins. |
+   | `JWT_EXPIRES_IN` | How long a login lasts, for example `7d`. |
+   | `CORS_ORIGIN` | Only for a deploy where the app has another address than the API. Empty: no other site may call the API from a browser. |
+   | `DB_PRIVATE_NETWORK` | `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
+
+3. Start it. It makes the tables on the first start, and stops with a clear message when a value is missing.
 
    ```
    cd backend
    npm install
+   npm run dev
    ```
 
-2. Copy `.env.example` to `.env` and fill in the values:
+`npm run dev` starts again on each change, `npm start` does not.
 
-   | Variable | What it is |
-   | --- | --- |
-   | `PORT` | The port of the API. Default `3000`. |
-   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. `DB_PORT` may be empty: then 3306. Create the database `DB_NAME` first. |
-   | `JWT_SECRET` | A long random string that signs the tokens. |
-   | `JWT_EXPIRES_IN` | How long a token stays valid, for example `7d`. |
-   | `CORS_ORIGIN` | Optional. The frontend's address, when it runs on another host than the API, for example `https://chorelog.example`. Empty: no other site may call the API from a browser. The dev server needs none. |
-   | `DB_PRIVATE_NETWORK` | Optional. `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
-
-   The server stops at the start with a clear message if a value is missing.
-
-3. Start it:
-
-   ```
-   npm run dev     # restarts on each change (nodemon)
-   npm start       # plain start
-   ```
-
-   The tables are made on the first start.
-
-To give a household a ready-made chore list: `npm run load-chores -- <email> <starter|home> [--archive-others]`. It loads a list from `data/choreLists.js` into that person's household, in the database of `.env`. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
-
-To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
-
-## The frontend
+## The app
 
 In a second terminal, from the repo root, while the API runs:
 
@@ -49,37 +38,29 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The dev server sends every `/api` call on to the API on port 3000. If you change `PORT`, change the proxy in `frontend/vite.config.js` too.
+Open http://localhost:5173. The dev server sends every `/api` call to port 3000. With another `PORT`, change the proxy in `frontend/vite.config.js` too.
 
-In VS Code, press Ctrl+Shift+B to start both at once. It runs the "Demo" task: the API and the frontend side by side, and the app opens in the browser.
+In VS Code, Ctrl+Shift+B starts both and opens the app.
 
-### On a phone
-
-To open the app on a phone on the same Wi-Fi, use the "Network" address that `npm run dev` prints.
-
-For a test with two devices, open the Network address on the device that shares the invite too. The link uses the address in that tab. A link with `localhost` points back to the phone that opens it. Use a test household. Share its link only with people you want to invite.
+**On a phone** on the same Wi-Fi, open the "Network" address that `npm run dev` prints. To test an invite with two devices, share it from that address too: a link with `localhost` points back to the phone that opens it.
 
 ## Tests and checks
 
 | Folder | Command | What it does |
 | --- | --- | --- |
-| `backend/` | `npm test` | Jest and Supertest. Needs MySQL, but not the running server. Uses its own database, `chorelog_test`, which is made if it is missing and emptied at the start of each run. |
-| `frontend/` | `npm test` | Vitest. Needs no API. |
-| `frontend/` | `npm run test:flows` | The main flows in Chrome, after `npm run build` and with the API on: register, start a household, join it, log, Undo and delete the accounts. The app archives them, so the database of `.env` keeps 2 archived accounts and a closed household per run. |
-| `frontend/` | `npm run speed` | The speed on a slow phone, after `npm run build` and with the API on. `-- --slow-network` gives the load on Slow 4G. |
-| `frontend/` | `npm run build` | Builds the app into `frontend/dist/`. |
+| `backend/` | `npm test` | Jest and Supertest. Needs MySQL, not the running API. It makes and empties its own database, `chorelog_test`. |
+| `frontend/` | `npm test` | Vitest, with a fake API. |
+| `frontend/` | `npm run test:flows` | The main flows in Chrome, after `npm run build` and with the API on. Each run makes 2 accounts and deletes them, so the limit on new accounts allows 5 runs in 15 minutes. |
+| `frontend/` | `npm run speed` | The load and the slowest frames on a slow phone, after `npm run build` and with the API on. Add `-- --slow-network` for Slow 4G. |
 | both | `npm run lint`, `npm run format` | oxlint and Prettier. |
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend tests against MySQL, the frontend tests and build, the lint and format check of both, and the main flows in Chrome. It runs on each pull request and each push to `main` that changes more than docs.
+GitHub Actions runs all of these except the speed check, on each pull request and each push to `main` that changes more than docs.
 
-## The README pictures
+## Other commands
 
-```
-cd frontend
-npm run readme:pictures
-```
-
-This takes every picture in the README again, from the app as it is now. It needs MySQL and `backend/.env`, with the packages of both folders installed. It builds the app, starts its own API on a free port and stops it at the end. The people in the pictures are invented. They live in their own database, `chorelog_readme`, which is made if it is missing and emptied at the start of each run. The database of `.env` is not touched.
+- **A ready-made chore list** for a household that exists, in `backend/`: `npm run load-chores -- <email> <starter|home>`, with the email of someone in it. A chore with a name that is there already is skipped. Add `--archive-others` to archive every other chore.
+- **The README pictures**, in `frontend/`: `npm run readme:pictures`. It builds the app and takes the 4 pictures in `docs/` with invented people, in its own database, `chorelog_readme`. It needs MySQL, `backend/.env` and the packages of both folders, not a running API.
+- **The API by hand:** the files in `backend/requests/`, with the REST Client extension for VS Code.
 
 ## Docker
 
@@ -89,4 +70,4 @@ With Docker Desktop, the API and its own MySQL run in containers, from `backend/
 docker compose up --build
 ```
 
-It reads `.env` for `DB_NAME`, `DB_PASSWORD` and the JWT values. The API answers on port 3000; stop `npm run dev` first. The database has no port on your PC and keeps its data in the `db_data` volume.
+It reads `.env` for the database name, the password and the JWT values. The API answers on port 3000, so stop `npm run dev` first. The database has no port on your PC, and keeps its data in the volume `db_data`.
