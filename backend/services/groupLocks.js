@@ -1,0 +1,77 @@
+// The locks that every change to a household takes first. They keep two changes at the
+// same moment from getting in each other's way.
+
+const { User, Group } = require('../models')
+const AppError = require('../utils/AppError')
+const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
+
+// Every change to who is in a household, or to their role, starts by
+// locking the household's row (SELECT ... FOR UPDATE). Two changes to the
+// same household then run one after the other, and each one sees the
+// result of the one before. Without this, an owner could leave at the same
+// moment someone joins, and the household would be left without an owner.
+// A change to a chore or to its options uses it too (services/task.js and
+// services/taskOption.js).
+async function lockGroup(groupId, transaction) {
+  return Group.findByPk(groupId, { lock: true, transaction })
+}
+
+// The user who sends the request, read again under the lock: another
+// request may have changed their role or removed them since verifyToken.
+async function lockActor(currentUser, groupId, transaction) {
+  const actor = await User.findOne({
+    where: { id: currentUser.id, groupId },
+    lock: true,
+    transaction,
+  })
+  if (!actor) {
+    throw new AppError(403, 'You are no longer in this household.')
+  }
+  return actor
+}
+
+// The user who sends the request, read again under a lock, for a change that
+// needs no household: a create, a join, a new name. A delete of the account at
+// the same moment may have closed it since verifyToken.
+async function lockSelf(currentUser, transaction) {
+  const user = await User.findByPk(currentUser.id, { lock: true, transaction })
+  if (!user.isActive) {
+    throw new AppError(401, 'Invalid or expired token.')
+  }
+  return user
+}
+
+// Locks the household and checks that the user is still an admin of it.
+// If a leave closed it a moment ago, the user is gone and gets 403, so a
+// closed household never gets a working code again.
+async function lockAsAdmin(currentUser, transaction) {
+  const group = await lockGroup(currentUser.groupId, transaction)
+  const actor = await lockActor(currentUser, group.id, transaction)
+  if (!isAdminRole(actor.role)) {
+    throw new AppError(403, ADMIN_ONLY)
+  }
+  return { group, actor }
+}
+
+async function lockAsOwner(currentUser, transaction) {
+  const group = await lockGroup(currentUser.groupId, transaction)
+  const actor = await lockActor(currentUser, group.id, transaction)
+  if (actor.role !== 'owner') {
+    throw new AppError(403, OWNER_ONLY)
+  }
+  return { group, actor }
+}
+
+async function lockMember(targetId, groupId, transaction) {
+  const member = await User.findOne({
+    where: { id: targetId, groupId, isActive: true },
+    lock: true,
+    transaction,
+  })
+  if (!member) {
+    throw new AppError(404, 'That person is not in your household.')
+  }
+  return member
+}
+
+module.exports = { lockGroup, lockActor, lockSelf, lockAsAdmin, lockAsOwner, lockMember }

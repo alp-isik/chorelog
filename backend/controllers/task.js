@@ -1,6 +1,6 @@
 const { UniqueConstraintError } = require('sequelize')
 const { sequelize, Group, Task, TaskOption, Category } = require('../models')
-const { lockGroup } = require('../services/group')
+const { lockGroup } = require('../services/groupLocks')
 const { sortUnderKinds } = require('../services/dinnerKinds')
 const { withLastLogs } = require('../services/lastLogs')
 const { toTaskResponse } = require('../services/points')

@@ -4,7 +4,8 @@ const { sequelize, User, Group } = require('../models')
 const { generateToken } = require('../utils/token')
 const AppError = require('../utils/AppError')
 const { DELETED_MEMBER } = require('../utils/deletedMember')
-const groupService = require('../services/group')
+const { lockSelf } = require('../services/groupLocks')
+const { leaveInTransaction } = require('../services/members')
 
 // The work that one password hash takes. One step up doubles the time.
 const HASH_COST = 10
@@ -144,7 +145,7 @@ async function updateMe(req, res) {
   // Under a row lock: a delete of the account at the same moment waits, and then
   // takes the new name away too.
   const user = await sequelize.transaction(async (transaction) => {
-    const user = await groupService.lockSelf(req.user, transaction)
+    const user = await lockSelf(req.user, transaction)
     user.username = username
     return user.save({ transaction })
   })
@@ -245,11 +246,11 @@ async function deleteMe(req, res) {
   // after the household lock, in the lock order of every household change.
   await sequelize.transaction(async (transaction) => {
     if (req.user.groupId) {
-      await groupService.leaveInTransaction(req.user, transaction)
+      await leaveInTransaction(req.user, transaction)
     } else {
       // A create or join may have put the user in a household since
       // verifyToken. Under the lock, that shows.
-      const user = await groupService.lockSelf(req.user, transaction)
+      const user = await lockSelf(req.user, transaction)
       if (user.groupId) {
         throw new AppError(409, 'Your household just changed. Try again.')
       }

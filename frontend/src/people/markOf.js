@@ -5,7 +5,7 @@
 
 import { nameLetters } from './nameLetters'
 
-// The same keys as in the API (backend/utils/personColors.js), in the order of
+// The same keys as in the API (backend/data/personColors.js), in the order of
 // the picker. The letter is light on a dark color and dark on a light one; at night
 // every color is light enough for a dark letter.
 const COLORS = {
