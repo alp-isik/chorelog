@@ -13,12 +13,12 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `config/` | Reads `.env` and sets up the database connection. |
 | `routes/` | The endpoints, with the auth and admin checks. |
 | `middleware/` | The token, role and id checks, the rate limits, and the error handler. |
-| `controllers/` | Read the request and send the response. |
-| `services/` | The rules and the bigger queries: households, logging a chore, the lists of logs, points, stats, periods, the last log of each chore, and adding a chore list. |
-| `data/` | The ready-made chore lists. |
+| `controllers/` | Read the request, call a service, and send the response. |
+| `services/` | The rules and their queries, one file per job: the account (`account.js`), the household with its people, colors and locks (`group.js`, `members.js`, `colors.js`, `groupLocks.js`), chores and the names on their lists (`task.js`, `taskOption.js`, `dinnerKinds.js`), logging (`completion.js`, `completionList.js`, `lastLogs.js`), and the numbers (`points.js`, `stats.js`, `period.js`). |
+| `data/` | The fixed lists: the ready-made chore lists, the kinds of dinner, the colors of the people, and the names of the category pictures. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. `emptyDatabase.js`: makes and empties the database of the tests or of the README pictures. `readmeApi.js`: the API for the README pictures. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the colors of the people, the names of the category pictures, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the invite codes, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 
