@@ -9,6 +9,7 @@ export default function HouseholdReady({ household, onContinue, error }) {
     <section>
       <p className="mt-3 text-lg">
         Invite the people you live with. They join with this code, or with the link in the invite.
+        You can also do it later, on People.
       </p>
       <div className="mt-6">
         <InviteCode code={household.inviteCode} />

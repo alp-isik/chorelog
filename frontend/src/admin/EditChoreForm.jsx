@@ -18,7 +18,7 @@ function pointsHelp(values, hasOptions) {
   if (hasOptions) {
     return 'For a log without a pick, and for each name without points of its own.'
   }
-  return 'More work, more points: 1 for a quick job, 5 for a big one.'
+  return 'More work, more points: 1 for a quick job, 5 for a big one, 0 to only count it.'
 }
 
 // The names on the list with the points they get from the ones typed so far. A name

@@ -46,7 +46,7 @@ function InviteNote({ code }) {
   let title = 'You have an invite to a household'
   let text = 'Make an account or log in, then join with one tap.'
   if (name) {
-    title = `Join ${name}`
+    title = `You are invited to ${name}`
   }
   if (stopped) {
     title = 'This invite has stopped working'

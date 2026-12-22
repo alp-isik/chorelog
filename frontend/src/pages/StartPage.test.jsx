@@ -269,7 +269,7 @@ describe('household start page', () => {
 
     // Someone with an invite is most often new: the form is there at once.
     expect(await screen.findByRole('heading', { name: 'Make an account' })).toBeInTheDocument()
-    expect(await screen.findByText('Join Flat 4B')).toBeInTheDocument()
+    expect(await screen.findByText('You are invited to Flat 4B')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Your name'), 'Alp')
     await user.type(screen.getByLabelText('Email'), 'alp@test.com')
     await user.type(screen.getByLabelText('Password (at least 8 characters)'), 'test1234')

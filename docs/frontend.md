@@ -18,7 +18,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - **`/people`, tab 4, People** (`PeoplePage`): you on top (`YouCard`: your name, role and color), then everyone else at home with their role and "Manage", and the big "Invite someone" button (admins; a member reads who to ask). The gear opens the settings. The household's name on Chores opens it too.
 - **`/people/settings`** (`SettingsPage`, the People tab stays open): two groups. "You": your name, email and password, log out and log out everywhere (`LogOutButtons`), delete the account (`DeleteAccountSection`). "The household": its name and time zone (`HouseholdForms`: admins change them, a member reads them) and leaving (`LeaveSection`). The arrow goes back to People.
 - **Old addresses:** `/household` and `/profile` go to `/people`, `/profile/settings` to `/people/settings`.
-- **`/login` and `/register`**: with a code in the address they show `Join <name>` in place of the chore chart, and a visitor with a code starts at `/register`.
+- **`/login` and `/register`**: with a code in the address they show `You are invited to <name>` in place of the chore chart, and a visitor with a code starts at `/register`.
 - **`/start`** (`StartPage`, its parts in `src/start/`): one form is open, with a button for the other: starting a household, or joining when a code came with the link. It fills the field and waits for Join. After a start, the page stays to share the code.
 
 ## The log sheet (`src/logsheet/`)

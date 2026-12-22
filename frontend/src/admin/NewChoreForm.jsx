@@ -89,7 +89,7 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
         onChange={changeValue}
         categories={categories}
         total={totalText(values, hasOptions && rows.length > 0 ? rows : null)}
-        pointsHelp="More work, more points: 1 for a quick job, 5 for a big one."
+        pointsHelp="More work, more points: 1 for a quick job, 5 for a big one, 0 to only count it."
         errorField={error?.field}
         errorId={errorId}
       />

@@ -214,7 +214,7 @@ step('a new invite link replaces the old one and still waits for Join', async ()
 
   // Without an account, the link shows whose household it is, over the form for a new account.
   await memberPage.goto(newLink)
-  await memberPage.getByText(`Join ${HOUSEHOLD_NAME}`).waitFor()
+  await memberPage.getByText(`You are invited to ${HOUSEHOLD_NAME}`).waitFor()
   await memberPage.getByRole('heading', { name: 'Make an account' }).waitFor()
 
   await register(memberPage, MEMBER)
