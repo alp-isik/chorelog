@@ -138,7 +138,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "label": "Nope",
+  "label": "The first name",
   "points": 1
 }
 
