@@ -37,7 +37,7 @@ In `frontend/`:
 - `npm run lint`, `npm run format`, `npm run build`.
 - `npm run test:flows` (after `npm run build`, with the API on): the main flows in Chrome on a phone screen. Each run makes 2 `flow-*@test.com` accounts and deletes them, and the sign-up limit allows about 5 runs in 15 minutes. The script taps faster than a person: `waitOutSecondTap` in `e2e/app-steps.js` waits where a button comes under the last tap.
 - `npm run speed` (after `npm run build`, with the API on): the load and the slowest frames on a slow phone. `-- --slow-network` gives the load on Slow 4G. It uses its own account, `speed-check@test.com`.
-- `npm run readme:pictures`: takes the 3 README pictures again, after a change to the look. Needs only MySQL and `backend/.env`. The time is always `NOW`, so a picture changes only with the app. The GitHub profile shows `screenshot.webp` and `household.webp` by name: keep the names and the shape.
+- `npm run readme:pictures`: takes the 4 README pictures again, after a change to the look. Needs only MySQL and `backend/.env`. The time is always `NOW`, so a picture changes only with the app. The GitHub profile shows `screenshot.webp` and `household.webp` by name: keep the names and the shape.
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests, build and the main flows.
 

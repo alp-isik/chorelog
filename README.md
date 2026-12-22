@@ -5,10 +5,12 @@
 A phone app for the chores of a household. Log a chore with one tap, earn points for it, and see who did what. A React app on a REST API with Express and MySQL.
 
 <p align="center">
-  <img src="docs/screenshot.webp" width="600" alt="The Chores page on a phone, by day and by night: the points of this month in the color of each person, and a Log button on each chore with who did it today">
+  <img src="docs/screenshot.webp" width="400" alt="The Chores page on a phone, by day and by night: the points of this month in the color of each person, and a Log button on each chore with who did it today">&nbsp;
+  <img src="docs/dinner.webp" width="400" alt="Logging a dinner: first the kinds, like Pasta, Pizza and Soup, then the dishes under Pasta">
 </p>
 
 - **One tap logs a chore.** Undo waits in the row for 8 seconds, and a double tap counts once.
+- **Dinner asks what it was:** first the kind, then the dish. A new dish finds its kind by its name.
 - **You see what is done already.** "Elias, 18:05 2× today": the cats have had their dinner.
 - **Your usual chores are on top**, each in the same place from day to day.
 - **Everyone has a color**, in the points, the bars and the logs.

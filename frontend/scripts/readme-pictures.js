@@ -18,13 +18,20 @@ const DOCS_FOLDER = new URL('../../docs/', import.meta.url)
 const PREVIEW_PORT = 4175
 
 // Each picture shows its phones side by side. heading: the page's h1, so a wrong page stops the run.
-// chore: the page of this chore.
+// chore: the page of this chore. taps: the buttons to tap first, for a sheet over the page.
 const PICTURES = [
   {
     file: 'screenshot.webp',
     phones: [
       { path: '/', heading: 'Chores', theme: 'light' },
       { path: '/', heading: 'Chores', theme: 'dark' },
+    ],
+  },
+  {
+    file: 'dinner.webp',
+    phones: [
+      { path: '/', heading: 'Chores', theme: 'light', taps: ['Log Make dinner'] },
+      { path: '/', heading: 'Chores', theme: 'dark', taps: ['Log Make dinner', 'Pasta, open'] },
     ],
   },
   {
@@ -69,7 +76,7 @@ function paintingsShow() {
 }
 
 // The page as a phone shows it, as a PNG.
-async function takePhone(browser, baseURL, token, { path, heading, theme }) {
+async function takePhone(browser, baseURL, token, { path, heading, theme, taps = [] }) {
   const context = await browser.newContext({
     ...phoneContext(baseURL),
     viewport: SCREEN,
@@ -84,6 +91,10 @@ async function takePhone(browser, baseURL, token, { path, heading, theme }) {
   await page.goto(path, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { level: 1, name: heading }).waitFor()
   await page.getByText('Loading').waitFor({ state: 'detached' })
+  for (const name of taps) {
+    // "Your usual" and the category can both show the chore: either button opens its sheet.
+    await page.getByRole('button', { name, exact: true }).first().click()
+  }
   await page.waitForFunction(paintingsShow)
   await page.evaluate(() => document.fonts.ready)
   const png = await page.screenshot()

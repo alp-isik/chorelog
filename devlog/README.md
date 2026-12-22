@@ -2,6 +2,15 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, a review of the new code
+
+- Fixed in the API: an edit of a chore that waits checks the role again, so someone who was just removed changes nothing. Names on the list of a new chore follow its points. A removed name comes back with the points an admin gives it. A date like 2026-13-01 gets a clear answer, not an error 500. The server log no longer holds the values of a failed query, like an email.
+- Fixed in the app: Stats went blank after the last log on the page was removed. A slow save that worked could say that it failed. A new name on a fixed list was worth 0 points without a word: now its small sheet opens. Edit mode in the log sheet can always be stopped.
+- Gone: the one-time sort of old dishes.
+- The README has a picture of the log sheet.
+
+![Logging a dinner: the kinds by day, the dishes under Pasta by night](../docs/dinner.webp)
+
 ## 2026-12-22, the first day in a new home
 
 - Three people tried the app with only a task card, on a phone screen and an empty database: somebody who starts a home for two and a dog and logs a week, the partner who gets the link, and somebody tired who logs three things at 23:00. All three got there: in 52, 17 and 3 taps.
