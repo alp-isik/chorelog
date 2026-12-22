@@ -7,19 +7,19 @@ import {
   RequireNoHousehold,
 } from './auth/guards'
 import { useAuth } from './auth/useAuth'
-import HouseholdLayout from './components/HouseholdLayout'
-import StatusScreen from './components/StatusScreen'
+import HouseholdLayout from './layout/HouseholdLayout'
+import StatusScreen from './layout/StatusScreen'
 import AccountSettingsPage from './pages/AccountSettingsPage'
+import ChoresPage from './pages/ChoresPage'
 import ChoreStatsPage from './pages/ChoreStatsPage'
 import HouseholdPage from './pages/HouseholdPage'
 import HowOftenPage from './pages/HowOftenPage'
-import ProfilePage from './pages/ProfilePage'
-import StatsPage from './pages/StatsPage'
-import TasksPage from './pages/TasksPage'
 import LoginPage from './pages/LoginPage'
 import PointsPage from './pages/PointsPage'
+import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import StartPage from './pages/StartPage'
+import StatsPage from './pages/StatsPage'
 
 // The old addresses of the Manage pages open edit mode on Chores, with the
 // sheet to add or edit a chore, so old links still work. sheet: 'new',
@@ -71,7 +71,7 @@ export default function App() {
         </Route>
         <Route element={<RequireHousehold />}>
           <Route element={<HouseholdLayout />}>
-            <Route path="/" element={<TasksPage />} />
+            <Route path="/" element={<ChoresPage />} />
             <Route path="/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/household" element={<HouseholdPage />} />
             <Route path="/points" element={<PointsPage />} />

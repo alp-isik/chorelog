@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { saveToken } from '../api'
+import { saveToken } from '../api/request'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
 it('says that the logs keep their points and show "Deleted member"', async () => {

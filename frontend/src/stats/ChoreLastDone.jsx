@@ -4,7 +4,7 @@
 // two squares, one on the other. A day with no log has an empty square.
 
 import PersonMark from '../people/PersonMark'
-import { dayName, daysAgoText, lastLoggedTime } from '../tasks/time'
+import { dayName, daysAgoText, lastLoggedTime } from '../time/time'
 import { timesText } from './words'
 
 // The people in the household, and the others with a square: the list

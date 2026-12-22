@@ -6,8 +6,8 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
+import { ignoreSecondTaps } from './browser/secondTap'
 import './index.css'
-import { ignoreSecondTaps } from './secondTap'
 
 ignoreSecondTaps()
 

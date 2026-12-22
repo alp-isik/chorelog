@@ -4,13 +4,13 @@
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { changedFields } from '../changedFields'
+import { changedFields } from '../api/changedFields'
+import { useSave } from '../api/useSave'
+import CategoryHeading from '../categories/CategoryHeading'
 import ConfirmStep from '../components/ConfirmStep'
-import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
 import { PencilIcon, TrashIcon } from '../components/icons'
-import CategoryHeading from '../tasks/CategoryHeading'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
 import CategoryPicture from './CategoryPicture'
 import { MAX_CATEGORY_NAME } from './choreInput'
 

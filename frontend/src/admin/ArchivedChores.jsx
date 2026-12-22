@@ -5,14 +5,14 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
-import ErrorMessage from '../components/ErrorMessage'
-import LoadFailed from '../components/LoadFailed'
+import { apiRequest } from '../api/request'
+import { useFetch } from '../api/useFetch'
+import { useSave } from '../api/useSave'
+import { pointsLabel } from '../chores/chorePoints'
+import { matchesSearch } from '../chores/search'
 import { TrashIcon } from '../components/icons'
-import { matchesSearch } from '../tasks/search'
-import { pointsLabel } from '../tasks/points'
-import { useFetch } from '../useFetch'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
+import LoadFailed from '../messages/LoadFailed'
 
 // save(request, message) runs one API call, then loads the chores again and
 // says what happened. It throws when the call failed: the row shows the error.

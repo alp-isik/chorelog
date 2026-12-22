@@ -3,12 +3,12 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
-import ErrorMessage from '../components/ErrorMessage'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
 
 // name: the household's. members: everyone in it.
 export default function LeaveSection({ name, members }) {

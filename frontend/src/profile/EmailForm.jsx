@@ -3,11 +3,11 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import { useAuth } from '../auth/useAuth'
-import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
 
 // onSaved gets the new email.
 export default function EmailForm({ onSaved }) {

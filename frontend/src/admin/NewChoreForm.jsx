@@ -4,11 +4,11 @@
 // once. A dinner starts with the kinds of dinner.
 
 import { useId, useRef, useState } from 'react'
-import ErrorMessage from '../components/ErrorMessage'
+import { postOnce } from '../api/postOnce'
 import { TrashIcon } from '../components/icons'
-import { useTellIfGone } from '../messages'
-import { postOnce } from '../postOnce'
-import { isDinner } from '../tasks/ideas'
+import { isDinner } from '../logsheet/ideas'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useTellIfGone } from '../messages/messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import {
   MAX_OPTION_LABEL,

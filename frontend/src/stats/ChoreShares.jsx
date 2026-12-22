@@ -6,9 +6,9 @@
 
 import { useId, useState } from 'react'
 import { FoldIcon } from '../components/icons'
-import { periodText } from '../period/period'
 import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
+import { periodText } from '../period/period'
 import { EMPTY_TEXTS, percentText, timesText } from './words'
 
 const FIRST_OPTIONS = 5

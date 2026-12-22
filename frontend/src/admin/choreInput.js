@@ -1,7 +1,7 @@
 // Checks for the admin forms, done in the browser, so the answer comes at
 // once. The API checks every value again.
 
-import { pointsLabel } from '../tasks/points'
+import { pointsLabel } from '../chores/chorePoints'
 
 // The most points a chore or an option can be worth, like the API.
 const MAX_POINTS = 100

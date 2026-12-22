@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useFetch } from '../useFetch'
+import { useFetch } from '../api/useFetch'
 import ChoreSheet from './ChoreSheet'
 
 // onAdded gets the new chore. The button goes away with the search: the part

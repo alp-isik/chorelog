@@ -6,18 +6,18 @@
 
 import { useRef } from 'react'
 import { useLocation } from 'react-router'
+import { useFetch } from '../api/useFetch'
 import Cottage from '../art/Cottage'
 import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
-import AppHeader from '../components/AppHeader'
-import LoadFailed from '../components/LoadFailed'
+import { usePageTitle } from '../browser/usePageTitle'
 import HouseholdHeading from '../household/HouseholdHeading'
 import InviteSection from '../household/InviteSection'
 import LeaveSection from '../household/LeaveSection'
 import PeopleList from '../household/PeopleList'
-import { useMessages } from '../messages'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
+import AppHeader from '../layout/AppHeader'
+import LoadFailed from '../messages/LoadFailed'
+import { useMessages } from '../messages/messages'
 
 export default function HouseholdPage() {
   const { user, refreshUser } = useAuth()

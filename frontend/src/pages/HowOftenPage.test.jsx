@@ -5,7 +5,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { saveToken } from '../api'
+import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 // This week so far, with Alp (1), Mia (2) and Leo (3) in the household: Dishes

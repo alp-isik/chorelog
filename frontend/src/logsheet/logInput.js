@@ -1,0 +1,63 @@
+// The values of a log beyond one tap (how many, a note, today or an earlier
+// day), their check in the browser and the body they add to the log.
+// LogDetails shows the fields.
+
+import { useState } from 'react'
+import { forDay } from '../logbook/logMessages'
+import { noonIn, today } from '../time/time'
+
+// The most times one log can count, like the API. More: log it again.
+export const MAX_QUANTITY = 10
+
+// when: 'today', 'yesterday' or 'pick'. day: the earlier day, like
+// "2026-12-17", set at the tap: after midnight it is still the day the
+// person meant.
+const START = { quantity: 1, note: '', when: 'today', day: '' }
+
+// [details, change]: change({ note: 'x' }) sets only the values it is given.
+export function useLogDetails() {
+  const [details, setDetails] = useState(START)
+  const change = (changes) => setDetails((current) => ({ ...current, ...changes }))
+  return [details, change]
+}
+
+// The first problem as { text, field }, or null. timeZone: the household's.
+export function checkDetails(task, details, timeZone) {
+  if (task.requiresComment && !details.note.trim()) {
+    return { field: 'note', text: 'This chore needs a note.' }
+  }
+  if (details.when === 'today') {
+    return null
+  }
+  if (!details.day) {
+    return { field: 'day', text: 'Pick the day you did it.' }
+  }
+  if (details.day > today(timeZone)) {
+    return { field: 'day', text: 'Pick a day that is not in the future.' }
+  }
+  return null
+}
+
+// The day of the log for its button: " for yesterday" or " for Wednesday 16
+// December". Nothing for today, with no day picked yet, or for a day in the
+// future, which checkDetails refuses.
+export function pickedDayText(details, timeZone) {
+  if (details.when === 'today' || !details.day || details.day > today(timeZone)) {
+    return ''
+  }
+  return forDay(details.day, timeZone)
+}
+
+// The log's body, without the option. A log for today has no completedAt:
+// the API takes the time of now, so it is never in the future. An earlier day
+// is sent as noon of that day in the household's time zone.
+export function detailsBody(details, timeZone) {
+  const body = { quantity: details.quantity }
+  if (details.note.trim()) {
+    body.comment = details.note.trim()
+  }
+  if (details.when !== 'today' && details.day !== today(timeZone)) {
+    body.completedAt = noonIn(details.day, timeZone).toISOString()
+  }
+  return body
+}

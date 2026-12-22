@@ -3,8 +3,8 @@
 // text; both can be left out) or { mode: 'edit', taskId }. The chore to edit
 // comes from the list, so the sheet shows each change of its options at once.
 
-import LoadFailed from '../components/LoadFailed'
 import Sheet from '../components/Sheet'
+import LoadFailed from '../messages/LoadFailed'
 import EditChoreForm from './EditChoreForm'
 import NewChoreForm from './NewChoreForm'
 

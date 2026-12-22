@@ -6,20 +6,20 @@
 // the days in the household's time zone.
 
 import { Link } from 'react-router'
+import { useFetch } from '../api/useFetch'
 import { useAuth } from '../auth/useAuth'
-import AppHeader from '../components/AppHeader'
-import LoadFailed from '../components/LoadFailed'
-import PageHeading from '../components/PageHeading'
+import { useKeptScroll } from '../browser/keptPlace'
+import { usePageTitle } from '../browser/usePageTitle'
 import Reloading from '../components/Reloading'
-import { useKeptScroll } from '../keptPlace'
+import AppHeader from '../layout/AppHeader'
+import PageHeading from '../layout/PageHeading'
+import LoadFailed from '../messages/LoadFailed'
 import PersonPicker from '../people/PersonPicker'
 import { personSearch, usePerson } from '../people/usePerson'
-import PeriodHeading from '../period/PeriodHeading'
 import { periodText, usePeriod } from '../period/period'
+import PeriodHeading from '../period/PeriodHeading'
 import ChoreCounts from '../stats/ChoreCounts'
 import { EMPTY_TEXTS, choresDoneText, comparisonText, personEmptyText } from '../stats/words'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
 
 // The chores in the answer, or only those that one person did, with their own
 // count. Most first.

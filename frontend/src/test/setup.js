@@ -9,9 +9,9 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
-import { clearToken } from '../api'
-import { forgetPlaces } from '../keptPlace'
-import { forgetFirstPage } from '../usePageTitle'
+import { clearToken } from '../api/request'
+import { forgetPlaces } from '../browser/keptPlace'
+import { forgetFirstPage } from '../browser/usePageTitle'
 
 Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}

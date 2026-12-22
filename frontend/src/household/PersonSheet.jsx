@@ -3,10 +3,10 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { useSave } from '../api/useSave'
 import ConfirmStep from '../components/ConfirmStep'
-import ErrorMessage from '../components/ErrorMessage'
 import Sheet from '../components/Sheet'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
 import { ACTIONS } from './memberActions'
 
 // actions: keys of ACTIONS. onAction(key) runs the API call and closes the

@@ -5,8 +5,8 @@
 
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { keepOnPhone, readFromPhone } from '../phoneMemory'
-import { dayBefore, dayKey } from '../tasks/time'
+import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
+import { dayBefore, dayKey } from '../time/time'
 
 // The one list of periods, from big to small, then the days picked by hand.
 // The same words on every page (PeriodHeading).
