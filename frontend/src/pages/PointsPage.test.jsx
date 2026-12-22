@@ -2,7 +2,7 @@
 // app with a fake API. The people, their roles and the actions on them are on
 // People (PeoplePage.test.jsx).
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api/request'
@@ -300,20 +300,29 @@ describe('the Points page', () => {
     await user.selectOptions(periodChoice(), 'Pick dates')
     expect(await screen.findByText('9 pts')).toBeInTheDocument()
 
-    // A last day before the first day is not sent, and the field says why.
-    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2000-01-03' } })
+    // A last day before the first day is not sent. Nothing is wrong yet: the first day can
+    // still come. Nor is a year on its way, digit by digit.
+    const first = screen.getByLabelText('First day')
+    const last = screen.getByLabelText('Last day')
+    act(() => last.focus())
+    fireEvent.change(last, { target: { value: '2000-01-03' } })
+    act(() => first.focus())
+    fireEvent.change(first, { target: { value: '0200-01-01' } })
+    expect(screen.queryByText(/must not be|Pick days/)).not.toBeInTheDocument()
+    expect(first).not.toHaveAttribute('aria-invalid')
+
+    // Out of both fields, the line says what is wrong, until it is right.
+    act(() => first.blur())
+    expect(await findMessage('alert', 'Pick days from the years 2000 to 2999.')).toBeInTheDocument()
+    expect(first).toHaveAttribute('aria-invalid', 'true')
+    act(() => first.focus())
+    fireEvent.change(first, { target: { value: '2000-01-04' } })
+    act(() => first.blur())
     expect(
       await findMessage('alert', 'The first day must not be after the last day.'),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Last day')).toHaveAttribute('aria-invalid', 'true')
 
-    // A year on its way, digit by digit, is not sent either.
-    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '0200-01-01' } })
-    expect(await findMessage('alert', 'Pick days from the years 2000 to 2999.')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '20261-01-01' } })
-    expect(await findMessage('alert', 'Pick days from the years 2000 to 2999.')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2000-01-01' } })
+    fireEvent.change(first, { target: { value: '2000-01-01' } })
     expect(await screen.findByText('5 pts')).toBeInTheDocument()
     // Another year than this one says so.
     expect(screen.getByText(/^From Saturday.*1.*2000.*to Monday.*3.*2000/)).toBeInTheDocument()
@@ -377,15 +386,6 @@ describe('the Points page', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
   })
-})
-
-describe('the streaks and prizes on Points', () => {
-  async function findCard() {
-    const heading = await screen.findByRole('heading', { name: 'Your streak' })
-    return within(heading.closest('section'))
-  }
-
-  function prizes(part) {
 
   it('says that it loads after "Try again", and keeps the focus', async () => {
     const down = { status: 503, body: { error: 'The database is not available.' } }
@@ -415,6 +415,15 @@ describe('the streaks and prizes on Points', () => {
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toHaveFocus()
   })
+})
+
+describe('the streaks and prizes on Points', () => {
+  async function findCard() {
+    const heading = await screen.findByRole('heading', { name: 'Your streak' })
+    return within(heading.closest('section'))
+  }
+
+  function prizes(part) {
     return part
       .getAllByRole('listitem')
       .map((item) => item.querySelector('.sr-only').textContent)
