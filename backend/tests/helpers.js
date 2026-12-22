@@ -1,13 +1,12 @@
+const { randomUUID } = require('crypto')
 const request = require('supertest')
 const app = require('../app')
-
-let counter = 0
 
 // Registers a brand-new account that is in no household.
 // Every test file makes its own users, so files don't affect each other.
 async function newAccount(username = 'tester') {
-  counter += 1
-  const email = `${username}-${process.pid}-${Date.now()}-${counter}@test.com`
+  // Random, not from the clock: two test files can stop it at the same moment.
+  const email = `${username}-${randomUUID()}@test.com`
   const password = 'test1234'
 
   const res = await request(app).post('/api/auth/register').send({ username, email, password })
