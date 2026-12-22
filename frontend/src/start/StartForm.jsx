@@ -1,4 +1,4 @@
-// Starts a new household: its name, and a tick box for the common chores.
+// Starts a new household: its name, and tick boxes for the common chores and for a pet.
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
@@ -11,10 +11,12 @@ import ErrorMessage from '../messages/ErrorMessage'
 export default function StartForm({ focusFirst, onCreated, onRefused }) {
   const [name, setName] = useState('')
   const [starterChores, setStarterChores] = useState(true)
+  const [petChores, setPetChores] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
   const errorId = useId()
   const choresHelpId = useId()
+  const petHelpId = useId()
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -35,7 +37,7 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
     try {
       const data = await apiRequest('/group', {
         method: 'POST',
-        body: { name: trimmedName, timeZone, starterChores },
+        body: { name: trimmedName, timeZone, starterChores, petChores },
       })
       onCreated({ name: data.group.name, inviteCode: data.group.inviteCode })
     } catch (createError) {
@@ -72,6 +74,17 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
           />
           <p id={choresHelpId} className="mt-1 text-muted">
             Dishes, laundry, cleaning and more. You can change them later.
+          </p>
+        </div>
+        <div>
+          <CheckboxField
+            label="We have a pet"
+            checked={petChores}
+            onChange={setPetChores}
+            describedBy={petHelpId}
+          />
+          <p id={petHelpId} className="mt-1 text-muted">
+            Adds Pets, with Feed and Walk.
           </p>
         </div>
         <ErrorMessage id={errorId} text={error?.text} />

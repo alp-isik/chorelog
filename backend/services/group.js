@@ -2,7 +2,7 @@
 // joining it. Leaving and the roles are in members.js, the colors in colors.js.
 
 const { sequelize, User, Group } = require('../models')
-const { STARTER_CHORES } = require('../data/choreLists')
+const { STARTER_CHORES, PET_CHORES } = require('../data/choreLists')
 const { colorFor } = require('../data/personColors')
 const AppError = require('../utils/AppError')
 const { newInviteCode } = require('../utils/inviteCode')
@@ -33,15 +33,20 @@ async function getGroup(currentUser) {
   return { group, members, inviteCode }
 }
 
+function checkTick(value, label) {
+  if (value !== undefined && typeof value !== 'boolean') {
+    throw new AppError(400, `${label} must be true or false.`)
+  }
+}
+
 // With starterChores: true, the household starts with a small, basic
-// chore list. Not sent means no chores.
-async function createGroup(currentUser, { name, timeZone, starterChores }) {
+// chore list, and with petChores: true with the ones for a pet. Not sent means none.
+async function createGroup(currentUser, { name, timeZone, starterChores, petChores }) {
   if (timeZone !== undefined) {
     requireText(timeZone, 'The time zone')
   }
-  if (starterChores !== undefined && typeof starterChores !== 'boolean') {
-    throw new AppError(400, 'starterChores must be true or false.')
-  }
+  checkTick(starterChores, 'starterChores')
+  checkTick(petChores, 'petChores')
 
   return sequelize.transaction(async (t) => {
     const user = await lockSelf(currentUser, t)
@@ -58,9 +63,8 @@ async function createGroup(currentUser, { name, timeZone, starterChores }) {
     user.color = colorFor(user.color, [])
     await user.save({ transaction: t })
 
-    if (starterChores) {
-      await addChoreList(STARTER_CHORES, { groupId: group.id, userId: user.id }, t)
-    }
+    const chores = [...(starterChores ? STARTER_CHORES : []), ...(petChores ? PET_CHORES : [])]
+    await addChoreList(chores, { groupId: group.id, userId: user.id }, t)
 
     return group
   })

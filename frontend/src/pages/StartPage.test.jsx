@@ -374,6 +374,7 @@ describe('household start page', () => {
         name: 'Flat 4B',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         starterChores: true,
+        petChores: false,
       },
     ])
 
@@ -410,6 +411,31 @@ describe('household start page', () => {
       await findMessage('alert', 'Your household did not load. Try again.'),
     ).toBeInTheDocument()
     expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
+  })
+
+  it('starts a household with chores for a pet with one more tap', async () => {
+    saveToken('tok')
+    const fetchMock = mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group': {
+        status: 201,
+        body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } },
+      },
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
+    const pet = screen.getByRole('checkbox', { name: 'We have a pet' })
+    expect(pet).toHaveAccessibleDescription('Adds Pets, with Feed and Walk.')
+    await user.click(pet)
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+
+    expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group')[0]).toMatchObject({
+      starterChores: true,
+      petChores: true,
+    })
   })
 
   it('starts a household with no chores when the tick box is cleared', async () => {

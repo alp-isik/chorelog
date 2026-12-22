@@ -1,4 +1,4 @@
-// In Chrome on a phone screen: register, start a household, replace its invite link, open it as a
+// In Chrome on a phone screen: register, start a household with a pet, replace its invite link, open it as a
 // visitor and join with the new code. Log a chore, Undo, see the streak, and take back a log of earlier
 // in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
@@ -174,12 +174,14 @@ after(async () => {
 
 step('an owner registers, starts a household and gets an invite code', async () => {
   await register(ownerPage, OWNER)
+  await ownerPage.getByLabel('We have a pet').check()
   await startHousehold(ownerPage, HOUSEHOLD_NAME)
   inviteCode = await ownerPage.getByText(INVITE_CODE).textContent()
 
   await leaveInvitePage(ownerPage)
   await ownerPage.waitForURL(isAt('/'))
   await logButton(ownerPage).waitFor()
+  await ownerPage.getByRole('button', { name: 'Log Walk' }).waitFor()
 })
 
 step('a new invite link replaces the old one and still waits for Join', async () => {

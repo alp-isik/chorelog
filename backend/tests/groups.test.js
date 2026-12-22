@@ -109,12 +109,42 @@ describe('creating a household', () => {
     expect(tasks).toEqual([])
   })
 
-  test('starterChores must be true or false', async () => {
+  test('with petChores, it has a category Pets with Feed and Walk, also without the others', async () => {
+    const [withAll, onlyPet] = [await newAccount(), await newAccount()]
+    const listOf = async (user) =>
+      (await as(user).get('/api/tasks')).body.tasks.map((task) => [
+        task.name,
+        task.category?.name ?? null,
+      ])
+
+    await as(withAll)
+      .post('/api/group')
+      .send({ name: 'Home', starterChores: true, petChores: true })
+    await as(onlyPet)
+      .post('/api/group')
+      .send({ name: 'Home', starterChores: false, petChores: true })
+
+    const all = await listOf(withAll)
+    expect(all).toHaveLength(24)
+    expect(all.filter(([, category]) => category === 'Pets')).toEqual([
+      ['Feed', 'Pets'],
+      ['Walk', 'Pets'],
+    ])
+    expect(await listOf(onlyPet)).toEqual([
+      ['Feed', 'Pets'],
+      ['Walk', 'Pets'],
+    ])
+  })
+
+  test.each(['starterChores', 'petChores'])('%s must be true or false', async (field) => {
     const user = await newAccount()
 
-    const res = await as(user).post('/api/group').send({ name: 'Home', starterChores: 'yes' })
+    const res = await as(user)
+      .post('/api/group')
+      .send({ name: 'Home', [field]: 'yes' })
 
     expect(res.status).toBe(400)
+    expect(res.body.error).toBe(`${field} must be true or false.`)
     expect((await me(user)).groupId).toBe(null)
   })
 

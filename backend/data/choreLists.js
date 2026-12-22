@@ -78,6 +78,18 @@ const STARTER_CHORES = [
   },
 ]
 
+// For a household that says it has a pet when it starts. The names fit every pet: a home
+// with a cat archives Walk.
+const PET_CHORES = [
+  {
+    category: 'Pets',
+    chores: [
+      { name: 'Feed', basePoints: 1, priority: 'high' },
+      { name: 'Walk', basePoints: 2, priority: 'medium' },
+    ],
+  },
+]
+
 // The chores of our own household. Chores done every day stay one tap. Rare
 // steps of the same job are one chore with options (Log opens the log sheet).
 const HOME_CHORES = [
@@ -303,4 +315,4 @@ const HOME_CHORES = [
   },
 ]
 
-module.exports = { STARTER_CHORES, HOME_CHORES }
+module.exports = { STARTER_CHORES, PET_CHORES, HOME_CHORES }

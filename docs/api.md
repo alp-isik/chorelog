@@ -15,7 +15,7 @@ A REST API in Express 5 on MySQL. First its rules, then every endpoint. How to s
 - **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own name. A log must pick one, but not where members may add options: a log without a pick gets the task's points. There, an option can follow the points of the task (`followsPoints`) or have its own (0 to 100): `points` in an answer is always what it is worth now.
 - **Kinds of dinner.** The options of a dinner have two levels: a kind (`parentId` null, like Pasta) and the dishes under it (`parentId` is the kind). A kind is an option like every other, so "just pasta" is a normal log. The kinds and the words that place a dish are in `backend/data/dinnerKinds.js`. `kindKey` stays the same after a rename.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be removed for 30 days after it was typed in.
-- **Starter chores.** A new household can start with 22 common chores in 5 categories. A script loads a ready-made list into a household that exists.
+- **Starter chores.** A new household can start with 22 common chores in 5 categories, and with Feed and Walk in a category Pets. A script loads a ready-made list into a household that exists.
 - **Stats in SQL.** MySQL adds up how often each chore was done, and on the page of a chore per person and option (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: today so far is compared with yesterday up to the same time, and this week so far with last week up to the same day and time. With no log before the period, there is nothing to compare.
 - **Logs page by page.** 30 logs at a time, newest first. The next page starts after the last log you have, not at a number, so a new log or an undo in between never skips or repeats one.
 - **Points totals.** Points per member for all time, this month, this week, today or a range of days. Today starts at midnight and the week on Monday, in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
@@ -39,7 +39,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/auth/logout-everywhere` | logged in | Log out every phone, this one too: every token of the account stops working (204) |
 | PATCH | `/auth/email` | logged in | Change my email: `email` and `currentPassword` |
 | DELETE | `/auth/me` | logged in | Delete my account: `currentPassword`. Leaves the household first (an owner with others must hand it over). The logs stay, with their points, under the name "Deleted member" |
-| POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores |
+| POST | `/group` | no household | Create a household and own it. `starterChores: true` adds the common chores, `petChores: true` the ones for a pet |
 | GET | `/group/invite/:code` | anyone | The name of the household behind an invite code, for someone with no account yet |
 | POST | `/group/join` | no household | Join a household with its invite code |
 | GET | `/group` | member | Show the household and its members, with the role and the color of each (the code only for admins) |
