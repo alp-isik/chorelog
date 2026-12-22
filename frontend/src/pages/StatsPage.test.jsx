@@ -403,6 +403,20 @@ describe('edit mode', () => {
     expect(screen.queryByRole('button', { name: 'Stop editing' })).not.toBeInTheDocument()
   })
 
+  it('keeps "Show more" when every log on the page is removed', async () => {
+    const next = '2026-12-01T10:00:00.000Z_3'
+    const { routes, user } = setUp({ logs: [makeLog(3, alp, 1)], next })
+    routes['DELETE /api/completions/3'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
+
+    await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
+  })
+
   it('says which log each trash can removes, also of one chore on one day', async () => {
     const dinner = { task: { id: 18, name: 'Make dinner' }, pointsEarned: 1 }
     const { user } = setUp({

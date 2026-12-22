@@ -31,5 +31,7 @@ export function canRemoveSome({ logs, hasMore, error }, user, person = null) {
     return true
   }
   const canHaveOwn = person === null || person === user.id
-  return hasMore && canHaveOwn && isYoung(logs.at(-1))
+  // No last one: every log on the page was removed just now.
+  const last = logs.at(-1)
+  return hasMore && canHaveOwn && (!last || isYoung(last))
 }
