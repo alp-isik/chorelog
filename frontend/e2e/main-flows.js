@@ -1,6 +1,7 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
-// open it as a visitor, join with the new code, log a chore, Undo, double tap in a sheet, log a
-// dinner in two taps, one that is not on the list, and one for yesterday, and delete both accounts.
+// open it as a visitor, join with the new code, log a chore, Undo, see the streak, double tap in a
+// sheet, log a dinner in two taps, one that is not on the list, and one for yesterday, and delete
+// both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -74,11 +75,11 @@ function pointsRow(page, person) {
     .filter({ hasText: person.name })
 }
 
-// The Household page is under the Chores tab, behind the household's name.
-async function openHousehold(page) {
+// People is a tab, and the household's name on Chores opens it too.
+async function openPeople(page) {
   await openTab(page, 'Chores')
   await page.getByRole('link', { name: HOUSEHOLD_NAME }).click()
-  await page.getByRole('heading', { level: 1, name: HOUSEHOLD_NAME }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'People' }).waitFor()
 }
 
 // The points of a member, as the Points page shows them.
@@ -94,8 +95,8 @@ function logButton(page) {
 }
 
 async function deleteAccount(page) {
-  await openTab(page, 'Profile')
-  await page.getByRole('link', { name: 'Account settings' }).click()
+  await openTab(page, 'People')
+  await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Delete account' }).click()
   await page.getByLabel('Current password').fill(PASSWORD)
   await waitOutSecondTap(page)
@@ -181,7 +182,15 @@ step('an owner registers, starts a household and gets an invite code', async () 
 })
 
 step('a new invite link replaces the old one and still waits for Join', async () => {
-  await openHousehold(ownerPage)
+  // A stand-in for the phone's share menu keeps what "Share invite" sends. The sheet asks for it
+  // when it opens.
+  await ownerPage.evaluate(() => {
+    navigator.share = async (data) => {
+      window.sharedInvite = data
+    }
+  })
+  await openPeople(ownerPage)
+  await ownerPage.getByRole('button', { name: 'Invite someone' }).click()
   const oldCode = inviteCode
   const oldLink = `${baseURL}/start?code=${oldCode}`
   await ownerPage.getByText(oldCode, { exact: true }).waitFor()
@@ -195,15 +204,11 @@ step('a new invite link replaces the old one and still waits for Join', async ()
   await waitOutSecondTap(ownerPage)
   const newLink = `${baseURL}/start?code=${inviteCode}`
 
-  // A stand-in for the phone's share menu keeps what "Share invite" sends.
-  await ownerPage.evaluate(() => {
-    navigator.share = async (data) => {
-      window.sharedInvite = data
-    }
-  })
   await ownerPage.getByRole('button', { name: 'Share invite' }).click()
   const shared = await ownerPage.waitForFunction(() => window.sharedInvite)
   assert.equal((await shared.jsonValue()).url, newLink)
+  await ownerPage.getByRole('button', { name: 'Close' }).click()
+  await waitOutSecondTap(ownerPage)
   await openTab(ownerPage, 'Chores')
 
   // Without an account, the link shows whose household it is, over the form for a new account.
@@ -242,13 +247,15 @@ step('a second person joins the household with the invite code', async () => {
   await openTab(memberPage, 'Points')
   await pointsRow(memberPage, OWNER).waitFor()
   await pointsRow(memberPage, MEMBER).waitFor()
-  await openHousehold(memberPage)
-  const people = memberPage.getByRole('list', { name: 'People' }).getByRole('listitem')
+  await openPeople(memberPage)
+  const people = memberPage.getByRole('list', { name: 'At home' }).getByRole('listitem')
   await people.filter({ hasText: `${OWNER.name}Owner` }).waitFor()
-  await people.filter({ hasText: `${MEMBER.name} (you)Member` }).waitFor()
-  assert.equal(await memberPage.getByRole('button', { name: 'Edit household' }).count(), 0)
-  assert.equal(await memberPage.getByRole('button', { name: 'Share invite' }).count(), 0)
-  assert.equal(await memberPage.getByText(INVITE_CODE).count(), 0)
+  const you = memberPage.getByRole('region', { name: 'You' })
+  await you.filter({ hasText: `${MEMBER.name} (you)Member` }).waitFor()
+  assert.equal(await people.count(), 1)
+  await memberPage.getByText(`To invite someone, ask ${OWNER.name}.`).waitFor()
+  assert.equal(await memberPage.getByRole('button', { name: 'Invite someone' }).count(), 0)
+  assert.equal(await memberPage.getByRole('button', { name: /^Manage/ }).count(), 0)
 })
 
 step('a log adds its points, and Undo takes them back', async () => {
@@ -267,6 +274,19 @@ step('a log adds its points, and Undo takes them back', async () => {
     .filter({ hasText: `Undo: ${CHORE}` })
     .waitFor()
   assert.equal(await shownPoints(ownerPage, OWNER), CHORE_POINTS)
+
+  // Their sheet has the streak of that log, and the chore on top.
+  await ownerPage
+    .getByRole('button', { name: `${OWNER.name} (you), prizes and top chores` })
+    .click()
+  const sheet = ownerPage.getByRole('dialog', { name: OWNER.name })
+  await sheet.getByText('1 day in a row').waitFor()
+  await sheet
+    .getByRole('list', { name: 'Top chores' })
+    .getByRole('listitem')
+    .filter({ hasText: CHORE })
+    .waitFor()
+  await sheet.getByRole('button', { name: 'Close' }).click()
 })
 
 step('a double tap on "Just log it" logs once, and nothing on the page behind it', async () => {

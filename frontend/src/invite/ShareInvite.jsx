@@ -1,34 +1,38 @@
-// "Share invite": sends the join link of a household, with the phone's share
-// menu where there is one. Else it copies the link. children: more buttons
-// in the same row.
+// The buttons that send the join link of a household: "Share invite" with the phone's
+// share menu, where there is one, and "Copy the link".
 
 import { useHref } from 'react-router'
 import StatusMessage from '../messages/StatusMessage'
 import { useStatusText } from '../messages/useStatusText'
 import { joinPath } from './joinLink'
 
-export default function ShareInvite({ name, code, children }) {
+// name: the household's. isMain: sending the link is what the page or the sheet is for, so
+// its first button is blue.
+export default function ShareInvite({ name, code, isMain = false }) {
   const status = useStatusText()
   // useHref adds the folder the app is served from, if it has one.
   const link = window.location.origin + useHref(joinPath(code))
+  const canShare = Boolean(navigator.share)
+  const plainClass = 'button-outline w-full py-2.5'
+  const mainClass = isMain ? 'button-primary' : plainClass
 
   async function handleShare() {
     status.show(null)
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Join us on ChoreLog',
-          text: `Join ${name} on ChoreLog with the code ${code}.`,
-          url: link,
-        })
-        return
-      } catch (shareError) {
-        // The person closed the share menu: nothing more to do.
-        if (shareError.name === 'AbortError') {
-          return
-        }
+    try {
+      await navigator.share({
+        title: 'Join us on ChoreLog',
+        text: `Join ${name} on ChoreLog with the code ${code}.`,
+        url: link,
+      })
+    } catch (shareError) {
+      // The person closed the share menu: nothing more to do.
+      if (shareError.name !== 'AbortError') {
+        await handleCopy()
       }
     }
+  }
+
+  async function handleCopy() {
     try {
       await navigator.clipboard.writeText(link)
       status.showBriefly('Link copied')
@@ -38,12 +42,16 @@ export default function ShareInvite({ name, code, children }) {
   }
 
   return (
-    <div className="mt-3">
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={handleShare} className="button-outline">
-          Share invite
+    <div className="mt-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        {canShare && (
+          <button type="button" onClick={handleShare} className={mainClass}>
+            Share invite
+          </button>
+        )}
+        <button type="button" onClick={handleCopy} className={canShare ? plainClass : mainClass}>
+          Copy the link
         </button>
-        {children}
       </div>
       <StatusMessage text={status.text} className="mt-2" />
     </div>

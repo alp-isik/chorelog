@@ -146,14 +146,6 @@ describe('the choice of a person', () => {
     expect(rowTexts()).toHaveLength(1)
   })
 
-  it('reads the person from the old address of the logs too', async () => {
-    setUp({ path: '/stats/logs?person=2', routes: miaPage })
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toBeInTheDocument()
-    expect(await screen.findByRole('radio', { name: 'Mia' })).toBeChecked()
-    expect(rowTexts()).toHaveLength(1)
-  })
-
   it('shows How often for the same person, and keeps them on the way back', async () => {
     const allStats = {
       period: 'all',

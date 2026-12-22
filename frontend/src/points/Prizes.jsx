@@ -4,15 +4,15 @@
 import Rosette from '../art/Rosette'
 import { prizesFor } from './prizeDays'
 
-// streak: the days in a row now. longest: the most there ever were.
-export default function Prizes({ streak, longest }) {
+// streak: the days in a row now. longest: the most there ever were. Heading: 'h2' or 'h3'.
+export default function Prizes({ streak, longest, Heading }) {
   const { prizes, next } = prizesFor(longest)
   const won = prizes.filter((prize) => prize.state === 'won').length
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-marker text-2xl font-bold">Prizes</h2>
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-3">
+        <Heading className="font-marker text-xl font-bold">Prizes</Heading>
         <p className="text-muted">
           {won} of {prizes.length}
         </p>
@@ -20,7 +20,7 @@ export default function Prizes({ streak, longest }) {
       {/* 6 in a row, and with large text as many as fit. */}
       <ol
         aria-label="Prizes"
-        className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))] justify-items-center gap-y-2"
+        className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))] justify-items-center gap-y-2"
       >
         {prizes.map(({ days, state }) => (
           <li key={days} className="w-full px-0.5">
@@ -32,7 +32,7 @@ export default function Prizes({ streak, longest }) {
         ))}
       </ol>
       {next === null ? (
-        <p className="mt-3 font-bold">You have every prize.</p>
+        <p className="mt-3 font-bold">Every prize is won.</p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-x-3">
           <p className="font-bold">Next: {next} days</p>

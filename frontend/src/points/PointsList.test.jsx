@@ -14,7 +14,7 @@ function renderPage(members) {
   const { container } = render(
     <>
       <Podium members={members} />
-      <PointsList members={members} userId={1} />
+      <PointsList members={members} streaks={[]} userId={1} onOpen={() => {}} />
     </>,
   )
   return container

@@ -1,6 +1,6 @@
 // The Points page, and the points bar on the Chores page, through the whole
 // app with a fake API. The people, their roles and the actions on them are on
-// the Household page (src/household/household.test.jsx).
+// People (PeoplePage.test.jsx).
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -30,6 +30,21 @@ const flatMembers = [
   { id: 3, username: 'Sam', role: 'admin', points: 0 },
 ]
 
+// The last 7 days, today last, with a log on the days marked with x: '..x...x'.
+function week(marks) {
+  return [...marks].map((mark, index) => ({ day: `2026-12-${16 + index}`, logged: mark === 'x' }))
+}
+
+const flatStreaks = [
+  { id: 1, streak: 1, longest: 3, days: week('xxx...x') },
+  { id: 2, streak: 12, longest: 12, days: week('xxxxxxx') },
+  { id: 3, streak: 0, longest: 0, days: week('.......') },
+]
+
+function streaksAnswer(members) {
+  return { body: { timeZone: 'Europe/Oslo', members } }
+}
+
 const dishes = {
   id: 10,
   name: 'Dishes',
@@ -48,6 +63,7 @@ function setUp(path, routes = {}) {
     'GET /api/group/points?period=all': pointsAnswer('all', flatMembers, null),
     'GET /api/group/points?period=month': pointsAnswer('month', flatMembers, monthStart),
     'GET /api/group/points?period=week': pointsAnswer('week', flatMembers),
+    'GET /api/group/streaks': streaksAnswer(flatStreaks),
     'GET /api/group': {
       body: {
         group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
@@ -83,9 +99,11 @@ describe('the Points page', () => {
 
     expect(await screen.findByText(/^Since Tuesday.*1/)).toBeInTheDocument()
     expect(periodChoice()).toHaveDisplayValue('This month')
-    expect(rowNames()).toEqual(['M1st placeMiaTop24 pts', 'A2nd placeAlp (you)12 pts', 'SSam0 pts'])
-    // Each name shows once on the page.
-    expect(screen.getAllByText('Sam')).toHaveLength(1)
+    expect(rowNames()).toEqual([
+      'M1st placeMiaTop24 pts12 days in a row',
+      'A2nd placeAlp (you)12 pts1 day in a row',
+      'SSam0 ptsNo streak now',
+    ])
   })
 
   it('has Points as the h1 and in the tab title, and nothing of the household itself', async () => {
@@ -94,19 +112,19 @@ describe('the Points page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Points' })).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Points - ChoreLog'))
     await screen.findByRole('list', { name: 'Points' })
-    // The name, the roles, the actions and the invite code are on the Household page.
+    // The name, the roles, the actions and the invite code are on People.
     expect(screen.queryByText('Flat 4B')).not.toBeInTheDocument()
     expect(screen.queryByText('Owner')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
   })
 
-  it('shows the fridge at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
+  it('shows the trophies at the top, and the podium in the row of the Points heading, hidden from screen readers', async () => {
     setUp('/points')
     await screen.findByRole('list', { name: 'Points' })
 
     const pictures = [...screen.getByRole('banner').querySelectorAll('img')]
-    expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/points-fridge/)
+    expect(pictures.map((image) => image.getAttribute('src')).join(' ')).toMatch(/points-trophies/)
     const row = screen.getByRole('heading', { level: 1, name: 'Points' }).closest('.flex')
     const podium = row.querySelector('.podium')
     // Mia and Alp have points, Sam has none.
@@ -172,7 +190,7 @@ describe('the Points page', () => {
     // "All time" says it: no sentence under it.
     await user.selectOptions(periodChoice(), 'All time')
     expect(await screen.findByText('300 pts')).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('M1st placeMiaTop300 pts')
+    expect(rowNames()[0]).toMatch(/^M1st placeMiaTop300 pts/)
     expect(screen.queryByText(/^Since/)).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=year')).toHaveLength(1)
   })
@@ -195,7 +213,7 @@ describe('the Points page', () => {
 
     expect(await screen.findByText('6 pts')).toBeInTheDocument()
     expect(screen.getByText(/^On Wednesday.*9/)).toBeInTheDocument()
-    expect(rowNames()[0]).toBe('A1st placeAlp (you)Top6 pts')
+    expect(rowNames()[0]).toMatch(/^A1st placeAlp \(you\)Top6 pts/)
     expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=day')).toHaveLength(1)
   })
 
@@ -299,7 +317,9 @@ describe('the Points page', () => {
 
     expect(await screen.findByText('No points yet this month.')).toBeInTheDocument()
     // Nobody is on top with 0 points.
-    expect(rowNames()).toEqual(['AAlp (you)0 pts', 'MMia0 pts'])
+    expect(rowNames()[0]).toMatch(/^AAlp \(you\)0 pts/)
+    expect(rowNames()[1]).toMatch(/^MMia0 pts/)
+    expect(screen.queryByText('Top')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Log a chore' }))
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
@@ -320,11 +340,262 @@ describe('the Points page', () => {
   })
 })
 
+describe('the streaks and prizes on Points', () => {
+  async function findCard() {
+    const heading = await screen.findByRole('heading', { name: 'Your streak' })
+    return within(heading.closest('section'))
+  }
+
+  function prizes(part) {
+    return part
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('.sr-only').textContent)
+      .map((text) => text.replace(' in a row', ''))
+  }
+
+  it('shows your streak with the last 7 days, your longest one and your prizes', async () => {
+    setUp('/points', {
+      'GET /api/group/streaks': streaksAnswer([
+        { id: 1, streak: 2, longest: 12, days: week('xxx..xx') },
+      ]),
+    })
+
+    const card = await findCard()
+    expect(await card.findByText('2 days in a row')).toBeInTheDocument()
+    expect(card.getByText('Longest: 12 days')).toBeInTheDocument()
+    const days = within(card.getByRole('list', { name: 'The last 7 days' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+    // Wednesday 16 to Tuesday 22 December 2026.
+    expect(days).toEqual([
+      'Wed: logged',
+      'Thu: logged',
+      'Fri: logged',
+      'Sat: nothing logged',
+      'Sun: nothing logged',
+      'Mon: logged',
+      'Tue: logged',
+    ])
+    expect(prizes(within(card.getByRole('list', { name: 'Prizes' })))).toEqual([
+      '5 days: won',
+      '10 days: won',
+      '20 days: not yet',
+      '50 days: not yet',
+      '100 days: not yet',
+      '365 days: not yet',
+    ])
+    expect(card.getByText('2 of 6')).toBeInTheDocument()
+    // The prizes stay after a break, and the way to the next one starts again.
+    expect(card.getByText('Next: 20 days')).toBeInTheDocument()
+    expect(card.getByText('18 to go')).toBeInTheDocument()
+  })
+
+  it('does not say the same number twice when this streak is the longest', async () => {
+    setUp('/points', {
+      'GET /api/group/streaks': streaksAnswer([
+        { id: 1, streak: 365, longest: 365, days: week('xxxxxxx') },
+      ]),
+    })
+
+    const card = await findCard()
+    expect(await card.findByText('365 days in a row')).toBeInTheDocument()
+    expect(card.queryByText(/Longest/)).not.toBeInTheDocument()
+    expect(card.getByText('Every prize is won.')).toBeInTheDocument()
+    expect(card.queryByText(/to go/)).not.toBeInTheDocument()
+  })
+
+  it('shows the points when the streaks do not load, and loads them on "Try again"', async () => {
+    const { routes, user } = setUp('/points', {
+      'GET /api/group/streaks': { status: 503, body: { error: 'The database is down.' } },
+    })
+
+    expect(
+      await findMessage('alert', 'Your streak did not load. The database is down.'),
+    ).toBeVisible()
+    expect(screen.getByText('24 pts')).toBeInTheDocument()
+    expect(screen.queryByText(/in a row/)).not.toBeInTheDocument()
+
+    routes['GET /api/group/streaks'] = streaksAnswer(flatStreaks)
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('12 days in a row')).toBeInTheDocument()
+  })
+})
+
+describe('the sheet of a person on Points', () => {
+  const miaTop = {
+    body: {
+      period: 'month',
+      since: monthStart,
+      until: null,
+      timeZone: 'Europe/Oslo',
+      chores: [
+        { id: 10, name: 'Dishes', times: 4, points: 16 },
+        { id: 11, name: 'Mop', times: 1, points: 8 },
+      ],
+    },
+  }
+
+  it('opens with a tap on their row: streak, prizes and top chores of the picked period', async () => {
+    const { user } = setUp('/points', {
+      'GET /api/group/members/2/top-chores?period=month': miaTop,
+    })
+
+    const row = await screen.findByRole('button', { name: /^Mia.*prizes and top chores/ })
+    await user.click(row)
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Mia' }))
+    expect(sheet.getByText('12 days in a row')).toBeInTheDocument()
+    expect(sheet.getByText('2 of 6')).toBeInTheDocument()
+    const chores = await sheet.findByRole('list', { name: 'Top chores' })
+    expect(sheet.getByText('This month')).toBeInTheDocument()
+    expect(
+      within(chores)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Dishes4×4 times16 pts', 'Mop1×1 time8 pts'])
+
+    await user.click(sheet.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(row).toHaveFocus()
+  })
+
+  it('says so when the person has no points in the period', async () => {
+    const { user } = setUp('/points', {
+      'GET /api/group/members/3/top-chores?period=month': {
+        body: { ...miaTop.body, chores: [] },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: /^Sam/ }))
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Sam' }))
+    expect(await sheet.findByText('No points yet this month.')).toBeInTheDocument()
+    expect(sheet.getByText('No streak now')).toBeInTheDocument()
+  })
+
+  it('says it when the person left meanwhile', async () => {
+    const { user } = setUp('/points', {
+      'GET /api/group/members/3/top-chores?period=month': {
+        status: 404,
+        body: { error: 'That person is not in your household.' },
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: /^Sam/ }))
+
+    expect(await findMessage('alert', 'That person is not in your household.')).toBeInTheDocument()
+  })
+})
+
+describe('the past winners', () => {
+  const mia = { id: 2, username: 'Mia', isMember: true, color: 'green' }
+  const alp = { id: 1, username: 'Alp', isMember: true, color: 'blue' }
+  const leo = { id: 9, username: 'Leo', isMember: false, color: null }
+
+  function winnersAnswer(months) {
+    return { body: { timeZone: 'Europe/Oslo', months } }
+  }
+
+  function winnerRows() {
+    return [...screen.getByRole('list', { name: 'Past winners' }).children].map(
+      (row) => row.textContent,
+    )
+  }
+
+  it('are the last 3 months, a tie with both, and someone who left in grey', async () => {
+    // Months of 2024, so each has its year.
+    setUp('/points', {
+      'GET /api/group/winners': winnersAnswer([
+        { month: '2024-11', points: 320, winners: [mia] },
+        { month: '2024-10', points: 280, winners: [alp, mia] },
+        { month: '2024-08', points: 90, winners: [leo] },
+      ]),
+    })
+
+    await screen.findByText('320 pts')
+    expect(winnerRows()).toEqual([
+      'November 2024MMia320 pts',
+      'October 2024AAlpMMia280 pts',
+      'August 2024LLeo90 pts',
+    ])
+    expect(screen.getByText('L')).toHaveClass('bg-muted')
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
+  it('shows the months before on "Show more", with the focus on the first new one', async () => {
+    const months = ['06', '05', '04', '03', '02'].map((month, index) => ({
+      month: `2024-${month}`,
+      points: 100 - index,
+      winners: [mia],
+    }))
+    const { user } = setUp('/points', { 'GET /api/group/winners': winnersAnswer(months) })
+
+    await screen.findByText('100 pts')
+    expect(winnerRows()).toHaveLength(3)
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+
+    expect(winnerRows()).toHaveLength(5)
+    expect(screen.getByText('March 2024').closest('li')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
+  it('says when the first one comes', async () => {
+    setUp('/points')
+
+    expect(
+      await screen.findByText('The first one shows here when this month is over.'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('Points for someone who is alone', () => {
+  const onlyAlp = pointsAnswer('month', [{ id: 1, username: 'Alp', role: 'owner', points: 8 }])
+
+  function setUpAlone(routes = {}) {
+    return setUp('/points', {
+      'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } },
+      'GET /api/group/points?period=month': onlyAlp,
+      'GET /api/group': {
+        body: { group: { ...alpInFlat.group, inviteCode: 'ABCD2345', members: [alpInFlat] } },
+      },
+      ...routes,
+    })
+  }
+
+  it('has an invitation in place of a podium of one, no "Top" and no past winners', async () => {
+    const { user } = setUpAlone()
+
+    expect(await screen.findByRole('heading', { name: 'A race needs two' })).toBeInTheDocument()
+    expect(screen.getByText('8 pts')).toBeInTheDocument()
+    expect(document.querySelectorAll('.podium .step')).toHaveLength(0)
+    expect(screen.queryByText('Top')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Past winners' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Invite someone' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'Invite someone' }))
+    expect(await sheet.findByText('ABCD2345')).toBeInTheDocument()
+  })
+
+  it('keeps the past winners when someone who left was one', async () => {
+    const leo = { id: 9, username: 'Leo', isMember: false, color: null }
+    setUpAlone({
+      'GET /api/group/winners': {
+        body: {
+          timeZone: 'Europe/Oslo',
+          months: [{ month: '2024-11', points: 32, winners: [leo] }],
+        },
+      },
+    })
+
+    expect(await screen.findByText('32 pts')).toBeInTheDocument()
+  })
+})
+
 describe('the period that was picked last', () => {
-  // Away to the profile and back by the tabs, like on the next visit.
+  // Away to People and back by the tabs, like on the next visit.
   async function visitAgain(user, tab = 'Points') {
-    await user.click(screen.getByRole('link', { name: 'Profile' }))
-    await screen.findByRole('heading', { level: 1, name: 'Alp' })
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    await screen.findByRole('heading', { level: 1, name: 'People' })
     await user.click(screen.getByRole('link', { name: tab }))
   }
 
@@ -444,8 +715,8 @@ describe('the points note on the Chores page', () => {
       expect(screen.getByRole('region', { name: 'Points of everyone' })).toHaveTextContent('You 3'),
     )
 
-    await user.click(screen.getByRole('link', { name: 'Profile' }))
-    await screen.findByRole('heading', { level: 1, name: 'Alp' })
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    await screen.findByRole('heading', { level: 1, name: 'People' })
     await user.click(screen.getByRole('link', { name: 'Chores' }))
     expect(await findNote()).toHaveTextContent('You 3')
     expect(periodChoice()).toHaveDisplayValue('This week')

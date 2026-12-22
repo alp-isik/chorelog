@@ -1,10 +1,14 @@
-// The Points page, tab 2: the fridge at the top, the "Points" heading with a
-// podium of the top 3 beside it, and one list of the people on a pinned note,
-// with their points for the period in the heading under it, highest first. The
-// page opens on the period that this person picked last on this phone, here or
+// The Points page, tab 2: the competition at home. The heading with a podium of the top 3,
+// then everyone's points for the period in the heading under it, highest first, on a pinned
+// note, each with their streak. A tap on a person opens their prizes and top chores. Under
+// it your own streak and prizes, and who won the past months. Someone who is alone gets an
+// invitation in place of the race.
+//
+// The page opens on the period that this person picked last on this phone, here or
 // on the note on Chores. The days start in the household's time zone, so
 // everyone sees the same totals.
 
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
@@ -17,8 +21,12 @@ import LoadFailed from '../messages/LoadFailed'
 import { periodText, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import '../points/points-note.css'
+import InviteCard from '../points/InviteCard'
+import PastWinners from '../points/PastWinners'
+import PersonPointsSheet from '../points/PersonPointsSheet'
 import PointsList from '../points/PointsList'
 import { FIRST_POINTS_PERIOD, POINTS_PERIOD } from '../points/pointsPeriod'
+import StreakAndPrizes from '../points/StreakAndPrizes'
 import { EMPTY_TEXTS } from '../points/words'
 
 export default function PointsPage() {
@@ -30,6 +38,16 @@ export default function PointsPage() {
     start: FIRST_POINTS_PERIOD,
   })
   const points = useFetch(`/group/points?${period.query}`)
+  const streaks = useFetch('/group/streaks')
+  const winners = useFetch('/group/winners')
+  // The person whose sheet is open, or null.
+  const [picked, setPicked] = useState(null)
+  const members = points.data?.members ?? []
+  const isAlone = members.length === 1
+  // Alone, only the months that someone else won are a race.
+  const othersWon = winners.data?.months.some((month) =>
+    month.winners.some((winner) => winner.id !== user.id),
+  )
 
   function pointsContent() {
     if (points.error) {
@@ -38,7 +56,6 @@ export default function PointsPage() {
     if (points.loading) {
       return <p className="mt-6 text-muted">Loading…</p>
     }
-    const { members } = points.data
     // The old data stays on screen while a new period loads, so the
     // texts follow the data, not the picked period.
     const top = members[0]?.points ?? 0
@@ -57,7 +74,12 @@ export default function PointsPage() {
         )}
         <div className="points-note note-tall note-colors mt-5 px-4 pt-2 pb-3">
           <span aria-hidden="true" className="note-pins" />
-          <PointsList members={members} userId={user.id} />
+          <PointsList
+            members={members}
+            streaks={streaks.data?.members}
+            userId={user.id}
+            onOpen={setPicked}
+          />
         </div>
       </Reloading>
     )
@@ -65,7 +87,7 @@ export default function PointsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
-      <AppHeader art={<PageArt name="pages/points-fridge" />} />
+      <AppHeader art={<PageArt name="pages/points-trophies" />} />
 
       {/* The podium stands on the heading's baseline, so it adds little height. */}
       <div className="@container mt-4">
@@ -74,13 +96,41 @@ export default function PointsPage() {
             Points
           </h1>
           {/* While a new period loads, the podium shows the last one, like the list. */}
-          <Podium members={points.data?.members ?? []} />
+          <Podium members={isAlone ? [] : members} />
         </div>
       </div>
 
       <PeriodHeading state={period} label="Show points for" />
 
       {pointsContent()}
+      {isAlone && <InviteCard />}
+
+      <section className="card mt-4">
+        {streaks.error ? (
+          <LoadFailed
+            title="Your streak did not load."
+            error={streaks.error}
+            onRetry={streaks.reload}
+          />
+        ) : (
+          <StreakAndPrizes
+            streak={streaks.data?.members.find((member) => member.id === user.id)}
+            title="Your streak"
+            Heading="h2"
+            PrizesHeading="h3"
+          />
+        )}
+      </section>
+      {(!isAlone || othersWon) && <PastWinners winners={winners} members={members} />}
+
+      {picked && (
+        <PersonPointsSheet
+          person={picked}
+          streaks={streaks}
+          query={period.query}
+          onClose={() => setPicked(null)}
+        />
+      )}
     </main>
   )
 }

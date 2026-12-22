@@ -242,11 +242,14 @@ export function StatsIcon() {
   )
 }
 
-export function ProfileIcon() {
+// Two people, one behind the other: everyone at home.
+export function PeopleIcon() {
   return (
     <LineIcon size={TAB_SIZE}>
-      <circle cx="12" cy="8.5" r="3.8" />
-      <path d="M4.5 20 C 5.5 15.5, 18.5 15.5, 19.5 20" />
+      <circle cx="9" cy="8.5" r="3.6" />
+      <path d="M2.5 19.5 C 3.3 14.8, 14.7 14.8, 15.5 19.5" />
+      <path d="M15.4 5.2 A 3.6 3.6 0 0 1 15.4 11.8" />
+      <path d="M17.6 15.2 C 19.8 15.8, 21.1 17.3, 21.5 19.5" />
     </LineIcon>
   )
 }

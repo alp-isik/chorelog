@@ -89,11 +89,11 @@ describe('who can edit the list', () => {
     expect(sentBodies(fetchMock, 'GET', '/api/tasks/archived')).toHaveLength(0)
   })
 
-  it('sends a member who opens an old Manage address to the chores', async () => {
-    setUp({ user: alpInFlat, path: '/admin/chores/10' })
+  it('sends a member who opens the address of the edit list to the chores', async () => {
+    setUp({ user: alpInFlat, path: '/admin' })
 
     expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
   })
 
   it('has one tools row: "Show", the search icon and the pencil, in that order', async () => {
@@ -140,7 +140,7 @@ describe('who can edit the list', () => {
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
   })
 
-  it('opens edit mode from the old Manage address', async () => {
+  it('opens edit mode from its address', async () => {
     setUp({ path: '/admin' })
 
     expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('who can edit the list', () => {
   })
 })
 
-describe('a reload after an old Manage address', () => {
+describe('a reload after the address of the edit list', () => {
   // The browser keeps the state of the address over a reload, and after Back.
   function openApp() {
     return render(
@@ -160,22 +160,21 @@ describe('a reload after an old Manage address', () => {
     )
   }
 
-  it('opens edit mode and the sheet only once', async () => {
+  it('opens edit mode only once', async () => {
     saveToken('tok')
     mockApi({
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/tasks': { body: { tasks: [dishes] } },
       'GET /api/categories': { body: { categories: [kitchen] } },
     })
-    window.history.replaceState(null, '', '/admin/chores/new')
+    window.history.replaceState(null, '', '/admin')
     const { unmount } = openApp()
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Edit Dishes' })).toBeInTheDocument()
 
     unmount()
     openApp()
 
     expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 

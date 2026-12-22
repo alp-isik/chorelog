@@ -28,7 +28,7 @@ export default function PersonSheet({ member, actions, onAction, onClose }) {
   return (
     <Sheet title={member.username} onClose={onClose}>
       {!picked && (
-        <div ref={list} className="mt-4 grid gap-2">
+        <div ref={list} className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
           {actions.map((key) => (
             <button
               key={key}

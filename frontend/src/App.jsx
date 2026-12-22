@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import {
   RequireAdmin,
   RequireGuest,
@@ -9,38 +9,20 @@ import {
 import { useAuth } from './auth/useAuth'
 import HouseholdLayout from './layout/HouseholdLayout'
 import StatusScreen from './layout/StatusScreen'
-import AccountSettingsPage from './pages/AccountSettingsPage'
 import ChoresPage from './pages/ChoresPage'
 import ChoreStatsPage from './pages/ChoreStatsPage'
-import HouseholdPage from './pages/HouseholdPage'
 import HowOftenPage from './pages/HowOftenPage'
 import LoginPage from './pages/LoginPage'
+import PeoplePage from './pages/PeoplePage'
 import PointsPage from './pages/PointsPage'
-import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
+import SettingsPage from './pages/SettingsPage'
 import StartPage from './pages/StartPage'
 import StatsPage from './pages/StatsPage'
 
-// The old addresses of the Manage pages open edit mode on Chores, with the
-// sheet to add or edit a chore, so old links still work. sheet: 'new',
-// 'edit' (the chore id is in the address) or none.
-function OpenEditMode({ sheet }) {
-  const { id } = useParams()
-  const state = { editing: true, sheet: null }
-  if (sheet === 'new') {
-    state.sheet = { mode: 'new', categoryId: '' }
-  }
-  if (sheet === 'edit') {
-    state.sheet = { mode: 'edit', taskId: Number(id) }
-  }
-  return <Navigate to="/" replace state={state} />
-}
-
-// The old address of the logs, which are on Stats now. The picked person
-// (?person=2) stays.
-function OpenStats() {
-  const { search } = useLocation()
-  return <Navigate to={{ pathname: '/stats', search }} replace />
+// The address of the edit list: it opens edit mode on Chores.
+function OpenEditMode() {
+  return <Navigate to="/" replace state={{ editing: true }} />
 }
 
 export default function App() {
@@ -73,18 +55,18 @@ export default function App() {
           <Route element={<HouseholdLayout />}>
             <Route path="/" element={<ChoresPage />} />
             <Route path="/chores/:id" element={<ChoreStatsPage />} />
-            <Route path="/household" element={<HouseholdPage />} />
             <Route path="/points" element={<PointsPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/stats/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/stats/how-often" element={<HowOftenPage />} />
-            <Route path="/stats/logs" element={<OpenStats />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/settings" element={<AccountSettingsPage />} />
+            <Route path="/people" element={<PeoplePage />} />
+            <Route path="/people/settings" element={<SettingsPage />} />
+            {/* Old addresses. */}
+            <Route path="/household" element={<Navigate to="/people" replace />} />
+            <Route path="/profile" element={<Navigate to="/people" replace />} />
+            <Route path="/profile/settings" element={<Navigate to="/people/settings" replace />} />
             <Route element={<RequireAdmin />}>
               <Route path="/admin" element={<OpenEditMode />} />
-              <Route path="/admin/chores/new" element={<OpenEditMode sheet="new" />} />
-              <Route path="/admin/chores/:id" element={<OpenEditMode sheet="edit" />} />
             </Route>
           </Route>
         </Route>

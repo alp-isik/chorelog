@@ -44,12 +44,12 @@ const PICTURES = [
   { name: 'pages/login-door', source: 'login-door', height: 208 },
   { name: 'pages/register-key', source: 'register-key-2', height: 208 },
   { name: 'pages/start-boxes', source: 'start-boxes', height: 176 },
-  { name: 'pages/profile-trophies', source: 'profile-trophies', height: 176 },
+  { name: 'pages/points-trophies', source: 'profile-trophies', height: 176 },
   { name: 'pages/manage-toolbox', source: 'manage-toolbox', height: 176 },
   // The clipboard with ticks and a pencil, on Stats: the household's log book.
   { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
   // The fridge with the star chart, the first of the two on its sheet.
-  { name: 'pages/points-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
+  { name: 'pages/people-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
   // The sheets of category pictures, from left to right.
   ...categories('categories-a', ['cleaning', 'kitchen', 'bathroom', 'laundry']),
   ...categories('categories-b', ['trash', 'cats', 'errands', 'outdoors']),

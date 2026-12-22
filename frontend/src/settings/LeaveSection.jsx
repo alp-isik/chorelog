@@ -1,8 +1,9 @@
-// Leave the household. An owner with others in the household must hand
-// it over first; the last one out closes it.
+// Leave the household, in the settings. An owner with others in the household must hand
+// it over first, on People. The last one out closes it.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Link } from 'react-router'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
@@ -10,13 +11,14 @@ import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import ErrorMessage from '../messages/ErrorMessage'
 
-// name: the household's. members: everyone in it.
-export default function LeaveSection({ name, members }) {
+// members: everyone in the household, or undefined while they load.
+export default function LeaveSection({ members }) {
   const { user, refreshUser } = useAuth()
+  const { name } = user.group
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
-  const isLastOne = members.length === 1
+  const isLastOne = members?.length === 1
   const handOverFirst = mustHandOver(user, members)
 
   // After the leave, the user has no household, and the guards send them
@@ -44,11 +46,16 @@ export default function LeaveSection({ name, members }) {
 
   return (
     <section className="card mt-4">
-      <h2 className="font-marker text-2xl font-bold">Leave</h2>
+      <h3 className="font-marker text-xl font-bold">Leave</h3>
       {handOverFirst && (
-        <p className="mt-1 text-muted">
-          You own this household. To leave it, make someone else the owner first.
-        </p>
+        <>
+          <p className="mt-1 text-muted">
+            You own this household. To leave it, make someone else the owner first.
+          </p>
+          <Link to="/people" className="button-outline mt-3 block text-center">
+            Go to People
+          </Link>
+        </>
       )}
       {!handOverFirst && !confirming && (
         <button

@@ -25,11 +25,11 @@ function expectTabs(bar, names) {
 }
 
 describe('tab bar', () => {
-  it('shows a member Chores, Points, Stats and Profile, with Chores open on the home page', async () => {
+  it('shows a member Chores, Points, Stats and People, with Chores open on the home page', async () => {
     setUp(alpInFlat)
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Points', 'Stats', 'Profile'])
+    expectTabs(bar, ['Chores', 'Points', 'Stats', 'People'])
     expect(bar.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
     expect(bar.getByRole('link', { name: 'Points' })).not.toHaveAttribute('aria-current')
   })
@@ -38,7 +38,7 @@ describe('tab bar', () => {
     const user = setUp({ ...alpInFlat, role: 'admin' })
 
     const bar = await tabBar()
-    expectTabs(bar, ['Chores', 'Points', 'Stats', 'Profile'])
+    expectTabs(bar, ['Chores', 'Points', 'Stats', 'People'])
 
     await user.click(bar.getByRole('link', { name: 'Points' }))
     expect(bar.getByRole('link', { name: 'Points' })).toHaveAttribute('aria-current', 'page')
@@ -55,10 +55,10 @@ describe('tab bar', () => {
     // The first page keeps the browser's own start.
     expect(chores).not.toHaveFocus()
 
-    await user.click((await tabBar()).getByRole('link', { name: 'Profile' }))
-    const profile = await screen.findByRole('heading', { name: 'Alp', level: 1 })
-    await waitFor(() => expect(profile).toHaveFocus())
-    expect(document.title).toBe('Profile - ChoreLog')
+    await user.click((await tabBar()).getByRole('link', { name: 'People' }))
+    const people = await screen.findByRole('heading', { name: 'People', level: 1 })
+    await waitFor(() => expect(people).toHaveFocus())
+    expect(document.title).toBe('People - ChoreLog')
 
     await user.click((await tabBar()).getByRole('link', { name: 'Stats' }))
     const stats = await screen.findByRole('heading', { name: 'Stats', level: 1 })

@@ -201,7 +201,7 @@ async function measureAll(browser, baseURL) {
     console.log('Scroll the chores:', JSON.stringify(scroll))
     await page.evaluate(() => window.scrollTo(0, 0))
 
-    for (const tab of ['Points', 'Profile', 'Chores']) {
+    for (const tab of ['Points', 'People', 'Chores']) {
       const tabLink = page.getByRole('link', { name: tab, exact: true })
       console.log(`Tab ${tab}:`, JSON.stringify(await measureFrames(page, () => tabLink.click())))
     }

@@ -1,10 +1,10 @@
-// The home page in a household: the household's name (a link to the Household page), the
+// The home page in a household: the household's name (a link to People), the
 // points (in the period that this person picked last on this phone, here or on Points), a
 // row of tools (ListTools), and the chores to log, with your usual ones on top.
 //
 // Admins also set up the chores here: the pencil ("Edit list") turns on edit mode
-// (ChoreEditor), and crossed out it turns it off. The addresses under /admin open edit
-// mode too, with a sheet when they ask for one (location state from App.jsx).
+// (ChoreEditor), and crossed out it turns it off. The address /admin opens edit mode
+// too (location state from App.jsx).
 //
 // After a log the search field is empty again, and the found chores stay, so Undo stays
 // in view.
@@ -58,7 +58,7 @@ export default function ChoresPage() {
   // Read with the role, so a person who loses the admin role leaves edit mode.
   const editing = editOn && canEdit
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
-  const [startSheet, setStartSheet] = useState(location.state?.sheet ?? null)
+  const [startSheet, setStartSheet] = useState(null)
   const editSwitch = useRef(null)
   const searchField = useRef(null)
   // The list waits for "Your usual" and the points bar above it, so no row
@@ -66,7 +66,7 @@ export default function ChoresPage() {
   const loading = tasks.loading || usual.loading || points.loading
   useKeptScroll(!loading)
 
-  // An old address opens edit mode once: the browser would keep the state, and
+  // The address /admin opens edit mode once: the browser would keep the state, and
   // open it again after Back or a reload.
   const openedByAddress = location.state?.editing === true
   useEffect(() => {
@@ -251,8 +251,7 @@ export default function ChoresPage() {
       />
       {/* 44 px high for a finger, with the words where a line of text would be. */}
       <Link
-        to="/household"
-        state={{ back: '/' }}
+        to="/people"
         className="-mb-2 flex w-fit max-w-full items-center gap-1 rounded-lg py-2 font-marker text-lg font-bold focus-visible:outline-3 focus-visible:outline-marker"
       >
         <span className="min-w-0 break-words">{user.group.name}</span>

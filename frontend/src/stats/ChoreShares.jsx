@@ -9,6 +9,7 @@ import { FoldIcon } from '../components/icons'
 import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
 import { periodText } from '../period/period'
+import CountText from './CountText'
 import { EMPTY_TEXTS, percentText, timesText } from './words'
 
 const FIRST_OPTIONS = 5
@@ -137,15 +138,5 @@ function DishRow({ label, times }) {
       <span className="min-w-0 break-words">{label}</span>
       <CountText times={times} className="shrink-0" />
     </li>
-  )
-}
-
-// "15×" on screen, like every count, and "15 times" for a screen reader.
-function CountText({ times, className }) {
-  return (
-    <span className={className}>
-      <span aria-hidden="true">{times}×</span>
-      <span className="sr-only">{timesText(times)}</span>
-    </span>
   )
 }

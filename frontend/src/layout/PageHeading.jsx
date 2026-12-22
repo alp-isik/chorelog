@@ -39,7 +39,7 @@ export default function PageHeading({ heading, back, children }) {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="min-w-0 flex-1 font-marker text-4xl font-bold break-words @max-[14rem]:basis-full"
+          className="min-w-0 flex-1 font-marker text-4xl font-bold break-words @max-[14rem]:basis-full @max-[14rem]:text-2xl"
         >
           {children}
         </h1>

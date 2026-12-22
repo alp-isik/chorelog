@@ -1,19 +1,20 @@
-// The people in the household with their roles. "⋯" opens a sheet with the
-// actions the user may take on that person. The API checks the same rules.
+// The other people in the household, each with their color, name and role. "Manage" opens a
+// sheet with what the user may do with that person: it shows only for those with something
+// to do. The API checks the same rules.
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ROLE_NAMES } from '../auth/roles'
-import { MoreIcon } from '../components/icons'
 import PersonMark from '../people/PersonMark'
 import { ACTIONS, actionsFor } from './memberActions'
 import PersonSheet from './PersonSheet'
 
-// members: [{ id, username, role, color }], from /group. focusAfterChange: the
-// heading that takes the focus after a change.
+// members: [{ id, username, role, color }], everyone from /group. me: the user, who has their
+// own card above this list. focusAfterChange: the heading that takes the focus after a change.
 export default function PeopleList({ members, me, focusAfterChange, onChanged }) {
   // The person whose sheet is open, as they were when it opened, or null.
   const [picked, setPicked] = useState(null)
+  const others = members.filter((member) => member.id !== me.id)
 
   // Closes the sheet of this person only: after a slow save, another one may
   // be open.
@@ -50,30 +51,29 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
 
   return (
     <>
-      <ul aria-label="People" className="@container mt-1 -mb-2 divide-y-2 divide-ink/15">
-        {members.map((member) => (
+      <ul aria-label="At home" className="@container mt-1 divide-y-2 divide-ink/15">
+        {others.map((member) => (
           <li
             key={member.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 @max-[12rem]:gap-x-1"
+            className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 @max-[12rem]:gap-x-1"
           >
-            <PersonMark person={member} members={members} className="size-8" />
+            <PersonMark person={member} members={members} className="size-9" />
             {/* With large text, the name has no room beside the mark: it goes under it. */}
-            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-lg @max-[12rem]:order-last @max-[12rem]:basis-full">
-              <span className="min-w-0 font-marker font-bold break-words">
+            <p className="min-w-0 flex-1 @max-[12rem]:order-last @max-[12rem]:basis-full">
+              <span className="block font-marker text-lg leading-snug font-bold break-words">
                 {member.username}
-                {member.id === me.id && <span className="font-normal text-muted"> (you)</span>}
               </span>
-              <span className="text-sm text-muted">{ROLE_NAMES[member.role]}</span>
+              <span className="block text-sm text-muted">{ROLE_NAMES[member.role]}</span>
             </p>
             {actionsFor(me, member).length > 0 && (
               <button
                 type="button"
                 onClick={() => setPicked(member)}
-                aria-label={`Actions for ${member.username}`}
-                title="Actions"
-                className="button-icon ml-auto size-11"
+                aria-label={`Manage ${member.username}`}
+                aria-haspopup="dialog"
+                className="button-outline ml-auto min-h-11"
               >
-                <MoreIcon />
+                Manage
               </button>
             )}
           </li>

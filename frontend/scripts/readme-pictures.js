@@ -31,7 +31,7 @@ const PICTURES = [
     file: 'household.webp',
     phones: [
       { path: '/points', heading: 'Points', theme: 'light' },
-      { path: '/household', heading: 'The Treehouse', theme: 'dark' },
+      { path: '/people', heading: 'People', theme: 'dark' },
     ],
   },
   {

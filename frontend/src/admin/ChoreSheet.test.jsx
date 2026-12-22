@@ -1,6 +1,5 @@
-// The sheet to add or edit a chore in edit mode on Chores, opened from the
-// list and from the old Manage addresses, through the whole app with a fake
-// API.
+// The sheet to add or edit a chore, opened from the list in edit mode on Chores,
+// through the whole app with a fake API.
 
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,7 +38,7 @@ const gym = {
   ],
 }
 
-function setUp(path, tasks = [dishes, gym]) {
+function setUp(tasks = [dishes, gym]) {
   saveToken('tok')
   const routes = {
     'GET /api/auth/me': { body: { user: admin } },
@@ -48,8 +47,20 @@ function setUp(path, tasks = [dishes, gym]) {
     'GET /api/categories': { body: { categories: [kitchen] } },
   }
   const fetchMock = mockApi(routes)
-  renderApp(path)
+  renderApp('/')
   return { routes, fetchMock, user: userEvent.setup() }
+}
+
+// Taps the pencil of the list, then "Add a chore" at its end, under Other.
+async function openNewSheet(user) {
+  await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+  await user.click(await screen.findByRole('button', { name: 'Add a chore' }))
+}
+
+// Taps the pencil of the list, then the one of the chore.
+async function openEditSheet(user, name) {
+  await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+  await user.click(screen.getByRole('button', { name: `Edit ${name}` }))
 }
 
 // Opens the list to pick from in the add form. Every chore has points first.
@@ -60,7 +71,8 @@ async function openNewList(user, points = '6') {
 
 describe('adding a chore', () => {
   it('gives a dinner without a list of its own the kinds of dinner', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Lage middag' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Lage middag')
@@ -81,7 +93,8 @@ describe('adding a chore', () => {
   })
 
   it('sends a fixed-points chore in one POST, then closes and says what it added', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), ' Vacuum ')
@@ -106,7 +119,8 @@ describe('adding a chore', () => {
   })
 
   it('sends "No category" as null', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
@@ -118,7 +132,8 @@ describe('adding a chore', () => {
   })
 
   it('sends a chore with a list, where a name without points gets the points of the chore', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
 
     await openNewList(user)
@@ -141,7 +156,8 @@ describe('adding a chore', () => {
   })
 
   it('sends a chore where everyone adds to the list with an empty list, but only then', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 31, name: 'Make dinner' } } }
 
     await openNewList(user, '2')
@@ -160,7 +176,8 @@ describe('adding a chore', () => {
   })
 
   it('starts with the name, and shows the list to pick from only after a tap', async () => {
-    const { user } = setUp('/admin/chores/new')
+    const { user } = setUp()
+    await openNewSheet(user)
 
     const sheet = await screen.findByRole('dialog', { name: 'Add a chore' })
     await within(sheet).findByLabelText('Name')
@@ -181,7 +198,8 @@ describe('adding a chore', () => {
   })
 
   it('shows the total while you type and pick', async () => {
-    const { user } = setUp('/admin/chores/new')
+    const { user } = setUp()
+    await openNewSheet(user)
     await screen.findByLabelText('Name')
     const priority = screen.getByRole('group', { name: 'Priority' })
     const total = priority.querySelector('output')
@@ -209,7 +227,8 @@ describe('adding a chore', () => {
   })
 
   it('stops a blank name before the API sees it', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/new')
+    const { fetchMock, user } = setUp()
+    await openNewSheet(user)
 
     // Only spaces passes the browser's "required" check, so the page checks it.
     await user.type(await screen.findByLabelText('Name'), '   ')
@@ -223,7 +242,8 @@ describe('adding a chore', () => {
   })
 
   it('takes at most 100 points, to keep the points fair', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
@@ -240,7 +260,8 @@ describe('adding a chore', () => {
   })
 
   it('takes at most 100 points for an option', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/new')
+    const { fetchMock, user } = setUp()
+    await openNewSheet(user)
 
     await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
@@ -255,7 +276,8 @@ describe('adding a chore', () => {
   })
 
   it('refuses two options with the same name, also in other case and with spaces', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/new')
+    const { fetchMock, user } = setUp()
+    await openNewSheet(user)
 
     await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
@@ -270,7 +292,8 @@ describe('adding a chore', () => {
   })
 
   it('marks the option field that is wrong, for screen readers', async () => {
-    const { user } = setUp('/admin/chores/new')
+    const { user } = setUp()
+    await openNewSheet(user)
 
     await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
@@ -288,7 +311,8 @@ describe('adding a chore', () => {
   })
 
   it('drops the option error when an option is removed', async () => {
-    const { user } = setUp('/admin/chores/new')
+    const { user } = setUp()
+    await openNewSheet(user)
 
     await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
@@ -309,7 +333,8 @@ describe('adding a chore', () => {
   })
 
   it.each(['1.5', '1,5', '-2'])('refuses %s points, and keeps what was typed', async (typed) => {
-    const { fetchMock, user } = setUp('/admin/chores/new')
+    const { fetchMock, user } = setUp()
+    await openNewSheet(user)
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
     await user.type(screen.getByLabelText('Points'), typed)
@@ -324,7 +349,8 @@ describe('adding a chore', () => {
   })
 
   it('sends the same id when the answer got lost and the person tries again', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
     routes['POST /api/tasks'] = () => {
       throw new TypeError('Failed to fetch')
     }
@@ -343,7 +369,8 @@ describe('adding a chore', () => {
   })
 
   it('a slow save leaves the next sheet open, with its text', async () => {
-    const { routes, user } = setUp('/admin/chores/new')
+    const { routes, user } = setUp()
+    await openNewSheet(user)
     let answer
     routes['POST /api/tasks'] = () => new Promise((resolve) => (answer = resolve))
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
@@ -363,7 +390,8 @@ describe('adding a chore', () => {
 
 describe('editing a chore', () => {
   it('opens with the saved values and sends only what changed, in one PATCH', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/10')
+    const { routes, fetchMock, user } = setUp()
+    await openEditSheet(user, 'Dishes')
     routes['PATCH /api/tasks/10'] = { body: { task: dishes } }
 
     const name = await screen.findByLabelText('Name')
@@ -383,7 +411,8 @@ describe('editing a chore', () => {
   })
 
   it('keeps the typed text when the list fails to load again', async () => {
-    const { routes, user } = setUp('/admin/chores/11')
+    const { routes, user } = setUp()
+    await openEditSheet(user, 'Gym')
     routes['PATCH /api/tasks/11'] = { status: 404, body: { error: 'This chore is gone already.' } }
     const name = await screen.findByRole('textbox', { name: 'Name' })
     await user.type(name, ' at home')
@@ -397,7 +426,8 @@ describe('editing a chore', () => {
   })
 
   it('has no names of the list: it says where they change', async () => {
-    setUp('/admin/chores/11')
+    const { user } = setUp()
+    await openEditSheet(user, 'Gym')
 
     expect(await screen.findByText(/tap "Log", then the pencil\.$/)).toBeInTheDocument()
     expect(within(screen.getByRole('dialog')).getAllByRole('textbox')).toHaveLength(1)
@@ -413,7 +443,8 @@ describe('editing a chore', () => {
         { id: 6, label: 'Feast', points: 9, followsPoints: false, isActive: true },
       ],
     }
-    const { user } = setUp('/admin/chores/11', [meal])
+    const { user } = setUp([meal])
+    await openEditSheet(user, 'Gym')
 
     const points = await screen.findByLabelText('Points')
     expect(screen.getByText('= 2–9 pts')).toBeInTheDocument()
@@ -424,7 +455,8 @@ describe('editing a chore', () => {
   })
 
   it('tells a save that failed after the person went to another page', async () => {
-    const { routes, user } = setUp('/admin/chores/10')
+    const { routes, user } = setUp()
+    await openEditSheet(user, 'Dishes')
     let answer
     routes['PATCH /api/tasks/10'] = () => new Promise((resolve) => (answer = resolve))
     await user.type(await screen.findByLabelText('Name'), ' and pans')
@@ -442,23 +474,25 @@ describe('editing a chore', () => {
   })
 
   it('shows the error and loads again on "Try again"', async () => {
-    const { routes, user } = setUp('/admin/chores/10')
+    const { routes, user } = setUp()
     routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is not available.' } }
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await openEditSheet(user, 'Dishes')
 
     const sheet = await screen.findByRole('dialog', { name: 'Dishes' })
     expect(within(sheet).getByLabelText('Name')).toHaveValue('Dishes')
   })
 
   it('says so when the categories did not load, and keeps the chore editable', async () => {
-    const { routes, user } = setUp('/admin/chores/10')
+    const { routes, user } = setUp()
     routes['GET /api/categories'] = {
       status: 503,
       body: { error: 'The database is not available.' },
     }
+    await openEditSheet(user, 'Dishes')
 
     expect(
       await findMessage('alert', "The categories did not load, so the category can't be picked"),
@@ -470,15 +504,20 @@ describe('editing a chore', () => {
     expect(await screen.findByRole('option', { name: 'Kitchen' })).toBeInTheDocument()
   })
 
-  it('says so when the chore is not in the active list', async () => {
-    setUp('/admin/chores/99')
+  it('says so when someone else archived the chore meanwhile', async () => {
+    const { routes, user } = setUp()
+    await openEditSheet(user, 'Dishes')
+    routes['PATCH /api/tasks/10'] = { status: 404, body: { error: 'This chore is gone already.' } }
+    routes['GET /api/tasks'] = { body: { tasks: [gym] } }
+    await user.type(await screen.findByLabelText('Name'), ' and pans')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
 
     const sheet = await screen.findByRole('dialog', { name: 'Edit chore' })
     expect(await within(sheet).findByText('Not here. It may be archived.')).toBeInTheDocument()
   })
 
   it('opens from the pencil on the list, and gives the focus back to it on close', async () => {
-    const { user } = setUp('/')
+    const { user } = setUp()
 
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     const pencil = screen.getByRole('button', { name: 'Edit Dishes' })
@@ -491,7 +530,7 @@ describe('editing a chore', () => {
   })
 
   it('opens "Add a chore" with the category of its place in the list', async () => {
-    const { user } = setUp('/')
+    const { user } = setUp()
 
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     await user.click(await screen.findByRole('button', { name: 'Add a chore to Kitchen' }))
@@ -501,7 +540,8 @@ describe('editing a chore', () => {
   })
 
   it('lets everyone add to the list of a chore, at points the admin sets', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
+    const { routes, fetchMock, user } = setUp()
+    await openEditSheet(user, 'Gym')
     routes['PATCH /api/tasks/11'] = { body: { task: gym } }
 
     const everyone = await screen.findByLabelText('Everyone can add to the list, like a new dish')

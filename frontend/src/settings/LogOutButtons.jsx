@@ -34,7 +34,7 @@ export default function LogOutButtons() {
 
   return (
     <section className="card mt-4">
-      <h2 className="font-marker text-2xl font-bold">Log out</h2>
+      <h3 className="font-marker text-xl font-bold">Log out</h3>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
         <button type="button" onClick={logout} className="button-outline">
           Log out

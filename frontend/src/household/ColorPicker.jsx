@@ -1,4 +1,4 @@
-// "Your color": the 8 colors, on the profile page. A tap shows the pick at
+// "Your color": the 8 colors, on the People page. A tap shows the pick at
 // once and saves it. When the save fails, your old color is back, with the reason
 // under the dots. A color that someone else has shows their mark, as in the logs,
 // and can't be picked.
@@ -9,7 +9,6 @@ import { apiRequest } from '../api/request'
 import { useAuth } from '../auth/useAuth'
 import { TickIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
-import LoadFailed from '../messages/LoadFailed'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { PERSON_COLORS } from '../people/markOf'
 import PersonMark from '../people/PersonMark'
@@ -30,17 +29,8 @@ export default function ColorPicker({ household }) {
   const { showBriefly } = useMessages()
   const tellIfGone = useTellIfGone()
 
-  if (household.error) {
-    return (
-      <LoadFailed
-        title="The colors did not load."
-        error={household.error}
-        onRetry={household.reload}
-      />
-    )
-  }
-
-  // The 8 dots show while the household loads, so the page does not jump.
+  // The 8 dots show while the household loads, so the page does not jump. When it did not
+  // load, they stay, and the list of people says why.
   const members = household.data?.group.members ?? []
   const others = members.filter((member) => member.id !== user.id)
   const shown = picked ?? user.color
@@ -103,7 +93,7 @@ export default function ColorPicker({ household }) {
   return (
     <div className="mt-3">
       {/* min-w-0: a fieldset is else as wide as its longest word. */}
-      <fieldset ref={fieldset} disabled={household.loading} className="@container -mx-1 min-w-0">
+      <fieldset ref={fieldset} disabled={!household.data} className="@container -mx-1 min-w-0">
         <legend className="ml-1 font-bold">Your color</legend>
         <p className="ml-1 text-muted">Everyone sees it. A letter means it is taken.</p>
         {/* 20rem: room for 8 tap areas of 40 by 48 px. Else 2 rows of 4, and 2 in a

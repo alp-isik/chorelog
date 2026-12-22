@@ -2,16 +2,7 @@
 // chore matches the search. An admin can add one, a member reads who can.
 
 import AddMissingChore from '../admin/AddMissingChore'
-import { isAdmin } from '../auth/roles'
-
-// "Kim or Sam". members: the people in the household, or undefined when they did not load.
-function adminNames(members = []) {
-  const names = members.filter(isAdmin).map((member) => member.username)
-  if (names.length === 0) {
-    return 'an admin'
-  }
-  return new Intl.ListFormat('en', { type: 'disjunction' }).format(names)
-}
+import { adminNames } from '../auth/roles'
 
 export function NoChoresYet({ canEdit, members, onAddFirst }) {
   if (!canEdit) {

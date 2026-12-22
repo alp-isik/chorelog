@@ -61,16 +61,16 @@ Paths in this part are inside `frontend/`. A test sits next to the file it tests
 | **The parts of one page or one feature** | |
 | `src/auth/` | Who is logged in (`AuthProvider`, `useAuth`), the route guards, the roles, and the frame of the login and register pages. |
 | `src/start/` | The page for someone with no household: start one, or join with a code. |
-| `src/invite/` | The invite code and its link: showing, sharing and reading them. |
+| `src/invite/` | Inviting someone: the button, its sheet with the link and the code, sharing them, and reading a code from a link. |
 | `src/chores/` | The Chores page: the list, a row with its Log and Undo buttons, "Show", the search, "Your usual", and what a chore is worth. |
 | `src/logsheet/` | The sheet behind "Log" and "⋯": the names to pick, the amount, the note and the day, and the pencil for one name. |
 | `src/admin/` | Edit mode on the Chores page: the edit list, the sheet with the chore forms, categories and the chooser for their picture, archived chores, and the form checks. |
 | `src/categories/` | A category: its heading, its picture (`categoryLibrary.js` has all of them), and the chores in groups. |
-| `src/points/` | The points note on the Chores page, the points list on the Points page, and the period they share. |
-| `src/household/` | The Household page: the name and the time zone, the people with their roles and the actions on them, the invite code, and leaving. |
+| `src/points/` | The points note on the Chores page, the period they share, and the parts of the Points page: the list, the streak with its prizes, the sheet of a person, the past winners. |
+| `src/household/` | The People page: you with your color, everyone at home with their role, and the actions on them. |
 | `src/stats/` | How often each chore was done, and the page of one chore. |
 | `src/logbook/` | The list of logs by day, with Remove in edit mode, its paging, and the words of a log. |
-| `src/profile/` | The profile page (your color, the last 7 days, the prizes, the streak) and the account settings. |
+| `src/settings/` | The settings: your account, the household's name and time zone, and leaving. |
 | **What every page uses** | |
 | `src/layout/` | The frame around a page: the header, the tab bar, the heading with the arrow back, the light/dark button. |
 | `src/components/` | Building blocks: a sheet, a form field, a confirm step, edit mode, the icons. |

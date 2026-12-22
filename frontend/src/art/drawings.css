@@ -61,7 +61,7 @@
   transform: translateY(calc(10 / 144 * 100%));
 }
 
-/* The cottage at the top of the Household page, in the place of a painted
+/* The cottage at the top of the settings, in the place of a painted
    picture on the other pages, with sizes in px like those. */
 .cottage {
   display: block;
@@ -101,7 +101,7 @@
   --step-side: color-mix(in srgb, var(--step), var(--pencil) 22%);
 }
 
-/* A prize on Profile. Won: gold with a red and a blue ribbon. */
+/* A prize on Points. Won: gold with a red and a blue ribbon. */
 .rosette {
   --gold: #ffb527;
   --ribbon-red: #f46c55;

@@ -24,7 +24,7 @@ export const alpInFlat = {
   group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
 }
 
-// Chores, Points, Household and Stats load these. Tests that don't care about them get empty lists.
+// Chores, Points, People and Stats load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
   'GET /api/tasks': { body: { tasks: [] } },
   'GET /api/completions/page': { body: { completions: [], next: null } },
@@ -39,6 +39,8 @@ const defaultRoutes = {
       },
     },
   },
+  'GET /api/group/streaks': { body: { timeZone: 'Europe/Oslo', members: [] } },
+  'GET /api/group/winners': { body: { timeZone: 'Europe/Oslo', months: [] } },
   'GET /api/completions?days=30': { body: { completions: [] } },
   'GET /api/group/points?period=all': {
     body: { period: 'all', since: null, timeZone: 'UTC', members: [] },

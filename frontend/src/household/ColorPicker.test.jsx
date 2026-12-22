@@ -1,4 +1,4 @@
-// "Your color" on the profile page, through the whole app with a fake API: the
+// "Your color" on the People page, through the whole app with a fake API: the
 // picks, the colors that others have, a failed save and the keyboard.
 
 import { screen, waitFor, within } from '@testing-library/react'
@@ -21,7 +21,6 @@ function setUp({ members = [me, nora], routes: extra = {} } = {}) {
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group': groupAnswer(members),
-    'GET /api/completions': { body: { completions: [] } },
     'PATCH /api/group/my-color': ({ body }) => {
       saveColor(JSON.parse(body).color)
       return { body: {} }
@@ -33,7 +32,7 @@ function setUp({ members = [me, nora], routes: extra = {} } = {}) {
     routes['GET /api/group'] = groupAnswer([{ ...me, color }, ...members.slice(1)])
   }
   const fetchMock = mockApi(routes)
-  renderApp('/profile')
+  renderApp('/people')
   const sent = () => sentBodies(fetchMock, 'PATCH', '/api/group/my-color').map(({ color }) => color)
   return { routes, sent, saveColor, user: userEvent.setup() }
 }
@@ -212,14 +211,15 @@ describe('your color', () => {
     expect(free.map((radio) => radio.getAttribute('aria-label'))).toEqual(['Blue'])
   })
 
-  it('says it when the colors of the others do not load, and tries again', async () => {
+  it('offers no color while the household did not load, and works after "Try again"', async () => {
     const { routes, user } = setUp({
       routes: {
         'GET /api/group': { status: 503, body: { error: 'The database is not available.' } },
       },
     })
 
-    expect(await findMessage('alert', 'The colors did not load.')).toBeInTheDocument()
+    expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Pink' })).toBeDisabled()
     routes['GET /api/group'] = groupAnswer([me, nora])
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 

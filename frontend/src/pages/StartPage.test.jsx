@@ -305,7 +305,7 @@ describe('household start page', () => {
 
     await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
     await user.click(screen.getByRole('button', { name: 'Start household' }))
-    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+    await user.click(await screen.findByRole('button', { name: 'Copy the link' }))
 
     expect(await findMessage('status', 'Link copied')).toBeInTheDocument()
     expect(await navigator.clipboard.readText()).toBe(

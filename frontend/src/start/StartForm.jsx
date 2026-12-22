@@ -30,7 +30,7 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
     setError(null)
     setSending(true)
     // The phone's time zone decides when a day and a week start. Admins can
-    // change it on the Household page.
+    // change it in the settings.
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
     try {
       const data = await apiRequest('/group', {

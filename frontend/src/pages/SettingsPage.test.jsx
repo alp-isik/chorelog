@@ -1,6 +1,6 @@
-// The account settings: the name, email and password changes, log out, log
-// out everywhere and the account delete. Through the whole app with a fake
-// API. Leaving the household is in src/household/household.test.jsx.
+// The settings: your name, email and password, log out, log out everywhere and
+// the account delete, then the household's name and time zone, and leaving it.
+// Through the whole app with a fake API.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -10,56 +10,55 @@ import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/
 
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const alp = { id: 1, username: 'Alp', role: 'member' }
+const sam = { id: 3, username: 'Sam', role: 'member' }
 
-function setUp({ routes: extra = {} } = {}) {
+// role: Alp's role.
+function setUp({ role = 'member', timeZone = 'Europe/Oslo', members, routes: extra = {} } = {}) {
   saveToken('tok')
+  const group = { ...alpInFlat.group, timeZone }
   const routes = {
-    'GET /api/auth/me': { body: { user: alpInFlat } },
+    'GET /api/auth/me': { body: { user: { ...alpInFlat, role, group } } },
     'GET /api/group': {
-      body: {
-        group: {
-          id: 3,
-          name: 'Flat 4B',
-          timeZone: 'Europe/Oslo',
-          inviteCode: null,
-          members: [mia, alp],
-        },
-      },
+      body: { group: { ...group, inviteCode: null, members: members ?? [mia, { ...alp, role }] } },
     },
     ...extra,
   }
   const fetchMock = mockApi(routes)
-  renderApp('/profile/settings')
+  renderApp('/people/settings')
   return { routes, fetchMock, user: userEvent.setup() }
+}
+
+function loads(fetchMock, url) {
+  return sentBodies(fetchMock, 'GET', url).length
 }
 
 function section(name) {
   return screen.getByRole('heading', { name }).closest('section')
 }
 
-describe('account settings', () => {
-  it('goes back to the profile with the arrow, and keeps the Profile tab open', async () => {
-    const { user } = setUp({
-      routes: {
-        'GET /api/group/points?period=month': {
-          body: { period: 'month', since: null, timeZone: 'Europe/Oslo', members: [] },
-        },
-        'GET /api/group/points?period=all': {
-          body: { period: 'all', since: null, timeZone: 'Europe/Oslo', members: [] },
-        },
-        'GET /api/completions': { body: { completions: [] } },
-      },
-    })
+describe('the settings page', () => {
+  it('has two groups, "You" and "The household", and goes back to People with the arrow', async () => {
+    const { user } = setUp({ role: 'admin' })
 
-    await screen.findByRole('heading', { level: 1, name: 'Account settings' })
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    const you = within(screen.getByRole('region', { name: 'You' }))
+    const household = within(screen.getByRole('region', { name: 'The household' }))
+    expect(you.getByRole('textbox', { name: 'Your name' })).toHaveValue('Alp')
+    expect(you.getByRole('button', { name: 'Log out' })).toBeInTheDocument()
+    expect(await you.findByRole('button', { name: 'Delete account' })).toBeInTheDocument()
+    expect(household.getByRole('textbox', { name: 'Household name' })).toHaveValue('Flat 4B')
+    expect(household.getByRole('button', { name: 'Leave household' })).toBeInTheDocument()
+    // The color is on People.
+    expect(screen.queryByRole('group', { name: 'Your color' })).not.toBeInTheDocument()
+
     const tabs = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(tabs.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page')
-
-    await user.click(screen.getByRole('link', { name: 'Back to profile' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alp' })).toHaveFocus()
-    expect(screen.queryByRole('textbox', { name: 'Your name' })).not.toBeInTheDocument()
+    expect(tabs.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('link', { name: 'Back to People' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'People' })).toHaveFocus()
   })
+})
 
+describe('you', () => {
   it('changes your name and loads the user again', async () => {
     const { routes, fetchMock, user } = setUp({
       routes: { 'PATCH /api/auth/me': { body: { user: { id: 1, username: 'Alpi' } } } },
@@ -72,9 +71,9 @@ describe('account settings', () => {
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, username: 'Alpi' } } }
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    // The Save button goes away: the focus moves to the heading.
+    // The Save button goes away: the focus moves to the heading of the group.
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Account settings' })).toHaveFocus(),
+      expect(screen.getByRole('heading', { level: 2, name: 'You' })).toHaveFocus(),
     )
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/me')).toEqual([{ username: 'Alpi' }])
     expect(await findMessage('status', 'Saved Alpi.')).toBeInTheDocument()
@@ -213,7 +212,7 @@ describe('account settings', () => {
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     expect(getToken()).toBe('tok')
-    expect(screen.getByRole('heading', { name: 'Account settings' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 
   it('deletes the account with the password, then logs out', async () => {
@@ -275,10 +274,8 @@ describe('account settings', () => {
     expect(screen.getByRole('button', { name: 'Delete account' })).toHaveFocus()
   })
 
-  it('an owner with others must hand the household over before a delete, on the Household page', async () => {
-    const { user } = setUp({
-      routes: { 'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } } },
-    })
+  it('an owner with others must hand the household over before a delete, on People', async () => {
+    const { user } = setUp({ role: 'owner', members: [{ ...alp, role: 'owner' }, sam] })
 
     expect(
       await screen.findByText(
@@ -287,19 +284,143 @@ describe('account settings', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Go to the household' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Back to account settings' }))
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Account settings' }),
-    ).toBeInTheDocument()
+    await user.click(within(section('Delete account')).getByRole('link', { name: 'Go to People' }))
+    expect(await screen.findByRole('button', { name: 'Manage Sam' })).toBeInTheDocument()
+  })
+})
+
+describe('the household', () => {
+  it('saves a new name on its own, loads the user again and moves the focus on', async () => {
+    const { routes, fetchMock, user } = setUp({ role: 'owner' })
+    routes['PATCH /api/group'] = () => {
+      const home = { ...alpInFlat, role: 'owner', group: { ...alpInFlat.group, name: 'Home' } }
+      routes['GET /api/auth/me'] = { body: { user: home } }
+      return { body: {} }
+    }
+    const field = await screen.findByRole('textbox', { name: 'Household name' })
+    // "Save" comes with a change.
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+
+    await user.clear(field)
+    await user.type(field, '  Home ')
+    const meLoads = loads(fetchMock, '/api/auth/me')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await findMessage('status', 'Saved Home.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ name: 'Home' }])
+    expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1)
+    expect(screen.getByRole('heading', { level: 2, name: 'The household' })).toHaveFocus()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument(),
+    )
   })
 
-  it('has no color and no way to leave: those are on Profile and on the Household page', async () => {
-    setUp()
+  it('refuses a name of only spaces, and marks the field', async () => {
+    const { fetchMock, user } = setUp({ role: 'admin' })
+    const field = await screen.findByRole('textbox', { name: 'Household name' })
 
-    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument()
+    await user.clear(field)
+    await user.type(field, '   ')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await findMessage('alert', 'Give the household a name.')).toBeInTheDocument()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([])
+  })
+
+  it('saves a new time zone on its own, and lists the zone of now also when the browser does not know it', async () => {
+    const { routes, fetchMock, user } = setUp({ role: 'owner', timeZone: 'UTC' })
+    routes['PATCH /api/group'] = { body: {} }
+    const zone = await screen.findByRole('combobox', { name: 'Time zone' })
+    expect(zone).toHaveValue('UTC')
+    expect(zone).toHaveAccessibleDescription('The week resets on Monday at midnight in this zone.')
+
+    await user.selectOptions(zone, 'Asia/Tokyo')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await findMessage('status', 'Saved Asia/Tokyo.')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ timeZone: 'Asia/Tokyo' }])
+  })
+
+  it('a member reads the name and the zone, and who can change them', async () => {
+    setUp({ members: [mia, alp, { ...sam, role: 'admin' }] })
+
+    expect(await screen.findByText('To change it, ask Mia or Sam.')).toBeInTheDocument()
+    const household = within(screen.getByRole('region', { name: 'The household' }))
+    expect(household.getByText('Flat 4B')).toBeInTheDocument()
+    expect(
+      household.getByText(/^The week resets on Monday at midnight, Europe\/Oslo/),
+    ).toBeVisible()
+    expect(household.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(household.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('says when the people do not load, and shows the rest after "Try again"', async () => {
+    const { routes, user } = setUp({
+      routes: { 'GET /api/group': { status: 503, body: { error: 'The database is down.' } } },
+    })
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Your color' })).not.toBeInTheDocument()
+
+    routes['GET /api/group'] = { body: { group: { ...alpInFlat.group, members: [mia, alp] } } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Leave household' })).toBeInTheDocument()
+  })
+})
+
+describe('leaving the household', () => {
+  it("doesn't let an owner leave while others are in the household", async () => {
+    setUp({
+      role: 'owner',
+      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
+    })
+
+    expect(
+      await screen.findByText(/^You own this household. To leave it, make someone else the owner/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
+  })
+
+  it('warns the last one that the household closes', async () => {
+    const { user } = setUp({
+      role: 'owner',
+      members: [{ id: 1, username: 'Alp', role: 'owner' }],
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
+
+    expect(screen.getByText(/You are the last one here/)).toBeInTheDocument()
+  })
+
+  it('clears the error of a failed leave on "Cancel"', async () => {
+    const { routes, user } = setUp({
+      members: [mia, { id: 1, username: 'Alp', role: 'member' }],
+    })
+    routes['POST /api/group/leave'] = { status: 503, body: { error: 'The database is down.' } }
+    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
+    await user.click(screen.getByRole('button', { name: 'Leave household' }))
+    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
+  })
+
+  it('leaves after the confirm step and goes to the start page', async () => {
+    const { routes, user } = setUp({
+      members: [mia, { id: 1, username: 'Alp', role: 'member' }],
+    })
+    routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
+
+    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
+    expect(screen.getByText(/Leave Flat 4B\?/)).toBeInTheDocument()
+    routes['GET /api/auth/me'] = {
+      body: { user: { ...alpInFlat, role: null, groupId: null, group: null } },
+    }
+    const confirm = screen.getAllByRole('button', { name: 'Leave household' }).at(-1)
+    await user.click(confirm)
+
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
   })
 })

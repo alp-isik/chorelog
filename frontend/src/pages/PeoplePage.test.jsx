@@ -1,6 +1,6 @@
-// The Household page: the way to it, who sees what, the role changes with their
-// confirm step, the invite code, editing and leaving. Through the whole app with
-// a fake API. The points are in src/pages/PointsPage.test.jsx.
+// The People page: the ways to it, you on top, who sees what, the role changes with
+// their confirm step, and the invite sheet. Through the whole app with a fake API. The
+// colors are in src/household/ColorPicker.test.jsx, leaving in SettingsPage.test.jsx.
 
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -29,7 +29,7 @@ function setUp({
   members,
   inviteCode = 'ABCD2345',
   timeZone = 'Europe/Oslo',
-  path = '/household',
+  path = '/people',
 }) {
   const me = { ...alpInFlat, role, group: { ...alpInFlat.group, timeZone } }
   saveToken('tok')
@@ -62,13 +62,13 @@ function loads(fetchMock, url) {
 
 // The person's row in the list of people.
 function row(name) {
-  const people = screen.getByRole('list', { name: 'People' })
+  const people = screen.getByRole('list', { name: 'At home' })
   return within(people).getByText(name).closest('li')
 }
 
 // Opens the sheet of a person and gives its content.
 async function openActions(user, name) {
-  await user.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
+  await user.click(await screen.findByRole('button', { name: `Manage ${name}` }))
   return within(screen.getByRole('dialog', { name }))
 }
 
@@ -76,40 +76,72 @@ function buttonNames(sheet) {
   return sheet.getAllByRole('button').map((button) => button.textContent || button.title)
 }
 
-describe('the way to the Household page', () => {
-  it('is the household name on Chores, and the arrow goes back there. The Chores tab stays open', async () => {
+// Opens the sheet behind the big button and gives its content.
+async function openInvite(user) {
+  await user.click(await screen.findByRole('button', { name: 'Invite someone' }))
+  return within(screen.getByRole('dialog', { name: 'Invite someone' }))
+}
+
+describe('the way to People', () => {
+  it('is its tab, and the household name on Chores', async () => {
     const { user } = setUp({ members: [mia, sam], path: '/' })
 
     await user.click(await screen.findByRole('link', { name: 'Flat 4B' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toHaveFocus()
-    expect(document.title).toBe('Flat 4B - Household - ChoreLog')
+    expect(await screen.findByRole('heading', { level: 1, name: 'People' })).toHaveFocus()
+    expect(document.title).toBe('People - ChoreLog')
     const tabs = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(tabs.getByRole('link', { name: 'Chores' })).toHaveAttribute('aria-current', 'page')
+    expect(tabs.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
+  })
 
-    await user.click(screen.getByRole('link', { name: 'Back to Chores' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chores' })).toBeInTheDocument()
+  it.each([
+    ['/household', 'People'],
+    ['/profile', 'People'],
+    ['/profile/settings', 'Settings'],
+  ])('moves the old address %s to %s', async (path, name) => {
+    setUp({ members: [mia, sam], path })
+
+    expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()
+  })
+
+  it('has a gear that opens the settings', async () => {
+    const { user } = setUp({ members: [mia, sam] })
+
+    await user.click(await screen.findByRole('link', { name: 'Settings' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toHaveFocus()
+    expect(document.title).toBe('Settings - ChoreLog')
   })
 })
 
-describe('household page: name and time zone, people, invite code', () => {
-  it('shows a member the people and their roles, with no points, no code and no actions', async () => {
+describe('the People page', () => {
+  it('shows a member who is at home with their role, you on top, and nothing they cannot do', async () => {
     setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }, sam] })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
     await screen.findByText('Sam')
-    expect(screen.getByText(/resets Monday, Oslo time$/)).toBeInTheDocument()
-    expect(row('Mia')).toHaveTextContent('Owner')
-    expect(row('Alp')).toHaveTextContent('Alp (you)Member')
-    expect(within(screen.getByRole('main')).queryByText(/pts/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Copy the code' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Share invite' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Actions for/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit household' })).not.toBeInTheDocument()
+    const you = within(screen.getByRole('region', { name: 'You' }))
+    expect(you.getByRole('heading', { name: /^Alp/ })).toBeInTheDocument()
+    expect(you.getByText('Member')).toBeInTheDocument()
+    expect(you.getByText('A')).toHaveClass('bg-person-blue')
+    expect(you.getByRole('group', { name: 'Your color' })).toBeInTheDocument()
+    // You are not in the list again.
+    const people = within(screen.getByRole('list', { name: 'At home' })).getAllByRole('listitem')
+    expect(people.map((item) => item.textContent)).toEqual(['MMiaOwner', 'SSamMember'])
+    expect(screen.queryByRole('button', { name: /^Manage/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Invite someone' })).not.toBeInTheDocument()
+    expect(screen.getByText('To invite someone, ask Mia.')).toBeInTheDocument()
+    // The points and the streaks are on Points.
+    expect(within(screen.getByRole('main')).queryByText(/pts|in a row/)).not.toBeInTheDocument()
   })
 
-  it('keeps the name when the people do not load, and loads them on "Try again"', async () => {
+  it('tells someone who is alone so, with the invite button', async () => {
+    setUp({ role: 'owner', members: [{ id: 1, username: 'Alp', role: 'owner' }] })
+
+    expect(await screen.findByText(/^Only you so far/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Invite someone' })).toBeInTheDocument()
+  })
+
+  it('keeps your name when the people do not load, and loads them on "Try again"', async () => {
     const { routes, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
@@ -118,13 +150,13 @@ describe('household page: name and time zone, people, invite code', () => {
     routes['GET /api/group'] = { status: 503, body: { error: 'The database is not available.' } }
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Flat 4B' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Invite code' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Alp/ })).toBeInTheDocument()
 
     routes['GET /api/group'] = works
+    // One reason, also for the colors, which nobody can pick now.
+    expect(screen.getByRole('radio', { name: 'Pink' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Mia')).toBeInTheDocument()
-    expect(screen.getByText('ABCD2345')).toBeInTheDocument()
   })
 
   it('lets an admin remove a member, not the owner or another admin', async () => {
@@ -133,8 +165,8 @@ describe('household page: name and time zone, people, invite code', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam, kim],
     })
 
-    expect(await screen.findByText('ABCD2345')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Actions for/ })).toHaveLength(1)
+    await screen.findByText('Sam')
+    expect(screen.getAllByRole('button', { name: /^Manage/ })).toHaveLength(1)
 
     const sheet = await openActions(user, 'Sam')
     expect(buttonNames(sheet)).toEqual(['Close', 'Remove'])
@@ -147,7 +179,7 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
   })
 
-  it('closes the sheet and loads the people again after a member is removed, and moves the focus to the People heading without a jump', async () => {
+  it('closes the sheet and loads the people again after a member is removed, and moves the focus to the heading of the list without a jump', async () => {
     const { fetchMock, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
@@ -161,7 +193,7 @@ describe('household page: name and time zone, people, invite code', () => {
 
     await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    const heading = screen.getByRole('heading', { level: 2, name: 'People' })
+    const heading = screen.getByRole('heading', { level: 2, name: 'Flat 4B' })
     expect(heading).toHaveFocus()
     // jsdom does not scroll, so the test checks that the focus asks for no scroll.
     const headingCalls = focus.mock.calls.filter(
@@ -180,7 +212,7 @@ describe('household page: name and time zone, people, invite code', () => {
     const kimSheet = await openActions(user, 'Kim')
     expect(buttonNames(kimSheet)).toEqual(['Close', 'Make member', 'Make owner', 'Remove'])
     await user.click(kimSheet.getByRole('button', { name: 'Close' }))
-    expect(screen.getByRole('button', { name: 'Actions for Kim' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Manage Kim' })).toHaveFocus()
 
     const sheet = await openActions(user, 'Sam')
     await user.click(sheet.getByRole('button', { name: 'Make admin' }))
@@ -271,12 +303,12 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
     await waitFor(() => expect(row('Sam')).toHaveTextContent('Owner'))
     // Alp is an admin now, so he can't change the owner.
-    expect(screen.queryByRole('button', { name: 'Actions for Sam' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Manage Sam' })).not.toBeInTheDocument()
 
     // The button that opened the sheet is gone: the focus is by the list.
     await user.click(sheet.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'People' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 2, name: 'Flat 4B' })).toHaveFocus()
   })
 
   it('clears the error of an action on "Cancel"', async () => {
@@ -295,20 +327,24 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
     await user.click(sheet.getByRole('button', { name: 'Close' }))
 
+    await openInvite(user)
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
   })
+})
 
+describe('inviting someone', () => {
   it('makes a new invite code after the confirm step', async () => {
     const { routes, user } = setUp({
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
     routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
-    await screen.findByText('ABCD2345')
+    await openInvite(user)
+    expect(screen.getByText('ABCD2345')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     // The button that opened the question is gone: the focus is on the question.
@@ -330,7 +366,8 @@ describe('household page: name and time zone, people, invite code', () => {
       routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
       throw new TypeError('Failed to fetch')
     }
-    await user.click(await screen.findByRole('button', { name: 'Make a new code' }))
+    await openInvite(user)
+    await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
 
     expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
@@ -343,7 +380,8 @@ describe('household page: name and time zone, people, invite code', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Copy the code' }))
+    await openInvite(user)
+    await user.click(screen.getByRole('button', { name: 'Copy the code' }))
 
     expect(await navigator.clipboard.readText()).toBe('ABCD2345')
     expect(await findMessage('status', 'Copied')).toBeInTheDocument()
@@ -357,7 +395,8 @@ describe('household page: name and time zone, people, invite code', () => {
     })
     routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
 
-    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+    await openInvite(user)
+    await user.click(screen.getByRole('button', { name: 'Share invite' }))
     expect(share).toHaveBeenLastCalledWith({
       title: 'Join us on ChoreLog',
       text: 'Join Flat 4B on ChoreLog with the code ABCD2345.',
@@ -383,7 +422,9 @@ describe('household page: name and time zone, people, invite code', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+    await openInvite(user)
+    expect(screen.queryByRole('button', { name: 'Share invite' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Copy the link' }))
 
     expect(await navigator.clipboard.readText()).toBe(
       `${window.location.origin}/start?code=ABCD2345`,
@@ -401,7 +442,8 @@ describe('household page: name and time zone, people, invite code', () => {
     })
     await navigator.clipboard.writeText('something else')
 
-    await user.click(await screen.findByRole('button', { name: 'Share invite' }))
+    await openInvite(user)
+    await user.click(screen.getByRole('button', { name: 'Share invite' }))
 
     expect(await navigator.clipboard.readText()).toBe('something else')
     expect(screen.queryByText('Link copied')).not.toBeInTheDocument()
@@ -415,7 +457,8 @@ describe('household page: name and time zone, people, invite code', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    const shareButton = await screen.findByRole('button', { name: 'Share invite' })
+    await openInvite(user)
+    const shareButton = screen.getByRole('button', { name: 'Share invite' })
 
     await user.click(shareButton)
     expect(await findMessage('status', 'Link copied')).toBeInTheDocument()
@@ -425,106 +468,5 @@ describe('household page: name and time zone, people, invite code', () => {
     expect(
       await findMessage('status', "Can't share or copy here. Send the code instead."),
     ).toBeInTheDocument()
-  })
-
-  it('saves a new name and time zone, and loads the user again', async () => {
-    const { routes, fetchMock, user } = setUp({
-      role: 'owner',
-      timeZone: 'UTC',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }],
-    })
-    routes['PATCH /api/group'] = {
-      body: { group: { id: 3, name: 'Home', timeZone: 'Asia/Tokyo' } },
-    }
-    await screen.findByText(/resets Monday, UTC time$/)
-
-    await user.click(screen.getByRole('button', { name: 'Edit household' }))
-    const zone = screen.getByRole('combobox', { name: /Time zone/ })
-    expect(zone).toHaveValue('UTC')
-    await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
-    await user.type(screen.getByRole('textbox', { name: 'Household name' }), '  Home ')
-    await user.selectOptions(zone, 'Asia/Tokyo')
-    const meLoads = loads(fetchMock, '/api/auth/me')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
-      { name: 'Home', timeZone: 'Asia/Tokyo' },
-    ])
-    expect(await findMessage('status', 'Saved Home.')).toBeInTheDocument()
-    // The form is gone: the focus is back on the pencil that opened it.
-    expect(screen.getByRole('button', { name: 'Edit household' })).toHaveFocus()
-  })
-
-  it('sends only the name when only the name is new', async () => {
-    const { routes, fetchMock, user } = setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }],
-    })
-    routes['PATCH /api/group'] = {
-      body: { group: { id: 3, name: 'Home', timeZone: 'Europe/Oslo' } },
-    }
-    await user.click(await screen.findByRole('button', { name: 'Edit household' }))
-    await user.clear(screen.getByRole('textbox', { name: 'Household name' }))
-    await user.type(screen.getByRole('textbox', { name: 'Household name' }), 'Home')
-    const meLoads = loads(fetchMock, '/api/auth/me')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ name: 'Home' }])
-  })
-})
-
-describe('leaving the household', () => {
-  it("doesn't let an owner leave while others are in the household", async () => {
-    setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
-    })
-
-    expect(await screen.findByText(/make someone else the owner first/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
-  })
-
-  it('warns the last one that the household closes', async () => {
-    const { user } = setUp({
-      role: 'owner',
-      members: [{ id: 1, username: 'Alp', role: 'owner' }],
-    })
-
-    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
-
-    expect(screen.getByText(/You are the last one here/)).toBeInTheDocument()
-  })
-
-  it('clears the error of a failed leave on "Cancel"', async () => {
-    const { routes, user } = setUp({
-      members: [mia, { id: 1, username: 'Alp', role: 'member' }],
-    })
-    routes['POST /api/group/leave'] = { status: 503, body: { error: 'The database is down.' } }
-    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
-    await user.click(screen.getByRole('button', { name: 'Leave household' }))
-    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
-  })
-
-  it('leaves after the confirm step and goes to the start page', async () => {
-    const { routes, user } = setUp({
-      members: [mia, { id: 1, username: 'Alp', role: 'member' }],
-    })
-    routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
-
-    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
-    expect(screen.getByText(/Leave Flat 4B\?/)).toBeInTheDocument()
-    routes['GET /api/auth/me'] = {
-      body: { user: { ...alpInFlat, role: null, groupId: null, group: null } },
-    }
-    const confirm = screen.getAllByRole('button', { name: 'Leave household' }).at(-1)
-    await user.click(confirm)
-
-    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
   })
 })

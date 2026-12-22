@@ -2,11 +2,10 @@
   { "name": "Log in", "path": "/login" },
   { "name": "Chores", "path": "/" },
   {
-    "name": "Household",
-    "path": "/household",
-    "note": "Opens from the household's name on Chores: the people with their roles, the invite code, and leaving."
+    "name": "Points",
+    "path": "/points",
+    "note": "The race at home: points, streaks, prizes and who won the past months. Tap a person for their prizes and top chores."
   },
-  { "name": "Points", "path": "/points" },
   {
     "name": "Stats",
     "path": "/stats",
@@ -22,6 +21,15 @@
     "path": "/admin",
     "note": "Admins edit the chores and the points on the Chores page. Members do not see it."
   },
-  { "name": "Profile", "path": "/profile" },
+  {
+    "name": "People",
+    "path": "/people",
+    "note": "You with your color, everyone at home with their role, and the button to invite someone."
+  },
+  {
+    "name": "Settings",
+    "path": "/people/settings",
+    "note": "The gear on People: your account, the household's name and time zone, leaving and log out."
+  },
   { "name": "Sign up", "path": "/register" }
 ]

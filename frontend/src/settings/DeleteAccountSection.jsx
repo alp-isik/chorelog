@@ -1,5 +1,5 @@
 // Delete your account, with the current password. It leaves the household
-// first. An owner with others must hand it over first, on the Household page:
+// first. An owner with others must hand it over first, on People:
 // then this section says so. The logs stay in the household. After it, the app
 // logs out.
 
@@ -13,7 +13,8 @@ import { useAuth } from '../auth/useAuth'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
 
-export default function DeleteAccountSection({ group }) {
+// members: everyone in the household, or undefined while they load.
+export default function DeleteAccountSection({ members }) {
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
@@ -40,19 +41,15 @@ export default function DeleteAccountSection({ group }) {
     }, 'Could not delete your account.')
   }
 
-  if (mustHandOver(user, group.members)) {
+  if (mustHandOver(user, members)) {
     return (
       <section className="card mt-4">
-        <h2 className="font-marker text-2xl font-bold">Delete account</h2>
+        <h3 className="font-marker text-xl font-bold">Delete account</h3>
         <p className="mt-1 text-muted">
-          You own {group.name}. To delete your account, make someone else the owner first.
+          You own {user.group.name}. To delete your account, make someone else the owner first.
         </p>
-        <Link
-          to="/household"
-          state={{ back: '/profile/settings' }}
-          className="button-outline mt-3 block text-center"
-        >
-          Go to the household
+        <Link to="/people" className="button-outline mt-3 block text-center">
+          Go to People
         </Link>
       </section>
     )
@@ -60,7 +57,7 @@ export default function DeleteAccountSection({ group }) {
 
   return (
     <section className="card mt-4">
-      <h2 className="font-marker text-2xl font-bold">Delete account</h2>
+      <h3 className="font-marker text-xl font-bold">Delete account</h3>
       {!open && (
         <button
           ref={openButton}
@@ -74,9 +71,9 @@ export default function DeleteAccountSection({ group }) {
       {open && (
         <form onSubmit={handleSubmit} className="mt-3 space-y-4">
           <p id={warningId} className="break-words">
-            Your account closes for good, and you leave {group.name}. Your logs and their points
-            stay there, under the name "Deleted member". Your email is removed, so you can sign up
-            with it again.
+            Your account closes for good, and you leave {user.group.name}. Your logs and their
+            points stay there, under the name "Deleted member". Your email is removed, so you can
+            sign up with it again.
           </p>
           <FormField
             label="Current password"
