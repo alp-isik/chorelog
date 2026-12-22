@@ -19,7 +19,7 @@ function Tab({ to, paths, label, Icon }) {
       aria-current={isOpen ? 'page' : undefined}
       className="group flex min-w-0 flex-1 flex-col items-center gap-[2px] pt-[6px] pb-[4px] text-muted focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-marker aria-[current=page]:text-ink"
     >
-      <span className="rounded-full px-[16px] py-[3px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
+      <span className="tab-icon rounded-full px-[16px] py-[3px] group-aria-[current=page]:bg-marker group-aria-[current=page]:text-on-marker">
         <Icon />
       </span>
       <span className="text-[min(0.8125rem,5.5vw)] leading-[1.35] font-bold">{label}</span>

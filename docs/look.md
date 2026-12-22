@@ -11,6 +11,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 
 - Use the color names from `src/index.css` (`bg-board`, `bg-paper`, `text-ink`, `text-muted`, `bg-marker` with `text-on-marker`, `bg-sticky` with `text-on-sticky`), never fixed colors like `bg-white`. Each name has a light and a dark value.
 - A new color pair needs WCAG AA contrast in both modes: 4.5:1 for text, 3:1 for borders and icons.
+- High contrast (Windows) takes every background color away. The open tab and a picked choice take the system's own color (`forced-colors` in `src/index.css`).
 - The colors of the people (`bg-person-blue` and 7 more) are only for people. They differ in lightness too, so they stay apart next to each other in a bar and for color-blind people, and none is close to `danger` or to `muted`, the grey of someone who left.
 
 ## Pictures

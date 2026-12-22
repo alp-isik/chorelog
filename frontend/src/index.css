@@ -167,6 +167,20 @@
   }
 }
 
+/* High contrast (Windows) takes the background colors away, and with them the sign of what
+   is picked. These take the system's own color for a pick. */
+@layer components {
+  @media (forced-colors: active) {
+    .choice:has(:checked),
+    [aria-current='page'] > .tab-icon {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
 /* A sheet (Sheet.jsx). The padding is in px, so large text keeps its room. */
 @layer components {
   .sheet-content {
