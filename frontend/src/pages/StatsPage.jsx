@@ -21,10 +21,11 @@ import { canRemoveSome } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import LoadFailed from '../messages/LoadFailed'
+import NothingYet from '../messages/NothingYet'
 import StatusMessage from '../messages/StatusMessage'
 import PersonPicker from '../people/PersonPicker'
 import { personSearch, usePerson } from '../people/usePerson'
-import { personEmptyText } from '../stats/words'
+import { EMPTY_TEXTS, personEmptyText } from '../stats/words'
 
 export default function StatsPage() {
   const { user } = useAuth()
@@ -43,16 +44,11 @@ export default function StatsPage() {
     const isYou = person === user.id
     const name = members.find((member) => member.id === person)?.username
     return (
-      <div className="mt-6">
-        <p className="text-lg break-words text-muted">
-          {person ? personEmptyText(name, isYou, 'all') : 'Nothing logged yet.'}
-        </p>
-        {(!person || isYou) && (
-          <Link to="/" className="button-outline mt-3 inline-block">
-            Log a chore
-          </Link>
-        )}
-      </div>
+      <NothingYet
+        text={person ? personEmptyText(name, isYou, 'all') : EMPTY_TEXTS.all}
+        canLog={!person || isYou}
+        className="mt-6"
+      />
     )
   }
 

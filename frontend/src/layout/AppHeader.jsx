@@ -1,8 +1,8 @@
 // The top bar of the pages after login: the logo and the name (a link home),
 // the picture of the page, if it has one, and the light/dark toggle. It has the
 // same height on every page, so nothing in it moves from page to page. In a
-// household, "Log out" is in the account settings; the start page asks for it
-// here with withLogout.
+// household, "Log out" is in the settings; the start page asks for it here with
+// withLogout.
 
 import { Link } from 'react-router'
 import PageArt from '../art/PageArt'

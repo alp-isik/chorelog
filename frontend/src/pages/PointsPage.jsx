@@ -9,7 +9,6 @@
 // everyone sees the same totals.
 
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import Podium from '../art/Podium'
@@ -18,6 +17,7 @@ import { usePageTitle } from '../browser/usePageTitle'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import LoadFailed from '../messages/LoadFailed'
+import NothingYet from '../messages/NothingYet'
 import { periodText, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import '../points/points-note.css'
@@ -63,12 +63,7 @@ export default function PointsPage() {
     return (
       <Reloading on={points.changing}>
         {top === 0 ? (
-          <div className="mt-2">
-            <p className="text-lg text-muted">{EMPTY_TEXTS[points.data.period]}</p>
-            <Link to="/" className="button-outline mt-3 inline-block">
-              Log a chore
-            </Link>
-          </div>
+          <NothingYet text={EMPTY_TEXTS[points.data.period]} className="mt-2" />
         ) : (
           // All time needs no words. The line keeps its room, so the list does not jump.
           <p className="mt-2 text-muted">{periodText(points.data) || '\u00a0'}</p>

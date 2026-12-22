@@ -1,9 +1,9 @@
 // The podium next to the "Points" heading of the Points page. One step for
 // each person on the first 3 places with points, in that person's color and with
 // their letters (markOf.js), so no empty steps. The height is the place: people with
-// the same points share it. After a tie there can be more than 3: then all are narrower. The points list under it has the
-// same color and letters before each name and says the place in words, so the
-// drawing is hidden from screen readers.
+// the same points share it. After a tie there can be more than 3: then all are
+// narrower. The points list under it has the same color and letters before each name
+// and says the place in words, so the drawing is hidden from screen readers.
 //
 // The drawing always has the room of 3 steps, with the steps at its right
 // side, so it keeps one size and the page does not jump when the number of

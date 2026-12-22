@@ -10,8 +10,8 @@ export function phoneContext(baseURL) {
 }
 
 // Serves the built app on the port, and sends /api on to the API: the one at apiURL, or else the one
-// in vite.config.js. Throws when the API does not answer. It prints only warnings and errors, such as a proxy error
-// when the API stops during a run.
+// in vite.config.js. Throws when the API does not answer. It prints only warnings and errors, such
+// as a proxy error when the API stops during a run.
 export async function startPreview(port, apiURL) {
   const proxy = apiURL ? { '/api': apiURL } : undefined
   const server = await preview({ preview: { port, strictPort: true, proxy }, logLevel: 'warn' })

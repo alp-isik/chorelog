@@ -149,8 +149,8 @@
     @apply border-danger text-danger;
   }
 
-  /* A box of paper around a small part of a page: the parts of the Household
-     page, and a form that opens in a page. The padding is in px, so large text
+  /* A box of paper around a small part of a page, on Points, People and in the
+     settings, and around a form that opens in a page. The padding is in px, so large text
      keeps its room. */
   .card {
     @apply rounded-xl border-2 border-ink bg-paper p-[16px];

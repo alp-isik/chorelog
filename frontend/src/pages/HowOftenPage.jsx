@@ -5,7 +5,6 @@
 // opens its page (ChoreStatsPage). The API counts the chores (GET /stats), with
 // the days in the household's time zone.
 
-import { Link } from 'react-router'
 import { useFetch } from '../api/useFetch'
 import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
@@ -14,6 +13,7 @@ import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
 import LoadFailed from '../messages/LoadFailed'
+import NothingYet from '../messages/NothingYet'
 import PersonPicker from '../people/PersonPicker'
 import { personSearch, usePerson } from '../people/usePerson'
 import { periodText, usePeriod } from '../period/period'
@@ -66,16 +66,11 @@ export default function HowOftenPage() {
     const isYou = person === user.id
     const name = members.find((member) => member.id === person)?.username
     return (
-      <div className="mt-2">
-        <p className="text-lg break-words text-muted">
-          {person ? personEmptyText(name, isYou, data.period) : EMPTY_TEXTS[data.period]}
-        </p>
-        {(!person || isYou) && (
-          <Link to="/" className="button-outline mt-3 inline-block">
-            Log a chore
-          </Link>
-        )}
-      </div>
+      <NothingYet
+        text={person ? personEmptyText(name, isYou, data.period) : EMPTY_TEXTS[data.period]}
+        canLog={!person || isYou}
+        className="mt-2"
+      />
     )
   }
 

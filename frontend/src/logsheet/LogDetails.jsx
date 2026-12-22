@@ -5,6 +5,7 @@
 import { useId } from 'react'
 import FormField from '../components/FormField'
 import { MinusIcon, PlusIcon } from '../components/icons'
+import { EARLIEST_DAY } from '../period/period'
 import { dayBefore, today } from '../time/time'
 import { MAX_QUANTITY } from './logInput'
 
@@ -102,7 +103,7 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
             <FormField
               label="Day"
               type="date"
-              min="2000-01-01"
+              min={EARLIEST_DAY}
               max={todayKey}
               errorId={errorField === 'day' ? errorId : undefined}
               value={details.day}
