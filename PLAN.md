@@ -155,7 +155,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **Passwords have at least 8 characters** (2026-12-08), for register and change. Changing the email or the password needs the current password.
 
 - **Tabs: Chores, Points, Stats, Profile** (2026-12-08, Points in place of Household 2026-12-21), with their words since 2026-12-22. Admins set up the chores in edit mode on Chores: one list for logging and setting up, so the filters and the search serve both. What each page holds: see "Each tab has one job".
-- **Starter chores** (2026-12-08): a new household can start with 18 common chores, by a tick box that is on by default. Households that exist keep their chores, Demo Household too.
+- **Starter chores** (2026-12-08): a new household can start with 22 common chores, by a tick box that is on by default. Households that exist keep their chores, Demo Household too.
 - **Our own chore list** (2026-12-08): `HOME_CHORES` is the list of the older PHP app (78 chores) cleaned up to 54, in 9 categories with short names and Other. A chore done every day stays one tap; rare steps of the same job are one chore with options. The priority says how much a chore matters (high: the cats' food and water, bins on pickup day). Choices in it: "Gym time compensation" is "Gym time" (5 points), both cat food refills and both sand chores stay, "Fix or install something" is 3 points and "Make dinner" 2. "Clean the toilet" was missing and is added.
 - **The streak is worked out in the browser** (2026-12-08) from `GET /completions` (all of the household's logs). Add a backend route for it if a big household makes the page slow.
 

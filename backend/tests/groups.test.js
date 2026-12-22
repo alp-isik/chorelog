@@ -64,7 +64,7 @@ describe('creating a household', () => {
     expect((await me(user)).groupId).toBe(null)
   })
 
-  test('with starterChores, it starts with the 18 basic chores', async () => {
+  test('with starterChores, it starts with the 22 basic chores', async () => {
     const user = await newAccount()
 
     await as(user).post('/api/group').send({ name: 'Home', starterChores: true })
@@ -73,7 +73,7 @@ describe('creating a household', () => {
     const meals = tasks.filter((task) => task.name.startsWith('Make '))
     const fix = tasks.find((task) => task.name === 'Fix something')
 
-    expect(tasks).toHaveLength(18)
+    expect(tasks).toHaveLength(22)
     expect(categories.map((c) => c.name).sort()).toEqual([
       'Bathroom',
       'Cleaning',
@@ -94,7 +94,7 @@ describe('creating a household', () => {
       ]),
     ).toEqual([
       ['Make breakfast', 1, true, true, 0, 'Kitchen'],
-      ['Make dinner', 2, true, true, 15, 'Kitchen'],
+      ['Make dinner', 3, true, true, 15, 'Kitchen'],
       ['Make lunch', 1, true, true, 0, 'Kitchen'],
     ])
     expect(fix).toMatchObject({ category: null, requiresComment: true })
