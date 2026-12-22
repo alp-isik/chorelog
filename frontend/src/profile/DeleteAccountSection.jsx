@@ -6,12 +6,12 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
-import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { useSave } from '../useSave'
+import ErrorMessage from '../messages/ErrorMessage'
 
 export default function DeleteAccountSection({ group }) {
   const { user, logout } = useAuth()

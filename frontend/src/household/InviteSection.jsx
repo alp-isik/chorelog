@@ -3,13 +3,13 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import ConfirmStep from '../components/ConfirmStep'
-import ErrorMessage from '../components/ErrorMessage'
-import InviteCode from '../components/InviteCode'
-import ShareInvite from '../components/ShareInvite'
-import { useMessages } from '../messages'
-import { useSave } from '../useSave'
+import InviteCode from '../invite/InviteCode'
+import ShareInvite from '../invite/ShareInvite'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useMessages } from '../messages/messages'
 
 // name: the household's. onChanged loads the code again.
 export default function InviteSection({ name, code, onChanged }) {

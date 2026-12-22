@@ -1,7 +1,7 @@
 // The streak on the profile page, worked out from the user's own logs. A "day"
 // is a day in the household's time zone, like the points week.
 
-import { dayBefore, dayKey, noonOf } from '../tasks/time'
+import { dayBefore, dayKey, noonOf } from '../time/time'
 
 function loggedDays(logs, timeZone) {
   return new Set(logs.map((log) => dayKey(new Date(log.completedAt), timeZone)))

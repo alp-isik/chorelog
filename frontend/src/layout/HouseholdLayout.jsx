@@ -1,0 +1,25 @@
+// Every page in a household: the page, with the tab bar under it.
+// The pages keep room at the bottom (pb-32), so the bar never hides
+// their last line. The message at the top is here too (messages.js): it stays
+// when the person goes to another page.
+
+import { useMemo, useState } from 'react'
+import { Outlet } from 'react-router'
+import { MessageContext } from '../messages/messages'
+import Toast from '../messages/Toast'
+import { useStatusText } from '../messages/useStatusText'
+import BottomNav from './BottomNav'
+
+export default function HouseholdLayout() {
+  const { text, showBriefly } = useStatusText()
+  const [problem, setProblem] = useState(null)
+  const messages = useMemo(() => ({ showBriefly, showProblem: setProblem }), [showBriefly])
+
+  return (
+    <MessageContext value={messages}>
+      <Outlet />
+      <BottomNav />
+      <Toast text={text} problem={problem} onCloseProblem={() => setProblem(null)} />
+    </MessageContext>
+  )
+}

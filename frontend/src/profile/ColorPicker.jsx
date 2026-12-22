@@ -5,12 +5,12 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
 import { useAuth } from '../auth/useAuth'
-import ErrorMessage from '../components/ErrorMessage'
 import { TickIcon } from '../components/icons'
-import LoadFailed from '../components/LoadFailed'
-import { useMessages, useTellIfGone } from '../messages'
+import ErrorMessage from '../messages/ErrorMessage'
+import LoadFailed from '../messages/LoadFailed'
+import { useMessages, useTellIfGone } from '../messages/messages'
 import { PERSON_COLORS } from '../people/markOf'
 import PersonMark from '../people/PersonMark'
 

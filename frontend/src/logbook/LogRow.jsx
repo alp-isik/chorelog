@@ -3,14 +3,14 @@
 // log, remove it and log it again.
 
 import { useRef } from 'react'
+import { earnedLabel } from '../chores/chorePoints'
 import ConfirmStep from '../components/ConfirmStep'
-import ErrorMessage from '../components/ErrorMessage'
 import { TrashIcon } from '../components/icons'
+import ErrorMessage from '../messages/ErrorMessage'
 import PersonMark from '../people/PersonMark'
-import { dayInText } from '../tasks/logMessages'
-import { earnedLabel } from '../tasks/points'
-import { dayKey, hasRealTime, makeTimeFormat } from '../tasks/time'
+import { dayKey, hasRealTime, makeTimeFormat } from '../time/time'
 import { canRemove } from './canRemove'
+import { dayInText } from './logMessages'
 
 // What was done: "Dishes", "Make dinner: Tacos ×3". On a chore's own page
 // its name says nothing new: "Tacos ×3".

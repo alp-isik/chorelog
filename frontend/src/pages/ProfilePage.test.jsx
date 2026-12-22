@@ -6,7 +6,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api'
+import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000

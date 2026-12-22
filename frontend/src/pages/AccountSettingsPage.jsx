@@ -2,17 +2,17 @@
 // email and password, log out and log out everywhere, and delete the
 // account, each in a card. The arrow goes back to the profile.
 
+import { useFetch } from '../api/useFetch'
 import { useAuth } from '../auth/useAuth'
-import AppHeader from '../components/AppHeader'
-import PageHeading from '../components/PageHeading'
-import { useMessages } from '../messages'
+import { usePageTitle } from '../browser/usePageTitle'
+import AppHeader from '../layout/AppHeader'
+import PageHeading from '../layout/PageHeading'
+import { useMessages } from '../messages/messages'
 import DeleteAccountSection from '../profile/DeleteAccountSection'
 import EmailForm from '../profile/EmailForm'
 import LogOutButtons from '../profile/LogOutButtons'
 import PasswordForm from '../profile/PasswordForm'
 import UsernameForm from '../profile/UsernameForm'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
 
 export default function AccountSettingsPage() {
   const { user } = useAuth()

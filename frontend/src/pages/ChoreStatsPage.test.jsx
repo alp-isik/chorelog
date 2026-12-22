@@ -4,9 +4,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api'
-import { dayBefore, dayKey } from '../tasks/time'
+import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
+import { dayBefore, dayKey } from '../time/time'
 
 const OSLO = 'Europe/Oslo'
 const STATS = '/api/stats/chores/18?period=week'

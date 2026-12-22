@@ -3,9 +3,9 @@
 // 'basePoints') marks the field the form's error (errorId) is about.
 
 import { useId } from 'react'
+import { PRIORITY_MULTIPLIERS } from '../chores/chorePoints'
 import FormField from '../components/FormField'
 import { MAX_CHORE_NAME } from './choreInput'
-import { PRIORITY_MULTIPLIERS } from '../tasks/points'
 
 // "Low ×1": the multiplier comes from the points formula, so they stay the same.
 const PRIORITIES = [

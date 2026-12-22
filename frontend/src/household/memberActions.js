@@ -2,7 +2,7 @@
 // API call of each action, and who may take which. The API checks the same
 // rules.
 
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
 
 // Each has a confirm step with its question. done and failed: what the app says
 // after it.

@@ -3,10 +3,10 @@
 // change in the log sheet, with the pencil. Archive is on the chore's row.
 
 import { useId, useState } from 'react'
-import { apiRequest } from '../api'
-import { changedFields } from '../changedFields'
-import ErrorMessage from '../components/ErrorMessage'
-import { useTellIfGone } from '../messages'
+import { changedFields } from '../api/changedFields'
+import { apiRequest } from '../api/request'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useTellIfGone } from '../messages/messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import { checkChore, choreBody, choreValues, totalText, usesOwnPoints } from './choreInput'
 

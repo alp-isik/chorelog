@@ -4,8 +4,8 @@
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
-import { useFetch } from '../useFetch'
+import { apiRequest } from '../api/request'
+import { useFetch } from '../api/useFetch'
 
 export function useLogPages(path) {
   // The pages after the first one. They belong to one answer for the first

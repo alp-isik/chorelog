@@ -4,13 +4,13 @@
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
-import { changedFields } from '../changedFields'
-import ErrorMessage from '../components/ErrorMessage'
+import { changedFields } from '../api/changedFields'
+import { apiRequest } from '../api/request'
 import FormField from '../components/FormField'
 import { PencilIcon } from '../components/icons'
-import PageHeading from '../components/PageHeading'
-import { useTellIfGone } from '../messages'
+import PageHeading from '../layout/PageHeading'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useTellIfGone } from '../messages/messages'
 
 const MAX_NAME = 50
 

@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { codeInSearch, joinPath, keepCode } from '../joinLink'
+import { codeInSearch, joinPath, keepCode } from '../invite/joinLink'
 import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 

@@ -120,7 +120,7 @@ const PICTURES = [
   },
   // The armchair with a blanket and a plant, next to "Home".
   ...single('categories/home', 'category-home'),
-  // Single pictures of the category library (src/tasks/categoryLibrary.js), named after their
+  // Single pictures of the category library (src/categories/categoryLibrary.js), named after their
   // category. The basket of cleaning things is for "Other".
   ...single('categories/other', 'category-general'),
   ...single('categories/repairs', 'category-general-toolbox'),

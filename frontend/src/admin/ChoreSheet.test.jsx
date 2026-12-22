@@ -5,7 +5,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api'
+import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, sentIds } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }

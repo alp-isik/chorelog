@@ -4,7 +4,7 @@
 // tap on "Log out" leaves a notice for the login page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api'
+import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api/request'
 import { AuthContext } from './useAuth'
 
 const LOGIN_ENDED = 'You were logged out. Log in again.'

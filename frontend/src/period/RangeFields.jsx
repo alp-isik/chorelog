@@ -3,8 +3,8 @@
 // on the page, so a screen reader reads each new message.
 
 import { useId } from 'react'
-import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
+import ErrorMessage from '../messages/ErrorMessage'
 import { EARLIEST_DAY, LATEST_DAY } from './period'
 
 // state: the object usePeriod returns.

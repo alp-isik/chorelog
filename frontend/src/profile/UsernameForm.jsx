@@ -3,11 +3,11 @@
 // save. onSaved gets the new name: the page moves the focus and says it.
 
 import { useId, useState } from 'react'
-import { apiRequest } from '../api'
+import { apiRequest } from '../api/request'
 import { useAuth } from '../auth/useAuth'
-import ErrorMessage from '../components/ErrorMessage'
 import FormField from '../components/FormField'
-import { useTellIfGone } from '../messages'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useTellIfGone } from '../messages/messages'
 
 const MAX_USERNAME = 30
 

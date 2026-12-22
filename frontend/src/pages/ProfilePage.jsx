@@ -4,18 +4,18 @@
 // points on Points, your logs on Stats: each fact shows in one place.
 
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth'
+import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
-import AppHeader from '../components/AppHeader'
+import { useAuth } from '../auth/useAuth'
+import { usePageTitle } from '../browser/usePageTitle'
 import { GearIcon } from '../components/icons'
-import LoadFailed from '../components/LoadFailed'
+import AppHeader from '../layout/AppHeader'
+import LoadFailed from '../messages/LoadFailed'
 import { markOf } from '../people/markOf'
 import ColorPicker from '../profile/ColorPicker'
 import Prizes from '../profile/Prizes'
 import { lastSevenDays, longestStreak, streakDays } from '../profile/streak'
 import WeekStrip from '../profile/WeekStrip'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
 
 function daysText(days) {
   return `${days} day${days === 1 ? '' : 's'}`

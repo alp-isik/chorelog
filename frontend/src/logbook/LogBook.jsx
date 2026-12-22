@@ -4,11 +4,11 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api'
-import ErrorMessage from '../components/ErrorMessage'
-import { useMessages, useTellIfGone } from '../messages'
-import { dayHeading, dayKey } from '../tasks/time'
-import { removedText } from '../tasks/logMessages'
+import { apiRequest } from '../api/request'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useMessages, useTellIfGone } from '../messages/messages'
+import { dayHeading, dayKey } from '../time/time'
+import { removedText } from './logMessages'
 import LogRow from './LogRow'
 
 // [{ day: '2026-12-18', logs }], in the order of the logs.

@@ -6,20 +6,20 @@
 // everyone sees the same totals.
 
 import { Link } from 'react-router'
+import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import Podium from '../art/Podium'
 import { useAuth } from '../auth/useAuth'
-import AppHeader from '../components/AppHeader'
-import LoadFailed from '../components/LoadFailed'
+import { usePageTitle } from '../browser/usePageTitle'
 import Reloading from '../components/Reloading'
-import PeriodHeading from '../period/PeriodHeading'
+import AppHeader from '../layout/AppHeader'
+import LoadFailed from '../messages/LoadFailed'
 import { periodText, usePeriod } from '../period/period'
-import PointsList from '../points/PointsList'
+import PeriodHeading from '../period/PeriodHeading'
 import '../points/points-note.css'
+import PointsList from '../points/PointsList'
 import { FIRST_POINTS_PERIOD, POINTS_PERIOD } from '../points/pointsPeriod'
 import { EMPTY_TEXTS } from '../points/words'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
 
 export default function PointsPage() {
   const { user } = useAuth()

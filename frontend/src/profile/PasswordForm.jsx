@@ -4,10 +4,10 @@
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest, saveToken } from '../api'
-import ErrorMessage from '../components/ErrorMessage'
+import { apiRequest, saveToken } from '../api/request'
 import FormField from '../components/FormField'
-import { useTellIfGone } from '../messages'
+import ErrorMessage from '../messages/ErrorMessage'
+import { useTellIfGone } from '../messages/messages'
 
 const MIN_PASSWORD = 8
 

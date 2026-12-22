@@ -5,9 +5,9 @@
 
 import { useState } from 'react'
 import PageArt from '../art/PageArt'
+import { CATEGORY_LIBRARY, entryFor } from '../categories/categoryLibrary'
 import { PlusIcon, TickIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
-import { CATEGORY_LIBRARY, entryFor } from '../tasks/categoryLibrary'
 
 // name: what is typed in the form. picked: the name of a picture, or null for
 // the one by the name.

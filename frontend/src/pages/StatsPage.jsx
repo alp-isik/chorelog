@@ -7,22 +7,22 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
-import AppHeader from '../components/AppHeader'
+import { useKeptScroll } from '../browser/keptPlace'
+import { usePageTitle } from '../browser/usePageTitle'
 import { EditBar, EditSwitch } from '../components/EditMode'
 import { ForwardIcon } from '../components/icons'
-import LoadFailed from '../components/LoadFailed'
 import Reloading from '../components/Reloading'
-import StatusMessage from '../components/StatusMessage'
-import { useKeptScroll } from '../keptPlace'
+import AppHeader from '../layout/AppHeader'
 import { canRemove } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
+import LoadFailed from '../messages/LoadFailed'
+import StatusMessage from '../messages/StatusMessage'
 import PersonPicker from '../people/PersonPicker'
 import { personSearch, usePerson } from '../people/usePerson'
-import { useFetch } from '../useFetch'
-import { usePageTitle } from '../usePageTitle'
 
 export default function StatsPage() {
   const { user } = useAuth()

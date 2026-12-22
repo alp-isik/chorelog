@@ -1,12 +1,12 @@
 import { useId, useState } from 'react'
 import { Link, useLocation, useOutletContext } from 'react-router'
 import PageArt from '../art/PageArt'
+import AuthLayout from '../auth/AuthLayout'
 import { useAuth } from '../auth/useAuth'
-import AuthLayout from '../components/AuthLayout'
-import ErrorMessage from '../components/ErrorMessage'
+import { usePageTitle } from '../browser/usePageTitle'
 import FormField from '../components/FormField'
-import { keepCode } from '../joinLink'
-import { usePageTitle } from '../usePageTitle'
+import { keepCode } from '../invite/joinLink'
+import ErrorMessage from '../messages/ErrorMessage'
 
 export default function RegisterPage() {
   const { register } = useAuth()

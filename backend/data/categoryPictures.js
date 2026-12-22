@@ -1,5 +1,5 @@
 // The painted pictures an admin can pick for a category, by the name of their
-// file. The app draws them (frontend/src/tasks/categoryLibrary.js), and a test
+// file. The app draws them (frontend/src/categories/categoryLibrary.js), and a test
 // there checks that both lists are the same.
 const CATEGORY_PICTURES = [
   'your-usual',
