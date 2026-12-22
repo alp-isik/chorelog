@@ -61,7 +61,9 @@ const Task = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
-    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }, // archive flag, not a real delete
+
+    // Archive flag: a real delete would take the logs along.
+    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     requestId: requestIdField(),
   },
   {

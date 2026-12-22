@@ -1,7 +1,6 @@
 // Edit mode of a list, the same on Chores, on Stats, on the page of a chore and in
-// the log sheet:
-// one round pencil at the right end of the row over the list ("Edit list"). While it
-// is on, the same button is filled and its pencil is crossed out ("Stop editing").
+// the log sheet: one round pencil at the right end of the row over the list ("Edit
+// list"). While it is on, the same button is filled and its pencil is crossed out ("Stop editing").
 
 import { PencilIcon, PencilOffIcon } from './icons'
 

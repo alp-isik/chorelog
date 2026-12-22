@@ -1,15 +1,13 @@
-// The home page in a household: the household's name (a link to the Household
-// page), the points (this month, or the period that this person picked last on
-// this phone, here or on Points), one row of tools
-// ("Show", the search behind its icon, and the pencil for admins), and the
-// chores to log (with your usual ones on top). Admins also set up the chores
-// here: the pencil ("Edit list") turns on edit mode (ChoreEditor), and the crossed-out pencil
-// in its place turns it off. A search with no match offers to add the chore,
-// or says who can.
-// After a log the search field is empty again, and the found chores stay, so
-// Undo stays in view.
-// The old admin addresses open edit mode, with the sheet for /admin/chores/new
-// and /admin/chores/:id (location state from App.jsx).
+// The home page in a household: the household's name (a link to the Household page), the
+// points (in the period that this person picked last on this phone, here or on Points), a
+// row of tools (ListTools), and the chores to log, with your usual ones on top.
+//
+// Admins also set up the chores here: the pencil ("Edit list") turns on edit mode
+// (ChoreEditor), and crossed out it turns it off. The addresses under /admin open edit
+// mode too, with a sheet when they ask for one (location state from App.jsx).
+//
+// After a log the search field is empty again, and the found chores stay, so Undo stays
+// in view.
 
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

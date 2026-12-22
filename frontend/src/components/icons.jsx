@@ -39,8 +39,9 @@ export function PencilIcon() {
   )
 }
 
-// The pencil of an edit mode that is on: crossed out, because a tap stops it. The pencil lies in two parts, with
-// a gap around the slash, so it still reads as a pencil and not as a cross.
+// The pencil of an edit mode that is on: crossed out, because a tap stops it. The
+// pencil lies in two parts, with a gap around the slash, so it still reads as a pencil
+// and not as a cross.
 export function PencilOffIcon() {
   return (
     <LineIcon>
@@ -231,7 +232,7 @@ export function PointsIcon() {
 }
 
 // A line chart that goes up: what was done. Not bars, which would look like the
-// podium of Household.
+// podium of Points.
 export function StatsIcon() {
   return (
     <LineIcon size={TAB_SIZE}>
