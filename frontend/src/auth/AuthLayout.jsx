@@ -29,7 +29,7 @@ export default function AuthLayout({ art, children }) {
         ) : (
           <div className="mt-6">
             <ChoreChart />
-            <div className="-mt-3 ml-auto w-44">{art}</div>
+            <div className="-mt-3 ml-auto w-44 max-w-full">{art}</div>
           </div>
         )}
       </header>

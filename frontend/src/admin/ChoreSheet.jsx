@@ -28,16 +28,8 @@ export default function ChoreSheet({
     />
   )
 
-  // The form waits for the categories, so its category field shows the
-  // right one from the start.
-  if (categories.loading) {
-    return (
-      <Sheet title={sheet.mode === 'new' ? 'Add a chore' : 'Edit chore'} onClose={onClose}>
-        <p className="mt-4 text-muted">Loading…</p>
-      </Sheet>
-    )
-  }
-
+  // Open at once, also while the categories load: a person starts with the name, and the
+  // sheet keeps its height.
   if (sheet.mode === 'new') {
     return (
       <Sheet title="Add a chore" onClose={onClose}>
@@ -48,6 +40,15 @@ export default function ChoreSheet({
           name={sheet.name ?? ''}
           onAdded={onAdded}
         />
+      </Sheet>
+    )
+  }
+
+  // This form waits for them, so its category field shows the right one from the start.
+  if (categories.loading) {
+    return (
+      <Sheet title="Edit chore" onClose={onClose}>
+        <p className="mt-4 text-muted">Loading…</p>
       </Sheet>
     )
   }

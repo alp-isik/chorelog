@@ -1029,6 +1029,27 @@ describe('"Add a chore" at the end of the list', () => {
     expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
   })
 
+  it('opens the form at once, and the picked category is there when they have loaded', async () => {
+    const { routes, fetchMock, user } = setUpAdmin([shower, dishes])
+    let answer
+    routes['GET /api/categories'] = () => new Promise((resolve) => (answer = resolve))
+    routes['POST /api/tasks'] = { status: 201, body: { task: { ...dishes, id: 23 } } }
+    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
+    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+
+    await user.click(addButton())
+    const sheet = within(screen.getByRole('dialog', { name: 'Add a chore' }))
+    await user.type(sheet.getByLabelText('Name'), 'Mop')
+    await act(async () => answer({ body: { categories: [bathroom, kitchen] } }))
+
+    expect(sheet.getByLabelText('Name')).toHaveValue('Mop')
+    expect(sheet.getByLabelText('Category')).toHaveValue('1')
+    await user.type(sheet.getByLabelText('Points'), '1')
+    await user.click(sheet.getByRole('button', { name: 'Add chore' }))
+    await findMessage('status', 'Added')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toMatchObject([{ categoryId: 1 }])
+  })
+
   it('is not there for a member, in a search, or over the oldest chores', async () => {
     const { user } = setUp()
     await screen.findByRole('button', { name: 'Log Gym' })
