@@ -216,6 +216,32 @@ describe('how often', () => {
     ])
   })
 
+  it('shows a kind as one line, and a tap shows its dishes', async () => {
+    const names = [
+      { id: 50, label: 'Carbonara', times: 2 },
+      { id: 51, label: 'Lasagne', times: 1 },
+    ]
+    const options = [
+      { id: 40, label: 'Pasta', times: 4, names },
+      { id: 41, label: 'Takeaway', times: 1 },
+    ]
+    const { user } = setUp({ stats: dinnerStats({ options }) })
+
+    const list = await screen.findByRole('list', { name: 'What it was' })
+    expect(within(list).queryByText('Carbonara')).not.toBeVisible()
+    expect(within(list).queryByRole('button', { name: /Takeaway/ })).not.toBeInTheDocument()
+    await user.click(within(list).getByRole('button', { name: 'Pasta 4 times' }))
+
+    // 4 logs: 2 and 1 with a dish, so 1 without.
+    expect(shown(within(list).getByRole('list', { name: 'Pasta' }))).toEqual([
+      'Carbonara2×',
+      'Lasagne1×',
+      'No dish named1×',
+    ])
+    await user.click(within(list).getByRole('button', { name: 'Pasta 4 times' }))
+    expect(within(list).queryByText('Carbonara')).not.toBeVisible()
+  })
+
   it('shows 5 of 45 options first, then all', async () => {
     const options = Array.from({ length: 45 }, (_, index) => ({
       id: index + 1,
