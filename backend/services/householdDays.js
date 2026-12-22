@@ -2,6 +2,13 @@
 // MySQL can group years of logs by it. MySQL knows time zones by name only when its time
 // zone tables are loaded. So Luxon finds the clock changes of the zone, and the query gets
 // them as minutes to add to UTC: 60 in the winter in Oslo, 120 in the summer.
+//
+// The day of a log, for a household in Oslo with its first log in February 2026:
+//   DATE_FORMAT(DATE_ADD(completedAt, INTERVAL CASE
+//     WHEN completedAt < '2026-03-29 01:00:00' THEN 60
+//     WHEN completedAt < '2026-10-25 01:00:00' THEN 120
+//     ELSE 60 END MINUTE), '%Y-%m-%d')
+// A log at 22:30 UTC on 1 July gets 120 minutes: it is 00:30 on 2 July there.
 
 const { fn, col, literal } = require('sequelize')
 const { DateTime } = require('luxon')

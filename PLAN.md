@@ -27,8 +27,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 - **After People and Points** (built 2026-12-22, see the devlog), each needs a choice:
   - A member can't invite: only admins see the code. The page says who to ask.
   - Your name changes in the settings, not on the card with your color.
-- **Hard to explain, so maybe too complex** (found 2026-12-22):
-  - `backend/services/householdDays.js` builds SQL text with the clock changes in minutes. A short example in the file header.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
