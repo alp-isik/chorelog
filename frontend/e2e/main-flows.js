@@ -1,7 +1,8 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
 // open it as a visitor, join with the new code, log a chore, Undo, see the streak, add a category
-// with a chore, double tap in a sheet, log a dinner in two taps, one that is not on the list, and
-// one for yesterday, remove a wrong log on Stats, look at high contrast, and delete both accounts.
+// with a chore, add one at the end of the list, double tap in a sheet, log a dinner in two taps, one
+// that is not on the list, and one for yesterday, remove a wrong log on Stats, look at high contrast,
+// and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -316,6 +317,21 @@ step('a new category comes into view, and gets a chore', async () => {
   await sheet.getByRole('button', { name: 'Add chore' }).click()
   await ownerPage.getByRole('status').filter({ hasText: 'Added Mow the lawn.' }).waitFor()
   await ownerPage.getByRole('button', { name: 'Stop editing' }).click()
+})
+
+step('the button at the end of the list adds a chore, which comes into view', async () => {
+  await waitOutSecondTap(ownerPage)
+  await ownerPage.getByRole('button', { name: 'Add a chore' }).click()
+  const sheet = ownerPage.getByRole('dialog', { name: 'Add a chore' })
+  await sheet.getByLabel('Name').fill('Descale the kettle')
+  await sheet.getByLabel('Category').selectOption('Bathroom')
+  await sheet.getByLabel('Points', { exact: true }).fill('1')
+  await sheet.getByRole('button', { name: 'Add chore' }).click()
+  await ownerPage.waitForFunction(() =>
+    document.activeElement.textContent.startsWith('Descale the kettle'),
+  )
+  const check = ownerPage.getByRole('button', { name: 'Log Descale the kettle' })
+  assert.ok(await isInReach(check), 'the new chore is out of view')
 })
 
 step('a double tap on "Just log it" logs once, and nothing on the page behind it', async () => {

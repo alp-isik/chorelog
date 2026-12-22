@@ -14,7 +14,7 @@ import { isJustCounted, pointsLabel } from '../chores/chorePoints'
 import { matchesSearch } from '../chores/search'
 import { PlusIcon } from '../components/icons'
 import { byLastLog, lastDoneText } from '../time/time'
-import AddMissingChore from './AddMissingChore'
+import AddChore from './AddChore'
 import ArchivedChores from './ArchivedChores'
 import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
 import ChoreSheet from './ChoreSheet'
@@ -167,7 +167,7 @@ export default function ChoreEditor({
       return (
         <div className="mt-4">
           <p className="text-lg text-muted">No chores match.</p>
-          {view === 'all' && <AddMissingChore name={search.trim()} onAdded={onMissingAdded} />}
+          {view === 'all' && <AddChore name={search.trim()} onAdded={onMissingAdded} />}
         </div>
       )
     }

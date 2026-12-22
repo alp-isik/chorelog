@@ -7,6 +7,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - **`/`, tab 1, Chores** (`ChoresPage`): the points note (the period picked in its heading), then one tools row (`ListTools`): "Show" at the left, and at the right the magnifying glass (everyone) and, for admins and the owner, the pencil, "Edit list".
   - The glass opens the search field in the place of "Show", with the focus in it, and becomes the cross that closes and clears it.
   - The pencil turns on edit mode (`ChoreEditor`) and shows the toolbox in place of the cat. In edit mode that button is a crossed-out pencil, "Stop editing", and the tools row stays at the top of the screen.
+  - Under the last chore stands "Add a chore" for admins (`AddChore`), with the category that "Show" picked. The new row comes into view and takes the focus (`newTaskId`, `ChoreRow`). Not in a search, and not under "Not done in a while".
   - There is no admin page: `/admin` opens edit mode (`OpenEditMode` in `App.jsx`, through location state). The sheet picks the chore from the loaded list by id: there is no API route for one task.
 - **`/points`, tab 2** (`PointsPage`): the competition. The podium, then everyone's points in the period of the heading with their streak (`GET /group/points?period=month`, or a range of days: `period=range&from=2026-12-01&to=2026-12-07`, and `GET /group/streaks`), then your own streak with the last 7 days and your prizes, then the winners of the past months (`GET /group/winners`: 3, and "Show more").
   - A tap on a person opens their sheet (`PersonPointsSheet`): the same streak and prizes, and their top 3 chores of the picked period (`GET /group/members/:id/top-chores`).
@@ -43,7 +44,7 @@ What each page and each shared part does, and the small rules behind it. The map
 
 - `ChoreEditor` has the edit rows, the chips, `CategoryTools`, `CategoryPicture` (the chooser: the whole library in a sheet, loaded when it opens) and `ArchivedChores`. A new category stands in the order of the names, so its heading takes the focus and comes into view.
 - `ChoreSheet` holds the add and edit forms (`NewChoreForm`, `EditChoreForm`, `ChoreFields`, the checks in `choreInput.js`). The names on a list change in the log sheet.
-- `AddMissingChore` is the button under a search with no match, also outside edit mode.
+- `AddChore` is the button at the end of the list outside edit mode, and the one under a search with no match.
 - `EditMode.jsx` in `src/components/` has the pencil and the row that stays at the top, for Chores, Stats, the page of a chore and the log sheet.
 
 ## Periods (`src/period/`)

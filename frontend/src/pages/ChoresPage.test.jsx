@@ -1,7 +1,7 @@
 // The Chores page: the chore list, logging and undo, through the whole app
 // with a fake API.
 
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api/request'
@@ -947,6 +947,79 @@ describe('search', () => {
         hasOptions: false,
       },
     ])
+  })
+})
+
+describe('"Add a chore" at the end of the list', () => {
+  const admin = { ...alpInFlat, role: 'admin' }
+  const bathroom = { id: 2, name: 'Bathroom' }
+  const shower = { ...dishes, id: 21, name: 'Shower', category: bathroom }
+  const addButton = () => screen.queryByRole('button', { name: 'Add a chore' })
+
+  function setUpAdmin(tasks) {
+    return setUp({
+      user: admin,
+      tasks,
+      routes: { 'GET /api/categories': { body: { categories: [bathroom, kitchen] } } },
+    })
+  }
+
+  it('is the last thing in the list for an admin, and its chore comes into view', async () => {
+    const { routes, fetchMock, user } = setUpAdmin()
+    const feed = { ...dishes, id: 20, name: 'Feed the dog', category: null }
+    routes['POST /api/tasks'] = { status: 201, body: { task: feed } }
+    await screen.findByRole('button', { name: 'Log Gym' })
+    expect(within(screen.getByRole('main')).getAllByRole('button').at(-1)).toBe(addButton())
+
+    await user.click(addButton())
+    const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
+    await user.type(await within(sheet).findByLabelText('Name'), 'Feed the dog')
+    await user.type(within(sheet).getByLabelText('Points'), '2')
+    routes['GET /api/tasks'] = { body: { tasks: [gym, dishes, fixSomething, feed] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add chore' }))
+
+    expect(await findMessage('status', 'Added Feed the dog.')).toBeInTheDocument()
+    const row = await screen.findByRole('link', { name: /^Feed the dog/ })
+    await waitFor(() => expect(row).toHaveFocus())
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toMatchObject([{ categoryId: null }])
+    // Still the list to log from, not edit mode.
+    expect(screen.getByRole('button', { name: 'Log Feed the dog' })).toBeInTheDocument()
+  })
+
+  it('starts with the category that shows, and shows all when the chore got another one', async () => {
+    const { routes, user } = setUpAdmin([shower, dishes])
+    const mirror = { ...shower, id: 22, name: 'Mirror' }
+    routes['POST /api/tasks'] = { status: 201, body: { task: mirror } }
+    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
+    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+
+    await user.click(addButton())
+    const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
+    expect(await within(sheet).findByLabelText('Category')).toHaveValue('1')
+    await user.selectOptions(within(sheet).getByLabelText('Category'), 'Bathroom')
+    await user.type(within(sheet).getByLabelText('Name'), 'Mirror')
+    await user.type(within(sheet).getByLabelText('Points'), '1')
+    routes['GET /api/tasks'] = { body: { tasks: [mirror, shower, dishes] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Add chore' }))
+
+    const row = await screen.findByRole('link', { name: /^Mirror/ })
+    await waitFor(() => expect(row).toHaveFocus())
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+  })
+
+  it('is not there for a member, in a search, or over the oldest chores', async () => {
+    const { user } = setUp()
+    await screen.findByRole('button', { name: 'Log Gym' })
+    expect(addButton()).not.toBeInTheDocument()
+    cleanup()
+
+    const { user: adminUser } = setUpAdmin()
+    expect(await screen.findByRole('button', { name: 'Add a chore' })).toBeInTheDocument()
+    await adminUser.click(screen.getByRole('button', { name: 'Show: All' }))
+    await adminUser.click(screen.getByRole('radio', { name: 'Not done in a while' }))
+    expect(addButton()).not.toBeInTheDocument()
+    await adminUser.type(await openSearch(user), 'dish')
+    expect(addButton()).not.toBeInTheDocument()
   })
 })
 

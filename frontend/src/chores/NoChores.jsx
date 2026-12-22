@@ -1,7 +1,7 @@
 // What the Chores page says with nothing to show: the household has no chores yet, or no
 // chore matches the search. An admin can add one, a member reads who can.
 
-import AddMissingChore from '../admin/AddMissingChore'
+import AddChore from '../admin/AddChore'
 import { adminNames } from '../auth/roles'
 
 export function NoChoresYet({ canEdit, members, onAddFirst }) {
@@ -34,7 +34,7 @@ export function NoChoreMatches({ name, canEdit, members, onAdded }) {
         No chores match.
         {!canEdit && ` Ask ${adminNames(members)} to add it.`}
       </p>
-      {canEdit && <AddMissingChore name={name} onAdded={onAdded} />}
+      {canEdit && <AddChore name={name} onAdded={onAdded} />}
     </div>
   )
 }

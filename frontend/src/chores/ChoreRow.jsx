@@ -5,7 +5,7 @@
 // place of "⋯" until its time is up. A chore that was done today shows who did
 // it last, when, and how often, on the line of the points.
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { postOnce } from '../api/postOnce'
@@ -44,7 +44,7 @@ function lastDoneToday(task, user, todayKey) {
   }
 }
 
-// user, onLogged, onUndone, onListChanged: see ChoreList.
+// user, onLogged, onUndone, onListChanged, newTaskId, onNewShown: see ChoreList.
 export default function ChoreRow({
   task,
   showLastDone,
@@ -53,6 +53,8 @@ export default function ChoreRow({
   onLogged,
   onUndone,
   onListChanged,
+  newTaskId,
+  onNewShown,
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useState(null)
@@ -69,10 +71,24 @@ export default function ChoreRow({
   const doneToday = lastDoneToday(task, user, todayKey)
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
+  const isNew = task.id === newTaskId
+  const nameLink = useRef(null)
   const logButton = useRef(null)
   const sideBox = useRef(null)
   // The time of the last log or undo that worked.
   const changedAt = useRef(0)
+
+  const handleNew = useEffectEvent(() => {
+    nameLink.current.focus({ preventScroll: true })
+    nameLink.current.scrollIntoView({ block: 'center' })
+    onNewShown()
+  })
+
+  useEffect(() => {
+    if (isNew) {
+      handleNew()
+    }
+  }, [isNew])
 
   // Shows Undo for a log, or takes Undo away with null. The button that is
   // there now goes away: if it has the focus, the focus goes to the check.
@@ -173,6 +189,7 @@ export default function ChoreRow({
           buttons go under the name: it has no room beside them. */}
       <div className="flex flex-wrap items-center gap-x-2">
         <Link
+          ref={nameLink}
           {...chorePageFromList(task)}
           className="-ml-3 min-h-11 min-w-0 flex-1 @max-[14rem]:basis-full rounded-lg py-2 pl-3 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10"
         >

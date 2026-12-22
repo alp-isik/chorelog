@@ -14,7 +14,8 @@ import ChoreRow from './ChoreRow'
 // usualTasks: your usual chores, in their order. They show twice: on top, and
 // in their category. user: the person who looks. onLogged gets the API's
 // answer to a log. onListChanged loads the list again: someone added an option
-// in the log sheet, or a chore turned out to be gone.
+// in the log sheet, or a chore turned out to be gone. newTaskId: a chore that was added just
+// now, or null. Its row comes into view, and then onNewShown runs.
 // view: 'all', 'stale' (not done in a while), or the id of a group.
 export default function ChoreList({
   tasks,
@@ -24,9 +25,11 @@ export default function ChoreList({
   onLogged,
   onUndone,
   onListChanged,
+  newTaskId,
+  onNewShown,
 }) {
   const todayKey = useToday(user.group.timeZone)
-  const rowProps = { user, todayKey, onLogged, onUndone, onListChanged }
+  const rowProps = { user, todayKey, onLogged, onUndone, onListChanged, newTaskId, onNewShown }
 
   const groups = groupByCategory(tasks)
   const isStale = view === 'stale'

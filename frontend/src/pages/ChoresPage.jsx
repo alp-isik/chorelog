@@ -4,7 +4,8 @@
 //
 // Admins also set up the chores here: the pencil ("Edit list") turns on edit mode
 // (ChoreEditor), and crossed out it turns it off. The address /admin opens edit mode
-// too (location state from App.jsx).
+// too (location state from App.jsx). "Add a chore" at the end of the list needs no edit mode:
+// a new person looks there first.
 //
 // After a log the search field is empty again, and the found chores stay, so Undo stays
 // in view.
@@ -12,6 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
+import AddChore from '../admin/AddChore'
 import ChoreEditor from '../admin/ChoreEditor'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
@@ -34,6 +36,11 @@ import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
 import PointsBar from '../points/PointsBar'
 import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/pointsPeriod'
+
+// The category that "Show" picked, as text for the add form, or '' for none.
+function pickedCategoryId(tasks, view) {
+  return tasks.some((task) => task.category?.id === view) ? String(view) : ''
+}
 
 export default function ChoresPage() {
   const { user } = useAuth()
@@ -60,6 +67,8 @@ export default function ChoresPage() {
   const editing = editOn && canEdit
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
   const [startSheet, setStartSheet] = useState(null)
+  // The chore that was added at the end of the list just now, until its row shows.
+  const [newTaskId, setNewTaskId] = useState(null)
   const editSwitch = useRef(null)
   const searchField = useRef(null)
   // The list waits for "Your usual" and the points bar above it, so no row
@@ -109,6 +118,16 @@ export default function ChoresPage() {
       showBriefly(text)
     }
     tasks.reload()
+  }
+
+  // The new chore stands in its category, which can be far up the list: its row comes into
+  // view (ChoreRow), also when only another category showed.
+  function handleAdded(task) {
+    handleEdited(`Added ${task.name}.`)
+    setNewTaskId(task.id)
+    if ((task.category?.id ?? 'none') !== view) {
+      setView('all')
+    }
   }
 
   // The search now shows the new chore, with its Log button. After a slow
@@ -214,6 +233,7 @@ export default function ChoresPage() {
         />
       )
     }
+    const shownView = searchOpen ? 'all' : view
     // "Your usual" waits while a search shows: it would show the same chores twice.
     const usualTasks = usual.ids.map((id) => allTasks.find((task) => task.id === id))
     return (
@@ -221,12 +241,17 @@ export default function ChoresPage() {
         <ChoreList
           tasks={shownTasks}
           user={user}
-          view={searchOpen ? 'all' : view}
+          view={shownView}
           usualTasks={filter ? [] : usualTasks}
           onLogged={handleLogged}
           onUndone={handleUndone}
           onListChanged={reloadList}
+          newTaskId={newTaskId}
+          onNewShown={() => setNewTaskId(null)}
         />
+        {canEdit && !filter && shownView !== 'stale' && (
+          <AddChore categoryId={pickedCategoryId(allTasks, shownView)} onAdded={handleAdded} />
+        )}
         {!search.text && search.found && (
           <button type="button" onClick={showAllChores} className="button-text mx-auto mt-4">
             Show all chores
