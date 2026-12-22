@@ -14,8 +14,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_QUANTITY = 10
 const JUST_DELETED = 'Someone just deleted this.'
 
-// The picked option, one of the task's own. null on a task without options.
-// Where members add options, the pick is optional: null, at the task's points.
+// The picked option, one of the task's own. null, at the task's points, when nothing was
+// picked on a task without options, or where members add them. A phone with an old list can
+// still send a name that is gone: that is refused, or it would log something else.
 function pickOption(task, selectedOptionId) {
   const nothingSent = selectedOptionId === undefined || selectedOptionId === null
   if (nothingSent && (!task.hasOptions || task.membersAddOptions)) {

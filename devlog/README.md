@@ -2,6 +2,22 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, fewer taps in the first days
+
+- "Add a chore" stands at the end of the list, for admins. The new chore comes into view, ready to log.
+- The log sheet takes back your own log of today: "You logged it at 18:16", with Undo. The note on Chores says what the three dots are for.
+- "We have a pet" at the start gives a category Pets with Feed and Walk.
+- A phone where nobody logged in before opens on "Make an account".
+- "Usual at home" is on top until you have 3 usual chores of your own: yours first, then what the household does most.
+- "What was it?" is gone where there is nothing to pick, like on Vacuum. An admin still finds it with the pencil.
+- A new chore with "dinner" in its name has a tick box for the kinds, so "Clean up after dinner" can say no.
+- A chore that got one name by mistake logs with one tap again when that name is removed. A phone that still shows the name gets a clear answer, not a log of something else.
+- Also fixed: the form to add a chore opens at once, and the first page no longer scrolls sideways with 200% text.
+- One new home from zero on a phone, before and after: the account 5 taps and 1 swipe, now 4 and 0. Two chores for a dog 12, now 1. A wrong log an hour later 4, now 2. "Clean up after dinner" added and logged 8, now 6, but with 5 swipes in place of 2 to the end of the list. Three logs on the second evening 3 taps and 4 swipes, now 3 and 0.
+- Tested in Chrome from 320 to 1280 px, light and dark, and with 200% text. The flow test has 2 new steps.
+
+![The start with a pet and the log sheet with Undo by day, Usual at home and a chore with nothing to pick by night](images/2026-12-22-fewer-taps.webp)
+
 ## 2026-12-22, calmer buttons and clean pictures
 
 - A chore is logged with a round check. It is open, fills at the tap, and the points rise from it. The three dots beside it are quiet, and the arrow in the row is gone.

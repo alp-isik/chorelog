@@ -17,7 +17,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
   - The buttons of "Show" and of edit mode on Chores are the last boxes for a pick on a page. It goes with "Show" as the phone's own list (see the map above).
 - **After the calmer buttons** (built 2026-12-22, see the devlog), each needs a choice:
   - Somebody who sees the app for the first time finds an amount and a note behind the three dots only by a guess. The note on Chores names yesterday, but only before the first points of the month.
+  - Nothing says that the three dots also hold the Undo of your log. Whoever taps "You, 18:16" lands on the page of the chore, where a remove still takes the pencil. Maybe an Undo there too.
+  - An open check can look like a chore that is done already, to somebody who sees the app for the first time. The note on Chores explains the check, but only before the first points of the month.
   - The arrow is gone from the rows on Chores, so nothing shows that the name opens a page.
+- **After the 8 choices for the first days** (built 2026-12-22, see the devlog), each needs a choice:
+  - The very first evening still has 3 taps and 4 swipes for 3 logs: nobody has logged anything, so nothing is on top.
+  - "Feed" and "Walk" say little on Stats, where no category is near. "Feed the pet" would.
+  - Somebody with an account on a new phone finds "Log in" under the form for a new account, one swipe down.
 - **After People and Points** (built 2026-12-22, see the devlog), each needs a choice:
   - A member can't invite: only admins see the code. The page says who to ask.
   - Your name changes in the settings, not on the card with your color.

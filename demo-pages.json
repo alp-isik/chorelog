@@ -31,5 +31,5 @@
     "path": "/people/settings",
     "note": "The gear on People: your account, the household's name and time zone, leaving and log out."
   },
-  { "name": "Sign up", "path": "/register" }
+  { "name": "Sign up", "path": "/register", "note": "The first page on a phone where nobody logged in before." }
 ]
