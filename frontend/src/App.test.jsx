@@ -1,6 +1,6 @@
 // The login flow and the route guards, through the whole app with a fake API.
 
-import { act, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from './api/request'
@@ -15,7 +15,39 @@ import {
 } from './test/helpers'
 
 describe('login and guards', () => {
-  it('sends a visitor without a token to the login page', async () => {
+  it('opens on "Make an account" on a phone where nobody logged in before', async () => {
+    // The theme can be picked without a login.
+    localStorage.setItem('chorelog.theme', 'dark')
+    mockApi({})
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Make an account' })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Log in' }))
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('opens on the login page on the next visit after a log out', async () => {
+    saveToken('tok')
+    mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
+    renderApp('/')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Log out' }))
+    cleanup()
+
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('opens on the login page on a phone that was used before the app remembered that', async () => {
+    localStorage.setItem('chorelog.usual', '{"1":[10]}')
+    mockApi({})
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('opens on the login page when the browser blocks site data, so nobody can tell', async () => {
+    blockSiteData()
     mockApi({})
     renderApp('/')
 

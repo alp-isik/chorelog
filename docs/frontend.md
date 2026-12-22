@@ -19,7 +19,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - **`/people`, tab 4, People** (`PeoplePage`): you on top (`YouCard`: your name, role and color), then everyone else at home with their role. A row with something to do is a button. The round plus over them invites someone, and it is a big button in words for someone who is alone (admins; a member reads who to ask). The gear opens the settings. The household's name on Chores opens it too.
 - **`/people/settings`** (`SettingsPage`, the People tab stays open): two groups. "You": your name, email and password, log out and log out everywhere (`LogOutButtons`), delete the account (`DeleteAccountSection`). "The household": its name and time zone (`HouseholdForms`: admins change them, a member reads them) and leaving (`LeaveSection`). The arrow goes back to People.
 - **Old addresses:** `/household` and `/profile` go to `/people`, `/profile/settings` to `/people/settings`.
-- **`/login` and `/register`**: with a code in the address they show `You are invited to <name>` in place of the chore chart, and a visitor with a code starts at `/register`.
+- **`/login` and `/register`**: with a code in the address they show `You are invited to <name>` in place of the chore chart, and a visitor with a code starts at `/register`. So does a visitor on a phone where nobody logged in before (`hadLogin` in `src/browser/phoneMemory.js`, `RequireLogin`).
 - **`/start`** (`StartPage`, its parts in `src/start/`): one form is open, with a button for the other: starting a household, or joining when a code came with the link. It fills the field and waits for Join. After a start, the page stays to share the code.
 
 ## The log sheet (`src/logsheet/`)
@@ -91,7 +91,7 @@ What each page and each shared part does, and the small rules behind it. The map
 
 ## Login and tokens
 
-- `localStorage` holds only the token, the theme choice (`chorelog.theme`) and what `phoneMemory.js` keeps per person: the last order of "Your usual" (`chorelog.usual`, only chore ids), and the last period, never a range of days: one for the points, on Points and on the note on Chores (`chorelog.pointsPeriod`, at first this month), and one on How often (`chorelog.howOften`).
+- `localStorage` holds only the token, the theme choice (`chorelog.theme`), that somebody logged in on this phone (`chorelog.hadLogin`, it stays after a log out) and what `phoneMemory.js` keeps per person: the last order of "Your usual" (`chorelog.usual`, only chore ids), and the last period, never a range of days: one for the points, on Points and on the note on Chores (`chorelog.pointsPeriod`, at first this month), and one on How often (`chorelog.howOften`).
 - The user always comes from `GET /auth/me`: at the start, after login, and after create, join and leave. Login and the household routes return a smaller user, or none.
 - On a 403, load `/auth/me` again and let the guards redirect (removed, demoted, no household). Do not match on the error text. Also reload when the tab comes back into view.
 - On a 401, end the login only if the saved token is still the one the request was sent with: a request from before a password change gets 401 with the old token. No token at all counts too: another tab logged out. `AuthProvider` ends a login only when someone was logged in, so a wrong password at login does nothing, and the login page says "You were logged out. Log in again." The same when the saved token goes away (the `storage` event).

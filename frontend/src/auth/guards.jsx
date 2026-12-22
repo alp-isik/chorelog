@@ -3,17 +3,20 @@
 
 import { useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { hadLogin } from '../browser/phoneMemory'
 import { codeInSearch, joinPath, keepCode } from '../invite/joinLink'
 import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 
-// Someone who comes by a join link is most often new, so they start at
-// "Make an account". The code stays in the address.
+// Someone who comes by a join link is most often new, and so is everyone on a phone where
+// nobody logged in before: they start at "Make an account". The code stays in the address.
+// After a login that ended, the login page says why (notice).
 export function RequireLogin() {
-  const { user } = useAuth()
+  const { user, notice } = useAuth()
   const { search } = useLocation()
   if (!user) {
-    const page = codeInSearch(search) ? '/register' : '/login'
+    const isNew = notice === null && !hadLogin()
+    const page = codeInSearch(search) || isNew ? '/register' : '/login'
     return <Navigate to={keepCode(page, search)} replace />
   }
   return <Outlet />

@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api/request'
+import { rememberLogin } from '../browser/phoneMemory'
 import { AuthContext } from './useAuth'
 
 const LOGIN_ENDED = 'You were logged out. Log in again.'
@@ -53,6 +54,7 @@ export function AuthProvider({ children }) {
 
   async function startSession(token) {
     saveToken(token)
+    rememberLogin()
     loggedIn.current = true
     setNotice(null)
     setStatus('loading')
@@ -94,6 +96,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (getToken()) {
+      // A login from before the phone remembered that there was one.
+      rememberLogin()
       // loadUser sets state only after the API answers, not in this render.
       // oxlint-disable-next-line react/set-state-in-effect
       loadUser()

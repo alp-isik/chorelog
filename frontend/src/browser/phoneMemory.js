@@ -1,7 +1,12 @@
 // What the app remembers on this phone for each person, by name: the order of
 // "Your usual" (chorelog.usual), the period of the points, picked last on
 // Points or on the note on Chores (chorelog.pointsPeriod), and the one on How
-// often (chorelog.howOften). One entry per person id: { "1": "month" }.
+// often (chorelog.howOften). One entry per person id: { "1": "month" }. And, for the phone
+// itself, that somebody logged in on it (chorelog.hadLogin).
+
+const HAD_LOGIN = 'chorelog.hadLogin'
+// Any of these is from a person who was logged in, maybe before HAD_LOGIN was kept.
+const SIGNS_OF_A_LOGIN = [HAD_LOGIN, 'chorelog.usual', 'chorelog.pointsPeriod', 'chorelog.howOften']
 
 function readAll(name) {
   try {
@@ -22,5 +27,23 @@ export function keepOnPhone(name, userId, value) {
     localStorage.setItem(name, JSON.stringify({ ...readAll(name), [userId]: value }))
   } catch {
     // The same: nothing to keep it in.
+  }
+}
+
+export function rememberLogin() {
+  try {
+    localStorage.setItem(HAD_LOGIN, 'yes')
+  } catch {
+    // The same.
+  }
+}
+
+// False on a phone where nobody logged in before: a new person. A phone that blocks site
+// data can't tell, so it counts as true.
+export function hadLogin() {
+  try {
+    return SIGNS_OF_A_LOGIN.some((name) => localStorage.getItem(name) !== null)
+  } catch {
+    return true
   }
 }
