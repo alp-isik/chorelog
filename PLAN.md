@@ -7,7 +7,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 - **After the kinds of dinner** (built 2026-12-22, see the devlog):
   - Run `npm run sort-dishes` in `backend/` once per database with an old "Make dinner": it prints where each dish goes. Then `-- --write`.
   - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
-  - Let a new person log "a leg day" and "a dish that is not there", with no help.
   - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
 - **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:
   - "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. To decide first: it reverses "Category buttons that wrap, folded away".
@@ -17,8 +16,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
   - The buttons of "Show" and of edit mode on Chores are smaller and in the handwriting, the person buttons on Stats are not. It goes with "Show" as the phone's own list (see the map above).
   - "⋯" is 44 px, every other round button 40 px.
 - **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the chore names in the rows on Chores break after each letter: the buttons beside them take the room. Put the name on a line of its own there, as on Points and in the list of people.
-- **The dinner sheet with kinds first** (decided 2026-12-22, in progress on `dinner-kinds`): Pasta, Tacos and wraps, Pizza, Soup and noodles, Curry and stew, Rice, Meat, Fish on the first screen, the rest under More. First the form on the plate, then the main thing. A tap on a kind opens its dishes, and “Just pasta” is always enough. A dish follows the points of the chore until an admin sets its own.
-- **A new household from zero, with no help** (2026-12-22, in the next review): somebody who never saw the app makes an account and a household, sets up the chores and logs a week. Write down each place where they stop.
+- **A new household from zero, with no help** (2026-12-22, in the next review): somebody who never saw the app makes an account and a household, sets up the chores and logs a week, also "a leg day" and "a dish that is not there". Write down each place where they stop.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
