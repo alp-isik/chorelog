@@ -8,7 +8,7 @@ One short entry per work session, newest first, with a picture when the look cha
 - The API works the same way everywhere: a controller reads and answers, a service has the rules. The household service is split into the household, its people, their colors and the locks.
 - The app's files are in folders by what they do: `chores/`, `logsheet/`, `categories/`, `start/`, `invite/`, `layout/`, `messages/`, `api/`, `browser/`, `time/`. The Chores page, the log sheet and the start page are split into parts, and every form saves with the same hook.
 - `CLAUDE.md` went from about 8,300 to 2,100 words. The rest is in `docs/`: the decisions, the pages and the look.
-- The same before and after: 288 pictures of 72 screens (phone and desktop, day and night) and about 350 answers of the API.
+- The same before and after: 288 pictures of 72 screens (phone and desktop, day and night) and 316 answers of the API.
 - The flow test expects the new points of dinner again, so the checks on GitHub can pass.
 
 ## 2026-12-22, dinner in two taps
