@@ -4,14 +4,13 @@ const { Op, ForeignKeyConstraintError, UniqueConstraintError } = require('sequel
 const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, Group } = require('../models')
 const AppError = require('../utils/AppError')
+const { MAX_QUANTITY } = require('../utils/logPoints')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { completionIncludes, toResponse } = require('./completionList')
 const { isRealDay, readPeriod, completedAtWhere } = require('./period')
 
 const DAY_MS = 24 * 60 * 60 * 1000
-// The most times one log can count. More than that: log it again.
-const MAX_QUANTITY = 10
 const JUST_DELETED = 'Someone just deleted this.'
 
 // The picked option, one of the task's own. null, at the task's points, when nothing was

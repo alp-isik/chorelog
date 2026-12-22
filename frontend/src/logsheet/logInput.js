@@ -7,7 +7,7 @@ import { forDay } from '../logbook/logMessages'
 import { EARLIEST_DAY } from '../period/period'
 import { noonIn, today } from '../time/time'
 
-// The most times one log can count, like the API. More: log it again.
+// The most times one log can count, like the API (a test compares them). More: log it again.
 export const MAX_QUANTITY = 10
 
 // when: 'today', 'yesterday' or 'pick'. day: the earlier day, like

@@ -1,0 +1,14 @@
+// The formula for the points of a log, and the most times one log can count. The app has its
+// own copy, to show the points before the log. No imports here, so a test in the frontend can
+// compare the two (frontend/src/chores/chorePoints.test.js).
+
+const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
+// More than that: log it again.
+const MAX_QUANTITY = 10
+
+// basePoints: of the picked option, or of the chore when nothing was picked.
+function logPoints(basePoints, priority, quantity) {
+  return basePoints * PRIORITY_MULTIPLIERS[priority] * quantity
+}
+
+module.exports = { PRIORITY_MULTIPLIERS, MAX_QUANTITY, logPoints }

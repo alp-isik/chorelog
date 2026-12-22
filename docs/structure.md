@@ -28,7 +28,7 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `data/` | The fixed lists: the ready-made chore lists, the kinds of dinner, the colors of the people, and the names of the category pictures. |
 | `scripts/` | `loadChores.js`: loads a chore list into a household. `emptyDatabase.js`: makes and empties the database of the tests or of the README pictures. `readmeApi.js`: the API for the README pictures. |
 | `models/` | The Sequelize models and how they link. |
-| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, how the app shows someone who left, the invite codes, and `AppError`, an error with an HTTP status. |
+| `utils/` | The token maker, the whole-number check for ids and amounts, the check for option names, the role check, the points formula with the most times one log can count (`logPoints.js`), how the app shows someone who left, the invite codes, and `AppError`, an error with an HTTP status. |
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 

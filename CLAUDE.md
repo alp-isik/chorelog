@@ -81,7 +81,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`. 
 - A 404 on a change means it is gone already: say the API's text, take it off the screen and load again. After any other error, load again too when the change may be saved.
 - A save closes its form and says it at the top ("Saved Dishes."): one message line for the whole app (`useMessages`). An error shows where the tap was. `useSave` also tells a person who went on (`tellIfGone`). A slow save closes only its own sheet.
 - `completedAt`: leave it out for today, so a phone clock that is wrong does not matter. For an earlier day, send `noonIn(day, timeZone)`.
-- `src/chores/chorePoints.js` copies the API's points formula for the preview. Change it together with `backend/services/points.js`.
+- `src/chores/chorePoints.js` copies the API's points formula for the preview, and `src/logsheet/logInput.js` the most times one log can count. Change them together with `backend/utils/logPoints.js`: `chorePoints.test.js` fails when they differ.
 - `src/api/request.js` must handle a body that is not JSON (the dev proxy answers when the API is down).
 - Login: the user always comes from `GET /auth/me`. On a 403, load it again and let the guards redirect: do not match on the error text. On a 401, end the login only if the saved token is still the one that was sent. More: `docs/frontend.md`, "Login and tokens".
 

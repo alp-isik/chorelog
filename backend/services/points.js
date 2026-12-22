@@ -3,12 +3,12 @@
 
 const { Task, TaskOption, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
+const { logPoints } = require('../utils/logPoints')
 const { NOT_IN_HOUSEHOLD } = require('../utils/roles')
 const { parseId } = require('../utils/wholeNumber')
 const { countTimes } = require('./countTimes')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
-const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
 const TOP_CHORES = 3
 
 // The points of an option before the priority: its own, or those of its kind, or of
@@ -58,11 +58,11 @@ function toTaskResponse(task) {
   return { ...json, options }
 }
 
-// The only place where points are calculated. They are never stored.
+// The points of a log, always calculated and never stored.
 // option: null on a chore without options, and for a log with no pick.
 function calculatePoints(task, option, quantity) {
   const base = option ? optionPoints(task, option) : task.basePoints
-  return base * PRIORITY_MULTIPLIERS[task.priority] * quantity
+  return logPoints(base, task.priority, quantity)
 }
 
 function withPoints(completion) {
