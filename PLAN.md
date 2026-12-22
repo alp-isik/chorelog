@@ -27,6 +27,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
   - **The first page is for people who have an account.** "Make an account" is below the screen, under the picture and the login form. Pick: a phone where nobody logged in before opens on "Make an account".
   - **"Your usual" is empty in the first days**, so 3 logs at night are 3 taps and 4 swipes. Pick: until you have your own, it shows what the household logs most.
   - "What was it?" with only "Your own" on a chore like Vacuum says little. Pick: leave it out where the app has no ideas, but in edit mode.
+- **Hard to explain, so maybe too complex** (found 2026-12-22):
+  - `saveLog` in `backend/services/completion.js` looks for the first log, checks, saves and handles two kinds of database error. Split it by job.
+  - The points formula and the limit of 10 stand in the API and in the app, and no test compares them. One shared place, or a test.
+  - `backend/services/householdDays.js` builds SQL text with the clock changes in minutes. A short example in the file header.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
