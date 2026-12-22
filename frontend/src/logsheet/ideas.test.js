@@ -17,11 +17,11 @@ describe('the ideas under a kind of dinner', () => {
   })
 })
 
-it('finds a dinner by the same words as the API', () => {
-  const names = ['Make dinner', 'Lage middag', 'Middagslur', 'Make lunch', 'Dinner, Sunday']
+it('finds a dinner by a whole word, in English and Norwegian', () => {
+  const dinners = ['Make dinner', 'DINNER', 'Lage middag', 'Dinner, Sunday']
+  const others = ['Middagslur', 'Dinnerware', 'Make lunch']
 
-  expect(names.map(isDinner)).toEqual(names.map(api.isDinner))
-  expect(names.filter(isDinner)).toEqual(['Make dinner', 'Lage middag', 'Dinner, Sunday'])
+  expect([...dinners, ...others].filter(isDinner)).toEqual(dinners)
 })
 
 it('has ideas for a gym, a breakfast and a lunch, and for no other chore', () => {

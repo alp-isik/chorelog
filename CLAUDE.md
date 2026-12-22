@@ -26,7 +26,7 @@ In `backend/`:
 - `npm run dev` restarts on a change. `npm start` does not: restart it after a backend change.
 - `npm test`: Jest and Supertest. Needs MySQL running, not the server. It uses only its own database, `chorelog_test`, emptied at the start of every run.
 - `npm run lint` (oxlint), `npm run format` (Prettier).
-- `npm run load-chores` and `npm run sort-dishes`: see `docs/setup.md`.
+- `npm run load-chores`: see `docs/setup.md`.
 - Requests to try by hand: `requests/*.http`. Run the SETUP requests of a file first.
 - `chorelog_dev` holds throwaway test data. To start clean, register a new account and create a household.
 

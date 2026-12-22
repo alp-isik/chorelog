@@ -5,7 +5,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 ## Now
 
 - **After the kinds of dinner** (built 2026-12-22, see the devlog):
-  - Run `npm run sort-dishes` in `backend/` once per database with an old "Make dinner": it prints where each dish goes. Then `-- --write`.
   - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
   - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
 - **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:

@@ -123,9 +123,4 @@ function kindKeyOf(label) {
   )
 }
 
-// "Make dinner", "Lage middag": a chore whose list has kinds.
-function isDinner(choreName) {
-  return /(?<!\p{L})(dinner|middag)(?!\p{L})/iu.test(choreName)
-}
-
-module.exports = { DINNER_KINDS, OTHER_KIND, kindKeyOf, isDinner }
+module.exports = { DINNER_KINDS, OTHER_KIND, kindKeyOf }

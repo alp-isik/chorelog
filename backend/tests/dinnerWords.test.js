@@ -1,6 +1,6 @@
 // The words that put a dish under a kind of dinner (data/dinnerKinds.js).
 
-const { DINNER_KINDS, isDinner, kindKeyOf } = require('../data/dinnerKinds')
+const { DINNER_KINDS, kindKeyOf } = require('../data/dinnerKinds')
 
 // Real dinners from many kitchens, in English and Norwegian. The rule: first the form on
 // the plate, then the main thing. A dish that could go in two places, or that has no
@@ -100,10 +100,4 @@ test('the name of each kind goes to that kind', () => {
   expect(DINNER_KINDS.map(({ label }) => kindKeyOf(label))).toEqual(
     DINNER_KINDS.map(({ key }) => key),
   )
-})
-
-test('a dinner is found by a whole word, in English and Norwegian', () => {
-  const names = ['Make dinner', 'DINNER', 'Lage middag', 'Middagslur', 'Dinnerware', 'Make lunch']
-
-  expect(names.filter(isDinner)).toEqual(['Make dinner', 'DINNER', 'Lage middag'])
 })

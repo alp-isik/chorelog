@@ -9,7 +9,6 @@
     "start": "node server.js",
     "test": "jest",
     "load-chores": "node scripts/loadChores.js",
-    "sort-dishes": "node scripts/sortDishes.js",
     "lint": "oxlint",
     "format": "prettier --write ."
   },

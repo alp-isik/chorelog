@@ -37,8 +37,6 @@ You need Node.js 22.22 or newer (React Router 8 asks for it) and a running MySQL
 
 To give a household a ready-made chore list: `npm run load-chores -- <email> <starter|home> [--archive-others]`. It loads a list from `data/choreLists.js` into that person's household, in the database of `.env`. A chore whose name is already active is skipped. `--archive-others` archives the household's other active chores.
 
-For a database with dinners from before the kinds of dinner: `npm run sort-dishes` prints where each dish would go, and saves nothing. `-- --write` saves it. Run it once per database, after the API has started once. A chore that has kinds is skipped.
-
 To try the API by hand, open the files in `backend/requests/` with the REST Client extension for VS Code.
 
 ## The frontend
