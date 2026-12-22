@@ -9,9 +9,8 @@ import { EARLIEST_DAY } from '../period/period'
 import { dayBefore, today } from '../time/time'
 import { MAX_QUANTITY } from './logInput'
 
-// errorField: 'note' or 'day' when that field has the problem that the
-// error line with errorId shows. timeZone: the household's.
-export default function LogDetails({ task, timeZone, details, onChange, errorField, errorId }) {
+// problem: what checkDetails found, or null. It shows at its field. timeZone: the household's.
+export default function LogDetails({ task, timeZone, details, onChange, problem }) {
   const id = useId()
   const todayKey = today(timeZone)
   const days = [
@@ -77,7 +76,8 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
       <FormField
         label={task.requiresComment ? 'Note' : 'Note (optional)'}
         maxLength={500}
-        errorId={errorField === 'note' ? errorId : undefined}
+        field="note"
+        error={problem}
         value={details.note}
         onChange={(event) => onChange({ note: event.target.value })}
       />
@@ -105,7 +105,8 @@ export default function LogDetails({ task, timeZone, details, onChange, errorFie
               type="date"
               min={EARLIEST_DAY}
               max={todayKey}
-              errorId={errorField === 'day' ? errorId : undefined}
+              field="day"
+              error={problem}
               value={details.day}
               onChange={(event) => onChange({ day: event.target.value })}
             />

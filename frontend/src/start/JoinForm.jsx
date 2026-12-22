@@ -1,8 +1,9 @@
 // Joins a household with an invite code. The code of a join link is in the field from the
 // start, and the person still taps "Join household".
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { apiRequest } from '../api/request'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { tidyCode } from '../invite/joinLink'
 import { useInvite } from '../invite/useInvite'
@@ -16,11 +17,9 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
   const [code, setCode] = useState(linkCode)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
-  const errorId = useId()
   const isLinkCode = linkCode !== '' && code === linkCode
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
     if (sending) {
       return
     }
@@ -58,7 +57,7 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
       <h2 className="font-marker text-2xl font-bold break-words">
         {isLinkCode && invite.name ? `Join ${invite.name}` : 'Join with a code'}
       </h2>
-      <form onSubmit={handleSubmit} className="mt-3 space-y-4">
+      <Form onSubmit={handleSubmit} className="mt-3 space-y-4">
         {/* No maxLength: a pasted code with spaces around it would be cut
             before the spaces are trimmed. */}
         <FormField
@@ -68,16 +67,17 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          errorId={error?.field === 'code' ? errorId : undefined}
+          field="code"
+          error={error}
           value={code}
           onChange={(event) => setCode(tidyCode(event.target.value))}
         />
         <p className="text-muted">{help}</p>
-        <ErrorMessage id={errorId} text={error?.text} />
+        <ErrorMessage text={error?.field ? null : error?.text} />
         <button type="submit" aria-disabled={sending} className="button-primary">
           {sending ? 'Joining…' : 'Join household'}
         </button>
-      </form>
+      </Form>
     </section>
   )
 }

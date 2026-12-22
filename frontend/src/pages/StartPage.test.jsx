@@ -4,7 +4,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { getToken, saveToken } from '../api/request'
 import { alp, alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 describe('household start page', () => {
@@ -427,7 +427,7 @@ describe('household start page', () => {
 
     await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
     const pet = screen.getByRole('checkbox', { name: 'We have a pet' })
-    expect(pet).toHaveAccessibleDescription('Adds Pets, with Feed and Walk.')
+    expect(pet).toHaveAccessibleDescription('Adds "Feed the pet" and "Walk the dog".')
     await user.click(pet)
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
@@ -456,5 +456,68 @@ describe('household start page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/group')[0].starterChores).toBe(false)
+  })
+})
+
+describe('delete account, in no household', () => {
+  async function openDelete(deleteAnswer) {
+    saveToken('tok')
+    const fetchMock = mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'DELETE /api/auth/me': deleteAnswer,
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    return { fetchMock, user }
+  }
+
+  it('deletes it with the password, then logs out', async () => {
+    const { fetchMock, user } = await openDelete({ status: 204, body: null })
+
+    const field = screen.getByLabelText('Current password')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAccessibleDescription(/^Your account closes for good\./)
+    await user.type(field, 'my-pass-123')
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(getToken()).toBeNull()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
+      { currentPassword: 'my-pass-123' },
+    ])
+  })
+
+  it('says it when the password is wrong, and Cancel keeps the account', async () => {
+    const { user } = await openDelete({
+      status: 400,
+      body: { error: 'Your current password is wrong.' },
+    })
+
+    await user.type(screen.getByLabelText('Current password'), 'not-mine-1')
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }))
+    expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Delete account' })).toHaveFocus()
+    expect(getToken()).toBe('tok')
+  })
+
+  it('is not there right after a start, when the user is in a household', async () => {
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/group': {
+        status: 201,
+        body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } },
+      },
+    })
+    renderApp('/start')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Household name'), 'Flat 4B')
+    await user.click(screen.getByRole('button', { name: 'Start household' }))
+
+    await screen.findByRole('heading', { name: 'Flat 4B is ready' })
+    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
   })
 })

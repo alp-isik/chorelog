@@ -2,15 +2,15 @@
 // stays closed until "Change password" is tapped. A change logs out the
 // other phones.
 
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api/request'
 import { useSave } from '../api/useSave'
+import { checkCurrentPassword, MIN_PASSWORD } from '../auth/accountChecks'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { ForwardIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
-
-const MIN_PASSWORD = 8
 
 export default function PasswordForm({ onSaved }) {
   const [open, setOpen] = useState(false)
@@ -19,7 +19,6 @@ export default function PasswordForm({ onSaved }) {
   const [again, setAgain] = useState('')
   const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
-  const errorId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -33,17 +32,28 @@ export default function PasswordForm({ onSaved }) {
     openButton.current?.focus()
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // The first problem as { field, text }, or null.
+  function checkFields() {
+    const problem = checkCurrentPassword(current)
+    if (problem) {
+      return problem
+    }
     if (newPassword.length < MIN_PASSWORD) {
-      setError({
+      return {
         field: 'new',
         text: `The new password needs at least ${MIN_PASSWORD} characters.`,
-      })
-      return
+      }
     }
     if (newPassword !== again) {
-      setError({ field: 'again', text: "The new passwords don't match." })
+      return { field: 'again', text: "The new passwords don't match." }
+    }
+    return null
+  }
+
+  async function handleSubmit() {
+    const problem = checkFields()
+    if (problem) {
+      setError(problem)
       return
     }
 
@@ -64,9 +74,11 @@ export default function PasswordForm({ onSaved }) {
   return (
     <div>
       {open ? (
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <Form onSubmit={handleSubmit} className="space-y-4 py-4">
           <FormField
             label="Current password"
+            field="current"
+            error={error}
             type="password"
             autoComplete="current-password"
             required
@@ -80,8 +92,8 @@ export default function PasswordForm({ onSaved }) {
             type="password"
             autoComplete="new-password"
             required
-            minLength={MIN_PASSWORD}
-            errorId={error?.field === 'new' ? errorId : undefined}
+            field="new"
+            error={error}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
           />
@@ -90,11 +102,12 @@ export default function PasswordForm({ onSaved }) {
             type="password"
             autoComplete="new-password"
             required
-            errorId={error?.field === 'again' ? errorId : undefined}
+            field="again"
+            error={error}
             value={again}
             onChange={(event) => setAgain(event.target.value)}
           />
-          <ErrorMessage id={errorId} text={error?.text} />
+          <ErrorMessage text={error?.field ? null : error?.text} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
               {saving ? 'Saving…' : 'Save password'}
@@ -103,7 +116,7 @@ export default function PasswordForm({ onSaved }) {
               Cancel
             </button>
           </div>
-        </form>
+        </Form>
       ) : (
         <button ref={openButton} type="button" onClick={() => setOpen(true)} className="button-row">
           Change password

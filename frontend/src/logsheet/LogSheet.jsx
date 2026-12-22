@@ -13,6 +13,7 @@ import { apiRequest } from '../api/request'
 import { activeOptions } from '../chores/chorePoints'
 import { isSameLabel } from '../chores/optionNames'
 import { EditSwitch } from '../components/EditMode'
+import { focusWrongField } from '../components/focusWrongField'
 import Sheet from '../components/Sheet'
 import { addSheetStep } from '../components/sheetHistory'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -79,11 +80,11 @@ export default function LogSheet({
   const message = useStatusText()
   const heading = useRef(null)
   const nameField = useRef(null)
+  const detailsPart = useRef(null)
   const namesPart = useRef(null)
   const morePart = useRef(null)
   const editSwitch = useRef(null)
   const id = useId()
-  const errorId = `${id}-error`
 
   const busy = adding || sending || undoing
   const dayText = pickedDayText(details, timeZone)
@@ -162,15 +163,19 @@ export default function LogSheet({
   }
 
   // False when the amount, the note or the day has a problem: it shows,
-  // with the fields open.
+  // with the fields open and the focus in the wrong one.
   function detailsAreFine() {
     const wrong = checkDetails(task, details, timeZone)
-    setProblem(wrong)
-    if (wrong) {
-      setDetailsOpen(true)
-      return false
+    if (!wrong) {
+      setProblem(null)
+      return true
     }
-    return true
+    flushSync(() => {
+      setProblem(wrong)
+      setDetailsOpen(true)
+    })
+    focusWrongField(detailsPart.current)
+    return false
   }
 
   // option: the picked name, or null for a log without one.
@@ -398,19 +403,18 @@ export default function LogSheet({
         >
           How many, when, note
         </Fold>
-        <div id={`${id}-details`} hidden={!detailsOpen} className="card mb-3">
+        <div ref={detailsPart} id={`${id}-details`} hidden={!detailsOpen} className="card mb-3">
           <LogDetails
             task={task}
             timeZone={timeZone}
             details={details}
             onChange={handleDetails}
-            errorField={problem?.field}
-            errorId={errorId}
+            problem={problem}
           />
         </div>
       </div>
       <div className="relative">
-        <ErrorMessage id={errorId} text={problem?.text ?? addError ?? error} className="mb-3" />
+        <ErrorMessage text={addError ?? error} className="mb-3" />
       </div>
 
       <div ref={namesPart} className="scroll-my-3">

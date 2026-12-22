@@ -11,6 +11,7 @@ import { useSave } from '../api/useSave'
 import { pointsFor, pointsText } from '../chores/chorePoints'
 import { checkLabelIsFree, checkOption, MAX_OPTION_LABEL } from '../chores/optionNames'
 import ConfirmStep from '../components/ConfirmStep'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { TrashIcon } from '../components/icons'
 import Sheet from '../components/Sheet'
@@ -35,7 +36,6 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
   const { error, setError, saving, save } = useSave()
   const removeButton = useRef(null)
   const id = useId()
-  const errorId = `${id}-error`
   const helpId = `${id}-help`
   const path = `/tasks/${task.id}/options/${option.id}`
 
@@ -72,8 +72,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
     }
   }
 
-  function handleSave(event) {
-    event.preventDefault()
+  function handleSave() {
     const others = task.options.filter((other) => other.id !== option.id)
     const checkedPoints = points.trim() === '' && canFollow ? String(followed) : points
     const found = checkOption(label, checkedPoints) ?? checkLabelIsFree(label, others)
@@ -130,12 +129,13 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
 
   return (
     <Sheet title={option.label} onClose={onClose}>
-      <form onSubmit={handleSave} className="mt-3 space-y-4">
+      <Form onSubmit={handleSave} className="mt-3 space-y-4">
         <FormField
           label="Name"
           autoComplete="off"
           maxLength={MAX_OPTION_LABEL}
-          errorId={error?.field === 'label' ? errorId : undefined}
+          field="label"
+          error={error}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
@@ -165,7 +165,8 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
             inputMode="numeric"
             placeholder={canFollow ? String(followed) : undefined}
             describedBy={helpId}
-            errorId={error?.field === 'points' ? errorId : undefined}
+            field="points"
+            error={error}
             value={points}
             onChange={(event) => setPoints(event.target.value)}
           />
@@ -177,7 +178,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
             <output className="shrink-0 font-bold">{total}</output>
           </div>
         </div>
-        <ErrorMessage id={errorId} text={error?.text} />
+        <ErrorMessage text={error?.field ? null : error?.text} />
         <div className="flex items-center gap-3">
           <button type="submit" aria-disabled={saving} className="button-primary">
             {saving ? 'Saving…' : 'Save'}
@@ -196,7 +197,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
             </button>
           )}
         </div>
-      </form>
+      </Form>
     </Sheet>
   )
 }

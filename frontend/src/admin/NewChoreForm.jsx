@@ -9,6 +9,7 @@ import { postOnce } from '../api/postOnce'
 import { useSave } from '../api/useSave'
 import { MAX_OPTION_LABEL } from '../chores/optionNames'
 import CheckboxField from '../components/CheckboxField'
+import Form from '../components/Form'
 import { PlusIcon, TrashIcon } from '../components/icons'
 import { isDinner } from '../logsheet/ideas'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -61,14 +62,21 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
     addOptionButton.current.focus()
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    let problem = checkChore(values, true)
-    if (!problem && hasOptions) {
-      problem = checkOptions(rows, values.membersAddOptions)
+  // The first problem of the list, with the key of its row. An empty list: the first row is
+  // the wrong one.
+  function checkList() {
+    const problem = checkOptions(rows, values.membersAddOptions)
+    const row = rows[problem?.optionIndex] ?? options[0]
+    if (!problem || !row) {
+      return problem
     }
+    return { field: 'label', ...problem, optionKey: row.key }
+  }
+
+  function handleSubmit() {
+    const problem = checkChore(values, true) ?? (hasOptions ? checkList() : null)
     if (problem) {
-      setError({ ...problem, optionKey: rows[problem.optionIndex]?.key })
+      setError(problem)
       return
     }
 
@@ -93,15 +101,14 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+    <Form onSubmit={handleSubmit} className="mt-4 space-y-5">
       <ChoreFields
         values={values}
         onChange={changeValue}
         categories={categories}
         total={totalText(values, hasOptions && rows.length > 0 ? rows : null)}
         pointsHelp="More work, more points: 1 for a quick job, 5 for a big one, 0 to only count it."
-        errorField={error?.field}
-        errorId={errorId}
+        error={error}
       />
 
       <div>
@@ -139,40 +146,48 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
               const failedField = error?.optionKey === option.key ? error.field : null
               const labelFailed = failedField === 'label'
               const pointsFailed = failedField === 'points'
+              const rowErrorId = `${errorId}-${option.key}`
               return (
-                <li key={option.key} className="flex items-end gap-2">
-                  <label className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">Name {index + 1}</span>
-                    <input
-                      maxLength={MAX_OPTION_LABEL}
-                      aria-invalid={labelFailed}
-                      aria-describedby={labelFailed ? errorId : undefined}
-                      value={option.label}
-                      onChange={(event) => changeOption(option.key, 'label', event.target.value)}
-                      className="field-input mt-1"
-                    />
-                  </label>
-                  <label className="w-20">
-                    <span className="block text-sm font-bold">Points {index + 1}</span>
-                    <input
-                      inputMode="numeric"
-                      placeholder={values.basePoints}
-                      aria-invalid={pointsFailed}
-                      aria-describedby={pointsFailed ? errorId : undefined}
-                      value={option.points}
-                      onChange={(event) => changeOption(option.key, 'points', event.target.value)}
-                      className="field-input mt-1"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => removeOption(option.key)}
-                    aria-label={`Remove row ${index + 1}`}
-                    title="Remove"
-                    className="button-icon mb-0.5 border-danger text-danger"
-                  >
-                    <TrashIcon />
-                  </button>
+                <li key={option.key} className="relative">
+                  <div className="flex items-end gap-2">
+                    <label className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold">Name {index + 1}</span>
+                      <input
+                        maxLength={MAX_OPTION_LABEL}
+                        aria-invalid={labelFailed}
+                        aria-describedby={labelFailed ? rowErrorId : undefined}
+                        value={option.label}
+                        onChange={(event) => changeOption(option.key, 'label', event.target.value)}
+                        className="field-input mt-1"
+                      />
+                    </label>
+                    <label className="w-20">
+                      <span className="block text-sm font-bold">Points {index + 1}</span>
+                      <input
+                        inputMode="numeric"
+                        placeholder={values.basePoints}
+                        aria-invalid={pointsFailed}
+                        aria-describedby={pointsFailed ? rowErrorId : undefined}
+                        value={option.points}
+                        onChange={(event) => changeOption(option.key, 'points', event.target.value)}
+                        className="field-input mt-1"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => removeOption(option.key)}
+                      aria-label={`Remove row ${index + 1}`}
+                      title="Remove"
+                      className="button-icon mb-0.5 border-danger text-danger"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                  <ErrorMessage
+                    id={rowErrorId}
+                    text={failedField ? error.text : null}
+                    className="mt-1"
+                  />
                 </li>
               )
             })}
@@ -190,10 +205,10 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
         </fieldset>
       )}
 
-      <ErrorMessage id={errorId} text={error?.text} />
+      <ErrorMessage text={error?.field ? null : error?.text} />
       <button type="submit" aria-disabled={saving} className="button-primary">
         {saving ? 'Adding…' : 'Add chore'}
       </button>
-    </form>
+    </Form>
   )
 }

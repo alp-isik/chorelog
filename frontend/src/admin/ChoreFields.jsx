@@ -1,6 +1,6 @@
 // The chore fields that the add and edit forms share: name, category,
-// points, priority with the total, and "needs a note". errorField ('name' or
-// 'basePoints') marks the field the form's error (errorId) is about.
+// points, priority with the total, and "needs a note". error: the error of the
+// form. One about 'name' or 'basePoints' shows at its field.
 
 import { useId } from 'react'
 import { PRIORITY_MULTIPLIERS } from '../chores/chorePoints'
@@ -24,8 +24,7 @@ export default function ChoreFields({
   categories,
   total,
   pointsHelp,
-  errorField,
-  errorId,
+  error,
   children,
 }) {
   const id = useId()
@@ -36,7 +35,8 @@ export default function ChoreFields({
         label="Name"
         required
         maxLength={MAX_CHORE_NAME}
-        errorId={errorField === 'name' ? errorId : undefined}
+        field="name"
+        error={error}
         value={values.name}
         onChange={(event) => onChange('name', event.target.value)}
       />
@@ -70,7 +70,8 @@ export default function ChoreFields({
             inputMode="numeric"
             required
             describedBy={`${id}-points-help`}
-            errorId={errorField === 'basePoints' ? errorId : undefined}
+            field="basePoints"
+            error={error}
             value={values.basePoints}
             onChange={(event) => onChange('basePoints', event.target.value)}
           />

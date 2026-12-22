@@ -5,7 +5,9 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
+import { checkCurrentPassword, checkEmail } from '../auth/accountChecks'
 import { useAuth } from '../auth/useAuth'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { ForwardIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -31,8 +33,12 @@ export default function EmailForm({ onSaved }) {
     openButton.current?.focus()
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
+    const problem = checkEmail(email) ?? checkCurrentPassword(current)
+    if (problem) {
+      setError(problem)
+      return
+    }
     const newEmail = email.trim()
     const saved = await save(async () => {
       await apiRequest('/auth/email', {
@@ -50,10 +56,12 @@ export default function EmailForm({ onSaved }) {
   return (
     <div>
       {open ? (
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <Form onSubmit={handleSubmit} className="space-y-4 py-4">
           <p className="break-words text-muted">Email: {user.email}</p>
           <FormField
             label="New email"
+            field="email"
+            error={error}
             type="email"
             autoComplete="email"
             required
@@ -64,13 +72,15 @@ export default function EmailForm({ onSaved }) {
           />
           <FormField
             label="Current password"
+            field="current"
+            error={error}
             type="password"
             autoComplete="current-password"
             required
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          <ErrorMessage text={error?.text} />
+          <ErrorMessage text={error?.field ? null : error?.text} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
               {saving ? 'Saving…' : 'Save email'}
@@ -79,7 +89,7 @@ export default function EmailForm({ onSaved }) {
               Cancel
             </button>
           </div>
-        </form>
+        </Form>
       ) : (
         <button
           ref={openButton}

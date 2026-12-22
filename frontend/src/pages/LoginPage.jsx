@@ -1,12 +1,18 @@
 import { useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import PageArt from '../art/PageArt'
+import { checkEmail } from '../auth/accountChecks'
 import AuthLayout from '../auth/AuthLayout'
 import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { keepCode } from '../invite/joinLink'
 import ErrorMessage from '../messages/ErrorMessage'
+
+function checkPassword(password) {
+  return password ? null : { field: 'password', text: 'Type your password.' }
+}
 
 export default function LoginPage() {
   const { login, notice } = useAuth()
@@ -18,9 +24,13 @@ export default function LoginPage() {
   const [sending, setSending] = useState(false)
   const noticeId = useId()
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
     if (sending) {
+      return
+    }
+    const problem = checkEmail(email) ?? checkPassword(password)
+    if (problem) {
+      setError(problem)
       return
     }
     setError(null)
@@ -28,7 +38,8 @@ export default function LoginPage() {
     try {
       await login(email, password)
     } catch (loginError) {
-      setError(loginError.status === 401 ? 'Wrong email or password.' : loginError.message)
+      const isWrong = loginError.status === 401
+      setError({ text: isWrong ? 'Wrong email or password.' : loginError.message })
       setSending(false)
     }
   }
@@ -49,9 +60,11 @@ export default function LoginPage() {
           {notice}
         </p>
       )}
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <Form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <FormField
           label="Email"
+          field="email"
+          error={error}
           type="email"
           autoComplete="email"
           required
@@ -60,17 +73,19 @@ export default function LoginPage() {
         />
         <FormField
           label="Password"
+          field="password"
+          error={error}
           type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <ErrorMessage text={error} />
+        <ErrorMessage text={error?.field ? null : error?.text} />
         <button type="submit" aria-disabled={sending} className="button-primary">
           {sending ? 'Logging in…' : 'Log in'}
         </button>
-      </form>
+      </Form>
       <div className="mt-8">
         <p className="text-center text-muted">New here?</p>
         <Link

@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
 import CheckboxField from '../components/CheckboxField'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
 
@@ -14,12 +15,10 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
   const [petChores, setPetChores] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(false)
-  const errorId = useId()
   const choresHelpId = useId()
   const petHelpId = useId()
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
     if (sending) {
       return
     }
@@ -55,13 +54,14 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
       <p className="mt-1 text-muted">
         Every chore gives points. More work, more points: you decide together.
       </p>
-      <form onSubmit={handleSubmit} className="mt-3 space-y-4">
+      <Form onSubmit={handleSubmit} className="mt-3 space-y-4">
         <FormField
           label="Household name"
           required
           autoFocus={focusFirst}
           maxLength={50}
-          errorId={error?.field === 'name' ? errorId : undefined}
+          field="name"
+          error={error}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -84,14 +84,14 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
             describedBy={petHelpId}
           />
           <p id={petHelpId} className="mt-1 text-muted">
-            Adds Pets, with Feed and Walk.
+            Adds "Feed the pet" and "Walk the dog".
           </p>
         </div>
-        <ErrorMessage id={errorId} text={error?.text} />
+        <ErrorMessage text={error?.field ? null : error?.text} />
         <button type="submit" aria-disabled={sending} className="button-primary">
           {sending ? 'Starting…' : 'Start household'}
         </button>
-      </form>
+      </Form>
     </section>
   )
 }

@@ -22,7 +22,11 @@ describe('login and guards', () => {
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Make an account' })).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Log in' }))
+    // One "Log in", before the form: it shows without a scroll.
+    const logIn = screen.getByRole('link', { name: 'Log in' })
+    const isBefore = logIn.compareDocumentPosition(screen.getByLabelText('Your name'))
+    expect(isBefore).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await userEvent.setup().click(logIn)
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
   })
 

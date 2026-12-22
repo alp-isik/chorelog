@@ -8,6 +8,7 @@ import { changedFields } from '../api/changedFields'
 import { useSave } from '../api/useSave'
 import CategoryHeading from '../categories/CategoryHeading'
 import ConfirmStep from '../components/ConfirmStep'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { PencilIcon, TrashIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -123,8 +124,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit() {
     if (!name.trim()) {
       setError({ text: NO_NAME })
       return
@@ -136,7 +136,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="py-1">
+    <Form onSubmit={handleSubmit} className="py-1">
       {/* With large text, the name goes under the picture. */}
       <div className="flex flex-wrap items-end gap-2">
         <CategoryPicture name={name} picked={picture} onPick={setPicture} />
@@ -161,7 +161,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
           Cancel
         </button>
       </div>
-    </form>
+    </Form>
   )
 }
 
@@ -172,8 +172,7 @@ export function AddCategoryForm({ onAdd }) {
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
 
-  async function handleAdd(event) {
-    event.preventDefault()
+  async function handleAdd() {
     if (!name.trim()) {
       setError({ text: NO_NAME })
       return
@@ -186,7 +185,7 @@ export function AddCategoryForm({ onAdd }) {
   }
 
   return (
-    <form onSubmit={handleAdd} className="mt-8">
+    <Form onSubmit={handleAdd} className="mt-8">
       <div className="flex flex-wrap items-end gap-2">
         <CategoryPicture name={name} picked={picture} onPick={setPicture} />
         <div className="min-w-0 flex-1 basis-32">
@@ -204,6 +203,6 @@ export function AddCategoryForm({ onAdd }) {
         </button>
       </div>
       <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
-    </form>
+    </Form>
   )
 }

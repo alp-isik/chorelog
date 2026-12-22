@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from 'react'
 import { isSameLabel, MAX_OPTION_LABEL } from '../chores/optionNames'
+import Form from '../components/Form'
 import StatusMessage from '../messages/StatusMessage'
 import { NameChips } from './NameButtons'
 import { findNames } from './nameOrder'
@@ -26,8 +27,7 @@ export default function OwnName({ fieldRef, options, typed, onType, nameProps, o
 
   // Enter: the typed name when it is on the list, or a new one when nothing is like it.
   // With names that are only like it, the person picks.
-  function handleEnter(event) {
-    event.preventDefault()
+  function handleEnter() {
     if (same) {
       onTap(same)
     } else if (searching && found.length === 0) {
@@ -37,7 +37,7 @@ export default function OwnName({ fieldRef, options, typed, onType, nameProps, o
 
   return (
     <>
-      <form onSubmit={handleEnter} className="mt-3">
+      <Form onSubmit={handleEnter} className="mt-3">
         <input
           ref={fieldRef}
           type="search"
@@ -50,7 +50,7 @@ export default function OwnName({ fieldRef, options, typed, onType, nameProps, o
           onChange={(event) => onType(event.target.value)}
           className="field-input"
         />
-      </form>
+      </Form>
       <StatusMessage
         text={searching ? `${found.length || 'None'} found.` : null}
         className="sr-only"

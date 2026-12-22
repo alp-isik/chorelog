@@ -6,6 +6,7 @@ import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { adminNames, isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
+import Form from '../components/Form'
 import ErrorMessage from '../messages/ErrorMessage'
 import NameForm from './NameForm'
 
@@ -74,13 +75,12 @@ function TimeZoneForm({ savedZone, onSave }) {
   const id = useId()
   const helpId = useId()
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  function handleSubmit() {
     save(() => onSave(timeZone), 'Could not save the time zone.')
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <Form onSubmit={handleSubmit}>
       <label htmlFor={id} className="block font-bold">
         Time zone
       </label>
@@ -108,6 +108,6 @@ function TimeZoneForm({ savedZone, onSave }) {
         )}
       </div>
       <ErrorMessage text={error?.text} className="mt-2" />
-    </form>
+    </Form>
   )
 }

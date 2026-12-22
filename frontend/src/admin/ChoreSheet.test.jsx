@@ -264,7 +264,6 @@ describe('adding a chore', () => {
     const { fetchMock, user } = setUp()
     await openNewSheet(user)
 
-    // Only spaces passes the browser's "required" check, so the page checks it.
     await user.type(await screen.findByLabelText('Name'), '   ')
     await user.type(screen.getByLabelText('Points'), '2')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
@@ -341,6 +340,7 @@ describe('adding a chore', () => {
     const secondName = screen.getByLabelText('Name 2')
     expect(secondName).toHaveAttribute('aria-invalid', 'true')
     expect(secondName).toHaveAttribute('aria-describedby', message.id)
+    expect(secondName).toHaveFocus()
     expect(screen.getByLabelText('Name 1')).not.toHaveAttribute('aria-invalid', 'true')
   })
 

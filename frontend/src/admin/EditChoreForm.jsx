@@ -2,10 +2,11 @@
 // fields save with one "Save", which closes the sheet. The names on its list
 // change in the log sheet, with the pencil. Archive is on the chore's row.
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
+import Form from '../components/Form'
 import ErrorMessage from '../messages/ErrorMessage'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import { checkChore, choreBody, choreValues, totalText, usesOwnPoints } from './choreInput'
@@ -37,14 +38,12 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
   // What the API had when the form opened.
   const [before] = useState(() => choreBody(values, task.hasOptions))
   const { error, setError, saving, save } = useSave()
-  const errorId = useId()
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
   }
 
-  function handleSave(event) {
-    event.preventDefault()
+  function handleSave() {
     const problem = checkChore(values, usesOwnPoints(values, task.hasOptions))
     if (problem) {
       setError(problem)
@@ -70,7 +69,7 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
   }
 
   return (
-    <form onSubmit={handleSave} className="mt-4 space-y-5">
+    <Form onSubmit={handleSave} className="mt-4 space-y-5">
       <ChoreFields
         values={values}
         onChange={changeValue}
@@ -80,8 +79,7 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
           task.hasOptions ? optionsWithTyped(task, values.basePoints) : null,
         )}
         pointsHelp={pointsHelp(values, task.hasOptions)}
-        errorField={error?.field}
-        errorId={errorId}
+        error={error}
       >
         {task.hasOptions && (
           <MembersAddField checked={values.membersAddOptions} onChange={changeValue} />
@@ -91,10 +89,10 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
         Changing points or priority also changes past logs.
         {task.hasOptions && ' To change a name on the list, tap its check, then the pencil.'}
       </p>
-      <ErrorMessage id={errorId} text={error?.text} />
+      <ErrorMessage text={error?.field ? null : error?.text} />
       <button type="submit" aria-disabled={saving} className="button-primary">
         {saving ? 'Saving…' : 'Save'}
       </button>
-    </form>
+    </Form>
   )
 }

@@ -1,6 +1,7 @@
 // For someone in no household: start a new one, or join one with an invite
 // code. One form is open, and a button under it opens the other. Starting
-// comes first, or joining for someone who came by a join link. After a
+// comes first, or joining for someone who came by a join link. At the end, a
+// quiet link deletes the account. After a
 // start, the page shows the invite code and link to share, until
 // "Go to my household". The new household is in the route state, so
 // RequireNoHousehold lets the owner stay when their user loads again (they
@@ -13,6 +14,7 @@ import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
 import { codeInSearch } from '../invite/joinLink'
 import AppHeader from '../layout/AppHeader'
+import DeleteAccountSection from '../settings/DeleteAccountSection'
 import HouseholdReady from '../start/HouseholdReady'
 import JoinForm from '../start/JoinForm'
 import StartForm from '../start/StartForm'
@@ -91,6 +93,7 @@ export default function StartPage() {
               />
             </>
           )}
+          <DeleteAccountSection />
         </>
       )}
     </main>

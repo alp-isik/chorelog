@@ -1,6 +1,6 @@
 // The frame of the login and register pages: the name, one line on what
-// the app does, the chore chart with the page's picture by it, then the
-// form. Someone who came by a join link sees the invite in place of the
+// the app does, what the page has under it (underLine), the chore chart with
+// the page's picture by it, then the form. Someone who came by a join link sees the invite in place of the
 // chart: whose household it is, and what happens next.
 
 import { useLocation } from 'react-router'
@@ -9,7 +9,7 @@ import { useInvite } from '../invite/useInvite'
 import ThemeToggle from '../layout/ThemeToggle'
 import ChoreChart from './ChoreChart'
 
-export default function AuthLayout({ art, children }) {
+export default function AuthLayout({ art, underLine, children }) {
   const code = codeInSearch(useLocation().search)
 
   return (
@@ -24,6 +24,7 @@ export default function AuthLayout({ art, children }) {
         <p className="mt-2 text-lg text-muted">
           Log the chores you do. The whole household sees the points.
         </p>
+        {underLine}
         {code ? (
           <InviteNote code={code} />
         ) : (

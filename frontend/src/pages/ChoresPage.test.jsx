@@ -139,6 +139,13 @@ async function openSearch(user) {
   return screen.getByRole('searchbox', { name: 'Search chores' })
 }
 
+// "Show": the phone's own list.
+const showList = () => screen.findByRole('combobox', { name: 'Show chores' })
+const choicesOf = (list) =>
+  within(list)
+    .getAllByRole('option')
+    .map((option) => option.textContent)
+
 describe('chore list', () => {
   it('groups chores by category with "Other" last, and shows their points', async () => {
     setUp()
@@ -154,51 +161,40 @@ describe('chore list', () => {
     expect(screen.getByRole('link', { name: 'Gym 4–6 pts' })).toBeInTheDocument()
   })
 
-  it('shows one category at a time with the buttons on top, and all again', async () => {
+  it('shows one category at a time with "Show", and all again', async () => {
     const bathroom = { id: 2, name: 'Bathroom' }
     const shower = { ...dishes, id: 13, name: 'Clean the shower', category: bathroom }
     const { user } = setUp({ tasks: [gym, shower, dishes, fixSomething] })
     await screen.findByRole('heading', { name: 'Kitchen' })
 
-    const toggle = screen.getByRole('button', { name: 'Show: All' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('group', { name: 'Show chores' })).not.toBeInTheDocument()
+    const show = await showList()
+    expect(choicesOf(show)).toEqual(['All', 'Not done in a while', 'Bathroom', 'Kitchen', 'Other'])
+    expect(show).toHaveDisplayValue('All')
 
-    await user.click(toggle)
-    const categories = within(screen.getByRole('group', { name: 'Show chores' }))
-    expect(categories.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
-      'All',
-      'Not done in a while',
-      'Bathroom',
-      'Kitchen',
-      'Other',
-    ])
-    expect(categories.getByRole('radio', { name: 'All' })).toBeChecked()
-
-    // A pick keeps the categories open, to look through them one by one.
-    await user.click(categories.getByRole('radio', { name: 'Bathroom' }))
-    expect(screen.getByRole('group', { name: 'Show chores' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Show: Bathroom' })).toBeInTheDocument()
+    await user.selectOptions(show, 'Bathroom')
+    expect(show).toHaveDisplayValue('Bathroom')
+    expect(screen.getByText('Show: Bathroom')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Clean the shower' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Kitchen' })).not.toBeInTheDocument()
 
-    await user.click(categories.getByRole('radio', { name: 'All' }))
-    expect(screen.getByRole('button', { name: 'Show: All' })).toBeInTheDocument()
+    await user.selectOptions(show, 'Other')
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
+
+    await user.selectOptions(show, 'All')
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
   })
 
-  it('has no button for the only category, and no buttons for one chore', async () => {
-    const { user } = setUp({ tasks: [dishes, fixSomething] })
+  it('does not offer the only category, and has no "Show" for one chore', async () => {
+    setUp({ tasks: [dishes, fixSomething] })
+    expect(choicesOf(await showList())).toEqual(['All', 'Not done in a while'])
+    cleanup()
 
-    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
-    expect(screen.getAllByRole('radio').map((radio) => radio.labels[0].textContent)).toEqual([
-      'All',
-      'Not done in a while',
-    ])
-    await user.type(await openSearch(user), 'dish')
-    expect(screen.queryByRole('button', { name: /^Show:/ })).not.toBeInTheDocument()
+    setUp({ tasks: [dishes] })
+    await screen.findByRole('button', { name: 'Log Dishes' })
+    expect(screen.queryByRole('combobox', { name: 'Show chores' })).not.toBeInTheDocument()
   })
 
   it('shows no headings when no chore has a category', async () => {
@@ -334,8 +330,7 @@ describe('your usual', () => {
     const { user } = setUp({ tasks, monthLogs })
     await screen.findByRole('heading', { name: 'Your usual' })
 
-    await user.click(screen.getByRole('button', { name: 'Show: All' }))
-    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+    await user.selectOptions(await showList(), 'Kitchen')
     expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
   })
 
@@ -398,8 +393,7 @@ describe('not done in a while', () => {
     const order = () =>
       screen.getAllByRole('button', { name: /^Log / }).map((row) => row.getAttribute('aria-label'))
 
-    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
-    await user.click(screen.getByRole('radio', { name: 'Not done in a while' }))
+    await user.selectOptions(await showList(), 'Not done in a while')
     expect(order()).toEqual(['Log Fix something', 'Log Gym', 'Log Dishes'])
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveAccessibleDescription(
       'Never logged',
@@ -599,6 +593,7 @@ describe('logging a chore', () => {
     await openSheet(user, 'Fix something')
     await user.click(screen.getByRole('button', { name: /^Log it, \+15\spts$/ }))
     expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Note')).toHaveFocus()
     expect(screen.getByLabelText('Note')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Note')).toHaveAccessibleDescription('This chore needs a note.')
 
@@ -670,6 +665,7 @@ describe('logging a chore', () => {
     await user.click(logIt)
     expect(await findMessage('alert', 'Pick the day you did it.')).toBeInTheDocument()
     expect(day).toHaveAccessibleDescription('Pick the day you did it.')
+    expect(day).toHaveFocus()
 
     // The browser blocks a day after the field's max (today) and sends nothing.
     fireEvent.change(day, { target: { value: '2099-01-01' } })
@@ -878,7 +874,7 @@ describe('search', () => {
     const search = await openSearch(user)
     expect(search).toHaveFocus()
     // The field takes the place of "Show".
-    expect(screen.queryByRole('button', { name: /^Show:/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Show chores' })).not.toBeInTheDocument()
     await user.type(search, 'dish')
     expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
 
@@ -886,7 +882,7 @@ describe('search', () => {
     await user.click(screen.getByRole('button', { name: 'Close search' }))
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search chores' })).toHaveFocus()
-    expect(screen.getByRole('button', { name: 'Show: All' })).toBeInTheDocument()
+    expect(await showList()).toHaveDisplayValue('All')
     expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
 
     expect(await openSearch(user)).toHaveValue('')
@@ -1018,8 +1014,7 @@ describe('"Add a chore" at the end of the list', () => {
     const { routes, user } = setUpAdmin([shower, dishes])
     const mirror = { ...shower, id: 22, name: 'Mirror' }
     routes['POST /api/tasks'] = { status: 201, body: { task: mirror } }
-    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
-    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+    await user.selectOptions(await showList(), 'Kitchen')
 
     await user.click(addButton())
     const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
@@ -1032,7 +1027,7 @@ describe('"Add a chore" at the end of the list', () => {
 
     const row = await screen.findByRole('link', { name: /^Mirror/ })
     await waitFor(() => expect(row).toHaveFocus())
-    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked()
+    expect(await showList()).toHaveDisplayValue('All')
   })
 
   it('opens the form at once, and the picked category is there when they have loaded', async () => {
@@ -1040,8 +1035,7 @@ describe('"Add a chore" at the end of the list', () => {
     let answer
     routes['GET /api/categories'] = () => new Promise((resolve) => (answer = resolve))
     routes['POST /api/tasks'] = { status: 201, body: { task: { ...dishes, id: 23 } } }
-    await user.click(await screen.findByRole('button', { name: 'Show: All' }))
-    await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
+    await user.selectOptions(await showList(), 'Kitchen')
 
     await user.click(addButton())
     const sheet = within(screen.getByRole('dialog', { name: 'Add a chore' }))
@@ -1064,8 +1058,7 @@ describe('"Add a chore" at the end of the list', () => {
 
     const { user: adminUser } = setUpAdmin()
     expect(await screen.findByRole('button', { name: 'Add a chore' })).toBeInTheDocument()
-    await adminUser.click(screen.getByRole('button', { name: 'Show: All' }))
-    await adminUser.click(screen.getByRole('radio', { name: 'Not done in a while' }))
+    await adminUser.selectOptions(await showList(), 'Not done in a while')
     expect(addButton()).not.toBeInTheDocument()
     await adminUser.type(await openSearch(user), 'dish')
     expect(addButton()).not.toBeInTheDocument()
