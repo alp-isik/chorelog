@@ -13,7 +13,7 @@
 const MEAL = { options: [], membersAddOptions: true }
 const DINNER = { ...MEAL, withKinds: true }
 
-// A new household can start with this small, basic list. Demo Household uses it too.
+// A new household can start with this small, basic list.
 const STARTER_CHORES = [
   {
     category: 'Kitchen',
