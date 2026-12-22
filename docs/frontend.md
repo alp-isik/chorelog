@@ -49,7 +49,7 @@ What each page and each shared part does, and the small rules behind it. The map
 
 - `PERIODS` in `period.js` is the one list, the same words on every page: All time, This year, This month, This week, Today, Pick dates. The note on Chores has the same list without the dates.
 - `usePeriod` holds the pick: the range checks, the one picked at the start (the last pick on this phone on Points and How often, else `start`), and `closeRange`, back to the period picked before the dates. The pick is in the address (`?period=month`), so a reload and the way back keep it.
-- `PeriodHeading` shows it on Points, How often and the page of a chore: the period as a heading, with the native list over its words (`PeriodSelect`, also the heading of the points note), and with the dates a cross at the end of its line. Under it, one muted line says the days and the count (`periodText`: nothing for all time). `RangeFields` holds the two date fields.
+- `PeriodHeading` shows it on Points, How often and the page of a chore: the period as a heading, with the native list over its words (`PeriodSelect`, also the heading of the points note), and with the dates a cross at the end of its line. Under it, one muted line says the days, with the year when it is not this one, and the count (`periodText`: nothing for all time, where Points keeps the room of the line). `RangeFields` holds the two date fields, and says what is wrong when the person leaves them.
 
 ## People (`src/people/`)
 
@@ -78,7 +78,9 @@ What each page and each shared part does, and the small rules behind it. The map
 - **`src/auth/`**: `AuthProvider` holds the user, `useAuth` reads it, `guards.jsx` has the route guards. `roles.js`: `isAdmin(user)`, and `mustHandOver(user, members)` (an owner with others hands over before a leave or a delete).
 - **`src/components/Sheet.jsx`**: a native modal `<dialog>` from the bottom, which keeps the focus in it and gives it back to the button that opened it. With typed text, it asks before it closes. `sheetHistory.js` gives each open sheet, and each step in one, a step in the browser history: the phone's Back closes the small sheet, then goes from a kind to the kinds, then closes the sheet.
 - **`src/components/icons.jsx`**: every icon of the app, also the tab icons and the sun and moon: drawn lines of one width (`LineIcon`), no text characters like × or ⋯.
-- **`src/components/Reloading.jsx`**: the old numbers, pale, with "Loading…" over them while another period loads. **`ConfirmStep.jsx`**: "Are you sure?" before a change.
+- **`src/components/Reloading.jsx`**: the old numbers, pale, with "Loading…" over them while another period loads. **`ConfirmStep.jsx`**: "Are you sure?" before a change. It scrolls its buttons into view, over the tab bar.
+- **`src/messages/LoadFailed.jsx`**: the reason and "Try again", which says "Loading…" during the new try and gives the focus to the heading when it works.
+- **`src/time/time.js`**: every day and month in words goes through `dateInWords`: always English, on every phone. The time of a log (`makeTimeFormat`) follows the phone.
 - **`src/index.css`**: the colors and fonts (`@theme`), and the shared classes (`.button-primary`, `.button-outline`, `.button-danger`, `.button-icon`, `.choice`, `.field-input`, the parts of a sheet, the names in the log sheet, and `.card`, the box of paper around the parts of a page of small facts).
 - **`public/manifest.webmanifest`** sets the Home Screen name, launch path and standalone mode. `index.html` links the manifest, the favicons and the Apple icon.
 - **`src/test/helpers.jsx`** has the test users, the fake API (`mockApi`, `sentBodies`, and `sentIds` for the `requestId`s), `renderApp`, `tapAt` (a tap with a place, for `secondTap.js`) and `findMessage` (waits for a text in an alert or status line).

@@ -1,5 +1,7 @@
 // The words about the points and the streaks.
 
+import { dateInWords, noonOf } from '../time/time'
+
 // What a page says when nobody has points in the period.
 export const EMPTY_TEXTS = {
   all: 'No points yet.',
@@ -23,9 +25,9 @@ export function streakText(streak) {
 // ("2026-12-22").
 export function monthText(month, today) {
   const year = month.slice(0, 4)
-  return new Intl.DateTimeFormat(undefined, {
+  return dateInWords(noonOf(`${month}-01`), {
     month: 'long',
     year: year === today.slice(0, 4) ? undefined : 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(`${month}-01T12:00:00Z`))
+  })
 }

@@ -278,8 +278,10 @@ describe('the Points page', () => {
 
     fireEvent.change(screen.getByLabelText('First day'), { target: { value: '2000-01-01' } })
     expect(await screen.findByText('5 pts')).toBeInTheDocument()
-    expect(screen.getByText(/^From Saturday.*1.*to Monday.*3/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Last day')).not.toHaveAttribute('aria-invalid')
+    // Another year than this one says so.
+    expect(screen.getByText(/^From Saturday.*1.*2000.*to Monday.*3.*2000/)).toBeInTheDocument()
+    expect(last).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText('The first day must not be after the last day.')).toBeNull()
     expect(sentBodies(fetchMock, 'GET', lastSevenDays)).toHaveLength(1)
   })
 

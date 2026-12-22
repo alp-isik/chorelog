@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
-import { dayBefore, dayKey } from '../time/time'
+import { dateInWords, dayBefore, dayKey } from '../time/time'
 
 // The one list of periods, from big to small, then the days picked by hand.
 // The same words on every page (PeriodHeading).
@@ -137,19 +137,23 @@ export function usePeriod(timeZone, { rememberAs, userId, start = 'all' } = {}) 
 }
 
 // "Since Monday 7 Dec", "On Monday 7 Dec" for today or one day, or "From Monday
-// 7 Dec to Wednesday 9 Dec", read in the household's time zone. until is the
-// start of the day after the range. All time needs no words: its heading says it.
-export function periodText({ period, since, until, timeZone }) {
+// 7 Dec to Wednesday 9 Dec", read in the household's time zone, with the year when it is
+// not this one. until is the start of the day after the range. All time needs no words:
+// its heading says it.
+export function periodText({ period, since, until, timeZone }, now = new Date()) {
   if (!since) {
     return ''
   }
-  const format = new Intl.DateTimeFormat(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    timeZone,
-  })
-  const first = format.format(new Date(since))
+  const yearOf = (date) => dayKey(date, timeZone).slice(0, 4)
+  const inWords = (date) =>
+    dateInWords(date, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      year: yearOf(date) === yearOf(now) ? undefined : 'numeric',
+      timeZone,
+    })
+  const first = inWords(new Date(since))
   if (period === 'day') {
     return `On ${first}.`
   }
@@ -157,7 +161,7 @@ export function periodText({ period, since, until, timeZone }) {
     return `Since ${first}.`
   }
   // 1 ms before the next day is still the last day.
-  const last = format.format(new Date(new Date(until).getTime() - 1))
+  const last = inWords(new Date(new Date(until).getTime() - 1))
   if (last === first) {
     return `On ${first}.`
   }

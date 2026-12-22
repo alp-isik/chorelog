@@ -1,17 +1,36 @@
 // Days and times, also in words. A day is a day in the household's time
 // zone, so everyone in it reads the same, also when one of them travels.
 
+const formats = new Map()
+
+// To make a format takes longer than to use it, and a list of logs needs a few for each row, so
+// each one is made once.
+function formatFor(locale, options) {
+  const key = JSON.stringify([locale, options])
+  if (!formats.has(key)) {
+    formats.set(key, new Intl.DateTimeFormat(locale, options))
+  }
+  return formats.get(key)
+}
+
 // The time of a log in the style of the device's language. A 24-hour language gets a 2-digit hour
 // ("02:22"), a 12-hour one a plain hour ("2:22 AM"): '2-digit' there would give "02:22 AM".
 export function makeTimeFormat(locale, timeZone) {
-  const uses12Hours = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12
+  const uses12Hours = formatFor(locale, { hour: 'numeric' }).resolvedOptions().hour12
   const hour = uses12Hours ? 'numeric' : '2-digit'
-  return new Intl.DateTimeFormat(locale, { hour, minute: '2-digit', timeZone })
+  return formatFor(locale, { hour, minute: '2-digit', timeZone })
+}
+
+// Dates in words ("Monday 7 December"). The app speaks English, so its days and months are in English
+// too, also on a phone in another language. An English phone keeps its own order ("Monday, December 7").
+export function dateInWords(date, options) {
+  const locale = navigator.language.startsWith('en') ? navigator.language : 'en-GB'
+  return formatFor(locale, options).format(date)
 }
 
 // "2026-12-08": the calendar day a moment falls on in a time zone.
 export function dayKey(date, timeZone) {
-  return new Intl.DateTimeFormat('en-CA', {
+  return formatFor('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -42,7 +61,11 @@ export function dayBefore(key) {
 export function noonIn(key, timeZone) {
   const noonUtc = noonOf(key)
   // What the clocks of the zone show at noon UTC, read as if it were UTC.
-  const clock = noonUtc.toLocaleString('sv-SE', { timeZone })
+  const clock = formatFor('sv-SE', {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    timeZone,
+  }).format(noonUtc)
   const offset = new Date(`${clock.replace(' ', 'T')}Z`) - noonUtc
   return new Date(noonUtc - offset)
 }
@@ -55,13 +78,13 @@ export function hasRealTime(date, timeZone) {
 // "Friday 4 December" for "2026-12-04", with the year when it is not the
 // year of todayKey.
 export function dayName(key, todayKey) {
-  return new Intl.DateTimeFormat(undefined, {
+  return dateInWords(noonOf(key), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: key.slice(0, 4) === todayKey.slice(0, 4) ? undefined : 'numeric',
     timeZone: 'UTC',
-  }).format(noonOf(key))
+  })
 }
 
 // "Today", "Yesterday" or the name of the day, as a heading over its logs.

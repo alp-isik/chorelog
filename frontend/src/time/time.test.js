@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { monthText } from '../points/words'
+import { periodText } from '../period/period'
 import {
   dayBefore,
   dayHeading,
@@ -69,6 +71,25 @@ describe('days', () => {
     expect(hasRealTime(new Date('2026-12-17T11:00:00.000Z'), 'Europe/Oslo')).toBe(false)
     expect(hasRealTime(new Date('2026-12-17T11:00:07.000Z'), 'Europe/Oslo')).toBe(true)
     expect(hasRealTime(new Date('2026-12-17T11:00:00.000Z'), 'UTC')).toBe(true)
+  })
+
+  it('is in English on a phone in another language, and as the phone writes it in English', () => {
+    const { DateTimeFormat } = Intl
+    let phone = 'nb-NO'
+    vi.spyOn(navigator, 'language', 'get').mockImplementation(() => phone)
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function format(locale, options) {
+      return new DateTimeFormat(locale ?? phone, options)
+    })
+    const week = { period: 'week', since: '2026-12-06T23:00:00.000Z', timeZone: 'Europe/Oslo' }
+
+    expect(dayHeading('2026-12-16', 'Europe/Oslo', now)).toBe('Wednesday 16 December')
+    expect(periodText(week, now)).toBe('Since Monday 7 Dec.')
+    // The year only when it is not this one.
+    expect(periodText(week, new Date('2027-01-02T12:00:00Z'))).toBe('Since Monday, 7 Dec 2026.')
+    expect(monthText('2026-10', '2026-12-18')).toBe('October')
+
+    phone = 'en-US'
+    expect(dayHeading('2026-12-16', 'Europe/Oslo', now)).toBe('Wednesday, December 16')
   })
 
   it('names a day: Today, Yesterday, or the date, with the year when it is another one', () => {

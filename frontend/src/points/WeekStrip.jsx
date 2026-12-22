@@ -2,10 +2,9 @@
 // days with a log. Today is the last box. 7 in a row, and with large text as
 // many as fit.
 
-import { noonOf } from '../time/time'
+import { dateInWords, noonOf } from '../time/time'
 
 const EMPTY_WEEK = Array.from({ length: 7 }, () => ({ day: null, logged: false }))
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' })
 
 // days: [{ day: '2026-12-08', logged }] from the API, or null while they load: then 7
 // empty boxes, in their full size.
@@ -40,7 +39,7 @@ export default function WeekStrip({ days }) {
           </svg>
           <span className="text-sm text-muted">
             {/* A no-break space keeps the line while the days load. */}
-            {day ? weekday.format(noonOf(day)) : '\u00a0'}
+            {day ? dateInWords(noonOf(day), { weekday: 'short', timeZone: 'UTC' }) : '\u00a0'}
             <span className="sr-only">{logged ? ': logged' : ': nothing logged'}</span>
           </span>
         </li>
