@@ -62,6 +62,15 @@
   --color-on-person: #17142e;
 }
 
+/* The page behind an open sheet gets darker, in both modes. */
+:root {
+  --backdrop: color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+
+:root[data-theme='dark'] {
+  --backdrop: rgb(0 0 0 / 0.5);
+}
+
 /* The paper of every page: fine grain, SVG noise made in code, over the
    board color. The tile repeats without seams (stitchTiles). The same grain
    is on the pinned notes (src/points/points-note.css). */
@@ -104,7 +113,7 @@
   }
 
   .field-input {
-    @apply w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base;
+    @apply w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base placeholder:text-muted;
     @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
   }
 
@@ -150,6 +159,127 @@
     @apply relative cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
     @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
     @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
+  }
+}
+
+/* A sheet (Sheet.jsx). The padding is in px, so large text keeps its room. */
+@layer components {
+  .sheet-content {
+    @apply flex min-h-full flex-col px-[20px];
+    container-type: inline-size;
+  }
+
+  /* The arrow back, the title and the round buttons in one row. Two lines of the title
+     are as high as a button, so what is under it stays in its place. */
+  .sheet-head {
+    @apply grid shrink-0 items-center pt-4;
+    grid-template: 'back title tools' minmax(2.5rem, auto) / auto 1fr auto;
+  }
+
+  .sheet-back {
+    @apply mr-3 self-start;
+    grid-area: back;
+  }
+
+  .sheet-title {
+    @apply min-w-0 font-marker text-[1.375rem]/5 font-bold break-words;
+    grid-area: title;
+  }
+
+  .sheet-tools {
+    @apply flex gap-[8px] self-start pl-2;
+    grid-area: tools;
+  }
+
+  /* Large text: the title gets a line of its own, always with the room of two. */
+  @container (max-width: 14rem) {
+    .sheet-head {
+      grid-template:
+        'back tools' 2.5rem
+        'title title' minmax(2.5rem, auto) / 1fr auto;
+      row-gap: 0.25rem;
+    }
+
+    .sheet-back {
+      margin-right: 0;
+    }
+
+    .sheet-tools {
+      padding-left: 0;
+    }
+  }
+
+  .sheet-body {
+    @apply -mx-[20px] flex-1 px-[20px] pt-1;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  }
+
+  .sheet-footer {
+    @apply -mx-[20px] shrink-0 border-t-2 border-ink/15 px-[20px] pt-3;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+
+  /* The log sheet: one height for all its steps, in rem so it grows with the text. */
+  .sheet-tall {
+    height: min(92dvh, 39rem);
+
+    .sheet-body {
+      @apply pb-2;
+    }
+  }
+
+  /* On a low screen, or with large text, all of it scrolls. On every other screen only
+     the part in the middle, and what goes up fades out under the title. */
+  @media (min-height: 34rem) {
+    .sheet-tall {
+      overflow: hidden;
+
+      .sheet-content {
+        height: 100%;
+      }
+
+      .sheet-body {
+        @apply min-h-0 overflow-y-auto overscroll-contain;
+        mask-image: linear-gradient(transparent, black 0.75rem);
+      }
+    }
+  }
+
+  /* A name to log (NameButtons.jsx): a tile on the first screen, a chip in a kind. */
+  .name-tile,
+  .name-chip {
+    @apply relative rounded-lg border-2 border-ink bg-paper py-1.5 text-left font-marker text-lg/tight font-bold;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply active:bg-ink/10 aria-disabled:opacity-60;
+  }
+
+  /* In px: with large text the room goes to the words. */
+  .name-tile {
+    @apply flex h-full min-h-16 w-full items-center justify-between pr-[6px] pl-[12px];
+
+    svg {
+      @apply size-[20px];
+    }
+  }
+
+  .name-chip {
+    @apply inline-flex min-h-11 max-w-full items-center gap-1 px-[12px];
+  }
+
+  /* A name that is not on the list yet: a dashed edge. */
+  .name-new {
+    @apply min-h-11 max-w-full rounded-lg border-2 border-dashed border-ink px-[12px] py-1.5 font-marker text-lg/tight font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply hover:bg-ink/5 active:bg-ink/10 aria-disabled:opacity-60;
+  }
+
+  /* The pencil of edit mode, on the corner, so the name keeps its room. */
+  .name-pencil {
+    @apply absolute -top-2.5 -right-2.5 grid size-6.5 place-items-center rounded-full border-2 border-ink bg-board;
+
+    svg {
+      @apply size-4 stroke-2;
+    }
   }
 }
 

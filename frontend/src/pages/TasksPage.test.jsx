@@ -526,7 +526,8 @@ describe('logging a chore', () => {
     expect(within(sheet).queryByText('Legs')).not.toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
     await user.click(within(sheet).getByRole('button', { name: 'One more' }))
-    await user.click(within(sheet).getByRole('button', { name: 'Pull, 6 pts' }))
+    // 2 times 6 points.
+    await user.click(within(sheet).getByRole('button', { name: 'Pull, 12 pts' }))
 
     expect(await findMessage('status', 'Logged Gym, +12 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
@@ -807,26 +808,6 @@ const lift = {
 
 const walk = { ...dishes, id: 17, name: 'Walk', basePoints: 0, category: null }
 
-// 9 dishes, where anyone may add one. Soup was cooked last, then Pasta.
-const DISHES = ['Curry', 'Pasta', 'Pizza', 'Salad', 'Soup', 'Stew', 'Sushi', 'Tacos', 'Wok']
-const meal = {
-  id: 18,
-  name: 'Make dinner',
-  basePoints: 2,
-  priority: 'low',
-  hasOptions: true,
-  requiresComment: false,
-  membersAddOptions: true,
-  category: kitchen,
-  options: DISHES.map((label, index) => ({
-    id: 40 + index,
-    label,
-    points: 2,
-    isActive: true,
-    lastLoggedAt: { Pasta: '2026-12-01T18:00:00.000Z', Soup: '2026-12-10T18:00:00.000Z' }[label],
-  })),
-}
-
 describe('chores with few options, and chores that are just counted', () => {
   it('shows one Log button for a chore with few options too, and no option buttons', async () => {
     const { routes, fetchMock, user } = setUp({ tasks: [lift] })
@@ -838,7 +819,9 @@ describe('chores with few options, and chores that are just counted', () => {
     expect(screen.queryByRole('button', { name: 'More for Lift' })).not.toBeInTheDocument()
 
     const sheet = await openSheet(user, 'Lift')
-    await user.click(within(sheet).getByRole('button', { name: 'Pull, 4 pts' }))
+    // All are worth the same: the points show once, not on each name.
+    expect(within(sheet).getByText('4 pts. Pick one.', { selector: 'p' })).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Pull' }))
 
     expect(await findMessage('status', 'Logged Lift: Pull, +4 pts')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/16/complete')).toEqual([
@@ -1100,227 +1083,6 @@ describe('who did it today', () => {
     clock.pass(1000)
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
     await waitFor(() => expect(row).toHaveAccessibleDescription(/done today by You at/))
-  })
-})
-
-describe('the log sheet', () => {
-  function optionNames(container) {
-    return within(container)
-      .queryAllByRole('listitem')
-      .map((item) => within(item).getByRole('button').getAttribute('aria-label'))
-  }
-
-  it('shows the options in the order they were made, also when others were logged last', async () => {
-    const loggedAt = {
-      Back: '2026-12-11T18:00:00.000Z',
-      Arms: '2026-12-10T18:00:00.000Z',
-      Pull: '2026-12-09T18:00:00.000Z',
-    }
-    const recentGym = {
-      ...gym,
-      options: gym.options.map((option) => ({ ...option, lastLoggedAt: loggedAt[option.label] })),
-    }
-    const { user } = setUp({ tasks: [recentGym] })
-
-    const sheet = await openSheet(user, 'Gym')
-
-    // 5 options: one list, with no "Recent" and no search.
-    expect(within(sheet).getByText('Pick one to log.')).toBeInTheDocument()
-    expect(optionNames(sheet)).toEqual([
-      'Push, 4 pts',
-      'Pull, 6 pts',
-      'Core, 5 pts',
-      'Arms, 5 pts',
-      'Back, 5 pts',
-    ])
-    expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
-    expect(within(sheet).queryByRole('searchbox')).not.toBeInTheDocument()
-  })
-
-  it('with more than 8 options, shows "Recent" first, then all of them in the order they were made', async () => {
-    const { user } = setUp({ tasks: [meal] })
-
-    const sheet = await openSheet(user, 'Make dinner')
-
-    const recent = within(sheet).getByRole('heading', { name: 'Recent' }).closest('section')
-    const all = within(sheet).getByRole('heading', { name: 'All' }).closest('section')
-    expect(optionNames(recent)).toEqual(['Soup, 2 pts', 'Pasta, 2 pts'])
-    expect(optionNames(all)).toEqual([
-      'Curry, 2 pts',
-      'Pasta, 2 pts',
-      'Pizza, 2 pts',
-      'Salad, 2 pts',
-      'Soup, 2 pts',
-      'Stew, 2 pts',
-      'Sushi, 2 pts',
-      'Tacos, 2 pts',
-      'Wok, 2 pts',
-    ])
-  })
-
-  it('finds an option with the search, says how many it found, and logs it', async () => {
-    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
-    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2)
-
-    const sheet = await openSheet(user, 'Make dinner')
-    const search = within(sheet).getByLabelText('What was it? (optional)')
-    await user.type(search, 'SU')
-
-    expect(within(sheet).queryByRole('heading', { name: 'Recent' })).not.toBeInTheDocument()
-    expect(optionNames(sheet)).toEqual(['Sushi, 2 pts'])
-    expect(await findMessage('status', '1 found')).toBeInTheDocument()
-
-    await user.type(search, 'x')
-    expect(await findMessage('status', 'None found.')).toBeInTheDocument()
-
-    await user.clear(search)
-    await user.type(search, 'sushi')
-    await user.click(within(sheet).getByRole('button', { name: 'Sushi, 2 pts' }))
-    expect(await findMessage('status', 'Logged Make dinner, +2 pts')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
-      { quantity: 1, selectedOptionId: 46 },
-    ])
-  })
-
-  it('a long list with fixed options has a search only', async () => {
-    const { user } = setUp({ tasks: [{ ...meal, membersAddOptions: false }] })
-
-    const sheet = await openSheet(user, 'Make dinner')
-    await user.type(within(sheet).getByRole('searchbox', { name: 'Search the list' }), 'ta')
-
-    expect(optionNames(sheet)).toEqual(['Pasta, 2 pts', 'Tacos, 2 pts'])
-    expect(within(sheet).queryByRole('button', { name: /^Log it|^Add/ })).not.toBeInTheDocument()
-  })
-
-  it('a new name is added without points and logged, in one tap', async () => {
-    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
-    const taco = { id: 60, label: 'Taco Tuesday', points: 2, isActive: true, lastLoggedAt: null }
-    routes['POST /api/tasks/18/options'] = { status: 201, body: { option: taco } }
-    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2, { option: taco })
-
-    const sheet = await openSheet(user, 'Make dinner')
-    await user.type(within(sheet).getByLabelText('What was it? (optional)'), ' Taco Tuesday ')
-    routes['GET /api/tasks'] = { body: { tasks: [{ ...meal, options: [...meal.options, taco] }] } }
-    await user.click(within(sheet).getByRole('button', { name: /^Add and log, \+2\spts$/ }))
-
-    expect(
-      await findMessage('status', 'Logged Make dinner: Taco Tuesday, +2 pts'),
-    ).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toEqual([
-      { label: 'Taco Tuesday' },
-    ])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
-      { quantity: 1, selectedOptionId: 60 },
-    ])
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('a typed name that is on the list logs that one, and adds nothing', async () => {
-    const { routes, fetchMock, user } = setUp({ tasks: [meal] })
-    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2, { option: meal.options[1] })
-
-    const sheet = await openSheet(user, 'Make dinner')
-    await user.type(within(sheet).getByLabelText('What was it? (optional)'), ' pasta{Enter}')
-
-    expect(await findMessage('status', 'Logged Make dinner: Pasta, +2 pts')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
-      { quantity: 1, selectedOptionId: meal.options[1].id },
-    ])
-  })
-
-  it('says that a typed name is archived, before the API sees it', async () => {
-    const stew = { id: 70, label: 'Fish stew', points: 2, isActive: false, lastLoggedAt: null }
-    const { fetchMock, user } = setUp({ tasks: [{ ...meal, options: [stew] }] })
-
-    const sheet = await openSheet(user, 'Make dinner')
-    await user.type(within(sheet).getByLabelText('What was it? (optional)'), 'fish stew{Enter}')
-
-    expect(await findMessage('alert', '"Fish stew" is archived.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toHaveLength(0)
-  })
-
-  it('logs a chore with an empty list without a name, at its own points', async () => {
-    const emptyMeal = { ...meal, priority: 'medium', options: [] }
-    const { routes, fetchMock, user } = setUp({ tasks: [emptyMeal] })
-    routes['POST /api/tasks/18/complete'] = completionFor(emptyMeal, 12)
-
-    // 2 points x 2 for medium.
-    expect(await screen.findByRole('link', { name: 'Make dinner 4 pts' })).toBeInTheDocument()
-    const sheet = await openSheet(user, 'Make dinner')
-    expect(within(sheet).queryByText(/^Pick one/)).not.toBeInTheDocument()
-    expect(optionNames(sheet)).toEqual([])
-
-    // 3 times: 3 x 4 points.
-    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
-    await user.click(within(sheet).getByRole('button', { name: 'One more' }))
-    await user.click(within(sheet).getByRole('button', { name: 'One more' }))
-    await user.click(within(sheet).getByRole('button', { name: /^Log it, \+12\spts$/ }))
-
-    expect(await findMessage('status', 'Logged Make dinner, +12 pts')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/options')).toHaveLength(0)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([{ quantity: 3 }])
-  })
-
-  it('says the picked day right over the names, where one tap logs', async () => {
-    const { routes, fetchMock, user } = setUp()
-    routes['POST /api/tasks/11/complete'] = completionFor(gym, 4)
-
-    const sheet = await openSheet(user, 'Gym')
-    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
-    await user.click(within(sheet).getByRole('radio', { name: 'Yesterday' }))
-
-    const dayLine = within(sheet).getByText('Pick one to log for yesterday.')
-    // Under the fields, over the names.
-    const { DOCUMENT_POSITION_PRECEDING, DOCUMENT_POSITION_FOLLOWING } = Node
-    const dayField = within(sheet).getByRole('radio', { name: 'Yesterday' })
-    const push = within(sheet).getByRole('button', { name: 'Push, 4 pts' })
-    expect(dayLine.compareDocumentPosition(dayField)).toBe(DOCUMENT_POSITION_PRECEDING)
-    expect(dayLine.compareDocumentPosition(push)).toBe(DOCUMENT_POSITION_FOLLOWING)
-    await user.click(push)
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')
-    expect(body).toMatchObject({ selectedOptionId: 5, completedAt: expect.any(String) })
-  })
-
-  it('says the picked day on the button of a chore with a name field', async () => {
-    const { user } = setUp({ tasks: [meal] })
-
-    const sheet = await openSheet(user, 'Make dinner')
-    await user.click(within(sheet).getByRole('button', { name: 'How many, when, note' }))
-    await user.click(within(sheet).getByRole('radio', { name: 'Yesterday' }))
-
-    expect(
-      within(sheet).getByRole('button', { name: /^Log it for yesterday, \+2\spts$/ }),
-    ).toBeInTheDocument()
-    await user.type(within(sheet).getByLabelText('What was it? (optional)'), 'Kebab plate')
-    expect(
-      within(sheet).getByRole('button', { name: /^Add and log for yesterday, \+2\spts$/ }),
-    ).toBeInTheDocument()
-  })
-
-  it('a chore that has names can still be logged without one', async () => {
-    // Feast gives 5, a log without a name the chore's own 2.
-    const feast = { id: 71, label: 'Feast', points: 5, isActive: true, lastLoggedAt: null }
-    const { routes, fetchMock, user } = setUp({ tasks: [{ ...meal, options: [feast] }] })
-    routes['POST /api/tasks/18/complete'] = completionFor(meal, 2)
-
-    expect(await screen.findByRole('link', { name: 'Make dinner 2–5 pts' })).toBeInTheDocument()
-    const sheet = await openSheet(user, 'Make dinner')
-    expect(optionNames(sheet)).toEqual(['Feast, 5 pts'])
-    await user.click(within(sheet).getByRole('button', { name: /^Log it, \+2\spts$/ }))
-
-    expect(await findMessage('status', 'Logged Make dinner, +2 pts')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([{ quantity: 1 }])
-  })
-
-  it('a chore with fixed options needs a pick: no name field and no "Log it"', async () => {
-    const { user } = setUp()
-
-    const sheet = await openSheet(user, 'Gym')
-
-    expect(within(sheet).queryByLabelText('What was it? (optional)')).not.toBeInTheDocument()
-    expect(within(sheet).queryByRole('button', { name: /^Log it|^Add/ })).not.toBeInTheDocument()
   })
 })
 

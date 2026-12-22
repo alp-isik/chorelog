@@ -28,9 +28,12 @@ function checkLabelIsFree(label, otherOptions) {
   }
 
   if (clash.isActive === false) {
-    throw new AppError(400, `"${clash.label}" is archived. Bring it back instead.`)
+    throw new AppError(
+      400,
+      `"${clash.label}" was removed from this list. Add it again to get it back.`,
+    )
   }
   throw new AppError(400, `"${label.trim()}" is on the list already.`)
 }
 
-module.exports = { checkLabelIsFree, LIST_NEEDS_A_NAME }
+module.exports = { isSameLabel, checkLabelIsFree, LIST_NEEDS_A_NAME }

@@ -1,7 +1,9 @@
 const { UniqueConstraintError } = require('sequelize')
 const { sequelize, Group, Task, TaskOption, Category } = require('../models')
 const { lockGroup } = require('../services/group')
+const { sortUnderKinds } = require('../services/dinnerKinds')
 const { withLastLogs } = require('../services/lastLogs')
+const { toTaskResponse } = require('../services/points')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const AppError = require('../utils/AppError')
@@ -93,7 +95,7 @@ async function sendTask(res, id, groupId, status = 200) {
     include: [optionsInclude, categoryInclude],
     order: [optionsOrder],
   })
-  res.status(status).json({ task })
+  res.status(status).json({ task: toTaskResponse(task) })
 }
 
 // The id of the chore this person added before with the same requestId: its
@@ -111,7 +113,8 @@ async function findSentTaskId(user, requestId) {
 
 // POST /api/tasks
 // Admin only. If hasOptions is true, expects an `options` array in the body,
-// which may be empty only when membersAddOptions is true.
+// which may be empty only when membersAddOptions is true. withKinds: true gives such
+// a chore the kinds of dinner, with the options under them.
 async function createTask(req, res) {
   const {
     name,
@@ -123,6 +126,7 @@ async function createTask(req, res) {
     requiresComment,
     membersAddOptions,
     options,
+    withKinds,
     requestId,
   } = req.body
 
@@ -131,13 +135,17 @@ async function createTask(req, res) {
     return sendTask(res, sentId, req.user.groupId, 201)
   }
 
-  const badFlag = findBadFlag({ hasOptions, requiresComment, membersAddOptions })
+  const badFlag = findBadFlag({ hasOptions, requiresComment, membersAddOptions, withKinds })
   if (badFlag) {
     return res.status(400).json({ error: `${badFlag} must be true or false.` })
   }
 
   if (membersAddOptions && !hasOptions) {
     return res.status(400).json({ error: OPTIONS_ONLY })
+  }
+
+  if (withKinds && !membersAddOptions) {
+    return res.status(400).json({ error: 'Only a chore where members add options can have kinds.' })
   }
 
   if (hasOptions && !isListOfOptions(options, membersAddOptions)) {
@@ -199,6 +207,9 @@ async function createTask(req, res) {
         )
       }
     }
+    if (withKinds) {
+      await sortUnderKinds(task, t)
+    }
 
     return task.id
   })
@@ -234,7 +245,7 @@ async function listArchivedTasks(req, res) {
     order: [['updatedAt', 'DESC'], optionsOrder],
   })
 
-  res.json({ tasks })
+  res.json({ tasks: tasks.map(toTaskResponse) })
 }
 
 // PATCH /api/tasks/:id

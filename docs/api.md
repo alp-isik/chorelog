@@ -12,7 +12,8 @@ A REST API in Express 5 on MySQL. First its rules, then every endpoint. How to s
 - **Safe to send twice.** A new log or task can carry a random `requestId`. The same id from the same person gives back the first one, also when both requests come at the same moment.
 - **Safe at the same moment.** Joins, leaves, removals, role changes and color picks on one household run one after the other. So a household never ends up without an owner, and two people never get the same color.
 - **One color per person.** Everyone in a household has one of 8 colors: the first free one, until they pick another. A color that someone else has is refused (409). A leave makes it free again. With more than 8 people, a new person gets the one that the fewest people have.
-- **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own points (0 to 100) and its own name. A log must pick one, but not where members may add options: a log without a pick gets the task's points.
+- **Tasks and categories.** Tasks have base points (0 to 100) and a priority (low, medium or high), and can sit in a category. A task can have options for "pick one" chores, like Push, Pull or Legs, each with its own name. A log must pick one, but not where members may add options: a log without a pick gets the task's points. There, an option can follow the points of the task (`followsPoints`) or have its own (0 to 100): `points` in an answer is always what it is worth now.
+- **Kinds of dinner.** The options of a dinner have two levels: a kind (`parentId` null, like Pasta) and the dishes under it (`parentId` is the kind). A kind is an option like every other, so "just pasta" is a normal log. The kinds and the words that place a dish are in `backend/data/dinnerKinds.js`. `kindKey` stays the same after a rename.
 - **Completions.** A member logs a chore with a quantity (1 to 10), and can log it late with a past time (never a future one). A completion can be removed for 30 days after it was typed in.
 - **Starter chores.** A new household can start with 18 common chores in 5 categories. A script loads a ready-made list into a household that exists.
 - **Stats in SQL.** MySQL adds up how often each chore was done, and on the page of a chore per person and option (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: today so far is compared with yesterday up to the same time, and this week so far with last week up to the same day and time. With no log before the period, there is nothing to compare.
@@ -53,21 +54,21 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/categories` | admin | Add a category. `picture` (optional) is the name of a picture in the library, like `dog` (`backend/utils/categoryPictures.js`), or `null`: then the app picks one by the name |
 | PATCH | `/categories/:id` | admin | Change the name or the picture of a category. Only the fields that are sent change |
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
-| GET | `/tasks` | member | List the active tasks with their options, when each was last logged, who logged the task last, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone) |
+| GET | `/tasks` | member | List the active tasks with their options, when each was last logged, who logged the task last, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone). Each option has `timesLately`: how often it was picked in the last 90 days |
 | GET | `/tasks/archived` | admin | List the archived tasks |
-| POST | `/tasks` | admin | Add a task. `requestId` (optional) is a random text for this new task: sent again, it gives back the first one |
+| POST | `/tasks` | admin | Add a task. `withKinds: true` gives a task where members add options the kinds of dinner, with its options under them. `requestId` (optional) is a random text for this new task: sent again, it gives back the first one |
 | PATCH | `/tasks/:id` | admin | Change a task. Only the fields that are sent change |
 | PATCH | `/tasks/:id/archive` | admin | Archive a task |
 | PATCH | `/tasks/:id/reactivate` | admin | Bring an archived task back |
 | DELETE | `/tasks/:id` | owner | Delete an archived task for good |
-| POST | `/tasks/:id/options` | admin, or member if the task allows it | Add an option to a task. A member sends no points: it gets the task's points |
-| PATCH | `/tasks/:id/options/:optionId` | admin | Change an option |
-| DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged |
+| POST | `/tasks/:id/options` | admin, or member if the task allows it or has no options | Add an option to a task. A member sends no points: it follows the task's. The first one gives a task without options a list that everyone may add to. The name of a removed option brings it back. On a dinner, `parentId` is the kind it goes under, not sent lets its words pick the kind, and `null` makes a new kind (admin) |
+| PATCH | `/tasks/:id/options/:optionId` | admin | Change an option: its label, its points (`null`: follow its kind or the task), or its kind (`parentId`) |
+| DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged. The dishes of a kind go to Other first, and Other can't be deleted |
 | POST | `/tasks/:taskId/complete` | member | Log a chore. `selectedOptionId` is needed on a task with options, unless members may add options to it. `requestId` works as on a new task. `sameDay` in the answer is another log of the chore on that day (who and when), or `null` |
 | GET | `/tasks/:taskId/completions` | member | The logs of one task, 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
 | GET | `/completions/page` | member | The logs of the group, paged like those of one task. `userId=2` gives one person's logs |
 | GET | `/stats?period=week` | member | How often each chore was done, most first (a log with a quantity of 3 counts as 3), with `people`: how often each person did it (`id` and `times`), also one who left. `previous` has the total of the period before (`times`; as long, up to the same moment), or is `null` when the household has no log before the period. `period` is `week` (default), `day` (today), `month`, `year`, `all` (no period before), or `range` with `from` and `to` like the points |
-| GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts, and who did it on each of the last 10 days. A member has their `color`, someone who left has `null` |
+| GET | `/stats/chores/:taskId?period=week` | member | One chore, archived ones too: how often each person did it and when last, the options with their counts (a kind counts its dishes too, and lists them in `names`), and who did it on each of the last 10 days. A member has their `color`, someone who left has `null` |
 | DELETE | `/completions/:id` | member | Remove a log within 30 days after it was typed in (your own, or any as admin) |
 | GET | `/health` | anyone | Check the API and the database |

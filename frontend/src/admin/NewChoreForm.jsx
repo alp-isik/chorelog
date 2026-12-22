@@ -1,13 +1,14 @@
 // Admin: the form to add a chore, in the sheet on Chores. The name comes
 // first. The last step, for the few chores that need it, is a list to pick
-// from when you log, like Push, Pull and Legs. The API can't add or take
-// away that list later, and it saves the chore and its list at once.
+// from when you log, like Push, Pull and Legs. The API saves the chore and its list at
+// once. A dinner starts with the kinds of dinner.
 
 import { useId, useRef, useState } from 'react'
 import ErrorMessage from '../components/ErrorMessage'
 import { TrashIcon } from '../components/icons'
 import { useTellIfGone } from '../messages'
 import { postOnce } from '../postOnce'
+import { isDinner } from '../tasks/ideas'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import {
   MAX_OPTION_LABEL,
@@ -44,6 +45,7 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
   const addOptionButton = useRef(null)
   const tellIfGone = useTellIfGone()
   const rows = filledRows(options, values.basePoints)
+  const withKinds = !hasOptions && isDinner(values.name)
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -77,6 +79,9 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
     }
 
     const body = { ...choreBody(values, hasOptions), hasOptions }
+    if (withKinds) {
+      Object.assign(body, { hasOptions: true, membersAddOptions: true, withKinds, options: [] })
+    }
     if (hasOptions) {
       body.options = rows.map((row) => ({ label: row.label.trim(), points: Number(row.points) }))
     }
@@ -117,7 +122,9 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
           Has a list to pick from
         </label>
         <p id={listHelpId} className="mt-1 text-muted">
-          For the gym: Push, Pull, Legs. Most chores need no list, and it can't be added later.
+          {withKinds
+            ? 'A dinner gets its own: kinds like Pasta and Soup, with your dishes under them.'
+            : 'For the gym: Push, Pull, Legs. You can also add names later, when you log.'}
         </p>
       </div>
 
