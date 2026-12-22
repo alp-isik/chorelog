@@ -14,14 +14,14 @@ const FIRST_RANGE_DAY = '2000-01-01'
 const LAST_RANGE_DAY = '2999-12-31'
 
 // new Date() turns a day that does not exist, like 2026-02-31, into
-// one in the next month. This checks that the day exists.
+// one in the next month, and 2026-13-01 into no date at all.
 function isRealDay(text) {
   const day = text.slice(0, 10) // "YYYY-MM-DD"
   const parsed = new Date(`${day}T00:00:00Z`)
-  if (parsed.toISOString().slice(0, 10) === day) {
-    return true
+  if (isNaN(parsed)) {
+    return false
   }
-  return false
+  return parsed.toISOString().slice(0, 10) === day
 }
 
 // A day like "2026-12-01" that exists in the calendar (not "2026-02-30"), from 2000 to 2999.

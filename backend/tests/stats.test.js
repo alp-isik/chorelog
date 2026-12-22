@@ -349,6 +349,7 @@ describe('stats: how often each chore was done', () => {
       '/api/stats?period=last-week',
       '/api/stats?period=range&from=2026-11-05&to=2026-11-03',
       '/api/stats?period=range&from=2026-02-30&to=2026-03-01',
+      '/api/stats?period=range&from=2026-13-01&to=2026-13-05',
     ]
     for (const path of paths) {
       const res = await as(owner).get(path)
