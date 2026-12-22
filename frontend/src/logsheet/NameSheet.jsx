@@ -32,7 +32,6 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
   const [parentId, setParentId] = useState(option.parentId)
   const [points, setPoints] = useState(startPoints)
   const [asking, setAsking] = useState(false)
-  const [problem, setProblem] = useState(null)
   const { error, setError, saving, save } = useSave()
   const removeButton = useRef(null)
   const id = useId()
@@ -78,8 +77,8 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
     const others = task.options.filter((other) => other.id !== option.id)
     const checkedPoints = points.trim() === '' && canFollow ? String(followed) : points
     const found = checkOption(label, checkedPoints) ?? checkLabelIsFree(label, others)
-    setProblem(found)
     if (found) {
+      setError(found)
       return
     }
     const fields = fieldsOf(label, parentId, points.trim())
@@ -124,7 +123,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
           Remove it from the list? {hasNames && 'The names under it go to Other. '}
           Past logs keep their points.
         </ConfirmStep>
-        <ErrorMessage text={error} className="mt-2" />
+        <ErrorMessage text={error?.text} className="mt-2" />
       </Sheet>
     )
   }
@@ -136,7 +135,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
           label="Name"
           autoComplete="off"
           maxLength={MAX_OPTION_LABEL}
-          errorId={problem?.field === 'label' ? errorId : undefined}
+          errorId={error?.field === 'label' ? errorId : undefined}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
@@ -166,7 +165,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
             inputMode="numeric"
             placeholder={canFollow ? String(followed) : undefined}
             describedBy={helpId}
-            errorId={problem?.field === 'points' ? errorId : undefined}
+            errorId={error?.field === 'points' ? errorId : undefined}
             value={points}
             onChange={(event) => setPoints(event.target.value)}
           />
@@ -178,7 +177,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
             <output className="shrink-0 font-bold">{total}</output>
           </div>
         </div>
-        <ErrorMessage id={errorId} text={problem?.text ?? error} />
+        <ErrorMessage id={errorId} text={error?.text} />
         <div className="flex items-center gap-3">
           <button type="submit" aria-disabled={saving} className="button-primary">
             {saving ? 'Saving…' : 'Save'}

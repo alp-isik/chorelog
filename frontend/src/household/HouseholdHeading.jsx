@@ -6,11 +6,11 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import FormField from '../components/FormField'
 import { PencilIcon } from '../components/icons'
 import PageHeading from '../layout/PageHeading'
 import ErrorMessage from '../messages/ErrorMessage'
-import { useTellIfGone } from '../messages/messages'
 
 const MAX_NAME = 50
 
@@ -81,33 +81,22 @@ function EditForm({ group, onCancel, onSaved }) {
   const [before] = useState({ name: group.name, timeZone: group.timeZone })
   const [name, setName] = useState(group.name)
   const [timeZone, setTimeZone] = useState(group.timeZone)
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const errorId = useId()
-  const tellIfGone = useTellIfGone()
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
     const trimmedName = name.trim()
     if (!trimmedName) {
       setError({ field: 'name', text: 'Give the household a name.' })
       return
     }
 
-    setError(null)
-    setSending(true)
-    try {
-      const changes = changedFields(before, { name: trimmedName, timeZone })
+    const changes = changedFields(before, { name: trimmedName, timeZone })
+    save(async () => {
       await apiRequest('/group', { method: 'PATCH', body: changes })
       await onSaved(`Saved ${trimmedName}.`)
-    } catch (saveError) {
-      setError({ text: saveError.message })
-      tellIfGone(`Could not save ${trimmedName}.`, saveError)
-      setSending(false)
-    }
+    }, `Could not save ${trimmedName}.`)
   }
 
   return (
@@ -139,8 +128,8 @@ function EditForm({ group, onCancel, onSaved }) {
       </label>
       <ErrorMessage id={errorId} text={error?.text} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={sending} className="button-primary w-auto grow">
-          {sending ? 'Saving…' : 'Save'}
+        <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
+          {saving ? 'Saving…' : 'Save'}
         </button>
         <button type="button" onClick={onCancel} className="button-outline px-4">
           Cancel

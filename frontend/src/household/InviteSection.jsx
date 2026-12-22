@@ -69,7 +69,7 @@ export default function InviteSection({ name, code, onChanged }) {
           Make a new code? The old one stops working at once.
         </ConfirmStep>
       )}
-      <ErrorMessage text={error} className="mt-3" />
+      <ErrorMessage text={error?.text} className="mt-3" />
     </section>
   )
 }

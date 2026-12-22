@@ -4,6 +4,7 @@
 
 import { useId } from 'react'
 import { PRIORITY_MULTIPLIERS } from '../chores/chorePoints'
+import CheckboxField from '../components/CheckboxField'
 import FormField from '../components/FormField'
 import { MAX_CHORE_NAME } from './choreInput'
 
@@ -101,15 +102,11 @@ export default function ChoreFields({
         </div>
       </fieldset>
 
-      <label className="flex items-center gap-3 font-bold">
-        <input
-          type="checkbox"
-          checked={values.requiresComment}
-          onChange={(event) => onChange('requiresComment', event.target.checked)}
-          className="size-5 shrink-0 accent-marker"
-        />
-        Needs a note when logged
-      </label>
+      <CheckboxField
+        label="Needs a note when logged"
+        checked={values.requiresComment}
+        onChange={(checked) => onChange('requiresComment', checked)}
+      />
     </>
   )
 }
@@ -117,14 +114,10 @@ export default function ChoreFields({
 // For a chore with a list to pick from.
 export function MembersAddField({ checked, onChange }) {
   return (
-    <label className="flex items-center gap-3 font-bold">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange('membersAddOptions', event.target.checked)}
-        className="size-5 shrink-0 accent-marker"
-      />
-      Everyone can add to the list, like a new dish
-    </label>
+    <CheckboxField
+      label="Everyone can add to the list, like a new dish"
+      checked={checked}
+      onChange={(value) => onChange('membersAddOptions', value)}
+    />
   )
 }

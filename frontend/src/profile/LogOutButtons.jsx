@@ -59,7 +59,7 @@ export default function LogOutButtons() {
           Log out on every phone and browser, this one too? You log in again with your password.
         </ConfirmStep>
       )}
-      <ErrorMessage text={error} className="mt-3" />
+      <ErrorMessage text={error?.text} className="mt-3" />
     </section>
   )
 }

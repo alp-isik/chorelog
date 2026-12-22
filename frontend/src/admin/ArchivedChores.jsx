@@ -170,7 +170,7 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
         </div>
       )}
       <div className="relative">
-        <ErrorMessage text={error} className="mt-2" />
+        <ErrorMessage text={error?.text} className="mt-2" />
       </div>
     </li>
   )

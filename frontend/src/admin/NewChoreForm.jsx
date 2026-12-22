@@ -5,11 +5,12 @@
 
 import { useId, useRef, useState } from 'react'
 import { postOnce } from '../api/postOnce'
+import { useSave } from '../api/useSave'
 import { MAX_OPTION_LABEL } from '../chores/optionNames'
+import CheckboxField from '../components/CheckboxField'
 import { TrashIcon } from '../components/icons'
 import { isDinner } from '../logsheet/ideas'
 import ErrorMessage from '../messages/ErrorMessage'
-import { useTellIfGone } from '../messages/messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import { checkChore, checkOptions, choreBody, emptyChoreValues, totalText } from './choreInput'
 
@@ -32,12 +33,10 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
   const [values, setValues] = useState({ ...emptyChoreValues, categoryId, name })
   const [hasOptions, setHasOptions] = useState(false)
   const [options, setOptions] = useState(() => [newOptionRow(), newOptionRow()])
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const errorId = useId()
   const listHelpId = useId()
   const addOptionButton = useRef(null)
-  const tellIfGone = useTellIfGone()
   const rows = filledRows(options, values.basePoints)
   const withKinds = !hasOptions && isDinner(values.name)
 
@@ -58,11 +57,8 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
     addOptionButton.current.focus()
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
     let problem = checkChore(values, true)
     if (!problem && hasOptions) {
       problem = checkOptions(rows, values.membersAddOptions)
@@ -80,16 +76,10 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
       body.options = rows.map((row) => ({ label: row.label.trim(), points: Number(row.points) }))
     }
 
-    setError(null)
-    setSending(true)
-    try {
-      const data = await postOnce('/tasks', body)
-      onAdded(data.task)
-    } catch (createError) {
-      setError({ text: createError.message })
-      tellIfGone(`Could not add ${body.name}.`, createError)
-      setSending(false)
-    }
+    save(async () => {
+      const { task } = await postOnce('/tasks', body)
+      onAdded(task)
+    }, `Could not add ${body.name}.`)
   }
 
   return (
@@ -105,16 +95,12 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
       />
 
       <div>
-        <label className="flex items-center gap-3 font-bold">
-          <input
-            type="checkbox"
-            checked={hasOptions}
-            onChange={(event) => setHasOptions(event.target.checked)}
-            aria-describedby={listHelpId}
-            className="size-5 shrink-0 accent-marker"
-          />
-          Has a list to pick from
-        </label>
+        <CheckboxField
+          label="Has a list to pick from"
+          checked={hasOptions}
+          onChange={setHasOptions}
+          describedBy={listHelpId}
+        />
         <p id={listHelpId} className="mt-1 text-muted">
           {withKinds
             ? 'A dinner gets its own: kinds like Pasta and Soup, with your dishes under them.'
@@ -182,8 +168,8 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
       )}
 
       <ErrorMessage id={errorId} text={error?.text} />
-      <button type="submit" aria-disabled={sending} className="button-primary">
-        {sending ? 'Adding…' : 'Add chore'}
+      <button type="submit" aria-disabled={saving} className="button-primary">
+        {saving ? 'Adding…' : 'Add chore'}
       </button>
     </form>
   )
