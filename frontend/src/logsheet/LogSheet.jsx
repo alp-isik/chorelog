@@ -74,6 +74,7 @@ export default function LogSheet({
   const message = useStatusText()
   const heading = useRef(null)
   const nameField = useRef(null)
+  const namesPart = useRef(null)
   const morePart = useRef(null)
   const editSwitch = useRef(null)
   const id = useId()
@@ -224,6 +225,15 @@ export default function LogSheet({
     onLog({ ...detailsBody(details, timeZone), selectedOptionId: added.id })
   }
 
+  // The fields push the names down, on a small phone out of view. After the pick of another
+  // day they come back, so a tap on one is still the next step.
+  function handleDetails(changes) {
+    flushSync(() => changeDetails(changes))
+    if (changes.day && !nothingToPick) {
+      namesPart.current.scrollIntoView({ block: 'nearest' })
+    }
+  }
+
   function openOwn() {
     flushSync(() => setOwnOpen(true))
     nameField.current.focus()
@@ -261,9 +271,17 @@ export default function LogSheet({
     onTap: tapName,
   }
 
+  // A typed name that is not on the list: only the button by the field logs it. The one at
+  // the bottom would lose the name.
+  const isNewTyped =
+    ownOpen && typed.trim() !== '' && !options.some((option) => isSameLabel(option.label, typed))
+
   // The blue button logs the open kind, or a chore with nothing to pick. "Other" says
   // nothing about a dinner, so that log has no name.
   function footerButton() {
+    if (isNewTyped && !editing) {
+      return null
+    }
     const option = kind && kind.kindKey !== OTHER_KIND ? kind : null
     // A fixed list needs a pick, and a kind is one.
     if (isFixed && !option) {
@@ -360,7 +378,7 @@ export default function LogSheet({
             task={task}
             timeZone={timeZone}
             details={details}
-            onChange={changeDetails}
+            onChange={handleDetails}
             errorField={problem?.field}
             errorId={errorId}
           />
@@ -370,34 +388,36 @@ export default function LogSheet({
         <ErrorMessage id={errorId} text={problem?.text ?? addError ?? error} className="mb-3" />
       </div>
 
-      {tiles.length > 0 && <NameTiles options={tiles} {...nameProps} />}
-      {!kind && rest.length === 0 && mayAdd && (
-        <section className={tiles.length > 0 ? 'mt-5' : 'mt-1'}>
-          <h3 className="font-bold">{tiles.length > 0 ? 'Something else?' : 'What was it?'}</h3>
-          <ul className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5">{newChips}</ul>
-          {ownPart}
-        </section>
-      )}
-      {rest.length > 0 && (
-        <>
-          <Fold open={showMore} onToggle={toggleMore} controls={`${id}-more`}>
-            More
-          </Fold>
-          <div ref={morePart} id={`${id}-more`} hidden={!showMore} className="pb-1">
-            <NameTiles options={rest} {...nameProps} />
-            <ul className="mt-3 flex flex-wrap gap-x-2 gap-y-1.5">{newChips}</ul>
+      <div ref={namesPart} className="scroll-my-3">
+        {tiles.length > 0 && <NameTiles options={tiles} {...nameProps} />}
+        {!kind && rest.length === 0 && mayAdd && (
+          <section className={tiles.length > 0 ? 'mt-5' : 'mt-1'}>
+            <h3 className="font-bold">{tiles.length > 0 ? 'Something else?' : 'What was it?'}</h3>
+            <ul className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5">{newChips}</ul>
             {ownPart}
-          </div>
-        </>
-      )}
-      {kind && (
-        <>
-          <NameChips options={names} {...nameProps} className="mt-1">
-            {newChips}
-          </NameChips>
-          {ownPart}
-        </>
-      )}
+          </section>
+        )}
+        {rest.length > 0 && (
+          <>
+            <Fold open={showMore} onToggle={toggleMore} controls={`${id}-more`}>
+              More
+            </Fold>
+            <div ref={morePart} id={`${id}-more`} hidden={!showMore} className="pb-1">
+              <NameTiles options={rest} {...nameProps} />
+              <ul className="mt-3 flex flex-wrap gap-x-2 gap-y-1.5">{newChips}</ul>
+              {ownPart}
+            </div>
+          </>
+        )}
+        {kind && (
+          <>
+            <NameChips options={names} {...nameProps} className="mt-1">
+              {newChips}
+            </NameChips>
+            {ownPart}
+          </>
+        )}
+      </div>
 
       {changedName && (
         <NameSheet

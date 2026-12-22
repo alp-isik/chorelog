@@ -378,16 +378,23 @@ step('a new household logs a dinner in two taps, and one that is not on the list
 })
 
 step('a meal logs for yesterday without a name', async () => {
+  // As high as a phone with the bars of the browser.
+  await memberPage.setViewportSize({ width: 390, height: 660 })
   await openTab(memberPage, 'Chores')
   await memberPage.getByRole('button', { name: 'Log Make dinner' }).first().click()
   const sheet = memberPage.getByRole('dialog', { name: 'Make dinner' })
   await sheet.getByRole('button', { name: 'How many, when, note' }).click()
-  await sheet.getByText('Yesterday', { exact: true }).click()
+  await sheet.getByText('Pick a day', { exact: true }).click()
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  await sheet.getByLabel('Day', { exact: true }).fill(yesterday.toLocaleDateString('sv-SE'))
+  assert.ok(await isInReach(sheet.getByRole('button', { name: 'Pasta, open' })), 'no kind in view')
   await sheet.getByRole('button', { name: 'Just log it for yesterday' }).click()
   await memberPage
     .getByRole('status')
     .filter({ hasText: `Logged Make dinner for yesterday, +${DINNER_POINTS}` })
     .waitFor()
+  await memberPage.setViewportSize({ width: 390, height: 844 })
 })
 
 // How far the part is from the tab bar at the bottom. Under 0, the bar covers it.

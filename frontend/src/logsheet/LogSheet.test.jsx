@@ -398,6 +398,22 @@ describe('a new name', () => {
     expect(addsOf(fetchMock, dinner)).toEqual([{ label: 'Truffle pasta', parentId: 1 }])
   })
 
+  it('that is typed is the only thing to log: no blue button that would lose it', async () => {
+    const { user } = setUp()
+
+    await openSheet(user, dinner)
+    await user.click(button('Pasta, open'))
+    await user.click(button('Your own'))
+    expect(button(/^Just pasta/)).toBeInTheDocument()
+    await user.keyboard('Truffle pasta')
+
+    expect(button('Add “Truffle pasta” and log it')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Just pasta/ })).not.toBeInTheDocument()
+
+    await user.clear(screen.getByRole('searchbox'))
+    expect(button(/^Just pasta/)).toBeInTheDocument()
+  })
+
   it('on the first screen leaves the kind to the API', async () => {
     const { routes, fetchMock, user } = setUp()
     answerAdd(routes, dinner, option(60, 'Salmon', { parentId: 8 }))
