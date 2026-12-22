@@ -8,7 +8,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 - **The 8 colors of the people** (`bg-person-blue` and so on) are only for people. They differ in lightness too, for color-blind people. None is close to `danger`, or to `muted`, the grey of someone who left. The podium has these colors too: gold for the first place looked like the person with yellow.
 - **Sticky-note yellow** marks one thing per page.
 - **The paper** of every page is a fine grain made in code (`--grain`): it is small and repeats without a seam. The points stand on a torn note with two pins, light in both modes. Tried and dropped: wrinkled paper (it showed seams), and a warm glow at night (muddy).
-- **Fonts.** Shantell Sans, like a note on the fridge, for headings and the names of chores and people. Atkinson Hyperlegible, easy for kids to read, for the rest. Both come from npm, not from Google.
+- **Fonts.** Shantell Sans, like a note on the fridge, for headings and the names of chores and people. Atkinson Hyperlegible, easy for kids to read, for the rest. Both come from npm, not from Google. Shantell Sans stays the variable font: fixed weights are a smaller download, but one more package.
 - **Light or dark** follows the system until someone uses the button in the header. `index.html` sets it before the page draws. `<meta name="darkreader-lock">` keeps the Dark Reader extension away.
 - **High contrast** (Windows) takes every background away: the open tab and a picked choice then take the system's color.
 
@@ -23,6 +23,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 - **Icons** (`src/components/icons.jsx`) are one set: a line of 2 px, one icon per meaning. The weight of the icon stands in the middle of its button: measure it after a change.
 - **Cards** (`.card`) are for pages of small facts, like People. A page with one long list stays open.
 - **The header is 80 px high on every page**, so the logo and the button never move. The tabs have a word under each icon.
+- **The headings of Stats and People start level.** Chores has the name of the household over its heading and Points the podium beside it, so those two start lower.
 
 ## Pictures
 

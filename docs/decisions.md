@@ -17,8 +17,10 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 
 - **The app trusts people.** No cooldowns, and no block when someone else did the same chore today: a dog eats twice. The app says it ("Maya did it too, at 18:20."), and the person decides.
 - **One tap logs 1, now, and only the round check does it.** The name opens the page of the chore: one tap must not do two things. A check, not a plus, because a plus adds a chore. It is open, not filled, because filled looks like "done already".
+- **A row does not explain itself.** Nothing says that the three dots hold an amount, a note, an earlier day and Undo, that an open check is "to do", or that the name opens a page. One tap shows it, and a word or an arrow in 20 rows would make the list loud. The note on top says it before the first points.
 - **The three dots stay in the row.** They are the only way to an amount, a note or an earlier day, and a late log is common.
-- **Three ways back from a wrong log:** Undo in the row for 8 seconds, Undo in the log sheet for the rest of the day (your own last log), and Remove in edit mode on Stats or on the page of the chore for 30 days (your own logs, and for an admin all of them). Remove asks first. There is no edit form: remove the log and log it again. After 30 days the history stays as it is.
+- **The first evening has a few swipes more.** Nobody has logged anything yet, so nothing can be on top. After the first logs, "Usual at home" is.
+- **Three ways back from a wrong log:** Undo in the row for 8 seconds, for a wrong tap. Undo in the log sheet and on the page of the chore for the rest of the day (your own last log). And Remove in edit mode on Stats or on the page of the chore for 30 days (your own logs, and for an admin all of them). Remove asks first. There is no edit form: remove the log and log it again. After 30 days the history stays as it is.
 - **A late log has a day, not a time.** Nobody needs the minute, and a time field that started at now put yesterday's chores on today. The app sends 12:00 in the household's zone, and a log at noon sharp shows no time. A log of today sends no time, so a phone with a wrong clock does not matter.
 - **The same log sent twice is one log.** A lost answer looks like a failed log. So each new log and chore carries a random `requestId`, and a second try within 10 minutes sends the same one. An edit sends only the fields that changed, so two admins can change one chore at the same time.
 - **"Your usual" keeps its places**, so a thumb that knows the place hits the right chore. A chore passes another one only when it is 3 logs ahead, and the list loads once per visit. Until a person has 3 usual chores, the ones that the household does most fill it ("Usual at home").
@@ -34,7 +36,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **Dinner has two levels: at most 8 kinds on the first screen, with the dishes under them.** One list of 40 dishes was too long. A kind can be logged without a dish. The kind comes before the log: to log first and then ask "Which one?" saves no tap. Only dinner has kinds: every other list is short.
 - **A dish goes by its form, then by its main thing.** A chicken wrap is a wrap. A word that is not clear is not in the list of words: under Other is better than wrong.
 - **A new chore with "dinner" in its name asks with a tick box if it wants the kinds**, because the app can't know that "Clean up after dinner" does not.
-- **The common chores have no dishes and no gym:** those differ per home. The pet chores are a tick box that is off, because a home without a pet would have to clean up.
+- **The common chores have no dishes and no gym:** those differ per home. The pet chores are a tick box that is off, because a home without a pet would have to clean up. They are "Feed the pet" and "Walk the dog": on Stats no category is near. A home that started with "Feed" and "Walk" keeps those names.
 - **Two chores may have the same name.**
 
 ## People and households
@@ -47,11 +49,15 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 
 ## Pages
 
-- **A phone where nobody logged in before opens on "Make an account".** It remembers that there was a login, never whose.
+- **A phone where nobody logged in before opens on "Make an account".** It remembers that there was a login, never whose. "Log in" is at the top of that page, and only there: under the form, someone with a new phone did not see it.
+- **"Make an account" says when an email has an account**, and the login does not. A person who forgot needs to know it, and that someone has an account in a chore app is no big secret.
+- **An account in no household can be deleted on `/start`**, with the steps of the settings. It is a quiet link: nobody comes there for it.
+- **Your name changes only in the settings**, not on the card with your color: one place for it, and people change it once.
 - **Admins set up the chores on Chores, in edit mode.** One list for logging and setting up, so the search and "Show" serve both. Archive does not ask, because "Bring back" is there.
 - **A page to look at has no buttons in its rows.** One pencil turns on edit mode, in the same spot and with the same look on every page. The room for the buttons is always there, so no row moves.
-- **The period is the heading of its numbers**, with the same choices on every page. A row of buttons is only for people. The note on Chores has no "Pick dates": it has no room for the fields. A range of dates is not remembered, because next week its numbers would look wrong.
+- **The period is the heading of its numbers**, with the same choices on every page. "Show" on Chores works the same way, with the phone's own list. A row of buttons is only for people. The note on Chores has no "Pick dates": it has no room for the fields. A range of dates is not remembered, because next week its numbers would look wrong.
 - **The page of a chore stays under the tab it was opened from.** A tap on tab 1 must not land on tab 3.
+- **A wrong field gets the words of the app**, under it, and the focus goes there. The browser's own bubble has other words in each browser, often in another language than the app.
 - **A second tap is ignored by what changed under the finger**, one rule for the whole app. Pauses per button made quick, aimed taps do nothing.
 - **A sheet with typed text asks before it closes**, also with the phone's Back. A pick or a search is one tap to do again, so it does not ask.
 - **A request stops after 15 seconds, and says so.** The API may have done the work, so every save is safe to send again.

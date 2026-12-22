@@ -5,10 +5,10 @@ Every feature, with its small rules. The short version is in the [README](../REA
 ## Chores (tab 1)
 
 - **Log with one tap** on the round check. It fills, and the points rise from it. The three dots next to it are for an amount, a note, yesterday or an earlier day.
-- **Undo** shows in the row for 8 seconds. For the rest of the day it is in the log sheet: "You logged it at 18:16".
+- **Undo** shows in the row for 8 seconds. For the rest of the day it is in the log sheet and on the page of the chore: "You logged it at 18:16".
 - **See what is done already.** A chore of today says who did it last, when and how often: "You, 18:16 2× today". When two people log the same chore, the message says so.
 - **Your usual chores on top:** the 6 you log most, each in the same place from visit to visit. In your first days it is "Usual at home".
-- **Show** one category, or "Not done in a while" with the oldest first. **Search** finds chores, the names on their lists and categories.
+- **Show** one category, or "Not done in a while" with the oldest first, from the phone's own list. **Search** finds chores, the names on their lists and categories.
 - **The points note** shows everyone's share. A tap opens Points.
 - **A chore worth 0 points** is only counted, like the gym.
 
@@ -30,7 +30,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 - **Every log, day by day**, of everyone or of one person. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first.
 - **How often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
-- **A page for each chore**, also from its name on Chores: who did it last, the last 10 days, each person's share, what it was, and its logs.
+- **A page for each chore**, also from its name on Chores: your log of today with Undo, who did it last, the last 10 days, each person's share, what it was, and its logs.
 
 A period is always one of the same six: all time, this year, month or week, today, or any range of days.
 
@@ -39,17 +39,18 @@ A period is always one of the same six: all time, this year, month or week, toda
 - **You on top**, with one of 8 colors. It is yours in the points, the bars and the logs.
 - **Everyone at home with their role.** The owner makes admins and hands the household over. Admins remove members.
 - **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
-- **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it.
+- **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. Without a household, the account can be deleted on the page to start or join one.
 
 ## Setting up the chores (admins)
 
-- **Start with 22 common chores**, and with Feed and Walk for a pet. "Add a chore" is at the end of the list.
-- **Edit mode**, with the pencil on Chores: edit and archive a chore, and add, edit and delete categories. Chips show the archived chores, the ones with no points, and the ones not done in a while.
+- **Start with 22 common chores**, and with "Feed the pet" and "Walk the dog" for a pet. "Add a chore" is at the end of the list.
+- **Edit mode**, with the pencil on Chores: edit and archive a chore, and add, edit and delete categories. "Show" has the archived chores, the ones with no points, and the ones not done in a while.
 - **A picture for each category.** The app picks one of 52 by the words in the name, or an admin picks one.
 
 ## Everywhere
 
 - **Nothing twice, nothing lost.** A double tap logs once, and a second try after a lost connection too. After 15 seconds with no answer, the app says so. A sheet with typed text asks before it closes.
+- **A wrong field says what is wrong**, right under it, and the focus goes there.
 - **Light and dark**, from the phone's setting or the button in the header.
 - **Small phones and large text.** Everything fits a 320 px screen and 200% text, with no sideways scrolling.
 - **Full screen from the Home Screen**, with its own icon.

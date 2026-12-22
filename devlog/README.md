@@ -2,6 +2,14 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-22 - Small fixes from the first days
+
+- "Log in" is at the top of the sign-up page, an account without a household can be deleted, and the page of a chore has Undo for your log of today.
+- "Show" on Chores is the phone's own list, like the period. Before, it was a fold with boxes in it.
+- Every form says what is wrong in the app's own words, under the field. The browser's bubble came first, in other words.
+
+![The sign-up page and the page of a chore by day, "Show" in edit mode and a wrong email by night](images/2026-12-22-small-fixes.webp)
+
 ## 2026-12-22 - Calm pages, fewer taps
 
 - A round check logs a chore, in place of 20 buttons that said "Log". A box with a word is now only for the main action of a page.

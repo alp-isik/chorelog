@@ -4,39 +4,7 @@ What comes next. Why things are as they are: [docs/decisions.md](docs/decisions.
 
 ## Now
 
-Nothing is half done: everything on `main` works. The next step is a pick from "To decide".
-
-## To decide
-
-Each one needs a choice before it is built.
-
-**In the first days**
-
-1. The first evening takes 3 taps and 4 swipes for 3 logs, because nobody has logged anything and nothing is on top.
-2. "Feed" and "Walk" say little on Stats, where no category is near. "Feed the pet" would say more.
-3. Someone with an account on a new phone finds "Log in" under the form for a new account, one swipe down.
-4. Someone who made an account but is in no household can't delete it: `/start` has no link for it.
-
-**On Chores**
-
-5. Nothing says what is behind the three dots: an amount, a note, an earlier day, and Undo for the rest of the day. The note on top says "for yesterday", and only before the first points of the month.
-6. An open check can look like "done already" to someone new. The same note explains it.
-7. A row has no arrow, so nothing shows that the name opens a page.
-8. "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. They are the last boxes for a pick on a page.
-
-**On the other pages**
-
-9. Undo on the page of a chore too, for your own log of today. Now a remove there takes the pencil first.
-10. Your name on the card with your color, not only in the settings.
-11. The headings of the 4 tabs do not start at the same height (110 to 143 px): Chores has the household's name over it, Points the podium beside it.
-12. A chore that was never logged says "Nothing logged yet." twice on its page.
-
-**Under the hood**
-
-13. Register tells if an email has an account ("That email is already registered."). Login does not. Decide if that is fine for a household app.
-14. Ask for `/auth/me` before the script has loaded: about 0.6 s faster on Slow 4G, but it touches the login.
-15. Fixed weights of Shantell Sans in place of the variable font: a smaller download, one more package.
-16. Wrong fields in a form: the browser's own bubble comes before the words of the app. Pick one for all forms.
+Nothing is half done: everything on `main` works. The next step is a pick from "Next" or "Ideas".
 
 ## Next
 
@@ -58,6 +26,7 @@ Each one needs a choice before it is built.
 - Forgot password, by mail: a link that works once and for a short time. The answer never says if the email has an account.
 - A `JWT_SECRET` of at least 32 random bytes, and `CORS_ORIGIN` if the app gets its own address.
 - In Docker Compose, a MySQL user with rights on one database, not `root`.
+- Ask for `/auth/me` before the script has loaded: about 0.6 s faster on Slow 4G, but it touches the login.
 - Load our own chore list: `npm run load-chores -- <email> home`.
 
 ## Ideas

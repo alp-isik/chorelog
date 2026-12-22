@@ -56,7 +56,8 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 **Forms**
 
 - The API checks every value, and the app shows its error text as it is. If a text reads badly, fix it in the API.
-- In the browser, check only what a person gets wrong by hand: with HTML attributes for limits (`required`, `maxLength`, `min`), and in code for what they miss, such as a name of only spaces, two fields that must match or a missing pick. The answer comes at once, and a wrong try does not count toward the limit on guessing.
+- Every form is a `Form`: it turns the browser's own bubble off, and moves the focus to the first wrong field after a check. `required` stays on the fields for a screen reader, and `maxLength` stops the typing.
+- In the browser, check only what a person gets wrong by hand: an empty field, an email with no @, a short password, two fields that must match, a missing pick. The answer comes at once, and a wrong try does not count toward the limit on guessing. The words show under the field: `setError({ field, text })`, with `field` and `error` on `FormField`.
 - Points are a text field with the number keys (`inputMode="numeric"`): a number field turns "1,5" into 15.
 
 **Buttons and screen readers**
@@ -65,7 +66,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 - Show admin and owner buttons from `user.role`.
 - An alert or status line is always on the page, and only its text changes (`ErrorMessage`, `StatusMessage`). Empty, it is `absolute` so it takes no room; never `hidden`, which takes it out of the accessibility tree.
 - A busy button uses `aria-disabled` and ignores taps, not `disabled`, which drops the focus. When a focused button goes away, move the focus on.
-- A field that failed a check in the browser gets `aria-invalid` and `aria-describedby` (`errorId` of `FormField`).
+- A field that failed a check in the browser gets `aria-invalid` and `aria-describedby` (`FormField` does it).
 - Everything fits a 320 px screen and 200% text without sideways scrolling, and nothing jumps when data loads.
 
 ## Traps

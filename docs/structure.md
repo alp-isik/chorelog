@@ -47,10 +47,10 @@ The services by topic:
 | `/points` (tab 2) | `PointsPage` | `points/`, the podium and the prizes in `art/` |
 | `/stats` (tab 3) | `StatsPage` | `logbook/` |
 | `/stats/how-often` | `HowOftenPage` | `stats/` |
-| `/chores/:id`, `/stats/chores/:id` | `ChoreStatsPage` | `stats/`, `logbook/` |
+| `/chores/:id`, `/stats/chores/:id` | `ChoreStatsPage` | `stats/`, `logbook/`, your log of today in `logsheet/` |
 | `/people` (tab 4) | `PeoplePage` | `household/`, `invite/` |
 | `/people/settings` | `SettingsPage` | `settings/` |
-| `/start` | `StartPage` | `start/`, `invite/` |
+| `/start` | `StartPage` | `start/`, `invite/`, the account delete in `settings/` |
 | `/login`, `/register` | `LoginPage`, `RegisterPage` | `auth/` |
 
 `/admin` opens Chores in edit mode. `/household` and `/profile` are old addresses that go to People.
@@ -60,11 +60,11 @@ What every page uses, in `src/`:
 | Folder | What it holds |
 | --- | --- |
 | `layout/` | The header, the tab bar, the heading with the arrow back, the light/dark button. |
-| `components/` | A sheet, a form field, a confirm step, the pencil of edit mode, every icon. |
+| `components/` | A sheet, a form and its fields, a pick from the phone's own list, a confirm step, the pencil of edit mode, every icon. |
 | `messages/` | What the app says: the message at the top, an error line, a status line, "did not load". |
 | `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a save that never counts twice (`postOnce.js`). |
 | `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, the second tap. |
-| `auth/` | Who is logged in, the route guards, the roles. |
+| `auth/` | Who is logged in, the route guards, the roles, the checks for an email and a password. |
 | `people/` | A person's color and letters, the bar with each person's share, the buttons that pick a person. |
 | `period/` | The choice of a period. |
 | `time/` | Days and times in the household's time zone, also in words. |
