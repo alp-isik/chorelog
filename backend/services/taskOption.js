@@ -110,6 +110,10 @@ async function addOption(currentUser, taskId, input) {
     const group = await lockGroup(currentUser.groupId, t)
     const actor = await lockActor(currentUser, group.id, t, t.LOCK.SHARE)
     const task = await findInGroup(taskId, group.id, { transaction: t })
+    // A phone can still show a chore that an admin archived a moment ago.
+    if (!task.isActive) {
+      throw new AppError(404, 'This chore is not on the list any more.')
+    }
     checkMayAdd(actor, task, points)
     const options = await TaskOption.findAll({
       where: { taskId: task.id },

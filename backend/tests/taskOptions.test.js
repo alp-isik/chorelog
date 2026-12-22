@@ -290,6 +290,24 @@ describe('option names', () => {
     expect(options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
   })
 
+  test('nobody can add a name to an archived chore, and it can be added after "Bring back"', async () => {
+    const task = await createTask(admin, { name: 'Retired', basePoints: 1 })
+    const member = await newMemberOf(admin)
+    const addName = (user) =>
+      as(user).post(`/api/tasks/${task.id}/options`).send({ label: 'Upstairs' })
+    await as(admin).patch(`/api/tasks/${task.id}/archive`)
+
+    for (const user of [admin, member]) {
+      const res = await addName(user)
+      expect(res.status).toBe(404)
+      expect(res.body.error).toBe('This chore is not on the list any more.')
+    }
+    await as(admin).patch(`/api/tasks/${task.id}/reactivate`)
+
+    expect(await optionsOf(admin, task.id)).toEqual([])
+    expect((await addName(member)).status).toBe(201)
+  })
+
   test("an option can't be renamed to the name of an archived one", async () => {
     const { task, pull, legs } = await createGymTask(admin)
     await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
