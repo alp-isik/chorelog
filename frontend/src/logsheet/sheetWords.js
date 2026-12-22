@@ -1,13 +1,14 @@
 // The words of the log sheet: the line under its title and its last button.
 
-import { earnedLabel, pointsFor } from '../chores/chorePoints'
+import { earnedLabel, pointsFor, pointsText } from '../chores/chorePoints'
 
 // "4 pts", "12 pts for 3" or "Just counted".
 function worthText(points, quantity) {
   if (points === 0) {
     return 'Just counted'
   }
-  return quantity > 1 ? `${points} pts for ${quantity}` : `${points} pts`
+  const worth = pointsText(points)
+  return quantity > 1 ? `${worth} for ${quantity}` : worth
 }
 
 // "4 pts. Pick one for yesterday." usualPoints: what the names here are worth before the

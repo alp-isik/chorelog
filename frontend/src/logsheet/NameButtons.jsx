@@ -2,7 +2,7 @@
 // name. With the arrow it opens the names under it, and with the pencil of edit mode the
 // small sheet that changes it.
 
-import { pointsFor } from '../chores/chorePoints'
+import { pointsFor, pointsText } from '../chores/chorePoints'
 import { ForwardIcon, PencilIcon } from '../components/icons'
 
 export function NameTiles({ options, ...buttonProps }) {
@@ -45,7 +45,8 @@ function NameButton({
   onTap,
 }) {
   const hasArrow = opens(option)
-  const points = option.points === usualPoints ? null : `${pointsFor(task, option, quantity)} pts`
+  const points =
+    option.points === usualPoints ? null : pointsText(pointsFor(task, option, quantity))
   let label = points ? `${option.label}, ${points}` : option.label
   if (editing) {
     label = `Edit ${option.label}`

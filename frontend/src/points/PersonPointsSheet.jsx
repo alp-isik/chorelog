@@ -2,10 +2,11 @@
 // gave them the most points in the picked period.
 
 import { useFetch } from '../api/useFetch'
-import CountText from '../stats/CountText'
+import { pointsText } from '../chores/chorePoints'
 import Sheet from '../components/Sheet'
 import LoadFailed from '../messages/LoadFailed'
 import { PERIODS, periodText } from '../period/period'
+import CountText from '../stats/CountText'
 import StreakAndPrizes from './StreakAndPrizes'
 import { EMPTY_TEXTS } from './words'
 
@@ -66,7 +67,7 @@ function TopChoresList(data) {
               {chore.name}
             </span>
             <CountText times={chore.times} className="text-muted" />
-            <span className="font-bold">{chore.points} pts</span>
+            <span className="font-bold">{pointsText(chore.points)}</span>
           </li>
         ))}
       </ol>

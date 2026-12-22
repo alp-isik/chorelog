@@ -26,12 +26,17 @@ function allPoints(task) {
   return points
 }
 
+// "4 pts", or "1 pt".
+export function pointsText(points) {
+  return points === 1 ? '1 pt' : `${points} pts`
+}
+
 // "+4 pts" for a log, or null for a log worth no points: it is only counted.
 export function earnedLabel(points) {
   if (points === 0) {
     return null
   }
-  return `+${points}\u00a0pts`
+  return `+${pointsText(points).replace(' ', '\u00a0')}`
 }
 
 // A chore worth no points, like the gym or a meal: it is only counted.
@@ -52,7 +57,7 @@ export function pointsLabel(task) {
   const lowest = Math.min(...points)
   const highest = Math.max(...points)
   if (lowest === highest) {
-    return `${lowest} pts`
+    return pointsText(lowest)
   }
   return `${lowest}–${highest} pts`
 }

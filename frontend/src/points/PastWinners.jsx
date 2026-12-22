@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { pointsText } from '../chores/chorePoints'
 import LoadFailed from '../messages/LoadFailed'
 import PersonMark from '../people/PersonMark'
 import { today } from '../time/time'
@@ -72,7 +73,7 @@ function MonthList({ months, members, todayKey }) {
                 ))}
               </ul>
             </div>
-            <span className="ml-auto font-bold">{points} pts</span>
+            <span className="ml-auto font-bold">{pointsText(points)}</span>
           </li>
         ))}
       </ol>

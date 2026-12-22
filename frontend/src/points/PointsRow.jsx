@@ -3,6 +3,7 @@
 // their prizes and top chores: the button is the name, and it covers the row. A screen
 // reader reads the place of the people on the podium.
 
+import { pointsText } from '../chores/chorePoints'
 import { ForwardIcon } from '../components/icons'
 import { markOf } from '../people/markOf'
 import PersonMark from '../people/PersonMark'
@@ -44,7 +45,7 @@ export default function PointsRow({ member, members, top, isMe, place, streak, o
               </span>
             )}
           </div>
-          <span className="shrink-0 font-bold">{member.points} pts</span>
+          <span className="shrink-0 font-bold">{pointsText(member.points)}</span>
         </div>
         <div
           aria-hidden="true"

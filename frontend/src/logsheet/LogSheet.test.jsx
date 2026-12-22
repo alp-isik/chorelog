@@ -510,7 +510,7 @@ describe('a chore with one level', () => {
 
     const sheet = await openSheet(user, cats)
 
-    expect(shownNames()).toEqual(['Wet food, 1 pts', 'Dry food, 3 pts'])
+    expect(shownNames()).toEqual(['Wet food, 1 pt', 'Dry food, 3 pts'])
     expect(within(sheet).getByText('Pick one.', { selector: 'p' })).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /log it/i })).not.toBeInTheDocument()
   })

@@ -8,7 +8,7 @@ import { flushSync } from 'react-dom'
 import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
-import { pointsFor } from '../chores/chorePoints'
+import { pointsFor, pointsText } from '../chores/chorePoints'
 import { checkLabelIsFree, checkOption, MAX_OPTION_LABEL } from '../chores/optionNames'
 import ConfirmStep from '../components/ConfirmStep'
 import FormField from '../components/FormField'
@@ -50,7 +50,7 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
   // A fixed list keeps at least one name.
   const isLast = !canFollow && task.options.filter((other) => other.isActive).length === 1
   const total = /^\d+$/.test(points.trim() || String(followed))
-    ? `= ${pointsFor(task, { points: Number(points.trim() || followed) })} pts`
+    ? `= ${pointsText(pointsFor(task, { points: Number(points.trim() || followed) }))}`
     : ''
 
   // Gone already needs no change: then the API's text says that.
