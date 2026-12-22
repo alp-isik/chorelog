@@ -17,12 +17,8 @@ const JUST_DELETED = 'Someone just deleted this.'
 // The picked option, one of the task's own. null on a task without options.
 // Where members add options, the pick is optional: null, at the task's points.
 function pickOption(task, selectedOptionId) {
-  if (!task.hasOptions) {
-    return null
-  }
-
   const nothingSent = selectedOptionId === undefined || selectedOptionId === null
-  if (nothingSent && task.membersAddOptions) {
+  if (nothingSent && (!task.hasOptions || task.membersAddOptions)) {
     return null
   }
 

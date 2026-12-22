@@ -7,7 +7,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 - **After the kinds of dinner** (built 2026-12-22, see the devlog):
   - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
   - A chore that got the kinds by its name alone, before the tick box, can't lose them: Other always stays. Archive it and add it again, or build a way.
-  - A chore that got one name by mistake opens the sheet for good, also when the name is removed. Pick: a log is one tap again when its last name was never logged and is removed.
+  - A name that was removed after a log stays in the archive, so its chore keeps the list, also when that log is removed later. The same for a chore whose only name went before 2026-12-22: add a name and remove it again. A one-time clean-up before a deploy could take both.
   - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
 - **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:
   - "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. To decide first: it reverses "Category buttons that wrap, folded away".
@@ -76,6 +76,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 ## Decisions
 
 - **The log sheet takes back your own log of today** (2026-12-22): "You logged it at 18:16", with Undo in icon and word. Only your last one, because the row names one time too, and the one before it shows after the Undo. Only today, like the row. It asks nothing first, because the line says which log it is. Someone else's log, and one of an earlier day, are still removed on Stats, which asks.
+- **A list that loses its only name is gone** (2026-12-22), when nobody logged that name: the chore logs with one tap again. A name with logs keeps the list, because the page of the chore shows it. Also for a chore that an admin made with an empty list, like Make breakfast: the data can't tell them apart, the ideas are still behind the three dots, and the next name gives the list back.
 - **A tick box for the kinds of dinner** (2026-12-22), on by default: "Ask what the dinner was", only when the name has the word. "Clean up after dinner" says no with one tap. Not a longer list of words: the app can't know if a chore makes the dinner or only has it in its name.
 - **"What was it?" only where there is something to pick** (2026-12-22): a list, or ideas of the app (the gym, breakfast, lunch). On Vacuum it had only "Your own". An admin still finds it in edit mode, so the pencil is in every log sheet of an admin. The price: a member can't start a list on such a chore, and asks an admin. An empty list that an admin made still asks everyone.
 - **"Usual at home" until you have 3 usual chores of your own** (2026-12-22). Yours come first, then what the household does most, 6 in all. One log is enough there: with 2 it would still be empty on the second evening. The heading is true: these are not yours yet. Not from the first own chore on: then the group would shrink from 6 chores to 1 on the day you log one twice. From 3 on, it is as before.

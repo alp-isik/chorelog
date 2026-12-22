@@ -131,6 +131,69 @@ describe('adding an option', () => {
     expect(logs.map((log) => log.pointsEarned)).toEqual([5, 5, 5])
   })
 
+  describe('and a name that was a mistake', () => {
+    // "Vacuum" got one name, by a member.
+    async function withOneName() {
+      const owner = await newUser('owner')
+      const member = await newMemberOf(owner)
+      const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 4 })
+      const path = `/api/tasks/${vacuum.id}/options`
+      const add = (user, label) => as(user).post(path).send({ label })
+      const { option } = (await add(member, 'Vaccum')).body
+      const remove = () => as(owner).delete(`${path}/${option.id}`)
+      const read = async () => (await as(owner).get('/api/tasks')).body.tasks[0]
+      return { owner, member, vacuum, option, add, remove, read }
+    }
+
+    test('that was never logged leaves no list, so the chore logs with one tap again', async () => {
+      const { member, vacuum, option, remove, read } = await withOneName()
+
+      expect((await remove()).status).toBe(200)
+      const plain = await complete(member, vacuum, {})
+      // A phone that still shows the name does not log it as something else.
+      const oldPhone = await complete(member, vacuum, { selectedOptionId: option.id })
+
+      expect(await read()).toMatchObject({ hasOptions: false, membersAddOptions: false })
+      expect(plain.body.completion).toMatchObject({ option: null, pointsEarned: 4 })
+      expect(oldPhone.status).toBe(400)
+      expect(oldPhone.body.error).toBe('That one is not on the list of this chore.')
+    })
+
+    test('that was logged too is gone in the same way after that log is taken back', async () => {
+      const { member, vacuum, option, remove, read } = await withOneName()
+      const log = await complete(member, vacuum, { selectedOptionId: option.id })
+
+      await as(member).delete(`/api/completions/${log.body.completion.id}`)
+      await remove()
+
+      expect(await read()).toMatchObject({ hasOptions: false, options: [] })
+    })
+
+    test('with a log keeps the list and the log', async () => {
+      const { owner, member, vacuum, option, remove, read } = await withOneName()
+      await complete(member, vacuum, { selectedOptionId: option.id })
+
+      await remove()
+
+      expect(await read()).toMatchObject({ hasOptions: true, membersAddOptions: true })
+      const [log] = (await as(owner).get('/api/completions')).body.completions
+      expect(log).toMatchObject({ option: { label: 'Vaccum' }, pointsEarned: 4 })
+    })
+
+    test('removed at the moment someone adds a good one leaves the good one', async () => {
+      for (let i = 0; i < 5; i += 1) {
+        const { member, add, remove, read } = await withOneName()
+
+        const results = await Promise.all([remove(), add(member, 'Upstairs')])
+
+        expect(results.map((res) => res.status)).toEqual([200, 201])
+        const task = await read()
+        expect(task).toMatchObject({ hasOptions: true, membersAddOptions: true })
+        expect(task.options.map((option) => option.label)).toEqual(['Upstairs'])
+      }
+    })
+  })
+
   test("is not possible on another group's task", async () => {
     const outsider = await newUser('outsider')
     const { task } = await createGymTask(admin)
@@ -629,7 +692,12 @@ describe('a chore where members add options, with none yet', () => {
         as(admin).delete(`/api/tasks/${task.id}/options/${added.body.option.id}`),
       ])
 
-      expect(results.map((res) => res.status).sort()).toEqual([200, 400])
+      // Fixed first: the remove is refused. Removed first: there is no list any more.
+      const after = (await as(admin).get('/api/tasks')).body.tasks.find((t) => t.id === task.id)
+      expect(results[0].status).toBe(200)
+      expect(results[1].status).toBe(after.hasOptions ? 400 : 200)
+      expect(after).toMatchObject({ membersAddOptions: false })
+      expect(after.options).toHaveLength(after.hasOptions ? 1 : 0)
     }
   })
 

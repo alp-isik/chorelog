@@ -866,6 +866,31 @@ describe('changing a name', () => {
     expect(button(/^Just pizza/).closest('[inert]')).toBeNull()
   })
 
+  it('without its only name, a chore logs with one tap again', async () => {
+    const wrong = option(70, 'Vaccum', { points: 4 })
+    const task = { ...vacuum, hasOptions: true, membersAddOptions: true, options: [wrong] }
+    const { routes, fetchMock, user } = setUp({ user: admin, tasks: [task] })
+    routes['DELETE /api/tasks/13/options/70'] = () => {
+      routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
+      return { body: { message: 'Deleted.' } }
+    }
+    await openSheet(user, vacuum)
+    await user.click(button('Edit list'))
+    await user.click(button('Edit Vaccum'))
+
+    await user.click(button('Remove Vaccum'))
+    await user.click(button('Remove'))
+    await findMessage('status', 'Removed Vaccum.')
+    await user.click(button('Close'))
+    await user.click(await screen.findByRole('button', { name: 'More for Vacuum' }))
+    await user.click(button('Close'))
+    await user.click(button('Log Vacuum'))
+
+    expect(await findMessage('status', 'Logged Vacuum')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(logsOf(fetchMock, vacuum)).toEqual([{}])
+  })
+
   it('on a fixed list, a new name opens its small sheet, because it needs its own points', async () => {
     const { routes, fetchMock, user } = setUp({ user: admin, tasks: [cats] })
     const added = option(77, 'Treats', { points: 0, followsPoints: false })

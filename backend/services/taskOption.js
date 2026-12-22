@@ -190,8 +190,10 @@ async function updateOption(currentUser, taskId, optionId, input) {
 // An option that was never logged is really deleted. One that has been
 // logged is archived instead, because its completions need it for their
 // points. The task must keep at least one active option, unless members
-// add options: such a chore may have none, like at its start. The dishes of
-// a removed kind go to Other, which always stays.
+// add options: such a chore may have none, like at its start. When not even an
+// archived one is left, the task has no list any more and logs with one tap:
+// the first name was a mistake. The dishes of a removed kind go to Other,
+// which always stays.
 // Returns { option, archived }.
 async function deleteOption(currentUser, taskId, optionId) {
   return sequelize.transaction(async (t) => {
@@ -233,6 +235,9 @@ async function deleteOption(currentUser, taskId, optionId) {
     }
 
     await option.destroy({ transaction: t })
+    if (options.length === 1) {
+      await task.update({ hasOptions: false, membersAddOptions: false }, { transaction: t })
+    }
     return { option, archived: false }
   })
 }

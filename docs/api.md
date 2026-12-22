@@ -67,7 +67,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | DELETE | `/tasks/:id` | owner | Delete an archived task for good |
 | POST | `/tasks/:id/options` | admin, or member if the task allows it or has no options | Add an option to a task. A member sends no points: it follows the task's. The first one gives a task without options a list that everyone may add to. The name of a removed option brings it back. On a dinner, `parentId` is the kind it goes under, not sent lets its words pick the kind, and `null` makes a new kind (admin) |
 | PATCH | `/tasks/:id/options/:optionId` | admin | Change an option: its label, its points (`null`: follow its kind or the task), or its kind (`parentId`) |
-| DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged. The dishes of a kind go to Other first, and Other can't be deleted |
+| DELETE | `/tasks/:id/options/:optionId` | admin | Delete an option, or archive it if it was logged. Without its only option, a task has no list any more. The dishes of a kind go to Other first, and Other can't be deleted |
 | POST | `/tasks/:taskId/complete` | member | Log a chore. `selectedOptionId` is needed on a task with options, unless members may add options to it. `requestId` works as on a new task. `sameDay` in the answer is another log of the chore on that day (who and when), or `null` |
 | GET | `/tasks/:taskId/completions` | member | The logs of one task, 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one |
 | GET | `/completions?days=7` | member | List the logs of the group. With `days`, only those typed in during the last that many days |
