@@ -47,7 +47,7 @@ export default function ConfirmStep({
   }
 
   return (
-    <div ref={box} className="mt-3 rounded-lg border-2 border-ink bg-paper p-4">
+    <div ref={box} className="mt-3 rounded-lg border-2 border-ink bg-paper p-[16px]">
       <p ref={question} tabIndex={-1} className="break-words">
         {children}
       </p>

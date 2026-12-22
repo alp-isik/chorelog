@@ -120,7 +120,7 @@ export default function ChoreStatsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+    <main className="@container mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
       <PageHeading heading={heading} back={back}>
         {name}

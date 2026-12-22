@@ -96,7 +96,7 @@ export default function StatsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
+    <main className="@container mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader art={<PageArt name="pages/stats-clipboard" />} />
       <EditBar editing={editing}>
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">

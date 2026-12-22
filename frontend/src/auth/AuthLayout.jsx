@@ -56,7 +56,7 @@ function InviteNote({ code }) {
   return (
     <div className="mt-6">
       <p className="flex min-h-24 -rotate-1 items-center rounded-sm bg-sticky px-5 py-4 font-marker text-2xl leading-tight font-bold text-on-sticky">
-        <span className="min-w-0 break-words">{title}</span>
+        <span className="min-w-0 text-balance break-words">{title}</span>
       </p>
       <p className="mt-4 text-lg font-bold">{text}</p>
     </div>
