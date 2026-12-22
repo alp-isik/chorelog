@@ -9,7 +9,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
   <img src="docs/dinner.webp" width="400" alt="Logging a dinner: first the kinds, like Pasta, Pizza and Soup, then the dishes under Pasta">
 </p>
 
-- **One tap logs a chore.** Undo waits in the row for 8 seconds, and a double tap counts once.
+- **One tap logs a chore.** Undo waits in the row for 8 seconds and in the log sheet until midnight, and a double tap counts once.
 - **Dinner asks what it was:** first the kind, then the dish. A new dish finds its kind by its name.
 - **You see what is done already.** "Elias, 18:05 2× today": the cats have had their dinner.
 - **Your usual chores are on top**, each in the same place from day to day.

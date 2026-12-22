@@ -21,6 +21,7 @@ import { useStatusText } from '../messages/useStatusText'
 import Fold from './Fold'
 import { ideasForChore, ideasForKind } from './ideas'
 import LogDetails from './LogDetails'
+import LoggedToday from './LoggedToday'
 import { checkDetails, detailsBody, pickedDayText, useLogDetails } from './logInput'
 import { NameChips, NameTiles } from './NameButtons'
 import { countUses, firstNames, namesUnder, OTHER_KIND } from './nameOrder'
@@ -42,7 +43,8 @@ function samePoints(options) {
 }
 
 // canEdit: an admin. error: the API's answer to the last log, from ChoreRow. onLog(body)
-// sends the log. onListChanged loads the chores again after a change to the list.
+// sends the log. onListChanged loads the chores again after a change to the list. myLog: your
+// own last log of today, or null. onUndo takes it back.
 export default function LogSheet({
   task,
   timeZone,
@@ -50,6 +52,9 @@ export default function LogSheet({
   sending,
   error,
   onLog,
+  myLog,
+  undoing,
+  onUndo,
   onListChanged,
   onClose,
 }) {
@@ -80,7 +85,7 @@ export default function LogSheet({
   const id = useId()
   const errorId = `${id}-error`
 
-  const busy = adding || sending
+  const busy = adding || sending || undoing
   const dayText = pickedDayText(details, timeZone)
   const hasKinds = options.some((option) => option.kindKey)
   // The open kind, or null on the first screen, also when someone removed it.
@@ -374,6 +379,16 @@ export default function LogSheet({
       toast={<Toast text={message.text} />}
     >
       <div inert={editing} className="inert:opacity-40">
+        {myLog && (
+          <LoggedToday
+            log={myLog}
+            choreName={task.name}
+            timeZone={timeZone}
+            busy={busy}
+            undoing={undoing}
+            onUndo={onUndo}
+          />
+        )}
         <Fold
           open={detailsOpen}
           onToggle={() => setDetailsOpen((open) => !open)}

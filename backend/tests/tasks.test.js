@@ -229,6 +229,68 @@ describe('who logged a chore last', () => {
   })
 })
 
+describe('your own last log of today', () => {
+  // 20:00 on Friday 15 January in Oslo.
+  beforeEach(() => fakeClock('2027-01-15T19:00:00Z'))
+  afterEach(() => jest.useRealTimers())
+
+  async function myLog(user) {
+    return (await as(user).get('/api/tasks')).body.tasks[0].myLogToday
+  }
+
+  test('is there for its own person only, also when someone else was later', async () => {
+    const owner = await newUser('Mia')
+    const member = await newMemberOf(owner, 'Leo')
+    const guest = await newMemberOf(owner, 'Ida')
+    const dog = await createTask(owner, { name: 'Feed the dog', basePoints: 1 })
+    await complete(member, dog, { completedAt: '2027-01-15T07:00:00Z' })
+    const evening = await complete(member, dog, {
+      completedAt: '2027-01-15T17:16:00Z',
+      quantity: 2,
+    })
+    const later = await complete(owner, dog, { completedAt: '2027-01-15T18:00:00Z' })
+
+    expect(await myLog(member)).toEqual({
+      id: evening.body.completion.id,
+      quantity: 2,
+      completedAt: '2027-01-15T17:16:00.000Z',
+      option: null,
+    })
+    expect((await myLog(owner)).id).toBe(later.body.completion.id)
+    expect(await myLog(guest)).toBeNull()
+  })
+
+  test('after its Undo the one before it is there, and a log of yesterday never', async () => {
+    const owner = await newUser('Mia')
+    const dog = await createTask(owner, { name: 'Feed the dog', basePoints: 1 })
+    // 23:59 on Thursday in Oslo.
+    await complete(owner, dog, { completedAt: '2027-01-14T22:59:00Z' })
+    const morning = await complete(owner, dog, { completedAt: '2027-01-15T07:00:00Z' })
+    const evening = await complete(owner, dog, { completedAt: '2027-01-15T17:00:00Z' })
+
+    await as(owner).delete(`/api/completions/${evening.body.completion.id}`)
+    expect((await myLog(owner)).id).toBe(morning.body.completion.id)
+    await as(owner).delete(`/api/completions/${morning.body.completion.id}`)
+    expect(await myLog(owner)).toBeNull()
+  })
+
+  test('has the name that was picked, also one that was removed from the list', async () => {
+    const owner = await newUser('Mia')
+    const gym = await createTask(owner, {
+      name: 'Gym',
+      hasOptions: true,
+      options: [
+        { label: 'Push', points: 2 },
+        { label: 'Pull', points: 2 },
+      ],
+    })
+    await complete(owner, gym, { selectedOptionId: gym.options[1].id })
+    await as(owner).delete(`/api/tasks/${gym.id}/options/${gym.options[1].id}`)
+
+    expect(await myLog(owner)).toMatchObject({ option: { label: 'Pull' } })
+  })
+})
+
 describe('how often a chore was done today', () => {
   // 00:05 on Saturday 16 January in Oslo, where it is UTC+1. In UTC it is
   // still the 15th.

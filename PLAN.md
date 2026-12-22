@@ -16,13 +16,12 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
   - The first heading of the 4 tabs starts at 128, 143, 112 and 110 px: Chores has the household's name over it, Points the podium beside it.
   - The buttons of "Show" and of edit mode on Chores are the last boxes for a pick on a page. It goes with "Show" as the phone's own list (see the map above).
 - **After the calmer buttons** (built 2026-12-22, see the devlog), each needs a choice:
-  - Somebody who sees the app for the first time finds "yesterday" behind the three dots only by a guess.
+  - Somebody who sees the app for the first time finds an amount and a note behind the three dots only by a guess. The note on Chores names yesterday, but only before the first points of the month.
   - The arrow is gone from the rows on Chores, so nothing shows that the name opens a page.
 - **After People and Points** (built 2026-12-22, see the devlog), each needs a choice:
   - A member can't invite: only admins see the code. The page says who to ask.
   - Your name changes in the settings, not on the card with your color.
 - **The first day in a new home** (tried 2026-12-22, see the devlog). What had one clear way is fixed. Each of these needs a choice, the worst first:
-  - **A wrong log after the 8 seconds of Undo.** The row on Chores says "You, 18:16" but shows no way back. It takes 4 taps, on Stats or low on the page of the chore. Pick: the log sheet says "You logged it at 18:16", with Undo.
   - **A dog needs 11 taps** for a category and 2 chores. Pick: a tick box "We have a pet" at the start, with a category Pets and "Feed" and "Walk".
   - **The first page is for people who have an account.** "Make an account" is below the screen, under the picture and the login form. Pick: a phone where nobody logged in before opens on "Make an account".
   - **"Your usual" is empty in the first days**, so 3 logs at night are 3 taps and 4 swipes. Pick: until you have your own, it shows what the household logs most.
@@ -81,9 +80,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 
 ## Decisions
 
+- **The log sheet takes back your own log of today** (2026-12-22): "You logged it at 18:16", with Undo in icon and word. Only your last one, because the row names one time too, and the one before it shows after the Undo. Only today, like the row. It asks nothing first, because the line says which log it is. Someone else's log, and one of an earlier day, are still removed on Stats, which asks.
 - **"Add a chore" stands under the last chore, also outside edit mode** (2026-12-22), for admins. A new person looks through the whole list before they try the pencil. After the add, the list stays in log mode and goes to the new row, because the next thing is to log it.
 - **A box only around the main action** (2026-12-22). Big buttons with a word in every row made the pages loud: "Log" 20 times on Chores, "Manage" on each person. Now a box with a word is for the main action of a form, a question or an empty page. The rest is an icon, a row or a word with an arrow (docs/look.md, "Buttons and icons"). These keep their words: "Make an account" and "Join with a code", because a new person has no other way in; "Invite someone" while you are alone; "Bring back", because no icon says it.
-- **The check logs a chore** (2026-12-22), in place of the word "Log". It is open, not filled: filled looks like "done already". It fills at the tap and stays filled as long as Undo is there, then it is open again, because a dog eats twice a day. The check and not a plus: a plus adds a chore. Before the first points, the note on Chores says "Tap ✓ to log a chore."
+- **The check logs a chore** (2026-12-22), in place of the word "Log". It is open, not filled: filled looks like "done already". It fills at the tap and stays filled as long as Undo is there, then it is open again, because a dog eats twice a day. The check and not a plus: a plus adds a chore. Before the first points, the note on Chores says "Tap ✓ to log a chore, ⋯ for yesterday.": it is the only line that can say what the dots hold, and it has room for one more thing.
 - **The three dots stay on Chores, without a circle** (2026-12-22). They are the only way to an amount, a note or an earlier day. On the page of the chore they would be one page further away, and a late log is common.
 - **People to pick are their marks with the names under them** (2026-12-22), as in the logs under them. Only the letters would be a riddle for a new person.
 

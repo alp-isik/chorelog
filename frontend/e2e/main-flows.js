@@ -1,8 +1,8 @@
-// In Chrome on a phone screen, register, start a household, replace its invite link,
-// open it as a visitor, join with the new code, log a chore, Undo, see the streak, add a category
-// with a chore, add one at the end of the list, double tap in a sheet, log a dinner in two taps, one
-// that is not on the list, and one for yesterday, remove a wrong log on Stats, look at high contrast,
-// and delete both accounts.
+// In Chrome on a phone screen: register, start a household, replace its invite link, open it as a
+// visitor and join with the new code. Log a chore, Undo, see the streak, and take back a log of earlier
+// in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
+// sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
+// log on Stats, look at high contrast, and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -290,6 +290,21 @@ step('a log adds its points, and Undo takes them back', async () => {
     .filter({ hasText: CHORE })
     .waitFor()
   await sheet.getByRole('button', { name: 'Close' }).click()
+})
+
+step('the log sheet takes back a log of earlier today', async () => {
+  await openTab(ownerPage, 'Chores')
+  await waitOutSecondTap(ownerPage)
+  await ownerPage
+    .getByRole('button', { name: `More for ${CHORE}` })
+    .first()
+    .click()
+  const sheet = ownerPage.getByRole('dialog', { name: CHORE })
+  await sheet.getByText('You logged it at').waitFor()
+  await waitOutSecondTap(ownerPage)
+  await sheet.getByRole('button', { name: `Undo ${CHORE}` }).click()
+  await sheet.waitFor({ state: 'detached' })
+  assert.equal(await shownPoints(ownerPage, OWNER), 0)
 })
 
 // True when a finger can tap the middle of the part: it is on the screen, and nothing is over it.

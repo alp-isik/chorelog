@@ -202,13 +202,13 @@ async function createTask(currentUser, input) {
   return readTask(taskId, groupId)
 }
 
-async function listTasks(groupId) {
+async function listTasks({ id, groupId }) {
   const tasks = await Task.findAll({
     where: { groupId, isActive: true },
     include: [optionsInclude, categoryInclude, groupInclude],
     order: [[categoryInclude, 'name', 'ASC'], ['name', 'ASC'], optionsOrder],
   })
-  return withLastLogs(tasks)
+  return withLastLogs(tasks, id)
 }
 
 // The ones archived last come first.

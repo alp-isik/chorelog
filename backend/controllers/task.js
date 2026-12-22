@@ -11,7 +11,7 @@ async function createTask(req, res) {
 // GET /api/tasks
 // All group members.
 async function listTasks(req, res) {
-  const tasks = await taskService.listTasks(req.user.groupId)
+  const tasks = await taskService.listTasks(req.user)
 
   res.json({ tasks })
 }

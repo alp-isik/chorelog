@@ -792,7 +792,9 @@ describe('the points note on the Chores page', () => {
       'GET /api/tasks': { body: { tasks: [dishes] } },
     })
 
-    expect(await findNote()).toHaveTextContent('No points yet. Tap the check to log a chore.')
+    expect(await findNote()).toHaveTextContent(
+      'Tap the check to log a chore, the three dots for yesterday.',
+    )
   })
 
   it('shows another period, and opens on it the next time', async () => {

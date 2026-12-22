@@ -29,6 +29,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - The points show once: under the title, or on the blue button (`sheetWords.js`).
 - `nameOrder.js` has the order: a tile keeps its place, and passes another one only with 3 logs more, like "Your usual". `NameButtons.jsx` has the tiles and chips, `OwnName.jsx` the field of "Your own", and `NameSheet.jsx` the small sheet of the pencil for one name. The pencil saves one name at a time, so the log sheet stays open and draws its own `Toast`. A name that an admin adds to a fixed list opens that small sheet, because it needs its own points.
 - A new name in "Your own" is logged only by the button at the field: the one at the bottom goes away, because it would lose the name.
+- `LoggedToday` is the first line of the sheet when you logged the chore today: "You logged it at 18:16", with Undo (`myLogToday` in `GET /tasks`). It stands on every screen of the sheet, so nothing moves. The undo is the one of the row (`ChoreRow`), and closes the sheet.
 - The amount, note and day fields are `LogDetails` (after another day is picked, the names come back into view), with the values and checks in `logInput.js`.
 
 ## The rows of Chores (`src/chores/`)

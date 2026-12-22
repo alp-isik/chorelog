@@ -1,9 +1,10 @@
 // The log sheet, through the whole app with a fake API: the kinds of dinner, a list with
-// one level, a chore with no list, a new name, and the small sheet that changes one.
+// one level, a chore with no list, a new name, your log of earlier today, and the small
+// sheet that changes a name.
 
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
@@ -529,6 +530,103 @@ describe('a chore with one level', () => {
     expect(shownNames()).toEqual(['Wet food, 1 pt', 'Dry food, 3 pts'])
     expect(within(sheet).getByText('Pick one.', { selector: 'p' })).toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: /log it/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('your log of earlier today', () => {
+  const at = (hour) => `2026-12-18T${hour}:16:00.000Z`
+  // 18:16 in Oslo, by Alp.
+  const doneToday = {
+    lastLoggedAt: at(17),
+    lastLoggedBy: { id: 1, username: 'Alp' },
+    timesToday: 1,
+    myLogToday: { id: 77, quantity: 1, completedAt: at(17), option: null },
+  }
+
+  // Only the clock and the timer that sees midnight are fake. It is 20:16 in Oslo.
+  beforeEach(() =>
+    vi.useFakeTimers({
+      now: new Date(at(19)),
+      toFake: ['Date', 'setInterval', 'clearInterval'],
+    }),
+  )
+  afterEach(() => vi.useRealTimers())
+
+  it('is in the sheet with its time, and Undo takes it back in one tap', async () => {
+    const { routes, fetchMock, user } = setUp({ tasks: [{ ...vacuum, ...doneToday }] })
+    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+
+    const sheet = await openMore(user, vacuum)
+    expect(within(sheet).getByText(/^You logged it at (18:16|6:16\sPM)$/)).toBeInTheDocument()
+    routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
+    await user.click(within(sheet).getByRole('button', { name: 'Undo Vacuum' }))
+
+    expect(await findMessage('status', 'Undo: Vacuum')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/77')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(button('More for Vacuum')).toHaveFocus()
+    await user.click(button('More for Vacuum'))
+    expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
+  })
+
+  it('has the name and the amount, and is there in a kind too, so nothing moves', async () => {
+    const myLogToday = { ...doneToday.myLogToday, quantity: 2, option: { label: 'Carbonara' } }
+    const { routes, user } = setUp({ tasks: [{ ...dinner, ...doneToday, myLogToday }] })
+    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+
+    await openSheet(user, dinner)
+    expect(screen.getByText(/^You logged Carbonara 2× at/)).toBeInTheDocument()
+    await user.click(button('Pasta, open'))
+    expect(screen.getByText(/^You logged Carbonara 2× at/)).toBeInTheDocument()
+    await user.click(button('Undo Make dinner'))
+
+    expect(await findMessage('status', 'Undo: Make dinner: Carbonara')).toBeInTheDocument()
+  })
+
+  it('is not there for a log of someone else, or for your own after midnight', async () => {
+    const byMia = { ...doneToday, lastLoggedBy: { id: 2, username: 'Mia' }, myLogToday: null }
+    const { user } = setUp({
+      tasks: [
+        { ...vacuum, ...byMia },
+        { ...gym, ...doneToday },
+      ],
+    })
+    await openMore(user, vacuum)
+    expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
+    await user.click(button('Close'))
+
+    // 00:16, with the list of the evening before.
+    act(() => void vi.advanceTimersByTime(4 * 60 * 60 * 1000))
+    await openMore(user, gym)
+    expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
+  })
+
+  it('says so when it is gone already, and loads the list again', async () => {
+    const { routes, fetchMock, user } = setUp({ tasks: [{ ...vacuum, ...doneToday }] })
+    routes['DELETE /api/completions/77'] = {
+      status: 404,
+      body: { error: 'This log is gone already.' },
+    }
+
+    await openMore(user, vacuum)
+    await user.click(button('Undo Vacuum'))
+
+    expect(await findMessage('status', 'This log is gone already.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+  })
+
+  it('shows the error in the sheet when Undo fails, and can be tried again', async () => {
+    const { routes, user } = setUp({ tasks: [{ ...vacuum, ...doneToday }] })
+    routes['DELETE /api/completions/77'] = { status: 503, body: { error: 'Try again later.' } }
+
+    const sheet = await openMore(user, vacuum)
+    await user.click(button('Undo Vacuum'))
+
+    expect(await within(sheet).findByText('Try again later.')).toBeInTheDocument()
+    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+    await user.click(button('Undo Vacuum'))
+    expect(await findMessage('status', 'Undo: Vacuum')).toBeInTheDocument()
   })
 })
 

@@ -1,6 +1,6 @@
 [
   { "name": "Log in", "path": "/login" },
-  { "name": "Chores", "path": "/", "note": "Tap the round check to log a chore. The three dots are for another day, an amount or a note, and the name opens the page of the chore." },
+  { "name": "Chores", "path": "/", "note": "Tap the round check to log a chore. The three dots are for another day, an amount or a note, and to take back your own log of today, and the name opens the page of the chore." },
   {
     "name": "Points",
     "path": "/points",

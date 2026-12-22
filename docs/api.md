@@ -58,7 +58,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/categories` | admin | Add a category. `picture` (optional) is the name of a picture in the library, like `dog` (`backend/data/categoryPictures.js`), or `null`: then the app picks one by the name |
 | PATCH | `/categories/:id` | admin | Change the name or the picture of a category. Only the fields that are sent change |
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
-| GET | `/tasks` | member | List the active tasks with their options, when each task was last logged and by whom, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone). Each option has `timesLately`: how often it was picked in the last 90 days |
+| GET | `/tasks` | member | List the active tasks with their options, when each task was last logged and by whom, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone). `myLogToday` is your own last log of today, or `null`: `id`, `completedAt`, `quantity` and the picked `option` (`label`), for the Undo in the log sheet. Each option has `timesLately`: how often it was picked in the last 90 days |
 | GET | `/tasks/archived` | admin | List the archived tasks |
 | POST | `/tasks` | admin | Add a task. `withKinds: true` gives a task where members add options the kinds of dinner, with its options under them. `requestId` (optional) is a random text for this new task: sent again, it gives back the first one |
 | PATCH | `/tasks/:id` | admin | Change a task. Only the fields that are sent change |

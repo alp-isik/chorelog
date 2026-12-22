@@ -1,6 +1,6 @@
 // One chore in the list. A tap on its name opens its page. Only the round check logs
 // (LogButton): 1, now, and more taps in the next second are ignored. "⋯" opens LogSheet for
-// an amount, an earlier day, a note or a name. A chore with a list or a required note
+// an amount, an earlier day, a note or a name, and to take back your own log of today. A chore with a list or a required note
 // has no default, so its check opens LogSheet. After a log, Undo takes the
 // place of "⋯" until its time is up. A chore that was done today shows who did
 // it last, when, and how often, on the line of the points.
@@ -44,6 +44,16 @@ function lastDoneToday(task, user, todayKey) {
   }
 }
 
+// Your own last log of the chore, for Undo in the log sheet, or null when it is not of today
+// any more: a page can stay open past midnight.
+function myLogOfToday(task, user, todayKey) {
+  const log = task.myLogToday
+  if (!log || dayKey(new Date(log.completedAt), user.group.timeZone) !== todayKey) {
+    return null
+  }
+  return log
+}
+
 // user, onLogged, onUndone, onListChanged, newTaskId, onNewShown: see ChoreList.
 export default function ChoreRow({
   task,
@@ -69,6 +79,7 @@ export default function ChoreRow({
   const opensSheet = task.hasOptions || task.requiresComment
   const detailId = useId()
   const doneToday = lastDoneToday(task, user, todayKey)
+  const myLog = myLogOfToday(task, user, todayKey)
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
   const isNew = task.id === newTaskId
@@ -132,30 +143,36 @@ export default function ChoreRow({
     }
   }
 
-  async function handleUndo() {
+  // From the row, for the log that was just made, or from the log sheet, for one of earlier
+  // today. Returns true when the log is gone.
+  async function undo(log) {
     if (busy) {
-      return
+      return false
     }
 
     setError(null)
     setUndoing(true)
     try {
-      await apiRequest(`/completions/${lastLog.id}`, { method: 'DELETE' })
+      await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
       changedAt.current = Date.now()
-      changeSideButton(null)
-      onUndone(lastLog)
+      onUndone(log)
     } catch (undoError) {
-      if (undoError.status === 404) {
-        changeSideButton(null)
-        showBriefly(undoError.message)
-        onListChanged()
-      } else {
+      if (undoError.status !== 404) {
         setError(undoError.message)
         setFailedUndos((count) => count + 1)
+        setUndoing(false)
         tellIfGone(`Could not undo ${task.name}.`, undoError)
+        return false
       }
+      // Someone took it back already.
+      showBriefly(undoError.message)
+      onListChanged()
     }
     setUndoing(false)
+    if (lastLog?.id === log.id) {
+      changeSideButton(null)
+    }
+    return true
   }
 
   function openSheet() {
@@ -168,12 +185,22 @@ export default function ChoreRow({
 
   // The sheet gives the focus back to the button that opened it, but Undo
   // takes the place of "⋯": then the focus goes to the check.
+  function closeSheetWhenDone() {
+    flushSync(() => setSheetOpen(false))
+    if (document.activeElement === document.body) {
+      logButton.current?.focus({ preventScroll: true })
+    }
+  }
+
   async function handleSheetLog(body) {
     if (await logNow(body)) {
-      flushSync(() => setSheetOpen(false))
-      if (document.activeElement === document.body) {
-        logButton.current?.focus({ preventScroll: true })
-      }
+      closeSheetWhenDone()
+    }
+  }
+
+  async function handleSheetUndo() {
+    if (await undo({ ...myLog, task })) {
+      closeSheetWhenDone()
     }
   }
 
@@ -218,7 +245,7 @@ export default function ChoreRow({
               countdownKey={`${lastLog.id}-${failedUndos}`}
               undoing={undoing}
               disabled={busy}
-              onUndo={handleUndo}
+              onUndo={() => undo(lastLog)}
               onTimeUp={() => changeSideButton(null)}
             />
           )}
@@ -228,7 +255,7 @@ export default function ChoreRow({
               onClick={openSheet}
               aria-label={`More for ${task.name}`}
               aria-haspopup="dialog"
-              title="Another day, amount or note"
+              title={myLog ? 'Undo, another day, amount or note' : 'Another day, amount or note'}
               className="button-icon button-icon-quiet"
             >
               <MoreIcon />
@@ -258,6 +285,9 @@ export default function ChoreRow({
           sending={sending}
           error={error}
           onLog={handleSheetLog}
+          myLog={myLog}
+          undoing={undoing}
+          onUndo={handleSheetUndo}
           onListChanged={onListChanged}
           onClose={closeSheet}
         />
