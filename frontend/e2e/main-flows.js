@@ -37,6 +37,8 @@ const HOUSEHOLD_NAME = `Flow check ${RUN % 100000}`
 // (backend/data/choreLists.js).
 const CHORE = 'Tidy the kitchen'
 const CHORE_POINTS = 4
+// Make dinner: 3 points at medium priority.
+const DINNER_POINTS = 6
 // 8 capital letters and digits (CODE_LENGTH and CODE_LETTERS in backend/utils/inviteCode.js).
 const INVITE_CODE = /^[A-Z0-9]{8}$/
 
@@ -301,13 +303,13 @@ async function openKind(page, kind) {
 function toldLogged(page, name) {
   return page
     .getByRole('status')
-    .filter({ hasText: `Logged Make dinner: ${name}, +4` })
+    .filter({ hasText: `Logged Make dinner: ${name}, +${DINNER_POINTS}` })
     .waitFor()
 }
 
 step('a new household logs a dinner in two taps, and one that is not on the list', async () => {
   const pasta = await openKind(memberPage, 'Pasta')
-  await pasta.getByRole('button', { name: /^Just pasta, \+4/ }).click()
+  await pasta.getByRole('button', { name: `Just pasta, +${DINNER_POINTS}` }).click()
   await toldLogged(memberPage, 'Pasta')
 
   const wraps = await openKind(memberPage, 'Tacos and wraps')
@@ -334,10 +336,9 @@ step('a meal logs for yesterday without a name', async () => {
   await sheet.getByRole('button', { name: 'How many, when, note' }).click()
   await sheet.getByText('Yesterday', { exact: true }).click()
   await sheet.getByRole('button', { name: 'Just log it for yesterday' }).click()
-  // 2 points at medium priority (x2).
   await memberPage
     .getByRole('status')
-    .filter({ hasText: 'Logged Make dinner for yesterday, +4' })
+    .filter({ hasText: `Logged Make dinner for yesterday, +${DINNER_POINTS}` })
     .waitFor()
 })
 

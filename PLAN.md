@@ -37,7 +37,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 - **One Chores page, then a Statistics tab** (decided 2026-12-18). Step 1 and step 2 (the Stats tab) are done (see the devlog). Open:
   - Later: a calendar of gym days, a year-in-review card.
 - **Load our own chore list on a real server**, when the app is deployed: `npm run load-chores -- <email> home` (`HOME_CHORES` in `backend/data/choreLists.js`).
-- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household; a short glossary (group = household, task = chore, completion = log).
+- **From the review of 2026-12-10, not decided yet:** a "Delete account" link on /start for a person with no household.
 - **A jump to a day on Stats**, for a household with months of logs.
 - **Back to Stats after "Show more"** (found 2026-12-18): the later pages of logs are not loaded again, so the page stops at the end of the first one.
 - **Ideas:**
