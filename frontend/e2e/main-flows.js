@@ -1,6 +1,6 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
 // open it as a visitor, join with the new code, log a chore, Undo, double tap in a sheet, log a
-// meal for yesterday and delete both accounts.
+// dinner in two taps, one that is not on the list, and one for yesterday, and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -267,7 +267,7 @@ step('a log adds its points, and Undo takes them back', async () => {
   assert.equal(await shownPoints(ownerPage, OWNER), CHORE_POINTS)
 })
 
-step('a double tap on "Log it" logs once, and nothing on the page behind it', async () => {
+step('a double tap on "Just log it" logs once, and nothing on the page behind it', async () => {
   let logs = 0
   memberPage.on('request', (request) => {
     if (request.method() === 'POST' && request.url().endsWith('/complete')) {
@@ -277,7 +277,7 @@ step('a double tap on "Log it" logs once, and nothing on the page behind it', as
   await openTab(memberPage, 'Chores')
   await memberPage.getByRole('button', { name: 'Log Make lunch' }).first().click()
   const sheet = memberPage.getByRole('dialog', { name: 'Make lunch' })
-  const box = await sheet.getByRole('button', { name: /^Log it/ }).boundingBox()
+  const box = await sheet.getByRole('button', { name: 'Just log it' }).boundingBox()
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   await memberPage.mouse.click(x, y)
   await sheet.waitFor({ state: 'detached' })
@@ -288,14 +288,53 @@ step('a double tap on "Log it" logs once, and nothing on the page behind it', as
   assert.equal(new URL(memberPage.url()).pathname, '/')
 })
 
+// The log sheet of "Make dinner", with one of its kinds open.
+async function openKind(page, kind) {
+  await openTab(page, 'Chores')
+  await page.getByRole('button', { name: 'Log Make dinner' }).first().click()
+  await waitOutSecondTap(page)
+  await page.getByRole('button', { name: `${kind}, open` }).click()
+  await waitOutSecondTap(page)
+  return page.getByRole('dialog', { name: kind })
+}
+
+function toldLogged(page, name) {
+  return page
+    .getByRole('status')
+    .filter({ hasText: `Logged Make dinner: ${name}, +4` })
+    .waitFor()
+}
+
+step('a new household logs a dinner in two taps, and one that is not on the list', async () => {
+  const pasta = await openKind(memberPage, 'Pasta')
+  await pasta.getByRole('button', { name: /^Just pasta, \+4/ }).click()
+  await toldLogged(memberPage, 'Pasta')
+
+  const wraps = await openKind(memberPage, 'Tacos and wraps')
+  await wraps.getByRole('button', { name: 'Your own' }).click()
+  await wraps.getByRole('searchbox', { name: 'What was it?' }).fill('Falafel wraps')
+  await wraps.getByRole('button', { name: 'Add “Falafel wraps” and log it' }).click()
+  await toldLogged(memberPage, 'Falafel wraps')
+
+  // The owner finds it under the same kind. Back goes to the kinds, then out of the sheet.
+  await ownerPage.reload()
+  const same = await openKind(ownerPage, 'Tacos and wraps')
+  await same.getByRole('button', { name: 'Falafel wraps', exact: true }).waitFor()
+  await ownerPage.goBack()
+  await ownerPage.getByRole('dialog', { name: 'Make dinner' }).waitFor()
+  await ownerPage.goBack()
+  await ownerPage.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(new URL(ownerPage.url()).pathname, '/')
+})
+
 step('a meal logs for yesterday without a name', async () => {
   await openTab(memberPage, 'Chores')
   await memberPage.getByRole('button', { name: 'Log Make dinner' }).first().click()
   const sheet = memberPage.getByRole('dialog', { name: 'Make dinner' })
   await sheet.getByRole('button', { name: 'How many, when, note' }).click()
   await sheet.getByText('Yesterday', { exact: true }).click()
+  await sheet.getByRole('button', { name: 'Just log it for yesterday' }).click()
   // 2 points at medium priority (x2).
-  await sheet.getByRole('button', { name: /^Log it for yesterday, \+4/ }).click()
   await memberPage
     .getByRole('status')
     .filter({ hasText: 'Logged Make dinner for yesterday, +4' })

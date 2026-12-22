@@ -1,8 +1,7 @@
 // One chore in the list. A tap on its name opens its page. Only "Log" logs: 1,
-// now, and more taps in the next second are ignored. "⋯" opens LogFormSheet for
-// an amount, an earlier day or a note. A chore with a required note has no
-// default, so its "Log" opens LogFormSheet. "Log" on a chore with options opens
-// LogSheet, where one tap on an option logs it. After a log, Undo takes the
+// now, and more taps in the next second are ignored. "⋯" opens LogSheet for an
+// amount, an earlier day, a note or a name. A chore with a list or a required note
+// has no default, so its "Log" opens LogSheet. After a log, Undo takes the
 // place of "⋯" until its time is up. A chore that was done today shows who did
 // it last, when, and how often, on the line of the points.
 
@@ -10,12 +9,12 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { apiRequest } from '../api'
+import { isAdmin } from '../auth/roles'
 import ErrorMessage from '../components/ErrorMessage'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
 import { useMessages, useTellIfGone } from '../messages'
 import { postOnce } from '../postOnce'
 import { chorePageFromList } from '../stats/chorePage'
-import LogFormSheet from './LogFormSheet'
 import LogSheet from './LogSheet'
 import { pointsLabel } from './points'
 import { dayKey, lastDoneText, makeTimeFormat } from './time'
@@ -166,14 +165,6 @@ export default function ChoreRow({
     setError(null)
   }
 
-  const sheetProps = {
-    task,
-    timeZone: user.group.timeZone,
-    sending,
-    error,
-    onClose: closeSheet,
-  }
-
   return (
     <li className="py-1">
       {/* A link and two buttons side by side, not one inside the other:
@@ -251,10 +242,18 @@ export default function ChoreRow({
         {/* An open sheet shows the error itself. */}
         <ErrorMessage text={sheetOpen ? null : error} className="mt-2" />
       </div>
-      {sheetOpen && task.hasOptions && (
-        <LogSheet {...sheetProps} onPick={handleSheetLog} onOptionAdded={onListChanged} />
+      {sheetOpen && (
+        <LogSheet
+          task={task}
+          timeZone={user.group.timeZone}
+          canEdit={isAdmin(user)}
+          sending={sending}
+          error={error}
+          onLog={handleSheetLog}
+          onListChanged={onListChanged}
+          onClose={closeSheet}
+        />
       )}
-      {sheetOpen && !task.hasOptions && <LogFormSheet {...sheetProps} onLog={handleSheetLog} />}
     </li>
   )
 }

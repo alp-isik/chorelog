@@ -2,6 +2,18 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, dinner in two taps
+
+- "Log" on "Make dinner" shows kinds (Pasta, Tacos and wraps, Soup and noodles, ...), at most 8, also with 40 dishes. A tap opens the dishes of that kind in the same sheet, and "Just pasta" logs without a dish.
+- A new dish goes under the kind where you add it. Its words place it from the first screen, in English and Norwegian. No clear word: Other.
+- One log sheet for every chore. The gym, breakfast and lunch have ideas, and "Your own" gives any chore a list.
+- The pencil in the sheet opens one name: rename it, move it, give it its own points or remove it. The long list left "Edit chore". A name follows the points of the chore until it has its own.
+- The page of a chore adds the dishes up per kind, and a tap shows them.
+- Old dishes are sorted once with `npm run sort-dishes`. Tested on data that the old version made: every log and every total is the same, also after a second run.
+- Every sheet has the same, smaller title. With 200% text nothing under it moves, and it no longer breaks after each letter.
+
+![The kinds and Pasta by day, the pencil and the page of the chore by night](images/2026-12-22-dinner-kinds.webp)
+
 ## 2026-12-22, one look on every page
 
 - The header has the same height everywhere, so the logo, the name and the light/dark button stay in their spot from page to page. The logo has no light box around it at night.

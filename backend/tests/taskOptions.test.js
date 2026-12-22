@@ -1,5 +1,5 @@
 const { sequelize, TaskCompletion } = require('../models')
-const { newUser, newMemberOf, as } = require('./helpers')
+const { newUser, newMemberOf, as, createTask, complete } = require('./helpers')
 
 let admin
 
@@ -112,16 +112,23 @@ describe('adding an option', () => {
     expect(blankLabel.body.error).toBe("Option name can't be blank.")
   })
 
-  test('is not possible on a task that was created without options', async () => {
-    const plain = (await as(admin).post('/api/tasks').send({ name: 'Cardio', basePoints: 3 })).body
-      .task
+  test('the first name gives a chore without a list one, and its past logs keep their points', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner)
+    const gym = await createTask(owner, { name: 'Gym time', basePoints: 5 })
+    await complete(member, gym, {})
 
-    const res = await as(admin)
-      .post(`/api/tasks/${plain.id}/options`)
-      .send({ label: 'Nope', points: 1 })
+    const added = await as(member).post(`/api/tasks/${gym.id}/options`).send({ label: 'Legs' })
+    const picked = await complete(member, gym, { selectedOptionId: added.body.option.id })
+    const without = await complete(member, gym, {})
+    const task = (await as(owner).get('/api/tasks')).body.tasks[0]
+    const logs = (await as(owner).get('/api/completions')).body.completions
 
-    expect(res.status).toBe(400)
-    expect(res.body.error).toBe('This task does not use options.')
+    expect(added.status).toBe(201)
+    expect(added.body.option).toMatchObject({ label: 'Legs', points: 5, followsPoints: true })
+    expect(task).toMatchObject({ hasOptions: true, membersAddOptions: true, basePoints: 5 })
+    expect([picked.status, without.status]).toEqual([201, 201])
+    expect(logs.map((log) => log.pointsEarned)).toEqual([5, 5, 5])
   })
 
   test("is not possible on another group's task", async () => {
@@ -207,17 +214,30 @@ describe('option names', () => {
     expect(ownCase.body.option.label).toBe('PULL')
   })
 
-  test('the name of an archived option is taken too: bring it back instead', async () => {
+  test('to add the name of an archived option brings it back, with its logs', async () => {
     const { task, legs } = await createGymTask(admin)
     await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
     await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
 
+    const res = await as(admin).post(`/api/tasks/${task.id}/options`).send({ label: ' legs ' })
+    const options = await optionsOf(admin, task.id)
+
+    expect(res.status).toBe(201)
+    expect(res.body.option).toMatchObject({ id: legs.id, label: 'Legs', points: 5, isActive: true })
+    expect(options.map((o) => o.label)).toEqual(['Push', 'Pull', 'Legs'])
+  })
+
+  test("an option can't be renamed to the name of an archived one", async () => {
+    const { task, pull, legs } = await createGymTask(admin)
+    await as(admin).post(`/api/tasks/${task.id}/complete`).send({ selectedOptionId: legs.id })
+    await as(admin).delete(`/api/tasks/${task.id}/options/${legs.id}`)
+
     const res = await as(admin)
-      .post(`/api/tasks/${task.id}/options`)
-      .send({ label: 'legs', points: 5 })
+      .patch(`/api/tasks/${task.id}/options/${pull.id}`)
+      .send({ label: 'legs' })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('"Legs" is archived. Bring it back instead.')
+    expect(res.body.error).toBe('"Legs" was removed from this list. Add it again to get it back.')
   })
 
   test('two adds of the same name at the same moment save one', async () => {

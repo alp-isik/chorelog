@@ -108,7 +108,7 @@ Content-Type: application/json
 
 
 ###############################################
-# TASK OPTIONS (only on a task created with options)
+# TASK OPTIONS
 ###############################################
 
 ### Add option
@@ -122,7 +122,7 @@ Content-Type: application/json
   "points": 4
 }
 
-### Update option (label, points, or both)
+### Update option (label, points, or both; on a dinner also parentId, to move a dish)
 PATCH {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -132,13 +132,13 @@ Content-Type: application/json
   "points": 6
 }
 
-### Add option to a task without options (expect 400)
+### Add option to a task without options: it gets a list that everyone may add to
 POST {{baseUrl}}/tasks/{{taskId}}/options
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "label": "Nope",
+  "label": "The first name",
   "points": 1
 }
 

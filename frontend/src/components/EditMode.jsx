@@ -1,4 +1,5 @@
-// Edit mode of a list, the same on Chores, on Stats and on the page of a chore:
+// Edit mode of a list, the same on Chores, on Stats, on the page of a chore and in
+// the log sheet:
 // one round pencil at the right end of the row over the list ("Edit list"), and
 // "Done" in its place while it is on.
 
@@ -21,7 +22,8 @@ export function EditBar({ editing, children }) {
   )
 }
 
-export function EditSwitch({ ref, editing, onToggle }) {
+// small: in a sheet, as high as the round button that it takes the place of.
+export function EditSwitch({ ref, editing, onToggle, small = false }) {
   return (
     <button
       ref={ref}
@@ -31,7 +33,7 @@ export function EditSwitch({ ref, editing, onToggle }) {
       title={editing ? undefined : 'Edit list'}
       className={
         editing
-          ? 'button-outline h-12 shrink-0 border-marker bg-marker px-6 text-on-marker'
+          ? `button-outline shrink-0 border-marker bg-marker text-on-marker ${small ? 'h-10 px-[12px]' : 'h-12 px-6'}`
           : 'button-icon'
       }
     >

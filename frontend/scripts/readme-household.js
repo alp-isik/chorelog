@@ -32,7 +32,16 @@ const HABITS = [
     every: 1,
     at: '17:30',
     turns: ['elias', 'nora', 'elias', 'ida', null, 'nora', 'elias'],
-    dishes: ['Tacos', 'Pasta', 'Soup', 'Pasta', 'Salmon', 'Pizza', 'Tacos', 'Curry'],
+    dishes: [
+      'Tacos',
+      'Carbonara',
+      'Tomato soup',
+      'Lasagne',
+      'Salmon',
+      'Homemade pizza',
+      'Chicken wraps',
+      'Chicken curry',
+    ],
   },
   {
     chore: 'Tidy the kitchen',

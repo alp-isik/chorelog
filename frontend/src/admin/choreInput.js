@@ -88,7 +88,7 @@ export function checkChore(values, hasPoints) {
   return null
 }
 
-// One option, with its points as text. The first problem, or null. field
+// One name on a list, with its points as text. The first problem, or null. field
 // is 'label' or 'points'.
 export function checkOption(label, points) {
   if (!label.trim()) {
@@ -123,7 +123,7 @@ export function checkLabelIsFree(label, otherOptions) {
   if (clash.isActive === false) {
     return {
       field: 'label',
-      text: `"${clash.label}" is archived. Bring it back instead.`,
+      text: `"${clash.label}" was removed from this list. Add it again to get it back.`,
     }
   }
   return {

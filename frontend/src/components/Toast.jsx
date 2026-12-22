@@ -12,7 +12,7 @@
 
 import { CloseIcon } from './icons'
 
-const NOTE = 'min-w-0 rounded-[1.75rem] border-2 bg-paper leading-5 font-bold shadow-lg'
+const NOTE = 'max-w-full min-w-0 rounded-[1.75rem] border-2 bg-paper leading-5 font-bold shadow-lg'
 
 export default function Toast({ text, problem = null, onCloseProblem }) {
   return (

@@ -2,7 +2,7 @@
 // list and from the old Manage addresses, through the whole app with a fake
 // API.
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { saveToken } from '../api'
@@ -59,6 +59,27 @@ async function openNewList(user, points = '6') {
 }
 
 describe('adding a chore', () => {
+  it('gives a dinner without a list of its own the kinds of dinner', async () => {
+    const { routes, fetchMock, user } = setUp('/admin/chores/new')
+    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Lage middag' } } }
+
+    await user.type(await screen.findByLabelText('Name'), 'Lage middag')
+    expect(screen.getByText(/^A dinner gets its own: kinds like Pasta/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Points'), '2')
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    await findMessage('status', 'Added Lage middag.')
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toEqual([
+      expect.objectContaining({
+        basePoints: 2,
+        hasOptions: true,
+        membersAddOptions: true,
+        withKinds: true,
+        options: [],
+      }),
+    ])
+  })
+
   it('sends a fixed-points chore in one POST, then closes and says what it added', async () => {
     const { routes, fetchMock, user } = setUp('/admin/chores/new')
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
@@ -363,22 +384,43 @@ describe('editing a chore', () => {
 
   it('keeps the typed text when the list fails to load again', async () => {
     const { routes, user } = setUp('/admin/chores/11')
-    routes['POST /api/tasks/11/options'] = {
-      status: 201,
-      body: { option: { id: 8, label: 'Cardio', points: 3, isActive: true } },
-    }
+    routes['PATCH /api/tasks/11'] = { status: 404, body: { error: 'This chore is gone already.' } }
     const name = await screen.findByRole('textbox', { name: 'Name' })
     await user.type(name, ' at home')
 
     routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is down.' } }
-    const sheet = screen.getByRole('dialog')
-    await user.type(within(sheet).getByLabelText('New name'), 'Cardio')
-    await user.type(within(sheet).getByLabelText('New points'), '3')
-    await user.click(within(sheet).getByRole('button', { name: 'Add' }))
-    await findMessage('status', 'Added Cardio.')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await findMessage('alert', 'This chore is gone already.')
 
     expect(name).toBeInTheDocument()
     expect(name).toHaveValue('Gym at home')
+  })
+
+  it('has no names of the list: it says where they change', async () => {
+    setUp('/admin/chores/11')
+
+    expect(await screen.findByText(/tap "Log", then the pencil\.$/)).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getAllByRole('textbox')).toHaveLength(1)
+  })
+
+  it('counts a name that follows the chore with the points typed so far', async () => {
+    const meal = {
+      ...gym,
+      basePoints: 2,
+      membersAddOptions: true,
+      options: [
+        { id: 5, label: 'Pasta', points: 2, followsPoints: true, isActive: true },
+        { id: 6, label: 'Feast', points: 9, followsPoints: false, isActive: true },
+      ],
+    }
+    const { user } = setUp('/admin/chores/11', [meal])
+
+    const points = await screen.findByLabelText('Points')
+    expect(screen.getByText('= 2–9 pts')).toBeInTheDocument()
+    await user.clear(points)
+    await user.type(points, '4')
+
+    expect(screen.getByText('= 4–9 pts')).toBeInTheDocument()
   })
 
   it('tells a save that failed after the person went to another page', async () => {
@@ -475,205 +517,5 @@ describe('editing a chore', () => {
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
       { membersAddOptions: true, basePoints: 2 },
     ])
-  })
-})
-
-describe('editing options', () => {
-  // The page behind the sheet has an "Add" too, for a category.
-  function addButton() {
-    return within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' })
-  }
-
-  it('adds an option at once and loads the chore again', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
-    routes['POST /api/tasks/11/options'] = {
-      status: 201,
-      body: { option: { id: 8, label: 'Cardio', points: 3, isActive: true } },
-    }
-
-    await user.type(await screen.findByLabelText('New name'), ' Cardio ')
-    await user.type(screen.getByLabelText('New points'), '3')
-    await user.click(addButton())
-
-    const message = await findMessage('status', 'Added Cardio.')
-    // The sheet stays open for the next one, and shows the message itself.
-    expect(screen.getByRole('dialog', { name: 'Gym' })).toContainElement(message)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toEqual([
-      { label: 'Cardio', points: 3 },
-    ])
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
-  })
-
-  it('saves a changed option', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
-    routes['PATCH /api/tasks/11/options/5'] = { body: { option: {} } }
-
-    const points = await screen.findByLabelText('Points of Push')
-    await user.clear(points)
-    await user.type(points, '5')
-    await user.click(screen.getByRole('button', { name: 'Save Push' }))
-
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([{ points: 5 }])
-    expect(await findMessage('status', 'Saved Push.')).toBeInTheDocument()
-  })
-
-  it('refuses a new name that another option has, also an archived one', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/11')
-
-    await user.type(await screen.findByLabelText('New name'), ' pull ')
-    await user.type(screen.getByLabelText('New points'), '3')
-    await user.click(addButton())
-    expect(await findMessage('alert', '"pull" is on the list already.')).toBeInTheDocument()
-    expect(screen.getByLabelText('New name')).toHaveAttribute('aria-invalid', 'true')
-
-    await user.clear(screen.getByLabelText('New name'))
-    await user.type(screen.getByLabelText('New name'), 'LEGS')
-    await user.click(addButton())
-    expect(
-      await findMessage('alert', '"Legs" is archived. Bring it back instead.'),
-    ).toBeInTheDocument()
-
-    const name = screen.getByLabelText('Name of Push')
-    await user.clear(name)
-    await user.type(name, 'Pull')
-    await user.click(screen.getByRole('button', { name: 'Save Push' }))
-    expect(await findMessage('alert', '"Pull" is on the list already.')).toBeInTheDocument()
-
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toHaveLength(0)
-  })
-
-  it('lets an option keep its own name in other case', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
-    routes['PATCH /api/tasks/11/options/5'] = { body: { option: {} } }
-
-    const name = await screen.findByLabelText('Name of Push')
-    await user.clear(name)
-    await user.type(name, 'PUSH')
-    await user.click(screen.getByRole('button', { name: 'Save Push' }))
-
-    await waitFor(() =>
-      expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
-        { label: 'PUSH' },
-      ]),
-    )
-  })
-
-  it('takes at most 100 points for an option when editing', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/11')
-
-    const points = await screen.findByLabelText('Points of Push')
-    await user.clear(points)
-    await user.type(points, '101')
-    await user.click(screen.getByRole('button', { name: 'Save Push' }))
-    await user.type(screen.getByLabelText('New name'), 'Core')
-    await user.type(screen.getByLabelText('New points'), '101')
-    await user.click(addButton())
-
-    expect(points).toBeInvalid()
-    expect(screen.getByLabelText('New points')).toBeInvalid()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toHaveLength(0)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/options')).toHaveLength(0)
-  })
-
-  it('shows a new name on the list when only its answer got lost', async () => {
-    const { routes, user } = setUp('/admin/chores/11')
-    routes['POST /api/tasks/11/options'] = () => {
-      const cardio = { id: 8, label: 'Cardio', points: 3, isActive: true }
-      const { tasks } = routes['GET /api/tasks'].body
-      routes['GET /api/tasks'] = {
-        body: {
-          tasks: tasks.map((task) =>
-            task.id === 11 ? { ...task, options: [...task.options, cardio] } : task,
-          ),
-        },
-      }
-      throw new TypeError('Failed to fetch')
-    }
-
-    await user.type(await screen.findByLabelText('New name'), 'Cardio')
-    await user.type(screen.getByLabelText('New points'), '3')
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' }))
-
-    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
-    expect(await screen.findByLabelText('Name of Cardio')).toBeInTheDocument()
-  })
-
-  it('removes an option only after a second tap, and says so', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
-    routes['DELETE /api/tasks/11/options/6'] = {
-      body: { message: 'Option archived. Its past logs keep their points.' },
-    }
-
-    const removeButton = await screen.findByRole('button', { name: 'Remove Pull' })
-    // The trash can says it without a word, so the tooltip has the word.
-    expect(removeButton).toHaveAttribute('title', 'Remove')
-    await user.click(removeButton)
-    expect(screen.getByText(/Its past logs keep their points\.$/)).toHaveFocus()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-
-    expect(await findMessage('status', 'Removed Pull.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'The list' })).toHaveFocus()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(1)
-  })
-
-  it('goes back to the Remove button when the remove is cancelled', async () => {
-    const { fetchMock, user } = setUp('/admin/chores/11')
-
-    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.getByRole('button', { name: 'Remove Pull' })).toHaveFocus()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11/options/6')).toHaveLength(0)
-  })
-
-  it('clears the error of a failed remove on "Cancel"', async () => {
-    const { routes, user } = setUp('/admin/chores/11')
-    routes['DELETE /api/tasks/11/options/6'] = {
-      status: 503,
-      body: { error: 'The database is down.' },
-    }
-    await user.click(await screen.findByRole('button', { name: 'Remove Pull' }))
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByText('The database is down.')).not.toBeInTheDocument()
-  })
-
-  it('does not let the last active option be removed', async () => {
-    const lastOne = {
-      ...gym,
-      options: [
-        { id: 5, label: 'Push', points: 4, isActive: true },
-        { id: 7, label: 'Legs', points: 9, isActive: false },
-      ],
-    }
-    setUp('/admin/chores/11', [lastOne])
-
-    expect(await screen.findByRole('button', { name: 'Remove Push' })).toBeDisabled()
-  })
-
-  it('lets the last option go on a chore where members add options', async () => {
-    const meal = {
-      ...gym,
-      membersAddOptions: true,
-      options: [{ id: 5, label: 'Tacos', points: 2, isActive: true }],
-    }
-    setUp('/admin/chores/11', [meal])
-
-    expect(await screen.findByRole('button', { name: 'Remove Tacos' })).toBeEnabled()
-  })
-
-  it('brings an archived option back', async () => {
-    const { routes, fetchMock, user } = setUp('/admin/chores/11')
-    routes['PATCH /api/tasks/11/options/7'] = { body: { option: {} } }
-
-    await user.click(await screen.findByRole('button', { name: 'Bring back Legs' }))
-
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/7')).toEqual([{ isActive: true }])
-    expect(await findMessage('status', 'Brought back Legs.')).toBeInTheDocument()
   })
 })

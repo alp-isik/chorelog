@@ -1,9 +1,11 @@
 // "How often" on a chore's page, for the picked period: how often it was
 // done, each person's share of it, most first, and what it was: how often
 // each option was picked, and the logs without a pick as "Not named". The
-// first 5 show, and "Show all" the rest.
+// first 5 show, and "Show all" the rest. A kind (Pasta) is one line for all its
+// dishes, and a tap on it shows them.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { FoldIcon } from '../components/icons'
 import { periodText } from '../period/period'
 import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
@@ -11,7 +13,7 @@ import { EMPTY_TEXTS, percentText, timesText } from './words'
 
 const FIRST_OPTIONS = 5
 
-// [{ id, label, times }], or none when no log of the chore has a pick.
+// [{ id, label, times, names }], or none when no log of the chore has a pick.
 function whatItWas(stats) {
   const named = stats.options.reduce((sum, option) => sum + option.times, 0)
   if (named === 0 || named === stats.times) {
@@ -77,15 +79,64 @@ export default function ChoreShares({ stats, members, userId }) {
           </div>
           <ul aria-label="What it was" className="mt-1 divide-y-2 divide-ink/15">
             {options.map((option) => (
-              <li key={option.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                <span className="min-w-0 font-marker font-bold break-words">{option.label}</span>
-                <CountText times={option.times} className="shrink-0" />
+              <li key={option.id}>
+                {option.names ? <KindRow kind={option} /> : <NameRow {...option} />}
               </li>
             ))}
           </ul>
         </>
       )}
     </>
+  )
+}
+
+function NameRow({ label, times }) {
+  return (
+    <p className="flex items-baseline justify-between gap-3 py-2.5">
+      <span className="min-w-0 font-marker font-bold break-words">{label}</span>
+      <CountText times={times} className="shrink-0" />
+    </p>
+  )
+}
+
+// A kind with its dishes. The logs of the kind itself, with no dish, come last.
+function KindRow({ kind }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const withDish = kind.names.reduce((sum, name) => sum + name.times, 0)
+  const without = kind.times - withDish
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg text-left focus-visible:outline-3 focus-visible:outline-marker"
+      >
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="min-w-0 font-marker font-bold break-words">{kind.label}</span>
+          <FoldIcon open={open} />
+        </span>{' '}
+        <CountText times={kind.times} className="shrink-0" />
+      </button>
+      <ul id={id} hidden={!open} aria-label={kind.label} className="pb-2 pl-4 text-muted">
+        {kind.names.map((name) => (
+          <DishRow key={name.id} label={name.label} times={name.times} />
+        ))}
+        {without > 0 && <DishRow label="No dish named" times={without} />}
+      </ul>
+    </>
+  )
+}
+
+function DishRow({ label, times }) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-1">
+      <span className="min-w-0 break-words">{label}</span>
+      <CountText times={times} className="shrink-0" />
+    </li>
   )
 }
 

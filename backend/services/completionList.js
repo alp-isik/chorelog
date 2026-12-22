@@ -2,11 +2,11 @@
 // and the pages of a household, a person or a chore.
 
 const { Op } = require('sequelize')
-const { Task, TaskOption, TaskCompletion, User } = require('../models')
+const { Task, TaskCompletion, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/deletedMember')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
-const { withPoints } = require('./points')
+const { optionWithKind, withPoints } = require('./points')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -23,7 +23,7 @@ function toResponse(completion) {
 function completionIncludes(groupId) {
   return [
     { model: Task, as: 'task', where: { groupId } },
-    { model: TaskOption, as: 'option' },
+    optionWithKind,
     { model: User, as: 'user', attributes: ['id', 'username', 'isActive'] },
   ]
 }
