@@ -2,7 +2,7 @@
 // visitor and join with the new code. Log a chore, Undo, see the streak, and take back a log of earlier
 // in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
-// log on Stats, look at high contrast, and delete both accounts.
+// log on Stats, look at high contrast, compare two headings, and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -181,7 +181,7 @@ step('an owner registers, starts a household and gets an invite code', async () 
   await leaveInvitePage(ownerPage)
   await ownerPage.waitForURL(isAt('/'))
   await logButton(ownerPage).waitFor()
-  await ownerPage.getByRole('button', { name: 'Log Walk' }).waitFor()
+  await ownerPage.getByRole('button', { name: 'Log Walk the dog' }).waitFor()
 })
 
 step('a new invite link replaces the old one and still waits for Join', async () => {
@@ -481,6 +481,15 @@ step('the open tab and the picked person show in high contrast', async () => {
   await openTab(memberPage, 'Chores')
   assert.ok(!openIcon.equals(await icon.screenshot()), 'the open tab looks like the others')
   await memberPage.emulateMedia({ forcedColors: 'none' })
+})
+
+step('the headings of Stats and People start at the same height', async () => {
+  const headingTop = async (tab) => {
+    await openTab(memberPage, tab)
+    const heading = memberPage.getByRole('heading', { level: 1, name: tab })
+    return (await heading.boundingBox()).y
+  }
+  assert.equal(await headingTop('Stats'), await headingTop('People'))
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

@@ -78,14 +78,14 @@ const STARTER_CHORES = [
   },
 ]
 
-// For a household that says it has a pet when it starts. The names fit every pet: a home
-// with a cat archives Walk.
+// For a household that says it has a pet when it starts. A home with a cat archives "Walk
+// the dog".
 const PET_CHORES = [
   {
     category: 'Pets',
     chores: [
-      { name: 'Feed', basePoints: 1, priority: 'high' },
-      { name: 'Walk', basePoints: 2, priority: 'medium' },
+      { name: 'Feed the pet', basePoints: 1, priority: 'high' },
+      { name: 'Walk the dog', basePoints: 2, priority: 'medium' },
     ],
   },
 ]

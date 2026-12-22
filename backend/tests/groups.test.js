@@ -109,7 +109,7 @@ describe('creating a household', () => {
     expect(tasks).toEqual([])
   })
 
-  test('with petChores, it has a category Pets with Feed and Walk, also without the others', async () => {
+  test('with petChores, it has a category Pets with Feed the pet and Walk the dog, also without the others', async () => {
     const [withAll, onlyPet] = [await newAccount(), await newAccount()]
     const listOf = async (user) =>
       (await as(user).get('/api/tasks')).body.tasks.map((task) => [
@@ -127,12 +127,12 @@ describe('creating a household', () => {
     const all = await listOf(withAll)
     expect(all).toHaveLength(24)
     expect(all.filter(([, category]) => category === 'Pets')).toEqual([
-      ['Feed', 'Pets'],
-      ['Walk', 'Pets'],
+      ['Feed the pet', 'Pets'],
+      ['Walk the dog', 'Pets'],
     ])
     expect(await listOf(onlyPet)).toEqual([
-      ['Feed', 'Pets'],
-      ['Walk', 'Pets'],
+      ['Feed the pet', 'Pets'],
+      ['Walk the dog', 'Pets'],
     ])
   })
 

@@ -70,8 +70,9 @@ export default function PeoplePage() {
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader art={<PageArt name="pages/people-fridge" />} />
       <div className="@container mt-4">
-        {/* The gear is in px, so with large text the heading keeps its room beside it. */}
-        <div className="flex items-center justify-between gap-3">
+        {/* The gear is in px, so with large text the heading keeps its room beside it. As
+            high as the row on Stats (EditBar), so the headings of both tabs start level. */}
+        <div className="flex min-h-[48px] items-center justify-between gap-3">
           <h1
             ref={heading}
             tabIndex={-1}
