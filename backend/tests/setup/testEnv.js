@@ -6,3 +6,5 @@ process.env.DB_NAME = 'chorelog_test'
 // tests/rateLimits.test.js and tests/loginAddressLimit.test.js turn the
 // limits back on.
 process.env.RATE_LIMITS = 'off'
+// Some tests move the clock by hours: their logins must last longer than that.
+process.env.JWT_EXPIRES_IN = '7d'
