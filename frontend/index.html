@@ -20,14 +20,6 @@
         // A browser that blocks site data throws here: then the system decides.
         let saved = null
         try {
-          // The app was called ChoreSync: move its saved login and theme once.
-          for (const name of ['token', 'theme']) {
-            const old = localStorage.getItem('choresync.' + name)
-            if (old !== null && localStorage.getItem('chorelog.' + name) === null) {
-              localStorage.setItem('chorelog.' + name, old)
-            }
-            localStorage.removeItem('choresync.' + name)
-          }
           saved = localStorage.getItem('chorelog.theme')
         } catch {
           // No saved choice.

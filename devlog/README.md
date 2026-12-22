@@ -336,7 +336,7 @@ One short entry per work session, newest first, with a picture when the look cha
 - Docker and CI: `backend/Dockerfile`, `.dockerignore` and `docker-compose.yml` run the API with its own MySQL 8.4 (no npm cache in the image), both with a health check. The database has no port on the PC, so the local MySQL keeps 3306. `.github/workflows/ci.yml` runs the backend tests against a MySQL service, and the frontend lint, tests and build. `DB_PRIVATE_NETWORK=true` lets mysql2 log in to the `db` service without TLS. 2 new tests (1 failed on the old code). Checked: `docker compose config`, the workflow parses, and the tests pass with the CI's `127.0.0.1`. Not run yet: the containers (no images on the PC) and the workflow on GitHub.
 - CORS is off unless `.env` has `CORS_ORIGIN`, the frontend's address after a deploy. Before, every site could call the API from a browser. The dev server and a phone on the Wi-Fi need none: the Vite proxy makes the API the same address. 2 new tests, both failed on the old code. Checked in Chrome: the app loads and logs in through the proxy.
 - Checked in Chrome: the "Earlier" time picker blocks a time in the future, and a past time logs with the right points. The longest names the API allows (household, category, chore, option, username, note) wrap on every page at 320px wide, in light and dark: no page scrolls sideways. Nothing needed a fix.
-- Renamed the app to ChoreLog (was ChoreSync, the name of the older PHP app): the page titles, header, messages, packages, docs, the GitHub repo and the folder. The dev database moved to `chorelog_dev` with its data; the tests use `chorelog_test`. A saved login and theme move to the new `chorelog.*` keys, so nobody is logged out (checked in Chrome).
+- Renamed the app to ChoreLog (it had the name of the older PHP app): the page titles, header, messages, packages, docs, the GitHub repo and the folder. The dev database moved to `chorelog_dev` with its data; the tests use `chorelog_test`. A saved login and theme move to the new `chorelog.*` keys, so nobody is logged out (checked in Chrome).
 - "Your usual" on the chores page: your top 3 chores of the last 30 days, each logged at least twice, in a group above the categories while "All" shows. It does not change after a log, so no row moves under your finger. An archived chore drops out. 5 new tests; tried in Chrome on the Demo Household (a log from the group, then Undo).
 - One list on the Household page: each person with their points, a bar, their role and the "⋯" actions, so the names show once. It stays when nobody has points yet, so the roles can still be changed. After an action the focus goes to the "Points" heading. The bars line up, also when only some rows have a "⋯". `HouseholdSection` is gone; its tests moved to `household/household.test.jsx`. Tried in Chrome in light and dark, and at 320px.
 - `/group/points` sends each member's role too, so the list needs no merge with `/group` in the browser. 1 backend test changed.
@@ -398,7 +398,7 @@ One short entry per work session, newest first, with a picture when the look cha
 - `/simplify`: one lock helper per role (`lockAsAdmin`, `lockAsOwner`), shared role messages in `utils/roles.js`, `requireGroup` once for the household routes, a lighter points query, and `createTask` and `complete` in the test helpers.
 - Updated the README, `backend/CLAUDE.md` and the request files. 144 tests pass.
 - Planned the frontend, and checked the plan against the API code. The rules from that check are in `PLAN.md`: the user comes only from `/auth/me`, a 403 reloads the user, a 401 logs out only when a token was sent.
-- Started `frontend/` (Vite, React 19, React Router, Tailwind 4): login, register, a home page that needs login, log out, and a "can't reach ChoreSync" screen with "Try again". The look is a fridge whiteboard with a hand-drawn chore chart (fonts Shantell Sans and Atkinson Hyperlegible).
+- Started `frontend/` (Vite, React 19, React Router, Tailwind 4): login, register, a home page that needs login, log out, and a "can't reach the app" screen with "Try again". The look is a fridge whiteboard with a hand-drawn chore chart (fonts Shantell Sans and Atkinson Hyperlegible).
 - 17 frontend tests (Vitest and React Testing Library) for `api.js`, the login flow and the guards. Tried in Chrome against the real API: register, reload, log out, wrong password, login, and the API down and back.
 - Merged `backend/CLAUDE.md` into one `CLAUDE.md` at the repo root, with a backend part and a frontend part. The frontend rules moved there from `PLAN.md`.
 - Added the VS Code task "Demo" (`.vscode/tasks.json`): the API and the frontend in one go.
@@ -422,7 +422,7 @@ One short entry per work session, newest first, with a picture when the look cha
 - "Last 7 days" on the Chores page folds open and closed, and is closed at first. A "Last 7 days" button next to the Chores heading opens it and scrolls down to it. Demo Flat is renamed Demo Household.
 - Shantell Sans for the names of chores, people and the household. Atkinson stays for details, times, points and forms.
 - Change your email and password on the profile page. Both need the current password. A wrong one answers 400, not 401, so the app does not log you out. Passwords need at least 8 characters, also at register. 165 backend and 108 frontend tests. Tried in Chrome with a test account: the new password logs in, the old one is refused.
-- Our own household in this PC's `choresync_dev`, with the home list. The list is cleaned up: 68 chores became 52, in 9 rooms and Other, with "Clean the toilet" added.
+- Our own household in this PC's dev database, with the home list. The list is cleaned up: 68 chores became 52, in 9 rooms and Other, with "Clean the toilet" added.
 - A wrinkled paper background, made in code, in both modes. Dark mode blends it with soft-light: multiply can only darken, and the dark board is near black. Text keeps AA contrast on the darkest and lightest wrinkles.
 
 ## 2026-12-04
@@ -431,7 +431,7 @@ One short entry per work session, newest first, with a picture when the look cha
 
 ## 2026-12-02
 
-- Added a README. Renamed `choresync-backend` to `backend`, to make room for `frontend/`.
+- Added a README. Renamed the API's folder to `backend`, to make room for `frontend/`.
 - Ran a full test of the API and fixed 10 bugs:
   - Database down gives 503, also at login and when a connection breaks mid-query. A start with the database down exits with code 1.
   - Wrong input gives 400, a body over 100 KB gives 413, an unknown route gives a JSON 404.
