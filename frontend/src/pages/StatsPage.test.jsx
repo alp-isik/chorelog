@@ -146,6 +146,38 @@ describe('the choice of a person', () => {
     expect(rowTexts()).toHaveLength(1)
   })
 
+  it('keeps the buttons when the logs of one person do not load', async () => {
+    const { user } = setUp({
+      logs: [makeLog(6, alp, 1)],
+      routes: { [`GET ${PAGE}?userId=2`]: { status: 503, body: { error: 'No database.' } } },
+    })
+
+    await user.click(await screen.findByRole('radio', { name: 'Mia' }))
+
+    expect(await findMessage('alert', 'No database.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit list' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Everyone' }))
+    await waitFor(() => expect(rowTexts()).toHaveLength(1))
+  })
+
+  it('says whose list is empty, with the way to log only for yourself', async () => {
+    const { user } = setUp({
+      logs: [makeLog(6, alp, 30)],
+      routes: {
+        [`GET ${PAGE}?userId=1`]: { body: { completions: [], next: null } },
+        [`GET ${PAGE}?userId=2`]: { body: { completions: [], next: null } },
+      },
+    })
+
+    await user.click(await screen.findByRole('radio', { name: 'Mia' }))
+    expect(await screen.findByText('Mia has no chores yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Log a chore' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'You' }))
+    expect(await screen.findByText('You have no chores yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log a chore' })).toBeInTheDocument()
+  })
+
   it('shows How often for the same person, and keeps them on the way back', async () => {
     const allStats = {
       period: 'all',
@@ -280,7 +312,7 @@ describe('edit mode', () => {
     expect(rowButtons()).toEqual([null, null])
 
     await startEditing(user)
-    // The same words as on Chores. "How often" steps aside, as "Show" does there.
+    // The same words as on Chores.
     const done = screen.getByRole('button', { name: 'Stop editing' })
     expect(done).toHaveFocus()
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()

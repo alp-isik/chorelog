@@ -8,6 +8,7 @@ import { apiRequest } from '../api/request'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { dayHeading, dayKey } from '../time/time'
+import { canRemove } from './canRemove'
 import { removedText } from './logMessages'
 import LogRow from './LogRow'
 
@@ -125,6 +126,11 @@ export default function LogBook({
   return (
     <>
       {logs.length === 0 && !hasMore && empty}
+      {editing && !logs.some((log) => canRemove(log, user)) && (
+        <p className="mt-4 text-muted">
+          You can remove only your own logs. "Show more" has the older ones.
+        </p>
+      )}
       {groupByDay(logs, timeZone).map((group) => (
         <section key={group.day} className="mt-6">
           <DayHeading className="font-marker text-xl font-bold">

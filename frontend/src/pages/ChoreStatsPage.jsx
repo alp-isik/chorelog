@@ -15,7 +15,7 @@ import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { backLabel } from '../layout/backLabel'
 import PageHeading from '../layout/PageHeading'
-import { canRemove } from '../logbook/canRemove'
+import { canRemoveSome } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
 import LoadFailed from '../messages/LoadFailed'
@@ -34,7 +34,7 @@ export default function ChoreStatsPage() {
   const logs = useLogPages(`/tasks/${id}/completions`)
   const logsHeading = useRef(null)
   const [editOn, setEditOn] = useState(false)
-  const canEdit = logs.logs.some((log) => canRemove(log, user))
+  const canEdit = canRemoveSome(logs, user)
   const editing = editOn && canEdit
   const name = stats.data?.chore.name ?? state?.choreName ?? 'Chore'
   const heading = usePageTitle(name)
