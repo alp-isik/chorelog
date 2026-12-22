@@ -267,6 +267,25 @@ describe('the kinds of dinner', () => {
     )
   })
 
+  it('goes to the first screen when someone removes the open kind', async () => {
+    const { routes, user } = setUp()
+    routes['POST /api/tasks/18/options'] = () => {
+      const options = dinner.options.filter((item) => item.id !== 8)
+      routes['GET /api/tasks'] = { body: { tasks: [{ ...dinner, options }] } }
+      return { status: 400, body: { error: 'That kind is not on the list of this chore.' } }
+    }
+
+    await openSheet(user, dinner)
+    await user.click(button('Fish, open'))
+    await stepsInHistory(2)
+    await user.click(button('Salmon'))
+
+    expect(await screen.findByRole('dialog', { name: 'Make dinner' })).toBeInTheDocument()
+    expect(await findMessage('alert', 'That kind is not on the list')).toBeInTheDocument()
+    // One Back closes the sheet: no step is left for the kind that is gone.
+    await stepsInHistory(1)
+  })
+
   it("the arrow and the phone's Back go to the kinds, then Back closes the sheet", async () => {
     const { user } = setUp()
     await openSheet(user, dinner)
@@ -287,6 +306,68 @@ describe('the kinds of dinner', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await stepsInHistory(0)
     expect(screen.getByRole('heading', { level: 1, name: 'Chores' })).toBeInTheDocument()
+  })
+})
+
+it('an empty Other opens too, so a dish can be added in it', async () => {
+  const options = dinner.options.filter((item) => item.label !== 'Butter chiken')
+  const { user } = setUp({ tasks: [{ ...dinner, options }] })
+
+  await openSheet(user, dinner)
+  await user.click(button('More'))
+  await user.click(button('Other, open'))
+
+  expect(shownNames()).toEqual(['Your own'])
+  expect(screen.queryByText('Pick one.', { selector: 'p' })).not.toBeInTheDocument()
+  expect(button(/^Just log it, \+4\spts$/)).toBeInTheDocument()
+})
+
+describe('a dinner with a fixed list', () => {
+  const fixed = { ...dinner, membersAddOptions: false }
+
+  it('still logs a kind without a dish, and has the points once', async () => {
+    const { fetchMock, user } = setUp({ tasks: [fixed] })
+
+    const sheet = await openSheet(user, fixed)
+    expect(within(sheet).getByText('4 pts. Pick one.', { selector: 'p' })).toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: 'Just log it' })).not.toBeInTheDocument()
+    await user.click(button('Pasta, open'))
+    expect(screen.queryByRole('button', { name: 'Your own' })).not.toBeInTheDocument()
+    await user.click(button(/^Just pasta, \+4\spts$/))
+
+    await waitFor(() =>
+      expect(logsOf(fetchMock, fixed)).toEqual([{ quantity: 1, selectedOptionId: 1 }]),
+    )
+  })
+
+  it('under Other only a dish can be picked', async () => {
+    const { user } = setUp({ tasks: [fixed] })
+
+    await openSheet(user, fixed)
+    await user.click(button('More'))
+    await user.click(button('Other, open'))
+
+    expect(shownNames()).toEqual(['Butter chiken'])
+    expect(screen.queryByRole('button', { name: /^Just/ })).not.toBeInTheDocument()
+  })
+
+  it('an admin renames a dish that followed the points of the chore', async () => {
+    const { routes, fetchMock, user } = setUp({ user: admin, tasks: [fixed] })
+    routes['PATCH /api/tasks/18/options/20'] = { body: { option: {} } }
+
+    await openSheet(user, fixed)
+    await user.click(button('Pasta, open'))
+    await user.click(button('Edit list'))
+    await user.click(button('Edit Carbonara'))
+    const small = screen.getByRole('dialog', { name: 'Carbonara' })
+    expect(within(small).getByLabelText('Points')).toHaveValue('2')
+    await user.type(within(small).getByLabelText('Name'), ' al limone')
+    await user.click(within(small).getByRole('button', { name: 'Save' }))
+
+    await findMessage('status', 'Saved Carbonara al limone.')
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/18/options/20')).toEqual([
+      { label: 'Carbonara al limone' },
+    ])
   })
 })
 
@@ -468,6 +549,8 @@ describe('changing a name', () => {
 
     const message = await findMessage('status', 'Moved Butter chicken to Curry and stew.')
     expect(screen.getByRole('dialog', { name: 'Other' })).toContainElement(message)
+    // The part that scrolls fades out at its top, and would hide the message.
+    expect(message.closest('.sheet-body')).toBeNull()
     expect(sentBodies(fetchMock, 'PATCH', pathOf(40))).toEqual([
       { label: 'Butter chicken', parentId: 5, points: null },
     ])
@@ -557,6 +640,8 @@ describe('changing a name', () => {
     expect(sentBodies(fetchMock, 'DELETE', pathOf(20))).toHaveLength(1)
     expect(button('Edit Bolognese')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Carbonara' })).not.toBeInTheDocument()
+    // Its button is gone with the next list: the focus is on one that stays.
+    expect(button('Done')).toHaveFocus()
   })
 
   it('a kind says where its dishes go, Other stays, and an admin adds a kind', async () => {

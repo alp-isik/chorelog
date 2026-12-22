@@ -105,7 +105,9 @@ export default function LogSheet({
   // Everyone may log without a name, and add one, where the list is not fixed.
   const isFixed = task.hasOptions && !task.membersAddOptions
   const mayAdd = !isFixed || editing
-  const nothingToPick = names.length === 0 && ideas().length === 0
+  const isEmpty = names.length === 0 && ideas().length === 0
+  // A chore with no names and no ideas: the sheet is for its fields.
+  const nothingToPick = isEmpty && !kind
 
   const searching = ownOpen && typed.trim() !== ''
   const found = searching ? findNames(options, typed) : []
@@ -151,12 +153,13 @@ export default function LogSheet({
     goTo(null)
     return false
   })
+  const isInKind = kind !== null
   useEffect(() => {
-    if (kindId === null) {
+    if (!isInKind) {
       return
     }
     return addSheetStep(() => handleBack())
-  }, [kindId])
+  }, [isInKind])
 
   // Low in the sheet, the button that adds the typed name would be out of view.
   useEffect(() => {
@@ -262,20 +265,18 @@ export default function LogSheet({
     nameField.current.focus()
   }
 
-  // The small sheet saved or removed a name. Its button may be gone: then the focus goes
-  // to the pencil.
+  // The small sheet saved or removed a name. The button of the name may go away with
+  // the next list, so the focus goes to "Done", which stays.
   function handleNameChanged(text) {
     flushSync(() => setChangedName(null))
     message.showBriefly(text)
     onListChanged()
-    if (document.activeElement === document.body) {
-      editSwitch.current?.focus({ preventScroll: true })
-    }
+    editSwitch.current?.focus({ preventScroll: true })
   }
 
   // The points show once: over the names on the first screen, else on the blue button. A
   // name has its own only when they are not the usual ones here.
-  let usualPoints = isFixed ? samePoints(options) : task.basePoints
+  let usualPoints = isFixed && !hasKinds ? samePoints(options) : task.basePoints
   if (kind) {
     usualPoints = kind.points
   }
@@ -286,7 +287,10 @@ export default function LogSheet({
     firstLine = `${worthText(worth, details.quantity)}. ${pick}`
   }
   const editLine = 'Tap one to change it.'
-  const pickLine = kind ? pick : firstLine
+  let pickLine = kind ? pick : firstLine
+  if (isEmpty) {
+    pickLine = ''
+  }
 
   const nameProps = {
     task,
@@ -302,6 +306,10 @@ export default function LogSheet({
   // nothing about a dinner, so that log has no name.
   function footerButton() {
     const option = kind && kind.kindKey !== OTHER_KIND ? kind : null
+    // A fixed list needs a pick, and a kind is one.
+    if (isFixed && !option) {
+      return null
+    }
     const isMain = kind !== null || nothingToPick
     let words = nothingToPick ? 'Log it' : 'Just log it'
     if (option) {
@@ -406,7 +414,8 @@ export default function LogSheet({
           />
         )
       }
-      footer={!isFixed && footerButton()}
+      footer={footerButton()}
+      toast={<Toast text={message.text} />}
     >
       <div inert={editing} className="inert:opacity-40">
         <Fold
@@ -469,7 +478,6 @@ export default function LogSheet({
           onClose={() => setChangedName(null)}
         />
       )}
-      <Toast text={message.text} />
     </Sheet>
   )
 }

@@ -25,7 +25,9 @@ function fieldsOf(label, parentId, points) {
 // onDone(text): it is saved or removed, with the words for the message. onListChanged
 // loads the chores again after an error: the change may be saved.
 export default function NameSheet({ task, option, onDone, onListChanged, onClose }) {
-  const startPoints = option.followsPoints ? '' : String(option.points)
+  // On a fixed list, each name has its own points.
+  const canFollow = task.membersAddOptions
+  const startPoints = canFollow && option.followsPoints ? '' : String(option.points)
   const [label, setLabel] = useState(option.label)
   const [parentId, setParentId] = useState(option.parentId)
   const [points, setPoints] = useState(startPoints)
@@ -43,8 +45,6 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
     : []
   const kind = kinds.find((other) => other.id === parentId)
   const hasNames = task.options.some((other) => other.parentId === option.id && other.isActive)
-  // On a fixed list, each name has its own points.
-  const canFollow = task.membersAddOptions
   const followed = kind ? kind.points : task.basePoints
   // "Other" takes the dishes that no word places, so it stays.
   const canRemove = option.kindKey !== OTHER_KIND
