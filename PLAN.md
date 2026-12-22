@@ -19,7 +19,13 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
   - A member can't invite: only admins see the code. The page says who to ask.
   - Your name changes in the settings, not on the card with your color.
 - **Large text on a 320 px phone** (found 2026-12-18): at 200% text, the chore names in the rows on Chores break after each letter: the buttons beside them take the room. Put the name on a line of its own there, as on Points and in the list of people.
-- **A new household from zero, with no help** (2026-12-22, in the next review): somebody who never saw the app makes an account and a household, sets up the chores and logs a week, also "a leg day" and "a dish that is not there". Write down each place where they stop.
+- **The first day in a new home** (tried 2026-12-22, see the devlog). What had one clear way is fixed. Each of these needs a choice, the worst first:
+  - **To add a chore, you must guess the pencil.** A new person looks through the whole list first, 5 screens, and finds nothing at its end. Pick: "Add a chore" under the last chore, for admins.
+  - **A wrong log after the 8 seconds of Undo.** The row on Chores says "You, 18:16" but shows no way back. It takes 4 taps, on Stats or low on the page of the chore. Pick: the log sheet says "You logged it at 18:16", with Undo.
+  - **A dog needs 11 taps** for a category and 2 chores. Pick: a tick box "We have a pet" at the start, with a category Pets and "Feed" and "Walk".
+  - **The first page is for people who have an account.** "Make an account" is below the screen, under the picture and the login form. Pick: a phone where nobody logged in before opens on "Make an account".
+  - **"Your usual" is empty in the first days**, so 3 logs at night are 3 taps and 4 swipes. Pick: until you have your own, it shows what the household logs most.
+  - "What was it?" with only "Your own" on a chore like Vacuum says little. Pick: leave it out where the app has no ideas, but in edit mode.
 - **Not checked yet:**
   - The focus moves and page titles with a real screen reader (NVDA).
   - The app on a real phone over Wi-Fi. The Windows firewall may block the Vite port 5173.
@@ -33,6 +39,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 - **Look at the limits again** after some real use. Today: at most 100 points for a chore or an option, at most 10 in one log (see Decisions, "Fair limits").
 - **Speed pass (FPS and size).** 60 fps at all times is the floor, on scroll, page changes and the log animations; the aim is the screen's refresh rate. Also make the download small. A limit needs proof (a measurement or the docs).
   - Measured 2026-12-11 with `npm run speed` (a phone screen, a 4x slower processor): the scroll and the later logs stay under 17 ms a frame (60 fps). A tab change has up to 3 frames over 17 ms (slowest 18 to 36 ms, Profile, now People, the slowest), and the first log 1 to 4 (30 to 36 ms). The download is 98 KB of script and 112 KB of fonts. On Slow 4G the chores show after 3.6 s: the script (to 1.7 s), then `/auth/me` (to 2.3 s), then the 4 data calls (to 3.3 s), which share the line with the fonts.
+  - The first open of Points has one frame of 50 to 80 ms there (2026-12-22): the first layout of all its text, a third of it the points list. Without the note, the podium, the cards, the prizes or the second font it stays about the same, so there is no cheap fix. The first open of Stats went from 170 to 85 ms: each date made its own format.
   - Next, each needs a choice: ask for `/auth/me` before the script has loaded (saves about 0.6 s on Slow 4G, touches the login), or static Shantell Sans weights in place of the variable font (fewer font bytes, a new package). Loading the admin pages later saves only about 5 KB.
 - **Look touch-up, what is left** (next, after the current Pull the Lever round):
   - The logo changes with the season (winter, spring, summer, autumn), maybe with a small motion.
@@ -69,6 +76,10 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 
 ## Decisions
 
+- **Nobody on the first 3 places is left off the podium** (2026-12-22). With two people on the 3rd place, one of them was missing. Now a tie can give 4 steps or more, and all are narrower. A period that does not load has an empty podium: the old steps would be the winners of another period.
+- **Days and months are always in English** (2026-12-22), as all words in the app. In the language of the phone, a Norwegian phone wrote "Since mandag 7. des..". The clock (18:05 or 6:05 PM) still goes by the phone.
+- **"How often" stays in edit mode** (2026-12-22): what was there keeps its spot.
+- **A typed new name has one button** (2026-12-22). The blue button at the bottom ("Just tacos and wraps") was still there, bigger, and logged the dinner without the name.
 - **Dinner shows kinds first, with the dishes under them** (2026-12-22). One list of dishes was too long after 8. Not picked: the 6 dishes made most, a search and "All dishes", which was calm but still a list of 40. Now the first screen has at most 8 kinds, and naming the dish is never needed: "Just pasta" is one big button.
 - **The kind comes before the log, not after it** (2026-12-22). To log at the first tap and then ask "Which one?" saves nothing: the sheet still needs a tap to close, and a look inside Pasta would be a wrong log. A kind that needs no dish (Takeaway, Leftovers) does log at once.
 - **A dish goes by its form, then by its main thing** (2026-12-22). A chicken wrap could be a wrap or chicken: one rule for all says a wrap. So curry and stew are one kind, noodles go with soup (ramen, pho), and Veggies is a kind, so a home without meat has its own. A kind that nobody makes sinks under "More" by itself.

@@ -2,6 +2,17 @@
 
 One short entry per work session, newest first, with a picture when the look changed. Open work is in [PLAN.md](../PLAN.md). The entries before 2026-12-08 come from the git history.
 
+## 2026-12-22, the first day in a new home
+
+- Three people tried the app with only a task card, on a phone screen and an empty database: somebody who starts a home for two and a dog and logs a week, the partner who gets the link, and somebody tired who logs three things at 23:00. All three got there: in 52, 17 and 3 taps.
+- Where they stopped, and what is fixed: a new category landed out of view, so it looked like nothing happened. The blue button at the bottom logged a dinner without the name that was just typed. The fields for another day pushed "Legs" out of view. "Join Our flat" looked like a button.
+- What needs a choice, such as "Add a chore" at the end of the list, is in the plan.
+- Fixed on Points and Stats: the buttons of "Remove?" open over the tab bar. One person whose logs do not load no longer takes the person buttons away. A tie for 3rd shows everyone. "Try again" says that it loads. Each trash can says which log it removes. A date gives no error while you type it.
+- Days and months are in English on every phone, "1 pts" is "1 pt", and the open tab shows in high contrast.
+- Tested in Chrome at 320, 390 and 1280 px, light and dark, with 200% text and with the keyboard. The flow test has 3 new steps.
+
+![A new category in view, another day with the names under it, a typed dinner with one button, and the invite](images/2026-12-22-first-day.webp)
+
 ## 2026-12-22, People, and Points as a competition
 
 - Tab 4 is People: you on top with your color, everyone at home with their role, and one big "Invite someone" button with the link and the code. "Manage" is a word now, not "⋯".
