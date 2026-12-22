@@ -22,7 +22,6 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
   - A member can't invite: only admins see the code. The page says who to ask.
   - Your name changes in the settings, not on the card with your color.
 - **The first day in a new home** (tried 2026-12-22, see the devlog). What had one clear way is fixed. Each of these needs a choice, the worst first:
-  - **"Your usual" is empty in the first days**, so 3 logs at night are 3 taps and 4 swipes. Pick: until you have your own, it shows what the household logs most.
   - "What was it?" with only "Your own" on a chore like Vacuum says little. Pick: leave it out where the app has no ideas, but in edit mode.
 - **Hard to explain, so maybe too complex** (found 2026-12-22):
   - `saveLog` in `backend/services/completion.js` looks for the first log, checks, saves and handles two kinds of database error. Split it by job.
@@ -79,6 +78,7 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 ## Decisions
 
 - **The log sheet takes back your own log of today** (2026-12-22): "You logged it at 18:16", with Undo in icon and word. Only your last one, because the row names one time too, and the one before it shows after the Undo. Only today, like the row. It asks nothing first, because the line says which log it is. Someone else's log, and one of an earlier day, are still removed on Stats, which asks.
+- **"Usual at home" until you have 3 usual chores of your own** (2026-12-22). Yours come first, then what the household does most, 6 in all. One log is enough there: with 2 it would still be empty on the second evening. The heading is true: these are not yours yet. Not from the first own chore on: then the group would shrink from 6 chores to 1 on the day you log one twice. From 3 on, it is as before.
 - **A phone where nobody logged in before opens on "Make an account"** (2026-12-22). The phone remembers that there was a login, never who. It stays after a log out, so the next visit opens on "Log in". A browser that blocks site data can't tell and opens on "Log in", as before: there, a person logs in at every visit.
 - **"We have a pet" at the start** (2026-12-22): one tap in place of 11 for a category Pets with Feed and Walk. Off by default, because a home without a pet would have to clean up. One question for every pet, not a list of animals: the names fit all, and a home with a cat archives Walk. Feed is high priority, like the other chores that an animal needs (3 pts), Walk is 4 pts.
 - **"Add a chore" stands under the last chore, also outside edit mode** (2026-12-22), for admins. A new person looks through the whole list before they try the pencil. After the add, the list stays in log mode and goes to the new row, because the next thing is to log it.

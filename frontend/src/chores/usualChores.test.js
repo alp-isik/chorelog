@@ -1,7 +1,7 @@
 // "Your usual", with hand-worked examples.
 
 import { describe, expect, it } from 'vitest'
-import { keepPlaces, usualChores } from './usualChores'
+import { keepPlaces, usualChores, usualForPerson } from './usualChores'
 
 function logAt(completedAt, task, quantity = 1) {
   return { completedAt, task, quantity }
@@ -44,6 +44,46 @@ describe('usualChores', () => {
       { id: 2, name: 'Bins', times: 5 },
       { id: 1, name: 'Dishes', times: 3 },
     ])
+  })
+})
+
+describe('usualForPerson', () => {
+  const [ME, MIA] = [1, 2]
+  const ALL = [1, 2, 3, 4, 5]
+  // logs: how often each person logged each chore, like { [ME]: { 3: 2 } }.
+  function logsOf(times) {
+    return Object.entries(times).flatMap(([userId, chores]) =>
+      Object.entries(chores).flatMap(([id, count]) =>
+        Array.from({ length: count }, () => ({
+          ...logAt(new Date().toISOString(), { id: Number(id), name: `Chore ${id}` }),
+          user: { id: Number(userId) },
+        })),
+      ),
+    )
+  }
+
+  it('has what the household does most, until a person has logs of their own', () => {
+    const logs = logsOf({ [MIA]: { 1: 1, 2: 4, 3: 2 } })
+
+    expect(usualForPerson(logs, ALL, ME, [])).toEqual({ ids: [2, 3, 1], isYours: false })
+    expect(usualForPerson(logs, [1, 3], ME, [])).toEqual({ ids: [3, 1], isYours: false })
+    expect(usualForPerson([], ALL, ME, [])).toEqual({ ids: [], isYours: false })
+  })
+
+  it('has your own first, and only yours from 3 on', () => {
+    const two = { [MIA]: { 1: 9, 2: 5 }, [ME]: { 4: 2, 5: 3, 1: 1 } }
+    expect(usualForPerson(logsOf(two), ALL, ME, [])).toEqual({ ids: [5, 4, 1, 2], isYours: false })
+
+    const three = { [MIA]: { 1: 9, 2: 5 }, [ME]: { 4: 2, 5: 3, 1: 2 } }
+    expect(usualForPerson(logsOf(three), ALL, ME, [])).toEqual({ ids: [5, 1, 4], isYours: true })
+  })
+
+  it('keeps the places of the last visit, also when a chore becomes your own', () => {
+    const logs = logsOf({ [MIA]: { 1: 3, 2: 4, 3: 5 } })
+    expect(usualForPerson(logs, ALL, ME, [1, 2, 3]).ids).toEqual([1, 2, 3])
+
+    const mine = logsOf({ [MIA]: { 1: 3, 2: 4, 3: 5 }, [ME]: { 1: 2, 2: 2, 3: 2 } })
+    expect(usualForPerson(mine, ALL, ME, [3, 1, 2])).toEqual({ ids: [3, 1, 2], isYours: true })
   })
 })
 

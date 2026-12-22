@@ -243,6 +243,7 @@ export default function ChoresPage() {
           user={user}
           view={shownView}
           usualTasks={filter ? [] : usualTasks}
+          usualIsYours={usual.isYours}
           onLogged={handleLogged}
           onUndone={handleUndone}
           onListChanged={reloadList}

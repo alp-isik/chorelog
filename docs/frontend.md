@@ -37,7 +37,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - `ChoreRow`: the name is a link to the page of the chore. Every row has the round check at its end (`LogButton`: it fills at the tap, shows the points, and stays filled as long as Undo is there), and before it "⋯" or, for 8 seconds after a log, Undo (`UndoButton`). With large text both go under the name.
 - On the line of the points: who did it last, when, and how often, if that was today. The line has a fixed height. What does not fit goes out of view, first the word "today", then the points, and a long name is cut. `useToday` draws the list again after midnight.
 - `ViewPicker` is the fold "Show": all chores, "Not done in a while", or one category (`choreViews.js`).
-- `useUsualChores` gives "Your usual", in the order that this phone remembers (`usualChores.js` has the rules).
+- `useUsualChores` gives "Your usual", in the order that this phone remembers (`usualChores.js` has the rules). Until a person has 3 usual chores of their own, the ones that the household does most fill the free places, and the heading says "Usual at home".
 - `NoChores.jsx` has the texts for a list with no chores, or none that match.
 - `search.js` looks in names, options and categories. `chorePoints.js` has the points preview and the labels ("Just counted" for 0 points).
 

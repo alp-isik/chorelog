@@ -1,5 +1,5 @@
 // The household's chores, grouped by category, with "Your usual" on top
-// while all categories show. With no categories, an "All chores" heading
+// while all categories show, or "Usual at home" in the first days of a person. With no categories, an "All chores" heading
 // under "Your usual" keeps the rest from looking like part of it. view: what
 // "Show" picked (ViewPicker.jsx): all chores, the ones not done in a while
 // (the oldest last log first), or one category.
@@ -12,7 +12,7 @@ import { useToday } from '../time/useToday'
 import ChoreRow from './ChoreRow'
 
 // usualTasks: your usual chores, in their order. They show twice: on top, and
-// in their category. user: the person who looks. onLogged gets the API's
+// in their category. usualIsYours: false while the household's chores fill them up. user: the person who looks. onLogged gets the API's
 // answer to a log. onListChanged loads the list again: someone added an option
 // in the log sheet, or a chore turned out to be gone. newTaskId: a chore that was added just
 // now, or null. Its row comes into view, and then onNewShown runs.
@@ -20,6 +20,7 @@ import ChoreRow from './ChoreRow'
 export default function ChoreList({
   tasks,
   usualTasks,
+  usualIsYours,
   view,
   user,
   onLogged,
@@ -44,7 +45,10 @@ export default function ChoreList({
     <div className="mt-3 space-y-3">
       {showUsual && (
         <section>
-          <CategoryHeading name="Your usual" />
+          <CategoryHeading
+            name={usualIsYours ? 'Your usual' : 'Usual at home'}
+            picture="your-usual"
+          />
           <ChoreRows tasks={usualTasks} rowProps={rowProps} />
         </section>
       )}

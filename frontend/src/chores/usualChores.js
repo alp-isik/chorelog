@@ -2,9 +2,13 @@
 // twice in the last 30 days, most done first. One log with a big amount is not
 // usual yet, so the check counts logs. The page keeps the places of the last
 // visit (keepPlaces) and shows the first USUAL_COUNT.
+//
+// In the first days a person has few of them, or none. Until there are ENOUGH_OWN, the
+// chores that the household does most fill the free places, also one that was logged once.
 
 export const USUAL_DAYS = 30
 export const USUAL_COUNT = 6
+const ENOUGH_OWN = 3
 // A chore passes the one above it when it was done this many times more.
 const CLEARLY_AHEAD = 3
 const USUAL_MIN_LOGS = 2
@@ -16,8 +20,8 @@ function timesDone(logs) {
   return logs.reduce((total, log) => total + log.quantity, 0)
 }
 
-// [{ id, name, times }], a tie by name.
-export function usualChores(logs, now = new Date()) {
+// [{ id, name, times }], a tie by name. minLogs: a chore with fewer logs is left out.
+export function usualChores(logs, now = new Date(), minLogs = USUAL_MIN_LOGS) {
   const since = now.getTime() - USUAL_DAYS * DAY_MS
   const logsByTask = new Map()
   for (const log of logs) {
@@ -28,7 +32,7 @@ export function usualChores(logs, now = new Date()) {
     logsByTask.set(log.task.id, [...taskLogs, log])
   }
   return [...logsByTask.values()]
-    .filter((taskLogs) => taskLogs.length >= USUAL_MIN_LOGS)
+    .filter((taskLogs) => taskLogs.length >= minLogs)
     .map((taskLogs) => ({
       id: taskLogs[0].task.id,
       name: taskLogs[0].task.name,
@@ -55,4 +59,21 @@ export function keepPlaces(usual, lastIds) {
     ordered.splice(place, 0, chore)
   }
   return ordered
+}
+
+// The group on top for one person: { ids, isYours }, all of its chores in their order. Your
+// own come first. isYours: false while the household's chores fill it up.
+// logs: of the whole household. taskIds: the chores on the list now, so one that was archived
+// takes no place. lastIds: the order of the last visit.
+export function usualForPerson(logs, taskIds, userId, lastIds) {
+  const isOnList = (chore) => taskIds.includes(chore.id)
+  const myLogs = logs.filter((log) => log.user.id === userId)
+  const own = keepPlaces(usualChores(myLogs).filter(isOnList), lastIds).map(({ id }) => id)
+  if (own.length >= ENOUGH_OWN) {
+    return { ids: own, isYours: true }
+  }
+  const others = usualChores(logs, new Date(), 1).filter(
+    (chore) => isOnList(chore) && !own.includes(chore.id),
+  )
+  return { ids: [...own, ...keepPlaces(others, lastIds).map(({ id }) => id)], isYours: false }
 }

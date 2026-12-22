@@ -228,7 +228,9 @@ describe('chore list', () => {
 })
 
 describe('your usual', () => {
-  // Alp: Dishes 3 times, Fix something twice, Gym once. Mia: Gym 5 times.
+  // Alp: Dishes 3 times, Dust and Fix something twice, Gym once. Mia: Gym 5 times.
+  const dust = { ...dishes, id: 16, name: 'Dust' }
+  const tasks = [gym, dishes, dust, fixSomething]
   const monthLogs = [
     usualLog(1, dishes, alpInFlat),
     usualLog(2, dishes, alpInFlat),
@@ -237,18 +239,21 @@ describe('your usual', () => {
     usualLog(5, fixSomething, alpInFlat),
     usualLog(6, gym, alpInFlat),
     ...[7, 8, 9, 10, 11].map((id) => usualLog(id, gym, mia)),
+    usualLog(12, dust, alpInFlat),
+    usualLog(13, dust, alpInFlat),
   ]
+  const usualThree = ['Log Dishes', 'Log Dust', 'Log Fix something']
 
-  async function usualRows() {
-    const usual = (await screen.findByRole('heading', { name: 'Your usual' })).parentElement
+  async function usualRows(name = 'Your usual') {
+    const usual = (await screen.findByRole('heading', { name })).parentElement
     const rows = within(usual).getAllByRole('button', { name: /^Log / })
     return rows.map((row) => row.getAttribute('aria-label'))
   }
 
   it('shows the chores you logged at least twice on top, most first', async () => {
-    setUp({ monthLogs })
+    setUp({ tasks, monthLogs })
 
-    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    expect(await usualRows()).toEqual(usualThree)
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((heading) => heading.textContent)).toEqual([
       'Your usual',
@@ -262,18 +267,38 @@ describe('your usual', () => {
   it('has "All chores" over the rest when no chore has a category', async () => {
     const plainDishes = { ...dishes, category: null }
     const plainFix = { ...fixSomething, category: null }
-    setUp({ tasks: [plainDishes, plainFix], monthLogs })
+    const plainDust = { ...dust, category: null }
+    setUp({ tasks: [plainDishes, plainDust, plainFix], monthLogs })
 
-    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    expect(await usualRows()).toEqual(usualThree)
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((heading) => heading.textContent)).toEqual(['Your usual', 'All chores'])
   })
 
-  it('is not there when no chore was logged twice', async () => {
-    setUp({ monthLogs: [usualLog(1, dishes, alpInFlat), usualLog(2, gym, alpInFlat)] })
+  it('is not there in a home with no logs yet', async () => {
+    setUp({ monthLogs: [] })
 
     await screen.findByRole('heading', { name: 'Kitchen' })
+    expect(screen.queryByRole('heading', { name: /usual/i })).not.toBeInTheDocument()
+  })
+
+  it('shows what the home does most while you have fewer than 3 of your own', async () => {
+    const logs = [
+      ...[1, 2, 3].map((id) => usualLog(id, gym, mia)),
+      usualLog(4, dust, mia),
+      ...[5, 6].map((id) => usualLog(id, dishes, alpInFlat)),
+    ]
+    const { routes, user } = setUp({ tasks, monthLogs: logs })
+
+    // Yours first.
+    const atHome = ['Log Dishes', 'Log Gym', 'Log Dust']
+    expect(await usualRows('Usual at home')).toEqual(atHome)
     expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+
+    routes['POST /api/tasks/16/complete'] = completionFor(dust, 4)
+    await user.click(screen.getAllByRole('button', { name: 'Log Dust' })[0])
+    await findMessage('status', 'Logged Dust')
+    expect(await usualRows('Usual at home')).toEqual(atHome)
   })
 
   it('leaves out an archived chore, so it takes no place', async () => {
@@ -292,7 +317,7 @@ describe('your usual', () => {
 
   it('shows no chore until "Your usual" has loaded, so no row moves', async () => {
     let answerLogs
-    const { routes } = setUp({ monthLogs })
+    const { routes } = setUp({ tasks, monthLogs })
     routes['GET /api/completions?days=30'] = () =>
       new Promise((resolve) => {
         answerLogs = resolve
@@ -302,11 +327,11 @@ describe('your usual', () => {
     await waitFor(() => expect(answerLogs).toBeDefined())
     expect(screen.queryByRole('button', { name: /^Log / })).not.toBeInTheDocument()
     answerLogs({ body: { completions: monthLogs } })
-    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    expect(await usualRows()).toEqual(usualThree)
   })
 
   it('hides while one category shows', async () => {
-    const { user } = setUp({ monthLogs })
+    const { user } = setUp({ tasks, monthLogs })
     await screen.findByRole('heading', { name: 'Your usual' })
 
     await user.click(screen.getByRole('button', { name: 'Show: All' }))
@@ -315,7 +340,7 @@ describe('your usual', () => {
   })
 
   it('logs in one tap, and stays the same after the log, so no row moves', async () => {
-    const { routes, fetchMock, user } = setUp({ monthLogs })
+    const { routes, fetchMock, user } = setUp({ tasks, monthLogs })
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
     await usualRows()
 
@@ -324,7 +349,7 @@ describe('your usual', () => {
     expect(await findMessage('status', 'Logged Dishes, +4 pts')).toBeInTheDocument()
     expect(pointsLoadCount(fetchMock)).toBe(2)
     expect(sentBodies(fetchMock, 'GET', '/api/completions?days=30')).toHaveLength(1)
-    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    expect(await usualRows()).toEqual(usualThree)
   })
 
   it('shows 6 chores', async () => {
@@ -343,8 +368,8 @@ describe('your usual', () => {
   })
 
   it('keeps the order of the last visit until a chore is clearly ahead', async () => {
-    const { routes, user } = setUp({ monthLogs })
-    expect(await usualRows()).toEqual(['Log Dishes', 'Log Fix something'])
+    const { routes, user } = setUp({ tasks, monthLogs })
+    expect(await usualRows()).toEqual(usualThree)
 
     async function visitAgain(logs) {
       routes['GET /api/completions?days=30'] = { body: { completions: logs } }
@@ -354,14 +379,11 @@ describe('your usual', () => {
       return usualRows()
     }
 
-    // Fix something: 5 times, Dishes 3 times. Then 6 times: 3 more than Dishes.
-    const fiveFixes = [
-      ...monthLogs,
-      ...[30, 31, 32].map((id) => usualLog(id, fixSomething, alpInFlat)),
-    ]
-    expect(await visitAgain(fiveFixes)).toEqual(['Log Dishes', 'Log Fix something'])
-    const sixFixes = [...fiveFixes, usualLog(33, fixSomething, alpInFlat)]
-    expect(await visitAgain(sixFixes)).toEqual(['Log Fix something', 'Log Dishes'])
+    // Fix something: 4 times, Dust 2 times, Dishes 3 times. Then 6 times: 3 more than Dishes.
+    const fourFixes = [...monthLogs, ...[30, 31].map((id) => usualLog(id, fixSomething, alpInFlat))]
+    expect(await visitAgain(fourFixes)).toEqual(usualThree)
+    const sixFixes = [...fourFixes, ...[32, 33].map((id) => usualLog(id, fixSomething, alpInFlat))]
+    expect(await visitAgain(sixFixes)).toEqual(['Log Fix something', 'Log Dishes', 'Log Dust'])
   })
 })
 
@@ -878,13 +900,13 @@ describe('search', () => {
     expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()
   })
 
-  it('says when no chore matches, and hides "Your usual" while it searches', async () => {
+  it('says when no chore matches, and hides the usual chores while it searches', async () => {
     const usual = [usualLog(1, dishes, alpInFlat), usualLog(2, dishes, alpInFlat)]
     const { user } = setUp({ monthLogs: usual })
-    expect(await screen.findByRole('heading', { name: 'Your usual' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Usual at home' })).toBeInTheDocument()
 
     await user.type(await openSearch(user), 'dish')
-    expect(screen.queryByRole('heading', { name: 'Your usual' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Usual at home' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Log Dishes' })).toHaveLength(1)
 
     await user.type(screen.getByRole('searchbox', { name: 'Search chores' }), 'washer')
@@ -1305,11 +1327,11 @@ describe('Undo after a log', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(0)
   })
 
-  it('shows only in the row that was tapped, for a chore in "Your usual" too', async () => {
+  it('shows only in the row that was tapped, for one of the usual chores too', async () => {
     const usual = [usualLog(1, dishes, alpInFlat), usualLog(2, dishes, alpInFlat)]
     const { routes, user } = setUp({ monthLogs: usual })
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
-    await screen.findByRole('heading', { name: 'Your usual' })
+    await screen.findByRole('heading', { name: 'Usual at home' })
 
     const [usualDishes, kitchenDishes] = screen.getAllByRole('button', { name: 'Log Dishes' })
     await user.click(usualDishes)
