@@ -1,6 +1,6 @@
 # ChoreLog: plan
 
-What comes next. Done work moves to the [devlog](devlog/README.md). The rules and design decisions of the API and the frontend are in [CLAUDE.md](CLAUDE.md).
+What comes next. Done work moves to the [devlog](devlog/README.md). The design decisions of the API are in [docs/decisions.md](docs/decisions.md).
 
 ## Now
 
@@ -167,10 +167,9 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The rules an
 
 - **The frontend comes before more backend features.** The app has a real user (a rebuild of our household's older PHP chore app), so a working frontend has the most value. The backend gets only what the frontend needs to start.
 - **Households: own accounts, household optional** (2026-12-08). Simpler than one-person groups that were deleted on join, and that design had a race that could delete a user. Not the Netflix model (one login, profiles inside): each person has their own login on their own phone.
-- **Owner, admins, members** (2026-12-08). Everyone equal was the first idea, but a parent with a kid needs control. One owner who can't be removed or demoted, and only the owner gives the admin role, so admins can't demote each other and a household never loses its owner. Details in `CLAUDE.md`.
+- **Owner, admins, members** (2026-12-08). Everyone equal was the first idea, but a parent with a kid needs control. One owner who can't be removed or demoted, and only the owner gives the admin role, so admins can't demote each other and a household never loses its owner. Details in [docs/decisions.md](docs/decisions.md).
 - **Frontend stack: Vite, React, React Router, Tailwind, plain JavaScript and `fetch`** (2026-12-08). The plain tools are enough for an app of this size. No React Query or axios until plain `fetch` hurts.
 - **Invite codes come with the rebuild.** Joining by group id lets anyone in.
 - **Times are stored in UTC; a day is the household's day** (2026-12-08). The phone sends exact moments with a time zone. "This week" and "this month" start in the household's time zone, so a member who travels sees the same scoreboard. The time to remove a log is counted in hours from when it was typed in, not in days on the calendar, so it needs no time zone.
 - **Left as it is:** no time limit on database queries.
-- **`npm audit` shows 2 moderate** (`uuid` inside `sequelize`). The offered fix installs Sequelize 3, which breaks the app. Check again when Sequelize has a new release.
 - **No license on purpose.** People can read the code, but not reuse it.

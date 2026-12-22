@@ -35,7 +35,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Hard to guess.** Wrong logins and invite codes are limited, and a login with an unknown email takes as long as one with a wrong password.
 - **Tested at three levels.** The API against a real MySQL, the pages with Testing Library, and the main flows in Chrome, all on GitHub Actions.
 
-More: [the API and its rules](docs/api.md), [where things are in the code](docs/structure.md), [the plan](PLAN.md) and [the devlog](devlog/README.md).
+More: [the API and its rules](docs/api.md), [where things are in the code](docs/structure.md), [why it is so](docs/decisions.md), [the plan](PLAN.md) and [the devlog](devlog/README.md).
 
 ## Tech stack
 

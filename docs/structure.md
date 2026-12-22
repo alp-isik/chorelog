@@ -32,7 +32,22 @@ A request goes through these layers: `server.js` > `app.js` > `routes/` > `middl
 | `tests/` | One Jest and Supertest file per feature, and the test database setup. |
 | `requests/` | Requests to try by hand in VS Code. |
 
+### Good to know
+
+- **Start.** `app.js` builds the app and `server.js` starts it, so the tests can load the app without opening a port. `config/env.js` stops the server at the start if a value is missing. `config/mysqlAuth.js` lets mysql2 log in to MySQL 8 without TLS, for a database on localhost, or on a private network when `DB_PRIVATE_NETWORK=true` (set in `docker-compose.yml`). CORS is on only when `.env` has `CORS_ORIGIN`.
+- **Models.** Names are PascalCase (`TaskOption`), tables lowercase snake_case plural (`task_options`), set with `tableName`. `models/index.js` defines all relationships and adds the foreign keys. `models/fields.js` holds the column rules that more than one model uses: `nameField` (text, trimmed, not blank) for names, labels and usernames, `pointsField` (a whole number from 0 to `MAX_POINTS`, 100, never a list), and `requestIdField`, which `hideRequestId` keeps out of every answer.
+- **The list of chores** (`GET /tasks`, `services/lastLogs.js`) adds to each task `lastLoggedAt`, `lastLoggedBy` and `timesToday`, how often the household did it since midnight in its own zone (an amount of 3 counts as 3). Each option has `lastLoggedAt` and `timesLately`, how often it was picked in the last 90 days: the log sheet shows the ones used most first. One grouped query reads the last logs (the index `task_completions_last_log`), and one more the last log of each task with all logs of today.
+- **Stats** (`services/stats.js`) are summed in SQL. `previous.times` is the total of the period before, and `previous` is null when the household has no log before the period, so a new home sees no comparison.
+- **Two lists of logs are paged**, 30 at a time: `/api/completions/page` (everyone, or `userId`) and `/api/tasks/:taskId/completions`. The order is `completedAt`, then `id`, newest first, and `after` is the place of the last log (`<completedAt>_<id>`), so an undo or a new log in between never skips or repeats one. `GET /api/completions` is not paged: Chores asks for 30 days, Profile for all.
+- **Errors.** Services throw `AppError` (`throw new AppError(400, "...")`), because they have no `res`. `middleware/errorHandler.js` formats every error: `AppError`, duplicate values (409), failed validation or a value MySQL refuses (400), broken JSON (400), a body over 100 KB (413), database down (503), anything else (500, logged). An unknown route gets a JSON 404 from `app.js`. Express 5 forwards errors from async handlers to it, so controllers have no `try/catch`.
+- **Rate limits** (`middleware/rateLimits.js`). The guess limits are 10 failed tries per 15 minutes, each route its own counter: `loginLimit` per address and email, and `joinLimit`, `passwordLimit`, `emailLimit` and `deleteLimit` per user, so one person's wrong tries never lock out another. `inviteLimit` (the name behind a code, no login) is per address. `loginAddressLimit` is 50 failed logins per 15 minutes per address, so one address can't try a few passwords on many emails. It runs after `loginLimit`, so tries that `loginLimit` blocks don't count. `signupLimit` is for register, per address, and `apiLimit` is 300 a minute per address on all of `/api`.
+- **Small helpers.** `middleware/checkId.js` refuses an id in the URL that is not a whole number from 1 up (`router.param`). `utils/wholeNumber.js` reads whole numbers from a number or a text like "5". `utils/optionLabels.js` refuses a second option with the same name on one chore. `data/personColors.js` is the one list of the 8 colors, and picks the one for a new person. `data/dinnerKinds.js` holds the 15 kinds of dinner, and the words that put a dish under one (`kindKeyOf`).
+- **Scripts.** `readmeApi.js` runs on its own database, `chorelog_readme`. Its clock stands still at the moment it gets, and its invite code is always the same. `sortDishes.js` is a one-time sort of old dinner lists (`services/oldDinners.js`).
+- **Health.** `/api/health` is public and reports status, version, uptime and whether the database answers (503 if not).
+
 ## Frontend
+
+What each page and part does, and the small rules behind it: [frontend.md](frontend.md). The colors and the pictures: [look.md](look.md).
 
 Paths in this part are inside `frontend/`. A test sits next to the file it tests.
 
