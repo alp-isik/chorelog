@@ -6,6 +6,8 @@ What comes next. Done work moves to the [devlog](devlog/README.md). The design d
 
 - **After the kinds of dinner** (built 2026-12-22, see the devlog):
   - Try it on a real phone: the keyboard may cover the names that "Your own" finds.
+  - A chore that only has the word in it ("Clean up after dinner") starts with the 15 kinds too, and the form can't say no. Pick: a tick box for the kinds, on by default.
+  - A chore that got one name by mistake opens the sheet for good, also when the name is removed. Pick: "Log" is one tap again when its last name was never logged and is removed.
   - 12 of 60 tested dinners could go in two places (sushi, stir-fry). Look at Other after some weeks, and add a word only when it is clear.
 - **One map of the app** (2026-12-21): "everything is everywhere", with good parts that do not fit together. The small moves and the split of Points and Household are built (devlog 2026-12-21). Not built, from the map:
   - "Show" as the phone's own list, also in edit mode, in place of the fold and the chips. To decide first: it reverses "Category buttons that wrap, folded away".
