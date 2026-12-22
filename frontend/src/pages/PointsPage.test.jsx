@@ -386,6 +386,35 @@ describe('the streaks and prizes on Points', () => {
   }
 
   function prizes(part) {
+
+  it('says that it loads after "Try again", and keeps the focus', async () => {
+    const down = { status: 503, body: { error: 'The database is not available.' } }
+    let answer
+    const { routes, fetchMock, user } = setUp('/points', {
+      'GET /api/group/points?period=month': down,
+    })
+    const loads = () => sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
+    await findMessage('alert', 'The database is not available.')
+    routes['GET /api/group/points?period=month'] = () =>
+      new Promise((resolve) => (answer = resolve))
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    const loading = screen.getByRole('button', { name: 'Loading…' })
+    expect(loading).toHaveFocus()
+    await user.click(loading)
+    expect(loads()).toBe(2)
+
+    // It fails again: the button is back, with the focus.
+    answer(down)
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    expect(again).toHaveFocus()
+
+    // It works: the button is gone, and the focus is on the heading.
+    await user.click(again)
+    answer(pointsAnswer('month', flatMembers, monthStart))
+    expect(await screen.findByText('24 pts')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toHaveFocus()
+  })
     return part
       .getAllByRole('listitem')
       .map((item) => item.querySelector('.sr-only').textContent)
