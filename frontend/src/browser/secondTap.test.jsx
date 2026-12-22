@@ -1,7 +1,7 @@
 // A double tap on a button that goes away never hits what is there after it,
 // through the whole app with a fake API. tapAt(button, x, y) taps a place.
 
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, tapAt } from '../test/helpers'
@@ -249,7 +249,8 @@ describe('a list whose rows move up', () => {
   it('a double tap on "Bring back" takes one chore', async () => {
     const fetchMock = setUpEditing()
     tapAt(await button('Edit list'), 300, 100)
-    tapAt(await screen.findByRole('radio', { name: 'Archived' }), 100, 200)
+    const show = await screen.findByRole('combobox', { name: 'Show chores' })
+    fireEvent.change(show, { target: { value: 'archived' } })
 
     const bringBack = await button('Bring back Dishes')
     tapAt(bringBack, 300, 300)

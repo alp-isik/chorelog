@@ -5,9 +5,9 @@
 
 import { Link } from 'react-router'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
+import WordSelect from '../components/WordSelect'
 import PersonDot from '../people/PersonDot'
 import ShareBar from '../people/ShareBar'
-import PeriodSelect from '../period/PeriodSelect'
 import './points-note.css'
 import { NOTE_PERIODS } from './pointsPeriod'
 
@@ -24,13 +24,15 @@ export default function PointsBar({ members, userId, period, onPeriodChange, can
       <span aria-hidden="true" className="note-pins" />
       <div className="flex items-center justify-between gap-3 px-2">
         {/* z-1: over the link that covers the note. */}
-        <PeriodSelect
+        <WordSelect
           label="Points of which period"
-          choices={NOTE_PERIODS}
-          period={period}
+          choices={Object.entries(NOTE_PERIODS)}
+          value={period}
           onPick={onPeriodChange}
           className="z-1"
-        />
+        >
+          {NOTE_PERIODS[period]}
+        </WordSelect>
         <Link
           to="/points"
           aria-label="See all points"

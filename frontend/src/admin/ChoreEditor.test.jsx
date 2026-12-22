@@ -1,4 +1,4 @@
-// Edit mode on Chores: who sees it, the edit rows, categories, the chips
+// Edit mode on Chores: who sees it, the edit rows, categories, "Show"
 // and the archived chores, through the whole app with a fake API.
 
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -73,6 +73,9 @@ async function startEditing(user) {
   await user.click(await screen.findByRole('button', { name: 'Edit list' }))
 }
 
+// "Show": the phone's own list.
+const showList = () => screen.findByRole('combobox', { name: 'Show chores' })
+
 // The search is behind its icon: a tap opens the field.
 async function openSearch(user) {
   await user.click(await screen.findByRole('button', { name: 'Search chores' }))
@@ -100,13 +103,14 @@ describe('who can edit the list', () => {
     const shower = { ...dishes, id: 13, name: 'Clean the shower', category: null }
     setUp({ tasks: [dishes, shower] })
 
-    const show = await screen.findByRole('button', { name: 'Show: All' })
-    const row = within(show.parentElement)
-    expect(
-      row
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
-    ).toEqual(['Show: All', 'Search chores', 'Edit list'])
+    const show = await showList()
+    const pencil = screen.getByRole('button', { name: 'Edit list' })
+    const row = within(pencil.parentElement.parentElement)
+    expect(row.getByRole('combobox')).toBe(show)
+    expect(row.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Search chores',
+      'Edit list',
+    ])
     // The pencil says its word as a tooltip, like every round icon button.
     expect(row.getByRole('button', { name: 'Edit list' })).toHaveAttribute('title', 'Edit list')
     // No word on it, only the icon.
@@ -277,7 +281,7 @@ describe('the list in edit mode', () => {
     expect(screen.queryByRole('heading', { name: 'Garden' })).not.toBeInTheDocument()
   })
 
-  it('offers to add a chore that a search does not find, only with the "All" chip', async () => {
+  it('offers to add a chore that a search does not find, only when "Show" is "All"', async () => {
     const { user } = setUp()
     await startEditing(user)
 
@@ -286,18 +290,45 @@ describe('the list in edit mode', () => {
     expect(await screen.findByLabelText('Name')).toHaveValue('litter')
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    await user.click(screen.getByRole('radio', { name: 'No points' }))
+    await user.selectOptions(await showList(), 'No points')
     expect(screen.getByText('No chores match.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add "litter"' })).not.toBeInTheDocument()
   })
 })
 
-describe('chips', () => {
+describe('"Show" in edit mode', () => {
+  it('is in the same place with its own choices, also when there are no chores', async () => {
+    const { user } = setUp({ tasks: [] })
+    await startEditing(user)
+
+    const options = within(await showList()).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      'All',
+      'Archived',
+      'No points',
+      'Not done in a while',
+    ])
+  })
+
+  it('leaves the pick of the list to log from alone, and starts at "All" each time', async () => {
+    const { user } = setUp({ tasks: [dishes, walk] })
+    await user.selectOptions(await showList(), 'Kitchen')
+
+    await startEditing(user)
+    expect(await showList()).toHaveDisplayValue('All')
+    await user.selectOptions(await showList(), 'No points')
+    await user.click(screen.getByRole('button', { name: 'Stop editing' }))
+    expect(await showList()).toHaveDisplayValue('Kitchen')
+
+    await startEditing(user)
+    expect(await showList()).toHaveDisplayValue('All')
+  })
+
   it('"No points" shows only the chores that are just counted', async () => {
     const { user } = setUp({ tasks: [dishes, walk] })
     await startEditing(user)
 
-    await user.click(await screen.findByRole('radio', { name: 'No points' }))
+    await user.selectOptions(await showList(), 'No points')
 
     expect(screen.getByRole('button', { name: 'Edit Walk' })).toBeInTheDocument()
     expect(screen.getByText('Just counted')).toBeInTheDocument()
@@ -308,7 +339,7 @@ describe('chips', () => {
     const { user } = setUp({ tasks: [dishes, vacuum, walk] })
     await startEditing(user)
 
-    await user.click(await screen.findByRole('radio', { name: 'Not done in a while' }))
+    await user.selectOptions(await showList(), 'Not done in a while')
 
     const editButtons = screen.getAllByRole('button', { name: /^Edit (?!list)/ })
     expect(editButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
@@ -565,7 +596,7 @@ describe('delete buttons', () => {
     await startEditing(user)
 
     expect(await screen.findByRole('button', { name: 'Delete Kitchen' })).toHaveClass('text-danger')
-    await user.click(screen.getByRole('radio', { name: 'Archived' }))
+    await user.selectOptions(await showList(), 'Archived')
     expect(await screen.findByRole('button', { name: 'Delete Wash the Car for good' })).toHaveClass(
       'text-danger',
     )
@@ -575,7 +606,7 @@ describe('delete buttons', () => {
 describe('archived chores', () => {
   async function openArchived(user) {
     await startEditing(user)
-    await user.click(await screen.findByRole('radio', { name: 'Archived' }))
+    await user.selectOptions(await showList(), 'Archived')
   }
 
   it('brings a chore back and says so', async () => {

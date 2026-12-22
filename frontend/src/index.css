@@ -34,8 +34,8 @@
 }
 
 /* index.html sets data-theme from the toggle or the system setting.
-   color-scheme makes native parts, like scrollbars and the browser's form
-   messages, follow the mode too. */
+   color-scheme makes native parts, like scrollbars and the open list of
+   a select, follow the mode too. */
 :root {
   color-scheme: light;
 }

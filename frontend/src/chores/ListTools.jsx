@@ -1,19 +1,17 @@
 // The row of tools over the chores: "Show" (or the search field in its place), the search
-// icon, and for admins the pencil of edit mode. Under it, the choices of "Show".
+// icon, and for admins the pencil of edit mode. "Show" says which chores the list has: all
+// of them, the ones not done in a while, one category, or in edit mode the archived ones.
 
-import { useId } from 'react'
-import { useKeptState } from '../browser/keptPlace'
 import { EditBar, EditSwitch } from '../components/EditMode'
 import { CloseIcon, SearchIcon } from '../components/icons'
+import WordSelect from '../components/WordSelect'
 import StatusMessage from '../messages/StatusMessage'
-import { choreViews } from './choreViews'
-import { ViewButton, ViewChoices } from './ViewPicker'
+import { choreViews, EDIT_VIEWS } from './choreViews'
 
-// view: what "Show" picked. search: { isOpen, text, field, onType, onToggle }, with field
-// the ref of the input. editMode: { isOn, onToggle, button }, or null for a member.
+// view: what "Show" picked, of the choices in choreViews.js. search: { isOpen, text, field,
+// onType, onToggle }, with field the ref of the input. editMode: { isOn, onToggle, button },
+// or null for a member.
 export default function ListTools({ tasks, view, onPickView, search, editMode }) {
-  const [viewsOpen, setViewsOpen] = useKeptState('viewsOpen', false)
-  const choicesId = useId()
   const hasChores = tasks.length > 0
   const editing = editMode?.isOn ?? false
 
@@ -22,11 +20,22 @@ export default function ListTools({ tasks, view, onPickView, search, editMode })
     return null
   }
 
-  // Edit mode has its own chips, and one chore needs no choice.
-  const showViews = !search.isOpen && !editing && tasks.length > 1
-  const views = choreViews(tasks)
+  const views = editing ? EDIT_VIEWS : choreViews(tasks)
   // A picked category that is gone after a reload shows all of them again.
   const pickedView = views.find((item) => item.id === view) ?? views[0]
+  // The value of a list is text, and the id of a category is a number.
+  const showSelect = (
+    <WordSelect
+      label="Show chores"
+      choices={views.map(({ id, name }) => [String(id), name])}
+      value={String(pickedView.id)}
+      onPick={(value) => onPickView(views.find(({ id }) => String(id) === value).id)}
+      // A category can be one long word: it breaks.
+      className="flex-1 basis-40 font-marker text-xl [&>span]:min-w-0 [&>span]:break-words"
+    >
+      Show: {pickedView.name}
+    </WordSelect>
+  )
   const searchLabel = search.isOpen ? 'Close search' : 'Search chores'
 
   return (
@@ -43,14 +52,8 @@ export default function ListTools({ tasks, view, onPickView, search, editMode })
             className="field-input min-w-0 flex-1 basis-40"
           />
         )}
-        {showViews && (
-          <ViewButton
-            picked={pickedView}
-            open={viewsOpen}
-            onToggle={() => setViewsOpen((open) => !open)}
-            choicesId={choicesId}
-          />
-        )}
+        {/* One chore needs no choice. */}
+        {!search.isOpen && (editing || tasks.length > 1) && showSelect}
         <div className="ml-auto flex gap-2">
           {hasChores && (
             <button
@@ -68,15 +71,8 @@ export default function ListTools({ tasks, view, onPickView, search, editMode })
           )}
         </div>
       </EditBar>
-      {showViews && (
-        <ViewChoices
-          id={choicesId}
-          open={viewsOpen}
-          views={views}
-          picked={pickedView}
-          onPick={onPickView}
-        />
-      )}
+      {/* A search in edit mode looks in what "Show" picked, so both are there. */}
+      {search.isOpen && editing && <div className="mt-3 flex">{showSelect}</div>}
       {editMode && <StatusMessage text={editing ? 'Edit mode is on.' : null} className="mt-2" />}
     </>
   )

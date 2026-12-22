@@ -65,6 +65,8 @@ export default function ChoresPage() {
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
   const editing = editOn && canEdit
+  // What "Show" picked in edit mode.
+  const [editView, setEditView] = useState('all')
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
   const [startSheet, setStartSheet] = useState(null)
   // The chore that was added at the end of the list just now, until its row shows.
@@ -164,6 +166,7 @@ export default function ChoresPage() {
   function toggleEditing() {
     setSearch((current) => ({ ...current, found: '' }))
     setStartSheet(null)
+    setEditView('all')
     setEditOn((on) => !on)
   }
 
@@ -207,6 +210,7 @@ export default function ChoresPage() {
         <ChoreEditor
           tasks={allTasks}
           search={search.text}
+          view={editView}
           timeZone={user.group.timeZone}
           isOwner={user.role === 'owner'}
           initialSheet={startSheet}
@@ -288,8 +292,8 @@ export default function ChoresPage() {
       {pointsContent()}
       <ListTools
         tasks={tasks.data?.tasks ?? []}
-        view={view}
-        onPickView={setView}
+        view={editing ? editView : view}
+        onPickView={editing ? setEditView : setView}
         search={{
           isOpen: searchOpen,
           text: search.text,

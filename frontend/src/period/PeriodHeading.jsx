@@ -5,8 +5,8 @@
 
 import { useRef } from 'react'
 import { CloseIcon } from '../components/icons'
+import WordSelect from '../components/WordSelect'
 import { PERIODS } from './period'
-import PeriodSelect from './PeriodSelect'
 import RangeFields from './RangeFields'
 
 // state: the object usePeriod returns. label: what the choice is for, for
@@ -24,14 +24,16 @@ export default function PeriodHeading({ state, label }) {
     <>
       {/* With large text the cross goes onto its own line, at the right. */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3">
-        <PeriodSelect
+        <WordSelect
           label={label}
-          choices={PERIODS}
-          period={state.period}
+          choices={Object.entries(PERIODS)}
+          value={state.period}
           onPick={state.setPeriod}
           selectRef={select}
           className="font-marker text-2xl"
-        />
+        >
+          {PERIODS[state.period]}
+        </WordSelect>
         {state.period === 'range' && (
           <button
             type="button"

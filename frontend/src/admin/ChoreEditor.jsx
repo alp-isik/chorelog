@@ -1,8 +1,8 @@
 // Admin: the chore list in edit mode on Chores. Each chore has an edit
 // pencil and an archive box. Each category has edit and delete, and ends
-// with "Add a chore" with that category picked. The chips show all
-// chores, the archived ones, the ones with no points, or the ones not done
-// in a while (the oldest last log first). The add and edit forms open in a
+// with "Add a chore" with that category picked. "Show" in the row over the list
+// (ListTools) picks all chores, the archived ones, the ones with no points, or the
+// ones not done in a while (the oldest last log first). The add and edit forms open in a
 // sheet over the list, so the place in the list stays.
 
 import { useState } from 'react'
@@ -20,13 +20,6 @@ import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
 import ChoreSheet from './ChoreSheet'
 import EditRow from './EditRow'
 
-const VIEWS = [
-  { id: 'all', name: 'All' },
-  { id: 'archived', name: 'Archived' },
-  { id: 'noPoints', name: 'No points' },
-  { id: 'stale', name: 'Not done in a while' },
-]
-
 // [{ id, name, picture, tasks }] like groupByCategory, with every category, also
 // one with no chores, so it can be edited, deleted or get its first chore.
 // Until the categories have loaded, only the ones the chores use.
@@ -41,7 +34,7 @@ function editGroups(tasks, categories) {
   return [...named, ...groups.filter((group) => group.id === 'none')]
 }
 
-// initialSheet: a sheet to open at the start, or null (see ChoreSheet).
+// view: what "Show" picked, of EDIT_VIEWS (choreViews.js). initialSheet: a sheet to open at the start, or null (see ChoreSheet).
 // onChanged loads the chores again, and gets a message when one says what
 // was done. onMissingAdded gets the chore added from a search with no match.
 // onFocusLost moves the focus on when the focused button went away with its
@@ -49,6 +42,7 @@ function editGroups(tasks, categories) {
 export default function ChoreEditor({
   tasks,
   search,
+  view,
   timeZone,
   isOwner,
   initialSheet,
@@ -57,7 +51,6 @@ export default function ChoreEditor({
   onFocusLost,
 }) {
   const categories = useFetch('/categories')
-  const [view, setView] = useState('all')
   const [sheet, setSheet] = useState(initialSheet)
   // The category that was added just now, until its heading shows.
   const [newCategoryId, setNewCategoryId] = useState(null)
@@ -233,23 +226,6 @@ export default function ChoreEditor({
 
   return (
     <div className="mt-3">
-      <fieldset>
-        <legend className="sr-only">Show</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {VIEWS.map((option) => (
-            <label key={option.id} className="choice max-w-full px-2.5 py-1 font-marker">
-              <input
-                type="radio"
-                name="edit-view"
-                checked={view === option.id}
-                onChange={() => setView(option.id)}
-                className="sr-only"
-              />
-              {option.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
       {content()}
       {sheet && (
         <ChoreSheet
