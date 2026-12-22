@@ -68,7 +68,7 @@ export default function EmailForm({ onSaved }) {
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          <ErrorMessage text={error} />
+          <ErrorMessage text={error?.text} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
               {saving ? 'Saving…' : 'Save email'}

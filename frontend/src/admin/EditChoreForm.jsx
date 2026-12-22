@@ -5,8 +5,8 @@
 import { useId, useState } from 'react'
 import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import ErrorMessage from '../messages/ErrorMessage'
-import { useTellIfGone } from '../messages/messages'
 import ChoreFields, { MembersAddField } from './ChoreFields'
 import { checkChore, choreBody, choreValues, totalText, usesOwnPoints } from './choreInput'
 
@@ -36,41 +36,37 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
   const [values, setValues] = useState(() => choreValues(task))
   // What the API had when the form opened.
   const [before] = useState(() => choreBody(values, task.hasOptions))
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const errorId = useId()
-  const tellIfGone = useTellIfGone()
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
   }
 
-  async function handleSave(event) {
+  function handleSave(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
     const problem = checkChore(values, usesOwnPoints(values, task.hasOptions))
     if (problem) {
       setError(problem)
       return
     }
 
-    setError(null)
-    setSending(true)
     const body = choreBody(values, task.hasOptions)
-    try {
-      await apiRequest(`/tasks/${task.id}`, { method: 'PATCH', body: changedFields(before, body) })
-      onSaved(body.name)
-    } catch (saveError) {
-      setError({ text: saveError.message })
-      tellIfGone(`Could not save ${body.name}.`, saveError)
-      // Someone deleted the chore: the sheet says so when the list is here.
-      if (saveError.status === 404) {
-        onListChanged()
+    save(async () => {
+      try {
+        await apiRequest(`/tasks/${task.id}`, {
+          method: 'PATCH',
+          body: changedFields(before, body),
+        })
+      } catch (failed) {
+        // Someone deleted the chore: the sheet says so when the list is here.
+        if (failed.status === 404) {
+          onListChanged()
+        }
+        throw failed
       }
-      setSending(false)
-    }
+      onSaved(body.name)
+    }, `Could not save ${body.name}.`)
   }
 
   return (
@@ -96,8 +92,8 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
         {task.hasOptions && ' To change a name on the list, tap "Log", then the pencil.'}
       </p>
       <ErrorMessage id={errorId} text={error?.text} />
-      <button type="submit" aria-disabled={sending} className="button-primary">
-        {sending ? 'Saving…' : 'Save'}
+      <button type="submit" aria-disabled={saving} className="button-primary">
+        {saving ? 'Saving…' : 'Save'}
       </button>
     </form>
   )

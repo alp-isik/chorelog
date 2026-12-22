@@ -1,5 +1,7 @@
 // One save of a part that shows its own error, next to the button that was
-// tapped: { error, setError, saving, save }. error is a text or null.
+// tapped: { error, setError, saving, save }. error is { text, field } or null. A form
+// that checks a value before the save sets it with the field that is wrong. An error
+// from the API is about no one field.
 
 import { useState } from 'react'
 import { useTellIfGone } from '../messages/messages'
@@ -23,7 +25,7 @@ export function useSave() {
       setSaving(false)
       return true
     } catch (saveError) {
-      setError(saveError.message)
+      setError({ text: saveError.message })
       setSaving(false)
       tellIfGone(failText, saveError)
       return false

@@ -70,7 +70,7 @@ export default function LeaveSection({ name, members }) {
           {question}
         </ConfirmStep>
       )}
-      <ErrorMessage text={error} className="mt-3" />
+      <ErrorMessage text={error?.text} className="mt-3" />
     </section>
   )
 }

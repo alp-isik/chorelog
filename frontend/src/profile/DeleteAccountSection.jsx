@@ -91,7 +91,7 @@ export default function DeleteAccountSection({ group }) {
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          <ErrorMessage id={errorId} text={error} />
+          <ErrorMessage id={errorId} text={error?.text} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={saving} className="button-danger">
               {saving ? 'Deleting…' : 'Delete my account'}

@@ -64,7 +64,7 @@ export function CategoryHeadingEditor({ category, onSave, onDelete }) {
         >
           Delete <span className="font-bold">{category.name}</span>? Its chores move to Other.
         </ConfirmStep>
-        <ErrorMessage text={error} className="mt-2" />
+        <ErrorMessage text={error?.text} className="mt-2" />
       </>
     )
   }
@@ -112,7 +112,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
   async function handleSubmit(event) {
     event.preventDefault()
     if (!name.trim()) {
-      setError(NO_NAME)
+      setError({ text: NO_NAME })
       return
     }
     const changes = changedFields(before, { name: name.trim(), picture })
@@ -138,7 +138,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
           />
         </div>
       </div>
-      <ErrorMessage id={errorId} text={error} className="mt-1" />
+      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
           Save
@@ -161,7 +161,7 @@ export function AddCategoryForm({ onAdd }) {
   async function handleAdd(event) {
     event.preventDefault()
     if (!name.trim()) {
-      setError(NO_NAME)
+      setError({ text: NO_NAME })
       return
     }
     const added = { name: name.trim(), picture }
@@ -189,7 +189,7 @@ export function AddCategoryForm({ onAdd }) {
           Add
         </button>
       </div>
-      <ErrorMessage id={errorId} text={error} className="mt-1" />
+      <ErrorMessage id={errorId} text={error?.text} className="mt-1" />
     </form>
   )
 }

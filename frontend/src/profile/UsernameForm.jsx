@@ -4,44 +4,33 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
+import { useSave } from '../api/useSave'
 import { useAuth } from '../auth/useAuth'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
-import { useTellIfGone } from '../messages/messages'
 
 const MAX_USERNAME = 30
 
 export default function UsernameForm({ onSaved }) {
   const { user, refreshUser } = useAuth()
   const [username, setUsername] = useState(user.username)
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const errorId = useId()
-  const tellIfGone = useTellIfGone()
   const changed = username.trim() !== user.username
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
     const trimmed = username.trim()
     if (!trimmed) {
       setError({ field: 'name', text: 'Your name needs at least one letter.' })
       return
     }
 
-    setError(null)
-    setSending(true)
-    try {
+    save(async () => {
       await apiRequest('/auth/me', { method: 'PATCH', body: { username: trimmed } })
       onSaved(trimmed)
       await refreshUser()
-    } catch (saveError) {
-      setError({ text: saveError.message })
-      tellIfGone(`Could not save ${trimmed}.`, saveError)
-    }
-    setSending(false)
+    }, `Could not save ${trimmed}.`)
   }
 
   return (
@@ -58,7 +47,7 @@ export default function UsernameForm({ onSaved }) {
           />
         </div>
         {changed && (
-          <button type="submit" aria-disabled={sending} className="button-outline h-12">
+          <button type="submit" aria-disabled={saving} className="button-outline h-12">
             Save
           </button>
         )}

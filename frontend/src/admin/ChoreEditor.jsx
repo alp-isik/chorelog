@@ -8,18 +8,17 @@
 import { useState } from 'react'
 import { apiRequest } from '../api/request'
 import { useFetch } from '../api/useFetch'
-import { useSave } from '../api/useSave'
 import CategoryHeading from '../categories/CategoryHeading'
 import { groupByCategory } from '../categories/groupByCategory'
 import { isJustCounted, pointsLabel } from '../chores/chorePoints'
 import { matchesSearch } from '../chores/search'
-import { ArchiveIcon, PencilIcon, PlusIcon } from '../components/icons'
-import ErrorMessage from '../messages/ErrorMessage'
+import { PlusIcon } from '../components/icons'
 import { byLastLog, lastDoneText } from '../time/time'
 import AddMissingChore from './AddMissingChore'
 import ArchivedChores from './ArchivedChores'
 import { AddCategoryForm, CategoryHeadingEditor } from './CategoryTools'
 import ChoreSheet from './ChoreSheet'
+import EditRow from './EditRow'
 
 const VIEWS = [
   { id: 'all', name: 'All' },
@@ -260,43 +259,6 @@ export default function ChoreEditor({
         />
       )}
     </div>
-  )
-}
-
-function EditRow({ task, detail, onEdit, onArchive }) {
-  const { error, saving, save } = useSave()
-
-  return (
-    <li className="py-2">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1">
-          <span className="block font-marker text-lg font-bold break-words">{task.name}</span>
-          <span className="block text-muted">{detail}</span>
-        </span>
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={`Edit ${task.name}`}
-          title="Edit"
-          className="button-icon"
-        >
-          <PencilIcon />
-        </button>
-        <button
-          type="button"
-          onClick={() => save(onArchive, `Could not archive ${task.name}.`)}
-          aria-disabled={saving}
-          aria-label={`Archive ${task.name}`}
-          title="Archive"
-          className="button-icon"
-        >
-          <ArchiveIcon />
-        </button>
-      </div>
-      <div className="relative">
-        <ErrorMessage text={error} className="mt-2" />
-      </div>
-    </li>
   )
 }
 

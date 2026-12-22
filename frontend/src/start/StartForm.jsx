@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
+import CheckboxField from '../components/CheckboxField'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
 
@@ -63,16 +64,12 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
           onChange={(event) => setName(event.target.value)}
         />
         <div>
-          <label className="flex items-center gap-3 font-bold">
-            <input
-              type="checkbox"
-              checked={starterChores}
-              onChange={(event) => setStarterChores(event.target.checked)}
-              aria-describedby={choresHelpId}
-              className="size-5 shrink-0 accent-marker"
-            />
-            Start with common chores
-          </label>
+          <CheckboxField
+            label="Start with common chores"
+            checked={starterChores}
+            onChange={setStarterChores}
+            describedBy={choresHelpId}
+          />
           <p id={choresHelpId} className="mt-1 text-muted">
             Dishes, laundry, cleaning and more. You can change them later.
           </p>

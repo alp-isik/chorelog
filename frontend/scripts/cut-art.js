@@ -25,19 +25,15 @@ const OUTPUT_FOLDER = new URL('../src/assets/', import.meta.url)
 // onCard: the drawing stands on a light card, as on an app icon. The card is cut out too, up to the
 // dark line around the drawing.
 
-// A category picture painted alone, level with the text.
-function single(name, source, height = 112) {
-  return [{ name, source, parts: 1, part: 0, height, centered: true }]
-}
-
-// A sheet of category pictures in a row: names from left to right, in src/assets/categories/.
-function sheet(source, names) {
+// The category pictures on one original, in a row, level with the text. names: from left to
+// right, in src/assets/categories/.
+function categories(source, names, height = 112) {
   return names.map((name, part) => ({
     name: `categories/${name}`,
     source,
     parts: names.length,
     part,
-    height: 112,
+    height,
     centered: true,
   }))
 }
@@ -54,88 +50,33 @@ const PICTURES = [
   { name: 'pages/stats-clipboard', source: 'chore-clipboard', height: 176 },
   // The fridge with the star chart, the first of the two on its sheet.
   { name: 'pages/points-fridge', source: 'fridges-rainbow', parts: 2, part: 0, height: 176 },
-  {
-    name: 'categories/cleaning',
-    source: 'categories-a',
-    parts: 4,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/kitchen',
-    source: 'categories-a',
-    parts: 4,
-    part: 1,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/bathroom',
-    source: 'categories-a',
-    parts: 4,
-    part: 2,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/laundry',
-    source: 'categories-a',
-    parts: 4,
-    part: 3,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/trash',
-    source: 'categories-b',
-    parts: 4,
-    part: 0,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/cats',
-    source: 'categories-b',
-    parts: 4,
-    part: 1,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/errands',
-    source: 'categories-b',
-    parts: 4,
-    part: 2,
-    height: 112,
-    centered: true,
-  },
-  {
-    name: 'categories/outdoors',
-    source: 'categories-b',
-    parts: 4,
-    part: 3,
-    height: 112,
-    centered: true,
-  },
+  // The sheets of category pictures, from left to right.
+  ...categories('categories-a', ['cleaning', 'kitchen', 'bathroom', 'laundry']),
+  ...categories('categories-b', ['trash', 'cats', 'errands', 'outdoors']),
   // The armchair with a blanket and a plant, next to "Home".
-  ...single('categories/home', 'category-home'),
+  ...categories('category-home', ['home']),
   // Single pictures of the category library (src/categories/categoryLibrary.js), named after their
   // category. The basket of cleaning things is for "Other".
-  ...single('categories/other', 'category-general'),
-  ...single('categories/repairs', 'category-general-toolbox'),
-  ...single('categories/plants', 'category-general-plant'),
-  ...single('categories/lights', 'category-general-lamp'),
-  ...single('categories/homework', 'category-general-books'),
+  ...categories('category-general', ['other']),
+  ...categories('category-general-toolbox', ['repairs']),
+  ...categories('category-general-plant', ['plants']),
+  ...categories('category-general-lamp', ['lights']),
+  ...categories('category-general-books', ['homework']),
   // Lower: a full box at the full height looked heavier than the others.
-  ...single('categories/mail', 'category-general-box', 100),
-  // The sheets of 6 of the category library, from left to right.
-  ...sheet('categories-c', ['dishes', 'cooking', 'pantry', 'lunch-box', 'recycling', 'compost']),
-  ...sheet('categories-d', ['vacuum', 'mopping', 'dusting', 'windows', 'ironing', 'bed']),
-  ...sheet('categories-e', ['shoes', 'kids', 'toys', 'sewing', 'baby', 'elderly-care']),
-  ...sheet('categories-f', ['dog', 'fish', 'bird', 'rabbit', 'litter-box', 'vet']),
-  ...sheet('categories-g', ['garden', 'lawn', 'firewood', 'snow', 'pool', 'bike']),
-  ...sheet('categories-h', ['car', 'hallway', 'paperwork', 'gym', 'holidays', 'tech']),
+  ...categories('category-general-box', ['mail'], 100),
+  ...categories('categories-c', [
+    'dishes',
+    'cooking',
+    'pantry',
+    'lunch-box',
+    'recycling',
+    'compost',
+  ]),
+  ...categories('categories-d', ['vacuum', 'mopping', 'dusting', 'windows', 'ironing', 'bed']),
+  ...categories('categories-e', ['shoes', 'kids', 'toys', 'sewing', 'baby', 'elderly-care']),
+  ...categories('categories-f', ['dog', 'fish', 'bird', 'rabbit', 'litter-box', 'vet']),
+  ...categories('categories-g', ['garden', 'lawn', 'firewood', 'snow', 'pool', 'bike']),
+  ...categories('categories-h', ['car', 'hallway', 'paperwork', 'gym', 'holidays', 'tech']),
   // The calendar with ticked days next to "Your usual" on Chores, level with the category pictures.
   {
     name: 'categories/your-usual',

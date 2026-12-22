@@ -5,9 +5,9 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest, saveToken } from '../api/request'
+import { useSave } from '../api/useSave'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
-import { useTellIfGone } from '../messages/messages'
 
 const MIN_PASSWORD = 8
 
@@ -16,10 +16,8 @@ export default function PasswordForm({ onSaved }) {
   const [current, setCurrent] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [again, setAgain] = useState('')
-  const [error, setError] = useState(null)
-  const [sending, setSending] = useState(false)
+  const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
-  const tellIfGone = useTellIfGone()
   const errorId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
@@ -36,9 +34,6 @@ export default function PasswordForm({ onSaved }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (sending) {
-      return
-    }
     if (newPassword.length < MIN_PASSWORD) {
       setError({
         field: 'new',
@@ -51,22 +46,18 @@ export default function PasswordForm({ onSaved }) {
       return
     }
 
-    setError(null)
-    setSending(true)
-    try {
+    const saved = await save(async () => {
       // The server logs out every other phone. This one gets a new token.
       const data = await apiRequest('/auth/password', {
         method: 'PATCH',
         body: { currentPassword: current, newPassword },
       })
       saveToken(data.token)
+    }, 'Could not change the password.')
+    if (saved) {
       close()
       onSaved()
-    } catch (saveError) {
-      setError({ text: saveError.message })
-      tellIfGone('Could not change the password.', saveError)
     }
-    setSending(false)
   }
 
   return (
@@ -104,8 +95,8 @@ export default function PasswordForm({ onSaved }) {
           />
           <ErrorMessage id={errorId} text={error?.text} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={sending} className="button-primary w-auto grow">
-              {sending ? 'Saving…' : 'Save password'}
+            <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">
+              {saving ? 'Saving…' : 'Save password'}
             </button>
             <button type="button" onClick={close} className="button-outline px-4">
               Cancel
