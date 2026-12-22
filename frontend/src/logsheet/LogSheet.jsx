@@ -193,7 +193,8 @@ export default function LogSheet({
     return hasKinds && editing ? { parentId: null } : {}
   }
 
-  // Adds a name to the list and logs it. In edit mode it only adds it.
+  // Adds a name to the list and logs it. In edit mode it only adds it. On a fixed list it has
+  // no points yet, so its small sheet opens.
   async function addName(label) {
     if (busy || (!editing && !detailsAreFine())) {
       return
@@ -218,8 +219,15 @@ export default function LogSheet({
       return
     }
     if (editing) {
-      setTyped('')
+      flushSync(() => setTyped(''))
+      // The button that adds the typed name went away.
+      if (document.activeElement === document.body) {
+        nameField.current?.focus()
+      }
       message.showBriefly(`Added ${added.label}.`)
+      if (isFixed) {
+        setChangedName(added)
+      }
       return
     }
     onLog({ ...detailsBody(details, timeZone), selectedOptionId: added.id })
@@ -349,7 +357,7 @@ export default function LogSheet({
       onClose={onClose}
       tools={
         canEdit &&
-        names.length > 0 && (
+        (names.length > 0 || editing) && (
           <EditSwitch ref={editSwitch} editing={editing} onToggle={() => setEditing((on) => !on)} />
         )
       }

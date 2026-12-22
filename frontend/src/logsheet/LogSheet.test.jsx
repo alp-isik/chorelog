@@ -714,6 +714,41 @@ describe('changing a name', () => {
     await stepsInHistory(2)
   })
 
+  it('can stop editing after the only name is removed', async () => {
+    const { routes, user } = setUp({ user: admin })
+    await openName(user, 'Pizza', 'Frozen pizza')
+    routes[`DELETE ${pathOf(30)}`] = () => {
+      const left = dinner.options.filter((item) => item.id !== 30)
+      routes['GET /api/tasks'] = { body: { tasks: [{ ...dinner, options: left }] } }
+      return { body: { message: 'Deleted.' } }
+    }
+
+    await user.click(button('Remove Frozen pizza'))
+    await user.click(button('Remove'))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Edit Frozen pizza' })).not.toBeInTheDocument(),
+    )
+
+    await user.click(button('Stop editing'))
+    expect(button(/^Just pizza/).closest('[inert]')).toBeNull()
+  })
+
+  it('on a fixed list, a new name opens its small sheet, because it needs its own points', async () => {
+    const { routes, fetchMock, user } = setUp({ user: admin, tasks: [cats] })
+    const added = option(77, 'Treats', { points: 0, followsPoints: false })
+    routes[`POST /api/tasks/${cats.id}/options`] = { status: 201, body: { option: added } }
+    await openSheet(user, cats)
+    await user.click(button('Edit list'))
+    await user.click(button('Your own'))
+    await user.type(screen.getByRole('searchbox', { name: 'What was it?' }), 'Treats')
+
+    await user.click(button('Add “Treats”'))
+
+    const small = await screen.findByRole('dialog', { name: 'Treats' })
+    expect(within(small).getByLabelText('Points')).toHaveValue('0')
+    expect(logsOf(fetchMock, cats)).toEqual([])
+  })
+
   it('on a fixed list, an admin adds names, each needs points, and the last one stays', async () => {
     const one = { ...cats, options: [cats.options[0]] }
     const { user } = setUp({ user: admin, tasks: [one] })

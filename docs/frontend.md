@@ -26,7 +26,7 @@ What each page and each shared part does, and the small rules behind it. The map
 - One sheet for every log with more to say than one tap: from "Log" on a chore with a list or a needed note, from "⋯" on every other.
 - Its first screen has at most 8 tiles, then "More", or for few names the ideas and "Your own" (`ideas.js`: by the words of the chore, or by the key of a kind). On a dinner a tile opens its kind in the same sheet: one height, and nothing under the title moves, also at 200% text.
 - The points show once: under the title, or on the blue button (`sheetWords.js`).
-- `nameOrder.js` has the order: a tile keeps its place, and passes another one only with 3 logs more, like "Your usual". `NameButtons.jsx` has the tiles and chips, `OwnName.jsx` the field of "Your own", and `NameSheet.jsx` the small sheet of the pencil for one name. The pencil saves one name at a time, so the log sheet stays open and draws its own `Toast`.
+- `nameOrder.js` has the order: a tile keeps its place, and passes another one only with 3 logs more, like "Your usual". `NameButtons.jsx` has the tiles and chips, `OwnName.jsx` the field of "Your own", and `NameSheet.jsx` the small sheet of the pencil for one name. The pencil saves one name at a time, so the log sheet stays open and draws its own `Toast`. A name that an admin adds to a fixed list opens that small sheet, because it needs its own points.
 - A new name in "Your own" is logged only by the button at the field: the one at the bottom goes away, because it would lose the name.
 - The amount, note and day fields are `LogDetails` (after another day is picked, the names come back into view), with the values and checks in `logInput.js`.
 
