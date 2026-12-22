@@ -3,8 +3,7 @@
 const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
-const PRIORITY_MULTIPLIERS = Task.PRIORITY_MULTIPLIERS
-const POINTS_PERIODS = ['day', 'week', 'month', 'year', 'all', 'range']
+const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
 
 // The points of an option before the priority: its own, or those of its kind, or of
 // the chore. option: with its parent, when it has one.
@@ -74,7 +73,7 @@ function withPoints(completion) {
 // The days start in the household's time zone, so everyone in it sees the same totals,
 // wherever they are.
 async function pointsPerMember(groupId, period = 'week', from = null, to = null) {
-  checkPeriod(period, from, to, POINTS_PERIODS)
+  checkPeriod(period, from, to)
 
   const [group, members] = await Promise.all([
     Group.findByPk(groupId),

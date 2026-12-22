@@ -78,7 +78,4 @@ const Task = sequelize.define(
   },
 )
 
-const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
-
 module.exports = Task
-module.exports.PRIORITY_MULTIPLIERS = PRIORITY_MULTIPLIERS

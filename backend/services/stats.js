@@ -10,7 +10,6 @@ const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/deletedMember')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
-const STATS_PERIODS = ['day', 'week', 'month', 'year', 'all', 'range']
 const STEPS = {
   day: { days: 1 },
   week: { weeks: 1 },
@@ -69,7 +68,7 @@ async function hasLogsBefore(groupId, since) {
 // done in the period, with how often each person did them. previous is null for
 // all time, and when the household has no log before the period.
 async function statsForGroup(groupId, period = 'week', from = null, to = null) {
-  checkPeriod(period, from, to, STATS_PERIODS)
+  checkPeriod(period, from, to)
 
   const group = await Group.findByPk(groupId)
   const current = readPeriod(period, from, to, group.timeZone)
@@ -166,7 +165,7 @@ function optionTimes(options, rows) {
 // did it. The people are everyone in the household, then those who logged
 // it and are not in the household any more.
 async function statsForTask(groupId, taskId, period = 'week', from = null, to = null) {
-  checkPeriod(period, from, to, STATS_PERIODS)
+  checkPeriod(period, from, to)
 
   const [group, task] = await Promise.all([
     Group.findByPk(groupId),

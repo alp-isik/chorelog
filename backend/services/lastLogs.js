@@ -68,7 +68,7 @@ async function readLastAndToday(taskTimes, startOfToday) {
 
 // The tasks as JSON, each task and option with lastLoggedAt: the time of
 // its last log in the household, or null. The app sorts by it for "Not
-// done in a while" and for the recent options first. Each task also has
+// done in a while". Each task also has
 // lastLoggedBy, the person of that log, or null, and timesToday, how often
 // the household did it today, in its own time zone. Each option has timesLately, how
 // often it was picked in the last 90 days. The first query gives one

@@ -34,7 +34,7 @@ Task.hasMany(TaskOption, {
 TaskOption.belongsTo(Task, { foreignKey: 'taskId' })
 
 // The kind a dish is under ("Pasta"), or null. Two levels, never more. Removing a kind
-// moves its dishes first (controllers/taskOption.js): SET NULL is for a deleted task,
+// moves its dishes first (services/taskOption.js): SET NULL is for a deleted task,
 // which takes all its options at once.
 TaskOption.belongsTo(TaskOption, { foreignKey: 'parentId', as: 'parent', onDelete: 'SET NULL' })
 
