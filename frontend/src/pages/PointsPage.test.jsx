@@ -234,6 +234,43 @@ describe('the Points page', () => {
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
   })
 
+  it('has nobody on the podium when a period does not load', async () => {
+    const { user } = setUp('/points', {
+      'GET /api/group/points?period=week': { status: 503, body: { error: 'No database.' } },
+    })
+    await screen.findByRole('list', { name: 'Points' })
+    expect(document.querySelectorAll('.podium .step')).toHaveLength(2)
+
+    await user.selectOptions(periodChoice(), 'This week')
+
+    expect(await findMessage('alert', 'No database.')).toBeInTheDocument()
+    expect(document.querySelectorAll('.podium .step')).toHaveLength(0)
+  })
+
+  it('keeps the room of the days for all time, so the list does not jump', async () => {
+    const { user } = setUp('/points')
+    const list = await screen.findByRole('list', { name: 'Points' })
+    const before = () => list.closest('.points-note').previousElementSibling
+    expect(before().textContent).toMatch(/^Since Tuesday/)
+    const { tagName, className } = before()
+
+    await user.selectOptions(periodChoice(), 'All time')
+
+    await waitFor(() => expect(before().textContent).toBe('\u00a0'))
+    expect(before()).toHaveProperty('tagName', tagName)
+    expect(before()).toHaveProperty('className', className)
+  })
+
+  it('says "1 pt" for one point', async () => {
+    setUp('/points', {
+      'GET /api/group/points?period=month': pointsAnswer('month', [
+        { id: 1, username: 'Alp', role: 'member', points: 1 },
+      ]),
+    })
+
+    expect(await screen.findByText('1 pt')).toBeInTheDocument()
+  })
+
   it('loads the last 7 days from "Pick dates", then the days picked in the date fields', async () => {
     // The days as YYYY-MM-DD in the household's time zone (the Swedish date format), counted back on
     // the calendar from today: a day with a clock change has 23 or 25 hours.

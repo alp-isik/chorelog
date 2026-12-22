@@ -70,7 +70,8 @@ export default function PointsPage() {
             </Link>
           </div>
         ) : (
-          periodText(points.data) && <p className="mt-2 text-muted">{periodText(points.data)}</p>
+          // All time needs no words. The line keeps its room, so the list does not jump.
+          <p className="mt-2 text-muted">{periodText(points.data) || '\u00a0'}</p>
         )}
         <div className="points-note note-tall note-colors mt-5 px-4 pt-2 pb-3">
           <span aria-hidden="true" className="note-pins" />
@@ -95,8 +96,9 @@ export default function PointsPage() {
           <h1 ref={heading} tabIndex={-1} className="min-w-0 font-marker text-4xl font-bold">
             Points
           </h1>
-          {/* While a new period loads, the podium shows the last one, like the list. */}
-          <Podium members={isAlone ? [] : members} />
+          {/* While a new period loads, the podium shows the last one, like the list. When it
+              does not load, nobody: they are the winners of another period. */}
+          <Podium members={isAlone || points.error ? [] : members} />
         </div>
       </div>
 
