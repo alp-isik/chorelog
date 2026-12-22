@@ -1,7 +1,7 @@
 // In Chrome on a phone screen, register, start a household, replace its invite link,
 // open it as a visitor, join with the new code, log a chore, Undo, see the streak, double tap in a
-// sheet, log a dinner in two taps, one that is not on the list, and one for yesterday, and delete
-// both accounts.
+// sheet, log a dinner in two taps, one that is not on the list, and one for yesterday, remove a
+// wrong log on Stats, look at high contrast, and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -360,6 +360,58 @@ step('a meal logs for yesterday without a name', async () => {
     .getByRole('status')
     .filter({ hasText: `Logged Make dinner for yesterday, +${DINNER_POINTS}` })
     .waitFor()
+})
+
+// How far the part is from the tab bar at the bottom. Under 0, the bar covers it.
+function roomOverTabs(page, part) {
+  return part.evaluate((element) => {
+    const bar = document.querySelector('nav').getBoundingClientRect()
+    return bar.top - element.getBoundingClientRect().bottom
+  })
+}
+
+step('a wrong log is removed on Stats, and the question opens over the tab bar', async () => {
+  // A low screen, with the trash can at a few heights over the bar.
+  await memberPage.setViewportSize({ width: 320, height: 520 })
+  await openTab(memberPage, 'Stats')
+  await memberPage.getByRole('button', { name: 'Edit list' }).click()
+  const trash = memberPage.getByRole('button', { name: /^Remove Make dinner: Falafel wraps by/ })
+  const cancel = memberPage.getByRole('button', { name: 'Cancel' })
+  await trash.waitFor()
+  for (const height of [120, 80, 40, 4]) {
+    if (await cancel.isVisible()) {
+      await cancel.click()
+      await waitOutSecondTap(memberPage)
+    }
+    const move = height - (await roomOverTabs(memberPage, trash))
+    await memberPage.evaluate((distance) => window.scrollBy(0, distance), move)
+    await trash.click()
+    await cancel.waitFor()
+    const room = await roomOverTabs(memberPage, cancel)
+    assert.ok(room >= 0, `the tab bar covers the buttons, ${height} px over it`)
+  }
+
+  await waitOutSecondTap(memberPage)
+  await memberPage.getByRole('button', { name: 'Remove', exact: true }).click()
+  await memberPage
+    .getByRole('status')
+    .filter({ hasText: 'Removed: Make dinner: Falafel wraps' })
+    .waitFor()
+  await memberPage.setViewportSize({ width: 390, height: 844 })
+})
+
+step('the open tab and the picked person show in high contrast', async () => {
+  await memberPage.emulateMedia({ forcedColors: 'active' })
+  const icon = memberPage.getByRole('link', { name: 'Stats', exact: true }).locator('.tab-icon')
+  const everyone = memberPage.locator('.choice').filter({ hasText: 'Everyone' })
+  const openIcon = await icon.screenshot()
+  const pickedPerson = await everyone.screenshot()
+
+  await memberPage.locator('.choice').filter({ hasText: 'You' }).click()
+  assert.ok(!pickedPerson.equals(await everyone.screenshot()), 'a pick looks like no pick')
+  await openTab(memberPage, 'Chores')
+  assert.ok(!openIcon.equals(await icon.screenshot()), 'the open tab looks like the others')
+  await memberPage.emulateMedia({ forcedColors: 'none' })
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

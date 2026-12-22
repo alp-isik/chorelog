@@ -1,7 +1,8 @@
 // "Are you sure?" before a change: what will happen, the action and Cancel.
 // A danger action (remove, leave, delete) gets a red button. The focus
 // moves to the question when it opens: the button that opened it is often
-// gone. The part that shows it moves the focus on when it closes.
+// gone. All of it scrolls into view: near the end of the screen the buttons would
+// open behind the tab bar. The part that shows it moves the focus on when it closes.
 //
 // While the action runs, both buttons stay in place and ignore taps
 // (aria-disabled): a disabled button would drop the focus.
@@ -16,10 +17,12 @@ export default function ConfirmStep({
   onCancel,
 }) {
   const [busy, setBusy] = useState(false)
+  const box = useRef(null)
   const question = useRef(null)
 
   useEffect(() => {
-    question.current.focus()
+    question.current.focus({ preventScroll: true })
+    box.current.scrollIntoView({ block: 'nearest' })
   }, [])
 
   async function handleConfirm() {
@@ -44,7 +47,7 @@ export default function ConfirmStep({
   }
 
   return (
-    <div className="mt-3 rounded-lg border-2 border-ink bg-paper p-4">
+    <div ref={box} className="mt-3 rounded-lg border-2 border-ink bg-paper p-4">
       <p ref={question} tabIndex={-1} className="break-words">
         {children}
       </p>
