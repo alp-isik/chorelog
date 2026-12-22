@@ -510,16 +510,51 @@ describe('a chore with one level', () => {
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
   })
 
-  it('a chore with no ideas opens on the fields, with its points on "Log it"', async () => {
+  it('a chore with no ideas has only the fields, with its points on "Log it"', async () => {
     const { fetchMock, user } = setUp({ tasks: [vacuum] })
 
     const sheet = await openMore(user, vacuum)
-    expect(shownNames()).toEqual(['Your own'])
+    expect(within(sheet).queryByRole('heading', { name: 'What was it?' })).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: 'Your own' })).not.toBeInTheDocument()
     expect(within(sheet).queryByText(/Pick one/)).not.toBeInTheDocument()
     await user.click(button('One more'))
     await user.click(button(/^Log it, \+8\spts$/))
 
     await waitFor(() => expect(logsOf(fetchMock, vacuum)).toEqual([{ quantity: 2 }]))
+  })
+
+  it('gets its first name from an admin, with the pencil', async () => {
+    const { routes, fetchMock, user } = setUp({ user: admin, tasks: [vacuum] })
+    const upstairs = option(70, 'Upstairs', { points: 4 })
+    routes['POST /api/tasks/13/options'] = () => {
+      const task = { ...vacuum, hasOptions: true, membersAddOptions: true, options: [upstairs] }
+      routes['GET /api/tasks'] = { body: { tasks: [task] } }
+      return { status: 201, body: { option: upstairs } }
+    }
+
+    const sheet = await openMore(user, vacuum)
+    expect(within(sheet).queryByRole('button', { name: 'Your own' })).not.toBeInTheDocument()
+    await user.click(button('Edit list'))
+    await user.click(button('Your own'))
+    await user.keyboard('Upstairs')
+    await user.click(button('Add “Upstairs”'))
+
+    await findMessage('status', 'Added Upstairs.')
+    expect(addsOf(fetchMock, vacuum)).toEqual([{ label: 'Upstairs' }])
+    expect(logsOf(fetchMock, vacuum)).toEqual([])
+    expect(await screen.findByRole('button', { name: 'Edit Upstairs' })).toBeInTheDocument()
+    await user.click(button('Stop editing'))
+    expect(button('Upstairs')).toBeInTheDocument()
+  })
+
+  it('a list that is still empty asks everyone for its first name', async () => {
+    const empty = { ...vacuum, hasOptions: true, membersAddOptions: true }
+    const { user } = setUp({ tasks: [empty] })
+
+    const sheet = await openSheet(user, empty)
+
+    expect(within(sheet).getByRole('heading', { name: 'What was it?' })).toBeInTheDocument()
+    expect(shownNames()).toEqual(['Your own'])
   })
 
   it('a fixed list needs a pick, and shows the points on each name when they differ', async () => {

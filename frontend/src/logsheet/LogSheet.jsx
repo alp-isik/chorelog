@@ -101,6 +101,9 @@ export default function LogSheet({
   const isEmpty = names.length === 0 && ideas().length === 0
   // A chore with no names and no ideas: the sheet is for its fields.
   const nothingToPick = isEmpty && !kind
+  // "What was it?" says nothing on a chore like Vacuum. With the pencil it is there, so an
+  // admin can give any chore a list. On a list that is still empty, everyone adds the first name.
+  const asksForName = !nothingToPick || task.hasOptions || editing
 
   function ideas() {
     if (isFixed) {
@@ -361,8 +364,7 @@ export default function LogSheet({
       onBack={kind ? () => goTo(null) : undefined}
       onClose={onClose}
       tools={
-        canEdit &&
-        (names.length > 0 || editing) && (
+        canEdit && (
           <EditSwitch ref={editSwitch} editing={editing} onToggle={() => setEditing((on) => !on)} />
         )
       }
@@ -413,7 +415,7 @@ export default function LogSheet({
 
       <div ref={namesPart} className="scroll-my-3">
         {tiles.length > 0 && <NameTiles options={tiles} {...nameProps} />}
-        {!kind && rest.length === 0 && mayAdd && (
+        {!kind && rest.length === 0 && mayAdd && asksForName && (
           <section className={tiles.length > 0 ? 'mt-5' : 'mt-1'}>
             <h3 className="font-bold">{tiles.length > 0 ? 'Something else?' : 'What was it?'}</h3>
             <ul className="mt-2 flex flex-wrap gap-x-2 gap-y-1.5">{newChips}</ul>
