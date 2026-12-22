@@ -76,7 +76,9 @@ describe('adding a chore', () => {
     routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Lage middag' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Lage middag')
-    expect(screen.getByText(/^A dinner gets its own: kinds like Pasta/)).toBeInTheDocument()
+    const kinds = screen.getByRole('checkbox', { name: 'Ask what the dinner was' })
+    expect(kinds).toBeChecked()
+    expect(kinds).toHaveAccessibleDescription(/^Kinds like Pasta and Soup/)
     await user.type(screen.getByLabelText('Points'), '2')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
@@ -90,6 +92,38 @@ describe('adding a chore', () => {
         options: [],
       }),
     ])
+  })
+
+  it('a chore that only has the word dinner in it says no to the kinds with one tap', async () => {
+    const { routes, fetchMock, user } = setUp()
+    await openNewSheet(user)
+    const added = { task: { id: 30, name: 'Clean up after dinner' } }
+    routes['POST /api/tasks'] = { status: 201, body: added }
+
+    await user.type(await screen.findByLabelText('Name'), 'Clean up after dinner')
+    await user.type(screen.getByLabelText('Points'), '2')
+    await user.click(screen.getByRole('checkbox', { name: 'Ask what the dinner was' }))
+    await user.click(screen.getByRole('button', { name: 'Add chore' }))
+
+    await findMessage('status', 'Added Clean up after dinner.')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    expect(body).toMatchObject({ basePoints: 2, hasOptions: false })
+    expect(body).not.toHaveProperty('withKinds')
+  })
+
+  it('asks about the kinds only for a dinner without a list of its own', async () => {
+    const { user } = setUp()
+    await openNewSheet(user)
+    const kinds = () => screen.queryByRole('checkbox', { name: 'Ask what the dinner was' })
+
+    const name = await screen.findByLabelText('Name')
+    await user.type(name, 'Vacuum')
+    expect(kinds()).not.toBeInTheDocument()
+    await user.clear(name)
+    await user.type(name, 'Make dinner')
+    expect(kinds()).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Has a list to pick from'))
+    expect(kinds()).not.toBeInTheDocument()
   })
 
   it('sends a fixed-points chore in one POST, then closes and says what it added', async () => {

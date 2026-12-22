@@ -1,7 +1,8 @@
 // Admin: the form to add a chore, in the sheet on Chores. The name comes
 // first. The last step, for the few chores that need it, is a list to pick
 // from when you log, like Push, Pull and Legs. The API saves the chore and its list at
-// once. A dinner starts with the kinds of dinner.
+// once. A chore with "dinner" in its name starts with the kinds of dinner, by a tick box that
+// is on: "Clean up after dinner" does not want them.
 
 import { useId, useRef, useState } from 'react'
 import { postOnce } from '../api/postOnce'
@@ -32,13 +33,16 @@ function filledRows(options, basePoints) {
 export default function NewChoreForm({ categories, categoryId, name, onAdded }) {
   const [values, setValues] = useState({ ...emptyChoreValues, categoryId, name })
   const [hasOptions, setHasOptions] = useState(false)
+  const [wantsKinds, setWantsKinds] = useState(true)
   const [options, setOptions] = useState(() => [newOptionRow(), newOptionRow()])
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
   const listHelpId = useId()
+  const kindsHelpId = useId()
   const addOptionButton = useRef(null)
   const rows = filledRows(options, values.basePoints)
-  const withKinds = !hasOptions && isDinner(values.name)
+  const mayHaveKinds = !hasOptions && isDinner(values.name)
+  const withKinds = mayHaveKinds && wantsKinds
 
   function changeValue(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -102,11 +106,23 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
           describedBy={listHelpId}
         />
         <p id={listHelpId} className="mt-1 text-muted">
-          {withKinds
-            ? 'A dinner gets its own: kinds like Pasta and Soup, with your dishes under them.'
-            : 'For the gym: Push, Pull, Legs. You can also add names later, when you log.'}
+          For the gym: Push, Pull, Legs. You can also add names later.
         </p>
       </div>
+
+      {mayHaveKinds && (
+        <div>
+          <CheckboxField
+            label="Ask what the dinner was"
+            checked={wantsKinds}
+            onChange={setWantsKinds}
+            describedBy={kindsHelpId}
+          />
+          <p id={kindsHelpId} className="mt-1 text-muted">
+            Kinds like Pasta and Soup, with your dishes under them.
+          </p>
+        </div>
+      )}
 
       {hasOptions && (
         <fieldset>
