@@ -6,6 +6,7 @@ const { Op } = require('sequelize')
 const { DateTime } = require('luxon')
 const AppError = require('../utils/AppError')
 
+const PERIODS = ['day', 'week', 'month', 'year', 'all', 'range']
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 // Older days are typing mistakes, like older logs. Later ones would run past the
 // dates the database can store (year 9999).
@@ -34,17 +35,12 @@ function isDateText(text) {
   return isRealDay(text)
 }
 
-// "week, month, all or range"
-function listText(words) {
-  return `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`
-}
-
-// Refuse a period that is not in allowed, before any query runs. A range
+// Refuse a period that is not one of PERIODS, before any query runs. A range
 // needs from and to as days ("2026-12-01"), from not after to. Two texts in
 // the same YYYY-MM-DD form sort like their dates.
-function checkPeriod(period, from, to, allowed) {
-  if (!allowed.includes(period)) {
-    throw new AppError(400, `period must be ${listText(allowed)}.`)
+function checkPeriod(period, from, to) {
+  if (!PERIODS.includes(period)) {
+    throw new AppError(400, 'period must be day, week, month, year, all or range.')
   }
   if (period !== 'range') {
     return
