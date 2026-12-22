@@ -1,3 +1,4 @@
+const { format } = require('node:util')
 const { ConnectionRefusedError, DatabaseError } = require('sequelize')
 const { app, request, newAccount, newUser, as, createTask, complete } = require('./helpers')
 const { sequelize } = require('../models')
@@ -107,6 +108,28 @@ describe('when the database is down', () => {
     const res = await request(app).get('/api/tasks').set('Authorization', 'Bearer not-a-real-token')
 
     expect(res.status).toBe(401)
+  })
+})
+
+describe('an error that nobody expected', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  test('answers 500, and neither the answer nor the server log has personal data', async () => {
+    const user = await newUser()
+    const deadlock = new Error('Deadlock found when trying to get lock')
+    deadlock.code = 'ER_LOCK_DEADLOCK'
+    deadlock.sql = 'UPDATE `users` SET `email`=? WHERE `id` = ?'
+    deadlock.parameters = ['secret-person@test.com', 5]
+    const lines = []
+    jest.spyOn(console, 'error').mockImplementation((...args) => lines.push(format(...args)))
+    jest.spyOn(sequelize, 'query').mockRejectedValue(new DatabaseError(deadlock))
+
+    const res = await as(user).get('/api/tasks')
+
+    expect(res.status).toBe(500)
+    expect(res.body).toEqual({ error: 'Something went wrong.' })
+    expect(lines.join('\n')).toContain('Deadlock found')
+    expect(lines.join('\n')).not.toContain('secret-person@test.com')
   })
 })
 

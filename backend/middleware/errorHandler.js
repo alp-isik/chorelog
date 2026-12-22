@@ -10,7 +10,7 @@ const DUPLICATE_MESSAGES = {
 }
 
 // Clear text for values that MySQL refuses, by MySQL's error code. The
-// controllers and models check the input first; this is the safety net.
+// services and models check the input first; this is the safety net.
 const BAD_VALUE_MESSAGES = {
   ER_DATA_TOO_LONG: 'A text value is too long.',
   ER_WARN_DATA_OUT_OF_RANGE: 'A number is too big or too small.',
@@ -88,7 +88,9 @@ function errorHandler(error, req, res, _next) {
     return res.status(503).json({ error: 'The database is not available. Try again later.' })
   }
 
-  console.error(error)
+  // A database error also holds the values of its query, like an email or a password hash:
+  // only its text and its place in the code go to the log.
+  console.error(error instanceof DatabaseError ? error.stack : error)
   res.status(500).json({ error: 'Something went wrong.' })
 }
 
