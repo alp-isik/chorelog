@@ -13,6 +13,9 @@ const {
   setRole,
   makeOwner,
   getPoints,
+  getStreaks,
+  getWinners,
+  getTopChores,
 } = require('../controllers/group')
 const { verifyToken, requireGroup, requireAdmin, requireOwner } = require('../middleware/auth')
 const checkId = require('../middleware/checkId')
@@ -34,10 +37,13 @@ router.use(requireGroup)
 router.get('/', getGroup)
 router.patch('/', requireAdmin, updateGroup)
 router.get('/points', getPoints)
+router.get('/streaks', getStreaks)
+router.get('/winners', getWinners)
 router.patch('/my-color', pickColor)
 router.post('/leave', leaveGroup)
 router.post('/invite-code', requireAdmin, renewInviteCode)
 
+router.get('/members/:id/top-chores', getTopChores)
 router.delete('/members/:id', requireAdmin, removeMember)
 router.patch('/members/:id/role', requireOwner, setRole)
 router.post('/members/:id/make-owner', requireOwner, makeOwner)

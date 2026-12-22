@@ -1,13 +1,13 @@
 // How often each chore was done in a period and by whom, the total of the
 // period before, and the numbers of one chore: who did it last, who did it how
-// often, and its options. A log with an amount of 3 counts as 3. MySQL adds up
-// the amounts (GROUP BY), so a year of logs never leaves the database.
+// often, and its options.
 
 const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
 const { Task, TaskOption, TaskCompletion, Category, User, Group } = require('../models')
 const AppError = require('../utils/AppError')
-const { shownName } = require('../utils/deletedMember')
+const { shownPerson } = require('../utils/shownPerson')
+const { countTimes } = require('./countTimes')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const STEPS = {
@@ -29,19 +29,6 @@ function previousPeriod(period, current, now, timeZone) {
   const until = DateTime.fromJSDate(current.until ?? now, { zone: timeZone })
   const step = period === 'range' ? until.diff(since, 'days') : STEPS[period]
   return { since: since.minus(step).toJSDate(), until: until.minus(step).toJSDate() }
-}
-
-// How often the household's chores were done, per key. With the keys taskId and
-// userId: [{ taskId, userId, times }].
-async function countTimes(groupId, where, keys) {
-  const rows = await TaskCompletion.findAll({
-    attributes: [...keys, [fn('SUM', col('TaskCompletion.quantity')), 'times']],
-    where,
-    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
-    group: keys.map((key) => `TaskCompletion.${key}`),
-    raw: true,
-  })
-  return rows.map((row) => ({ ...row, times: Number(row.times) }))
 }
 
 // The times of the rows that match, added up.
@@ -196,18 +183,11 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
     order: [['id', 'ASC']],
   })
 
-  const people = users.map((user) => {
-    const isMember = user.isActive && user.groupId === groupId
-    return {
-      id: user.id,
-      username: shownName(user),
-      isMember,
-      // The color of someone who left is free again, or has a new owner.
-      color: isMember ? user.color : null,
-      lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
-      times: sumTimes(rows, (row) => row.userId === user.id),
-    }
-  })
+  const people = users.map((user) => ({
+    ...shownPerson(user, groupId),
+    lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
+    times: sumTimes(rows, (row) => row.userId === user.id),
+  }))
 
   return {
     chore: { id: task.id, name: task.name, isActive: task.isActive, category: task.category },

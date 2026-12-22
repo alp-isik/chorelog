@@ -4,7 +4,7 @@
 const { Op } = require('sequelize')
 const { Task, TaskCompletion, User } = require('../models')
 const AppError = require('../utils/AppError')
-const { shownName } = require('../utils/deletedMember')
+const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
 const { optionWithKind, withPoints } = require('./points')
 

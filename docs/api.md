@@ -19,6 +19,7 @@ A REST API in Express 5 on MySQL. First its rules, then every endpoint. How to s
 - **Stats in SQL.** MySQL adds up how often each chore was done, and on the page of a chore per person and option (GROUP BY), so a year of logs never goes to the phone. The period before has the same length: today so far is compared with yesterday up to the same time, and this week so far with last week up to the same day and time. With no log before the period, there is nothing to compare.
 - **Logs page by page.** 30 logs at a time, newest first. The next page starts after the last log you have, not at a number, so a new log or an undo in between never skips or repeats one.
 - **Points totals.** Points per member for all time, this month, this week, today or a range of days. Today starts at midnight and the week on Monday, in the household's time zone, so everyone sees the same scoreboard, also when one of them travels.
+- **Streaks and winners.** The days in a row of each person, and who won each past month, come from the logs on each read. MySQL groups the logs by the day of the household (it gets the clock changes of the time zone as numbers), so years of logs never leave the database. A new household starts from zero.
 - **Live points.** Points are never stored. They are calculated on each read: points x priority (1, 2 or 3) x quantity. If an admin changes a task's points, the history follows.
 - **Archive, don't delete.** Tasks, options and users are archived so that old completions keep their points. A task can be deleted for good only after it is archived, and only by the owner, who types its name to confirm.
 - **Health check.** `GET /api/health` reports the status, the version, the uptime and whether the database answers (503 if it does not).
@@ -44,6 +45,9 @@ All routes start with `/api`. All of them except register, login, the name behin
 | GET | `/group` | member | Show the household and its members, with the role and the color of each (the code only for admins) |
 | PATCH | `/group` | admin | Rename the household or change its time zone |
 | GET | `/group/points?period=week` | member | Points, role and color per member, highest first. `period` is `week` (default), `day` (today), `month`, `year`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the household's time zone, in the years 2000 to 2999) |
+| GET | `/group/streaks` | member | The streak of each member: `streak` (the days in a row with a log now; today does not break it until it is over), `longest` (the most ever) and `days`, the last 7 days, today last (`day` and `logged`). A day is a day in the household's time zone |
+| GET | `/group/winners` | member | Who had the most points in each month that is over, newest first: `month` (`2026-11`), `points`, and `winners` with more than one person after a tie. A month in which nobody got points is left out. Someone who left has `isMember: false` and `color: null` |
+| GET | `/group/members/:id/top-chores?period=week` | member | The 3 chores that gave a member the most points in a period (the same periods as the points): `name`, `times` and `points`. 404 for someone who is not in the household |
 | PATCH | `/group/my-color` | member | Pick my color: `color` is `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `teal` or `brown`. 409 when someone else in the household has it |
 | POST | `/group/leave` | member | Leave the household (an owner with others must hand it over first) |
 | POST | `/group/invite-code` | admin | Make a new invite code |
@@ -54,7 +58,7 @@ All routes start with `/api`. All of them except register, login, the name behin
 | POST | `/categories` | admin | Add a category. `picture` (optional) is the name of a picture in the library, like `dog` (`backend/data/categoryPictures.js`), or `null`: then the app picks one by the name |
 | PATCH | `/categories/:id` | admin | Change the name or the picture of a category. Only the fields that are sent change |
 | DELETE | `/categories/:id` | admin | Delete a category. Its tasks stay, with no category |
-| GET | `/tasks` | member | List the active tasks with their options, when each was last logged, who logged the task last, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone). Each option has `timesLately`: how often it was picked in the last 90 days |
+| GET | `/tasks` | member | List the active tasks with their options, when each task was last logged and by whom, and how often it was done today (`timesToday`, a quantity of 3 counts as 3, in the household's time zone). Each option has `timesLately`: how often it was picked in the last 90 days |
 | GET | `/tasks/archived` | admin | List the archived tasks |
 | POST | `/tasks` | admin | Add a task. `withKinds: true` gives a task where members add options the kinds of dinner, with its options under them. `requestId` (optional) is a random text for this new task: sent again, it gives back the first one |
 | PATCH | `/tasks/:id` | admin | Change a task. Only the fields that are sent change |

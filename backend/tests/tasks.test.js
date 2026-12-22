@@ -166,7 +166,7 @@ describe('listing tasks', () => {
     expect(res.body.tasks[1].category.name).toBe('Kitchen')
   })
 
-  test('says when each task and each option was last logged, by anyone', async () => {
+  test('says when each task was last logged, by anyone, with any option', async () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
@@ -191,10 +191,6 @@ describe('listing tasks', () => {
 
     expect(tasks.find((task) => task.id === dust.id).lastLoggedAt).toBeNull()
     expect(listedGym.lastLoggedAt).toBe('2026-10-03T08:00:00.000Z')
-    expect(listedGym.options.map((option) => option.lastLoggedAt)).toEqual([
-      '2026-10-03T08:00:00.000Z',
-      '2026-10-02T08:00:00.000Z',
-    ])
   })
 })
 

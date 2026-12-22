@@ -36,8 +36,8 @@ const TaskCompletion = sequelize.define(
     tableName: 'task_completions',
     timestamps: true,
     defaultScope: hideRequestId,
-    // The chore list asks for the last log of each chore and option
-    // (services/lastLogs.js): this index answers it without reading the rows.
+    // The chore list asks for the last log of each chore (services/lastLogs.js): this
+    // index answers it without reading the rows.
     indexes: [
       { name: 'task_completions_last_log', fields: ['taskId', 'selectedOptionId', 'completedAt'] },
       {

@@ -1,7 +1,9 @@
 const colorService = require('../services/colors')
 const groupService = require('../services/group')
 const memberService = require('../services/members')
-const { pointsPerMember } = require('../services/points')
+const { pointsPerMember, topChores } = require('../services/points')
+const { streaksPerMember } = require('../services/streaks')
+const { winnersPerMonth } = require('../services/winners')
 
 function groupSummary(group) {
   return { id: group.id, name: group.name, timeZone: group.timeZone }
@@ -101,14 +103,32 @@ async function makeOwner(req, res) {
 // GET /api/group/points?period=day|week|month|year|all
 // GET /api/group/points?period=range&from=2026-12-01&to=2026-12-07
 async function getPoints(req, res) {
-  const points = await pointsPerMember(
-    req.user.groupId,
-    req.query.period,
-    req.query.from,
-    req.query.to,
-  )
+  const { period, from, to } = req.query
+  const points = await pointsPerMember(req.user.groupId, period, from, to)
 
   res.json(points)
+}
+
+// GET /api/group/streaks
+async function getStreaks(req, res) {
+  const streaks = await streaksPerMember(req.user.groupId)
+
+  res.json(streaks)
+}
+
+// GET /api/group/winners
+async function getWinners(req, res) {
+  const winners = await winnersPerMonth(req.user.groupId)
+
+  res.json(winners)
+}
+
+// GET /api/group/members/:id/top-chores?period=month (the same periods as the points)
+async function getTopChores(req, res) {
+  const { period, from, to } = req.query
+  const top = await topChores(req.user.groupId, req.params.id, period, from, to)
+
+  res.json(top)
 }
 
 module.exports = {
@@ -124,4 +144,7 @@ module.exports = {
   setRole,
   makeOwner,
   getPoints,
+  getStreaks,
+  getWinners,
+  getTopChores,
 }

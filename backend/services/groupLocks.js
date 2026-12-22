@@ -3,7 +3,7 @@
 
 const { User, Group } = require('../models')
 const AppError = require('../utils/AppError')
-const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
+const { isAdminRole, ADMIN_ONLY, OWNER_ONLY, NOT_IN_HOUSEHOLD } = require('../utils/roles')
 
 // Every change to who is in a household, or to their role, starts by
 // locking the household's row (SELECT ... FOR UPDATE). Two changes to the
@@ -69,7 +69,7 @@ async function lockMember(targetId, groupId, transaction) {
     transaction,
   })
   if (!member) {
-    throw new AppError(404, 'That person is not in your household.')
+    throw new AppError(404, NOT_IN_HOUSEHOLD)
   }
   return member
 }

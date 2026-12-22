@@ -4,7 +4,7 @@
 const { Op, fn, col } = require('sequelize')
 const { DateTime } = require('luxon')
 const { TaskCompletion, User } = require('../models')
-const { shownName } = require('../utils/deletedMember')
+const { shownName } = require('../utils/shownPerson')
 const { readPeriod } = require('./period')
 const { toTaskResponse } = require('./points')
 
@@ -66,13 +66,11 @@ async function readLastAndToday(taskTimes, startOfToday) {
   return { lastLoggers, timesToday }
 }
 
-// The tasks as JSON, each task and option with lastLoggedAt: the time of
-// its last log in the household, or null. The app sorts by it for "Not
-// done in a while". Each task also has
+// The tasks as JSON, each with lastLoggedAt: the time of its last log in the
+// household, or null. The app sorts by it for "Not done in a while". Each task also has
 // lastLoggedBy, the person of that log, or null, and timesToday, how often
 // the household did it today, in its own time zone. Each option has timesLately, how
-// often it was picked in the last 90 days. The first query gives one
-// row per task and option: the task's time is the latest of its rows.
+// often it was picked in the last 90 days.
 // tasks: read with their options and the time zone of their group, which the
 // answer leaves out.
 async function withLastLogs(tasks) {
@@ -80,22 +78,12 @@ async function withLastLogs(tasks) {
     return []
   }
   const lastLogs = await TaskCompletion.findAll({
-    attributes: ['taskId', 'selectedOptionId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
+    attributes: ['taskId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
     where: { taskId: tasks.map((task) => task.id) },
-    group: ['taskId', 'selectedOptionId'],
+    group: ['taskId'],
     raw: true,
   })
-  const taskTimes = new Map()
-  const optionTimes = new Map()
-  for (const log of lastLogs) {
-    const time = new Date(log.lastLoggedAt)
-    if (!taskTimes.has(log.taskId) || time > taskTimes.get(log.taskId)) {
-      taskTimes.set(log.taskId, time)
-    }
-    if (log.selectedOptionId !== null) {
-      optionTimes.set(log.selectedOptionId, time)
-    }
-  }
+  const taskTimes = new Map(lastLogs.map((log) => [log.taskId, new Date(log.lastLoggedAt)]))
 
   const { timeZone } = tasks[0].group
   const today = readPeriod('day', null, null, timeZone)
@@ -112,7 +100,6 @@ async function withLastLogs(tasks) {
     json.timesToday = timesToday.get(task.id) ?? 0
     json.options = json.options.map((option) => ({
       ...option,
-      lastLoggedAt: optionTimes.get(option.id) ?? null,
       timesLately: timesLately.get(option.id) ?? 0,
     }))
     return json

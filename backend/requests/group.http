@@ -114,6 +114,18 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/group/points?period=range&from=2026-12-01&to=2026-12-07
 Authorization: Bearer {{token}}
 
+### The streak of everyone, their longest one and their last 7 days
+GET {{baseUrl}}/group/streaks
+Authorization: Bearer {{token}}
+
+### Who won each past month
+GET {{baseUrl}}/group/winners
+Authorization: Bearer {{token}}
+
+### The 3 chores that gave the member the most points this month
+GET {{baseUrl}}/group/members/{{memberId}}/top-chores?period=month
+Authorization: Bearer {{token}}
+
 
 ###############################################
 # ROLES AND MEMBERS

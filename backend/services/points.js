@@ -1,9 +1,15 @@
-// The points of a log, and the points of each person in a period.
+// The points of a log, the points of each person in a period, and the chores that gave a
+// person the most.
 
-const { Task, TaskOption, TaskCompletion, User, Group } = require('../models')
+const { Task, TaskOption, User, Group } = require('../models')
+const AppError = require('../utils/AppError')
+const { NOT_IN_HOUSEHOLD } = require('../utils/roles')
+const { parseId } = require('../utils/wholeNumber')
+const { countTimes } = require('./countTimes')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
+const TOP_CHORES = 3
 
 // The points of an option before the priority: its own, or those of its kind, or of
 // the chore. option: with its parent, when it has one.
@@ -37,18 +43,19 @@ function toOptionResponse(task, option) {
   return { ...fields, points: optionPoints(task, option) }
 }
 
-// The options of a chore as the API sends them. options: all of them, as plain objects.
-function toOptionResponses(task, options) {
-  return options.map((option) => {
-    const parent = options.find((other) => other.id === option.parentId)
-    return toOptionResponse(task, { ...option, parent })
-  })
+// options: all of a chore, as plain objects. Gives each one the kind it is under.
+function withParents(options) {
+  return options.map((option) => ({
+    ...option,
+    parent: options.find((other) => other.id === option.parentId),
+  }))
 }
 
 // A chore as the API sends it. task: read with its options.
 function toTaskResponse(task) {
   const json = task.toJSON()
-  return { ...json, options: toOptionResponses(json, json.options) }
+  const options = withParents(json.options).map((option) => toOptionResponse(json, option))
+  return { ...json, options }
 }
 
 // The only place where points are calculated. They are never stored.
@@ -65,6 +72,31 @@ function withPoints(completion) {
     json.option = toOptionResponse(json.task, json.option)
   }
   return json
+}
+
+// The points of the logs that match, per chore and per key: [{ ...the keys, task, times,
+// points }]. keys: as in countTimes. MySQL adds up the amounts of each chore and option,
+// and calculatePoints turns each sum into points.
+async function countPoints(groupId, where, keys) {
+  const rows = await countTimes(groupId, where, [...keys, 'taskId', 'selectedOptionId'])
+  const tasks = await Task.findAll({
+    where: { groupId, id: [...new Set(rows.map((row) => row.taskId))] },
+    include: [{ model: TaskOption, as: 'options' }],
+  })
+  const chores = new Map()
+  for (const task of tasks.map((found) => found.toJSON())) {
+    const options = new Map(withParents(task.options).map((option) => [option.id, option]))
+    chores.set(task.id, { task, options })
+  }
+
+  // A chore that was deleted between the two queries took its logs along.
+  return rows
+    .filter((row) => chores.has(row.taskId))
+    .map(({ taskId, selectedOptionId, ...row }) => {
+      const { task, options } = chores.get(taskId)
+      const option = options.get(selectedOptionId) ?? null
+      return { ...row, task, points: calculatePoints(task, option, row.times) }
+    })
 }
 
 // Points per current member, with their role and color, since the start of today,
@@ -85,17 +117,12 @@ async function pointsPerMember(groupId, period = 'week', from = null, to = null)
   const range = readPeriod(period, from, to, group.timeZone)
 
   // Only the current members' logs, and only in the period.
-  // Only the task and the option with its kind are joined: they are all the points need.
   const where = { userId: members.map((member) => member.id), ...completedAtWhere(range) }
-  const completions = await TaskCompletion.findAll({
-    where,
-    include: [{ model: Task, as: 'task', where: { groupId } }, optionWithKind],
-  })
+  const rows = await countPoints(groupId, where, ['userId'])
 
   const pointsByUser = new Map()
-  for (const completion of completions.map(withPoints)) {
-    const sum = pointsByUser.get(completion.userId) ?? 0
-    pointsByUser.set(completion.userId, sum + completion.pointsEarned)
+  for (const { userId, points } of rows) {
+    pointsByUser.set(userId, (pointsByUser.get(userId) ?? 0) + points)
   }
 
   const totals = members.map((member) => ({
@@ -111,6 +138,36 @@ async function pointsPerMember(groupId, period = 'week', from = null, to = null)
   return { period, ...range, timeZone: group.timeZone, members: totals }
 }
 
+// The 3 chores that gave a member the most points in a period, the same periods as above:
+// chores: [{ id, name, times, points }]. Archived ones count too, chores for 0 points do not.
+async function topChores(groupId, userId, period = 'week', from = null, to = null) {
+  checkPeriod(period, from, to)
+
+  const [group, member] = await Promise.all([
+    Group.findByPk(groupId),
+    User.findOne({ where: { id: parseId(userId), groupId, isActive: true }, attributes: ['id'] }),
+  ])
+  if (!member) {
+    throw new AppError(404, NOT_IN_HOUSEHOLD)
+  }
+  const range = readPeriod(period, from, to, group.timeZone)
+  const rows = await countPoints(groupId, { userId: member.id, ...completedAtWhere(range) }, [])
+
+  const chores = new Map()
+  for (const { task, times, points } of rows) {
+    const chore = chores.get(task.id) ?? { id: task.id, name: task.name, times: 0, points: 0 }
+    chore.times += times
+    chore.points += points
+    chores.set(task.id, chore)
+  }
+  const top = [...chores.values()]
+    .filter((chore) => chore.points > 0)
+    .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
+    .slice(0, TOP_CHORES)
+
+  return { period, ...range, timeZone: group.timeZone, chores: top }
+}
+
 module.exports = {
   optionPoints,
   pointsFields,
@@ -118,5 +175,7 @@ module.exports = {
   toOptionResponse,
   toTaskResponse,
   withPoints,
+  countPoints,
   pointsPerMember,
+  topChores,
 }
