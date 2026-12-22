@@ -273,6 +273,26 @@ describe('me', () => {
     expect(res.body.error).toBe('Username must be text.')
   })
 
+  test('a new name never comes back into an account deleted at the same moment', async () => {
+    const user = await newAccount()
+    let deleting
+    User.addHook('beforeUpdate', 'deleteAtTheSameMoment', async () => {
+      User.removeHook('beforeUpdate', 'deleteAtTheSameMoment')
+      deleting = as(user)
+        .delete('/api/auth/me')
+        .send({ currentPassword: user.password })
+        .then((res) => res)
+      // Time for the delete to finish, if nothing holds it back.
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+
+    await as(user).patch('/api/auth/me').send({ username: 'Real name' })
+    const deleted = await deleting
+
+    expect(deleted.status).toBe(204)
+    expect((await User.findByPk(user.id)).username).toBe('Deleted member')
+  })
+
   test("username can't be only spaces", async () => {
     const user = await newUser()
 

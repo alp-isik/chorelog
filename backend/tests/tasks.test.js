@@ -374,6 +374,21 @@ describe('updating a task', () => {
     expect(res.body.task.categoryId).toBeNull()
   })
 
+  // Each change holds a database connection while it waits for its turn. One that
+  // needed a second connection would wait for a free one forever.
+  test('many changes of the category at the same moment all work', async () => {
+    const { body } = await as(admin).post('/api/categories').send({ name: 'All at once' })
+    const task = await createTask(admin, { name: 'Moved often', basePoints: 1 })
+
+    const answers = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        as(admin).patch(`/api/tasks/${task.id}`).send({ categoryId: body.category.id }),
+      ),
+    )
+
+    expect(answers.map((res) => res.status)).toEqual(Array(8).fill(200))
+  })
+
   test("another group's task is not found", async () => {
     const outsider = await newUser('outsider')
     const task = await createTask(admin, { name: 'Mine', basePoints: 1 })
