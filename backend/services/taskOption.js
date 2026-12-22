@@ -1,4 +1,9 @@
 // The options of a chore: adding, changing and removing the names on its list.
+//
+// Every change to an option runs in a transaction that first locks the
+// household row, like the member changes in members.js. Two at the
+// same time then run one after the other, so the second one sees what the
+// first one saved. Logs never lock the household, so they don't wait.
 
 const { sequelize, TaskOption, TaskCompletion } = require('../models')
 const AppError = require('../utils/AppError')
@@ -24,11 +29,6 @@ function findOption(optionId, options) {
 function answerOf(option, task, kind) {
   return toOptionResponse(task, { ...option.toJSON(), parent: kind })
 }
-
-// Every change to an option runs in a transaction that first locks the
-// household row, like the member changes in members.js. Two at the
-// same time then run one after the other, so the second one sees what the
-// first one saved. Logs never lock the household, so they don't wait.
 
 // A member may add an option only to a chore that allows it (membersAddOptions), or
 // that has no list yet, and only without points. An admin may add to any chore, with
