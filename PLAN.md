@@ -17,6 +17,7 @@ Nothing is half done: everything on `main` works. The next step is a pick from "
 - **Not checked yet:** a real screen reader (NVDA).
 - **The first open of Points** has one frame of 50 to 80 ms on a slow phone, and the floor is 17. It is the first layout of all its text. Without the note, the podium, the cards or the second font it stays the same, so there is no cheap fix.
 - **A GIF in the README** when the look is final: a log, the points that change, and Undo.
+- **A reminder in the evening**, after the deploy, to log what you did: one push message a day at an hour you pick, only when you logged nothing that day, off until you turn it on. It needs the app online (https), and on an iPhone the app on the home screen.
 
 ## Before a deploy
 
@@ -37,7 +38,6 @@ Nothing is half done: everything on `main` works. The next step is a pick from "
 - **A calendar of gym days**, and a card with the year in review.
 - **A short celebration** when you win a prize.
 - **Flag unfair points:** a member says why, and an admin changes them or answers.
-- **A reminder** for a chore.
 - **A note to the person** whose log an admin removed.
 - **Grey shapes while a page loads**, where a load takes longer than a flash.
 - **Before and after photos** on a log. Needs uploads, storage and size limits.
