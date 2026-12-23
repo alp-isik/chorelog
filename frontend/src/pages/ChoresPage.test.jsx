@@ -223,6 +223,27 @@ describe('chore list', () => {
   })
 })
 
+describe('a tap on the open Chores tab', () => {
+  it('loads the list and the points again, and leaves the search as it is', async () => {
+    const { routes, fetchMock, user } = setUp({ tasks: [dishes] })
+    await user.type(await openSearch(user), 'dish')
+    const loads = pointsLoadCount(fetchMock)
+
+    const loggedByMia = {
+      ...dishes,
+      lastLoggedAt: new Date().toISOString(),
+      lastLoggedBy: mia,
+      timesToday: 1,
+    }
+    routes['GET /api/tasks'] = { body: { tasks: [loggedByMia] } }
+    await user.click(screen.getByRole('link', { name: 'Chores' }))
+
+    expect(await screen.findByRole('link', { name: /done today by Mia/ })).toBeInTheDocument()
+    expect(pointsLoadCount(fetchMock)).toBe(loads + 1)
+    expect(screen.getByRole('searchbox', { name: 'Search chores' })).toHaveValue('dish')
+  })
+})
+
 describe('your usual', () => {
   // Alp: Dishes 3 times, Dust and Fix something twice, Gym once. Mia: Gym 5 times.
   const dust = { ...dishes, id: 16, name: 'Dust' }

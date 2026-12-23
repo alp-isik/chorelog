@@ -10,7 +10,7 @@
 // After a log the search field is empty again, and the found chores stay, so Undo stays
 // in view.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import AddChore from '../admin/AddChore'
@@ -88,6 +88,16 @@ export default function ChoresPage() {
       navigate('/', { replace: true })
     }
   }, [openedByAddress, navigate])
+
+  // A tap on the open tab, or on the logo, gives this page a new key: the list loads again.
+  const shownKey = useRef(location.key)
+  const handleOpenTabTap = useEffectEvent(reloadList)
+  useEffect(() => {
+    if (shownKey.current !== location.key) {
+      shownKey.current = location.key
+      handleOpenTabTap()
+    }
+  }, [location.key])
 
   function pickPointsPeriod(value) {
     setPointsPeriod(value)
