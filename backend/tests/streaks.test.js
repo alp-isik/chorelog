@@ -9,6 +9,10 @@ const {
   complete,
   fakeClock,
 } = require('./helpers')
+const { DateTime } = require('luxon')
+const { TaskCompletion } = require('../models')
+const { countTimes } = require('../services/countTimes')
+const { householdDay } = require('../services/householdDays')
 
 // The streaks of the household: GET /api/group/streaks. The expected numbers are counted by
 // hand on the calendar.
@@ -165,5 +169,81 @@ describe('streaks: days in a row with a log', () => {
     expect(res.body.members).toEqual([expect.objectContaining({ id: owner.id, longest: 0 })])
     expect(noLogin.status).toBe(401)
     expect(noHousehold.status).toBe(403)
+  })
+})
+
+// The days come from SQL. Luxon knows the day of each single log, so the two are compared.
+describe('the day of a log, over many years and clock changes', () => {
+  // The days around some clock changes: Oslo, half an hour on Lord Howe, Ramadan in Morocco,
+  // two in 8 days in Recife, and one at a minute past midnight in St John's.
+  const CHANGES = [
+    '2000-03-26',
+    '2000-10-08',
+    '2000-10-15',
+    '2009-11-01',
+    '2016-04-03',
+    '2019-05-05',
+    '2019-06-09',
+    '2026-10-25',
+  ]
+  const ZONES = [
+    'Europe/Oslo',
+    'America/New_York',
+    'America/St_Johns',
+    'America/Recife',
+    'Africa/Casablanca',
+    'Australia/Lord_Howe',
+    'Asia/Kathmandu',
+    'UTC',
+  ]
+  const START = Date.parse('2000-01-01T00:00:00Z')
+  const HOUR = 60 * 60 * 1000
+
+  // Up to 36 hours around each change, and on any day since 2000.
+  function randomMoments() {
+    const between = (from, to) => new Date(from + Math.floor(Math.random() * (to - from)))
+    const nearChanges = CHANGES.flatMap((day) => {
+      const midnight = Date.parse(`${day}T00:00:00Z`)
+      return Array.from({ length: 25 }, () => between(midnight - 24 * HOUR, midnight + 36 * HOUR))
+    })
+    const anyDay = Array.from({ length: 200 }, () => between(START, Date.now()))
+    // Whole seconds: the column has no more.
+    return [...nearChanges, ...anyDay].map((moment) => new Date(moment.setMilliseconds(0)))
+  }
+
+  test.each(ZONES)('is the one of the calendar in %s', async (timeZone) => {
+    const owner = await newUser('Mia')
+    await as(owner).patch('/api/group').send({ timeZone })
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const moments = randomMoments()
+    await TaskCompletion.bulkCreate(
+      moments.map((completedAt) => ({ taskId: task.id, userId: owner.id, completedAt })),
+    )
+
+    const key = await householdDay(owner.groupId, timeZone, 'day')
+    const rows = await countTimes(owner.groupId, {}, ['completedAt', key])
+
+    const wrong = rows.filter(
+      ({ completedAt, day }) =>
+        DateTime.fromJSDate(completedAt, { zone: timeZone }).toISODate() !== day,
+    )
+    expect(rows.length).toBeGreaterThan(390)
+    expect(wrong).toEqual([])
+  })
+
+  test('is found fast, also with one log in the year 2000', async () => {
+    const owner = await newUser('Mia')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await complete(owner, task, { completedAt: '2000-01-02T12:00:00Z' })
+
+    const times = []
+    for (let i = 0; i < 8; i += 1) {
+      const start = performance.now()
+      await householdDay(owner.groupId, 'Europe/Oslo', 'day')
+      times.push(performance.now() - start)
+    }
+
+    // The fastest try, so a busy computer does not fail it: about 5 ms. Day by day it was 80.
+    expect(Math.min(...times)).toBeLessThan(35)
   })
 })
