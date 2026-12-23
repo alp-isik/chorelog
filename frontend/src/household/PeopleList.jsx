@@ -1,34 +1,68 @@
 // The other people in the household, each with their color, name and role. A tap anywhere on a
-// row opens a sheet with what the user may do with that person: the button is the name, and
-// it covers the row. Where there is nothing to do, the row is only text, with no arrow. The
-// API checks the same rules.
+// row opens what the user may do with that person, right under the name, and a second tap
+// closes it: the button is the name, and it covers the row. One person is open at a time.
+// Where there is nothing to do, the row is only text, with no arrow. The API checks the same
+// rules.
 
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ROLE_NAMES } from '../auth/roles'
-import { ForwardIcon } from '../components/icons'
+import { FoldIcon } from '../components/icons'
+import { useMessages } from '../messages/messages'
 import PersonMark from '../people/PersonMark'
 import { ACTIONS, actionsFor } from './memberActions'
-import PersonSheet from './PersonSheet'
+import PersonActions from './PersonActions'
 
 // members: [{ id, username, role, color }], everyone from /group. me: the user, who has their
 // own card above this list. focusAfterChange: the heading that takes the focus after a change.
 export default function PeopleList({ members, me, focusAfterChange, onChanged }) {
-  // The person whose sheet is open, as they were when it opened, or null.
-  const [picked, setPicked] = useState(null)
+  // The person who is open, or null.
+  const [open, setOpen] = useState(null)
+  const { showBriefly } = useMessages()
+  const rows = useRef({})
   const others = members.filter((member) => member.id !== me.id)
 
-  // Closes the sheet of this person only: after a slow save, another one may
-  // be open.
-  function closeSheet(member) {
-    flushSync(() => setPicked((current) => (current === member ? null : current)))
-    // The row went away while the sheet was open, with the button that had the focus.
-    if (document.activeElement === document.body) {
-      focusAfterChange.current?.focus({ preventScroll: true })
+  // Without a jump to the top.
+  function focusHeading() {
+    focusAfterChange.current?.focus({ preventScroll: true })
+  }
+
+  // The list came again, and the open person is gone from it.
+  const isGone = open !== null && others.every((member) => member.id !== open.id)
+  const goneName = isGone ? open.username : null
+  useEffect(() => {
+    if (goneName !== null) {
+      showBriefly(`${goneName} is not in the household any more.`)
+    }
+  }, [goneName, showBriefly])
+
+  // A new list can take the button away that had the focus.
+  const takeUpFocus = useEffectEvent(() => {
+    if (open !== null && document.activeElement === document.body) {
+      focusHeading()
+    }
+  })
+  useEffect(() => takeUpFocus(), [members, me])
+
+  function toggle(member) {
+    const row = rows.current[member.id]
+    const top = row.getBoundingClientRect().top
+    flushSync(() => setOpen((current) => (current?.id === member.id ? null : member)))
+    // Another person who closes above takes room away: this one stays under the finger.
+    window.scrollBy(0, row.getBoundingClientRect().top - top)
+    row.scrollIntoView({ block: 'nearest' })
+  }
+
+  // Closes this person only: after a slow save, another one may be open, with the focus.
+  function closeAfterChange(member) {
+    const hadFocus = rows.current[member.id]?.contains(document.activeElement)
+    flushSync(() => setOpen((current) => (current?.id === member.id ? null : current)))
+    if (hadFocus || document.activeElement === document.body) {
+      focusHeading()
     }
   }
 
-  // Throws when it failed, and the sheet shows the error. Someone who is gone
+  // Throws when it failed, and the error shows under the person. Someone who is gone
   // already needs no change: then the API's text says that.
   async function runAction(member, key) {
     const { request, done } = ACTIONS[key]
@@ -44,52 +78,57 @@ export default function PeopleList({ members, me, focusAfterChange, onChanged })
       }
       message = error.message
     }
-    closeSheet(member)
-    // A change can take the row away, with its button: the focus moves to the
-    // heading, without a jump to the top.
-    focusAfterChange.current?.focus({ preventScroll: true })
+    closeAfterChange(member)
     onChanged({ changedMe, message })
   }
 
   return (
-    <>
-      <ul aria-label="At home" className="@container mt-1 divide-y-2 divide-ink/15">
-        {others.map((member) => (
-          <PersonRow
+    <ul aria-label="At home" className="@container mt-1 divide-y-2 divide-ink/15">
+      {others.map((member) => {
+        const actions = actionsFor(me, member)
+        const isOpen = open?.id === member.id
+        return (
+          <li
             key={member.id}
-            member={member}
-            members={members}
-            canManage={actionsFor(me, member).length > 0}
-            onOpen={() => setPicked(member)}
-          />
-        ))}
-      </ul>
-      {picked && (
-        <PersonSheet
-          member={picked}
-          actions={actionsFor(me, picked)}
-          onAction={(key) => runAction(picked, key)}
-          onClose={() => closeSheet(picked)}
-        />
-      )}
-    </>
+            ref={(row) => {
+              rows.current[member.id] = row
+            }}
+          >
+            <PersonRow
+              member={member}
+              members={members}
+              canManage={actions.length > 0}
+              isOpen={isOpen}
+              onToggle={() => toggle(member)}
+            />
+            {isOpen && (
+              <PersonActions
+                name={member.username}
+                actions={actions}
+                onAction={(key) => runAction(member, key)}
+              />
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
-function PersonRow({ member, members, canManage, onOpen }) {
+function PersonRow({ member, members, canManage, isOpen, onToggle }) {
   const nameStyle = 'block max-w-full font-marker text-lg leading-snug font-bold break-words'
 
   return (
-    <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 has-[button:focus-visible]:outline-3 has-[button:focus-visible]:outline-marker has-[button:hover]:bg-ink/5">
+    <div className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 has-[button:focus-visible]:outline-3 has-[button:focus-visible]:outline-marker has-[button:hover]:bg-ink/5">
       <PersonMark person={member} members={members} className="size-9" />
       {/* With large text, the name has no room beside the mark: it goes under it. */}
       <div className="min-w-0 flex-1 @max-[12rem]:order-last @max-[12rem]:basis-full">
         {canManage ? (
           <button
             type="button"
-            onClick={onOpen}
+            onClick={onToggle}
             aria-label={`Manage ${member.username}`}
-            aria-haspopup="dialog"
+            aria-expanded={isOpen}
             title={`Manage ${member.username}`}
             className={`${nameStyle} text-left after:absolute after:inset-0 focus-visible:outline-none`}
           >
@@ -102,9 +141,9 @@ function PersonRow({ member, members, canManage, onOpen }) {
       </div>
       {canManage && (
         <span className="-mr-1 @max-[12rem]:ml-auto">
-          <ForwardIcon />
+          <FoldIcon open={isOpen} />
         </span>
       )}
-    </li>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 // The People page, tab 4: you on top with your color, then everyone at home with their role
-// and what the user may do with them. The plus over them invites someone; for someone who is
-// alone it is a big button in words. The gear opens the settings (SettingsPage). The points and the streaks are on Points: each fact shows in
-// one place.
+// and what the user may do with them, and the button that invites someone. The gear opens the
+// settings (SettingsPage). The points and the streaks are on Points: each fact shows in one
+// place.
 
 import { useRef } from 'react'
 import { Link } from 'react-router'
@@ -63,7 +63,7 @@ export default function PeoplePage() {
             To invite someone, ask {adminNames(members)}.
           </p>
         )}
-        {isAlone && isAdmin(user) && <InviteButton household={household} />}
+        {isAdmin(user) && <InviteButton household={household} />}
       </>
     )
   }
@@ -96,17 +96,9 @@ export default function PeoplePage() {
       <YouCard household={household} />
 
       <section className="card mt-4">
-        {/* As high as the plus, so the list stays in its place when it comes. */}
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <h2
-            ref={homeHeading}
-            tabIndex={-1}
-            className="min-w-0 font-marker text-2xl font-bold break-words"
-          >
-            {user.group.name}
-          </h2>
-          {members && !isAlone && isAdmin(user) && <InviteButton household={household} round />}
-        </div>
+        <h2 ref={homeHeading} tabIndex={-1} className="font-marker text-2xl font-bold break-words">
+          {user.group.name}
+        </h2>
         {peopleAtHome()}
       </section>
     </main>
