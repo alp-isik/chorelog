@@ -7,7 +7,7 @@ const TOKEN_KEY = 'chorelog.token'
 
 // Longer than a slow answer on a bad connection. Then the person gets to try
 // again: nothing on the screen waits for good.
-const TIME_LIMIT_MS = 15 * 1000
+export const TIME_LIMIT_MS = 15 * 1000
 
 // A browser can refuse to save the token: site data is blocked, or the
 // storage is full. Then the token is kept here, and the login lasts until

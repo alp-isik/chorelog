@@ -26,6 +26,7 @@ import { usePageTitle } from '../browser/usePageTitle'
 import ChoreList from '../chores/ChoreList'
 import ListTools from '../chores/ListTools'
 import { NoChoreMatches, NoChoresYet } from '../chores/NoChores'
+import { useLogEnd } from '../chores/notLogged'
 import { matchesSearch } from '../chores/search'
 import { useUsualChores } from '../chores/useUsualChores'
 import { FoldIcon } from '../components/icons'
@@ -83,6 +84,7 @@ export default function ChoresPage() {
   const loading = tasks.loading || noteLoading
   useKeptScroll(!loading)
   useOpenTabTap(reloadList)
+  useLogEnd(user.id, reloadList)
 
   // The address /admin opens edit mode once: the browser would keep the state, and
   // open it again after Back or a reload.
@@ -109,7 +111,6 @@ export default function ChoresPage() {
   function handleLogged(answer) {
     showBriefly(loggedText(answer, user))
     tip.handleLogged()
-    reloadList()
     // Only the search of this log: the person may have typed the next one.
     if (search.text.trim() !== '') {
       setSearch((current) =>

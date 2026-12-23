@@ -1,5 +1,6 @@
-// A log that got no answer: "Not logged" stays with its "Try again" until the API has the log,
-// and it is never there twice. Through the whole app, with a small fake API that keeps the logs.
+// A log is never there twice and never lost: while it is on its way every page knows it, and with
+// no answer "Not logged" stays with its "Try again" until the API has the log. Through the whole
+// app, with a small fake API that keeps the logs.
 
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,7 +13,9 @@ import { forgetNotLogged } from './notLogged'
 const ZONE = 'Europe/Oslo'
 const MINUTE = 60 * 1000
 const mia = { ...alpInFlat, id: 2, username: 'Mia' }
+const SECOND = 1000
 const WORDS = /^Not logged/
+const ON_PHONE = 'chorelog.notLogged'
 
 const makeChore = (id, name) => ({
   id,
@@ -33,13 +36,17 @@ const noAnswer = () => {
 
 let server
 
-// net: 'on', 'off' (nothing gets there) or 'lost' (a log is saved, its answer does not come back).
+// net: 'on', 'off' (nothing gets there), 'lost' (a log is saved, its answer does not come back),
+// 'hang' (a log waits until arrive() or getLost()) or 'hang saved' (saved, and no answer).
 function makeServer() {
   const state = { net: 'on', user: alpInFlat, logs: [], sent: 0, asked: 0 }
 
-  function add(task, { requestId, quantity = 1, comment = null, completedAt } = {}) {
+  function add(
+    task,
+    { requestId, quantity = 1, comment = null, completedAt, secondsAgo = 0 } = {},
+  ) {
     const user = { id: state.user.id, username: state.user.username }
-    const now = new Date().toISOString()
+    const now = new Date(Date.now() - secondsAgo * SECOND).toISOString()
     const log = { id: state.logs.length + 1, task, option: null, quantity, comment, user }
     Object.assign(log, { pointsEarned: 2 * quantity, createdAt: now, requestId })
     log.completedAt = completedAt ?? now
@@ -81,12 +88,21 @@ function makeServer() {
     })),
   }
   for (const task of [dishes, vacuum]) {
-    routes[`POST /api/tasks/${task.id}/complete`] = online(({ body }) => {
+    routes[`POST /api/tasks/${task.id}/complete`] = online(async ({ body }) => {
       state.sent += 1
       const input = JSON.parse(body)
+      if (state.net === 'hang') {
+        await new Promise((resolve, reject) => {
+          state.arrive = resolve
+          state.getLost = () => reject(new TypeError('Failed to fetch'))
+        })
+      }
       const completion = sentLog(task, input.requestId) ?? add(task, input)
       if (state.net === 'lost') {
         noAnswer()
+      }
+      if (state.net === 'hang saved') {
+        await new Promise(() => {})
       }
       return { status: 201, body: { completion, sameDay: null } }
     })
@@ -107,6 +123,18 @@ function openAgain(path) {
   cleanup()
   forgetNotLogged()
   renderApp(path)
+}
+// Goes to People and back.
+async function leaveAndComeBack(user) {
+  await user.click(screen.getByRole('link', { name: 'People' }))
+  await screen.findByRole('heading', { name: 'People' })
+  await user.click(screen.getByRole('link', { name: 'Chores' }))
+  await screen.findByRole('button', { name: 'Log Dishes' })
+}
+// Another tab of the browser wrote this on the phone.
+function writeInOtherTab(value) {
+  localStorage.setItem(ON_PHONE, value)
+  act(() => window.dispatchEvent(new StorageEvent('storage', { key: ON_PHONE })))
 }
 
 beforeEach(() => {
@@ -449,4 +477,187 @@ it('"Log it again" with a lost answer is one log, and the row goes', async () =>
   expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Log it again' })).not.toBeInTheDocument()
   expect(server.logs).toHaveLength(2)
+})
+
+// A tap whose answer does not come yet.
+async function sendSlowLog(net) {
+  renderApp('/')
+  const user = userEvent.setup()
+  const check = await screen.findByRole('button', { name: 'Log Dishes' })
+  server.net = net
+  await user.click(check)
+  return user
+}
+const isBusy = () =>
+  screen.getByRole('button', { name: 'Log Dishes' }).getAttribute('aria-disabled') === 'true'
+
+it('is one log when you leave the page while it is on its way, and tap again', async () => {
+  const user = await sendSlowLog('hang')
+
+  await leaveAndComeBack(user)
+  expect(isBusy()).toBe(true)
+  expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+  await act(async () => server.arrive())
+
+  expect(await screen.findByText('You')).toBeInTheDocument()
+  expect(isBusy()).toBe(false)
+  expect(await findMessage('status', 'Logged Dishes, +2 pts')).toBeInTheDocument()
+  // Someone who taps again and again: the tap just after the answer is no new log.
+  await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+  expect(server.sent).toBe(1)
+  expect(server.logs).toHaveLength(1)
+})
+
+it('says "Not logged" on the page you came back to, only after the log got lost', async () => {
+  const user = await sendSlowLog('hang')
+  await leaveAndComeBack(user)
+
+  await act(async () => server.getLost())
+  expect(await words()).toBeInTheDocument()
+
+  server.net = 'on'
+  await tryAgain(user)
+  await noWords()
+  expect(server.logs).toHaveLength(1)
+})
+
+it('is known after a reload while it is on its way, and is one log with "Try again"', async () => {
+  const start = new Date('2026-12-23T12:00:00Z')
+  vi.useFakeTimers({ toFake: ['Date'], now: start })
+  await sendSlowLog('hang')
+
+  // Just before the app stops to wait for it.
+  vi.setSystemTime(start.getTime() + 17.7 * SECOND)
+  openAgain('/')
+  await screen.findByRole('button', { name: 'Log Dishes' })
+  await waitFor(() => expect(server.asked).toBeGreaterThan(0))
+  expect(isBusy()).toBe(true)
+  expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
+
+  expect(await words()).toBeInTheDocument()
+  // It gets there after all, later than the app asked.
+  server.saveLastTry()
+  server.net = 'on'
+  await tryAgain(userEvent.setup())
+  await noWords()
+  expect(server.logs).toHaveLength(1)
+})
+
+it('counts as logged when the page loads again before the answer came', async () => {
+  await sendSlowLog('hang saved')
+
+  openAgain('/')
+
+  expect(await findMessage('status', 'Logged Dishes, +2 pts')).toBeInTheDocument()
+  expect(isBusy()).toBe(false)
+  expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
+  expect(server.logs).toHaveLength(1)
+})
+
+it('does not stay when the API refuses the first try', async () => {
+  server.routes['POST /api/tasks/10/complete'] = { status: 429, body: { error: 'Too many.' } }
+  renderApp('/')
+  await userEvent.click(await screen.findByRole('button', { name: 'Log Dishes' }))
+
+  expect(await screen.findByText('Too many.')).toBeInTheDocument()
+  expect(isBusy()).toBe(false)
+  openAgain('/')
+  await screen.findByRole('button', { name: 'Log Dishes' })
+  expect(isBusy()).toBe(false)
+  expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
+})
+
+it('of another tab is known here, and a tap here is its second try', async () => {
+  await failOneLog()
+  const { requestId } = server.lastTry
+  const kept = localStorage.getItem(ON_PHONE)
+  localStorage.removeItem(ON_PHONE)
+  server.net = 'on'
+  openAgain('/')
+  await screen.findByRole('button', { name: 'Log Dishes' })
+
+  writeInOtherTab(kept)
+  expect(await words()).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Log Dishes' }))
+
+  await noWords()
+  expect(server.logs.map((log) => log.requestId)).toEqual([requestId])
+})
+
+it('of another tab shows as logged here when the other tab has the answer', async () => {
+  await sendSlowLog('hang')
+  // This page is now the other one: it did not send the log.
+  openAgain('/')
+  await screen.findByRole('button', { name: 'Log Dishes' })
+  await waitFor(() => expect(server.asked).toBeGreaterThan(0))
+  expect(isBusy()).toBe(true)
+
+  server.saveLastTry()
+  writeInOtherTab('{}')
+
+  expect(await screen.findByText('You')).toBeInTheDocument()
+  expect(isBusy()).toBe(false)
+})
+
+it('keeps the time of the first tap when "Try again" comes later', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T16:59:00Z') })
+  const user = await failOneLog()
+  expect(server.lastTry.secondsAgo).toBeUndefined()
+
+  vi.setSystemTime(new Date('2026-12-23T17:01:00Z'))
+  server.net = 'on'
+  await tryAgain(user)
+
+  await noWords()
+  expect(server.logs.map((log) => log.completedAt)).toEqual(['2026-12-23T16:59:00.000Z'])
+})
+
+it('moves the page only to the row that was tapped, and not when the page opens', async () => {
+  makeUsual()
+  const scrolledTo = []
+  vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function scroll() {
+    scrolledTo.push(this.closest('li'))
+  })
+  renderApp('/')
+  const [check] = await screen.findAllByRole('button', { name: 'Log Dishes' })
+  server.net = 'off'
+  await userEvent.click(check)
+  await waitFor(() => expect(screen.getAllByText(WORDS)).toHaveLength(2))
+
+  await waitFor(() => expect(scrolledTo).toEqual([check.closest('li')]))
+
+  server.net = 'on'
+  openAgain('/')
+  await waitFor(() => expect(screen.getAllByText(WORDS)).toHaveLength(2))
+  expect(scrolledTo).toHaveLength(1)
+})
+
+// What the phone holds for one chore, when something else wrote there. good: a real one.
+const BROKEN = {
+  'a text': () => 'abc',
+  true: () => true,
+  'an empty log': () => ({}),
+  'no body': (good) => ({ ...good, body: undefined }),
+  'an id that is a number': (good) => ({ ...good, requestId: 5 }),
+  'an amount in words': (good) => ({ ...good, body: { quantity: 'many' } }),
+  'a day that is no day': (good) => ({ ...good, body: { completedAt: 'zzz' } }),
+  'a tap at no time': (good) => ({ ...good, tappedAt: 'zzz' }),
+  'a tap at a time too far away': (good) => ({ ...good, tappedAt: 1e20 }),
+  'a reason that is no text': (good) => ({ ...good, reason: {} }),
+}
+
+it.each(Object.keys(BROKEN))('is dropped when the phone holds %s in its place', async (what) => {
+  await failOneLog()
+  const kept = JSON.parse(localStorage.getItem(ON_PHONE))
+  kept[1][10] = BROKEN[what](kept[1][10])
+  localStorage.setItem(ON_PHONE, JSON.stringify(kept))
+  server.net = 'on'
+  openAgain('/')
+
+  const check = await screen.findByRole('button', { name: 'Log Dishes' })
+  expect(screen.queryByText(WORDS)).not.toBeInTheDocument()
+  await userEvent.click(check)
+  await screen.findByRole('button', { name: 'Undo Dishes' })
+  expect(server.logs).toHaveLength(1)
 })

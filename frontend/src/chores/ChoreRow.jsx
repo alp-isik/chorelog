@@ -72,30 +72,33 @@ export default function ChoreRow({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useActionError()
-  const [sending, setSending] = useState(false)
   // The log that Undo takes back, or null when its time is up.
   const [lastLog, setLastLog] = useState(null)
   const [undoing, setUndoing] = useState(false)
   // Each undo that fails starts the countdown again, so there is time to
   // read the error and try once more.
   const [failedUndos, setFailedUndos] = useState(0)
-  const busy = sending || undoing
-  const tryAgainWords = sending ? 'Logging…' : 'Try again'
+  // Each log of this row that failed: its words come into view.
+  const [failedLogs, setFailedLogs] = useState(0)
   const opensSheet = task.hasOptions || task.requiresComment
   const detailId = useId()
   const doneToday = doneTodayBy(task, user, todayKey)
   const myLog = myLogOfToday(task, user, todayKey)
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
-  // Your log that got no answer, or null.
+  // Your log that is on its way or got no answer, or null.
   const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleSavedBefore })
+  const sending = notLogged?.isOnItsWay === true
+  const busy = sending || undoing
+  const tryAgainWords = sending ? 'Logging…' : 'Try again'
   const isNew = task.id === newTaskId
   const nameLink = useRef(null)
   const logButton = useRef(null)
   const sideBox = useRef(null)
   const errorBox = useRef(null)
-  // The time of the last log or undo that worked.
+  // The time of the last log or undo that worked, also a log that another row or tab sent.
   const changedAt = useRef(0)
+  const wasSending = useRef(false)
 
   const handleNew = useEffectEvent(() => {
     nameLink.current.focus({ preventScroll: true })
@@ -108,6 +111,21 @@ export default function ChoreRow({
       handleNew()
     }
   }, [isNew])
+
+  const isWaiting = notLogged !== null
+  useEffect(() => {
+    if (wasSending.current && !isWaiting) {
+      changedAt.current = Date.now()
+    }
+    wasSending.current = sending
+  }, [sending, isWaiting])
+
+  // Only in the row that was tapped: the same chore can stand in another place of the list too.
+  useEffect(() => {
+    if (failedLogs > 0 && !sheetOpen) {
+      errorBox.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [failedLogs, sheetOpen])
 
   // Shows Undo for a log, or takes Undo away with null. The button that is
   // there now goes away: if it has the focus, the focus goes to the check.
@@ -122,13 +140,12 @@ export default function ChoreRow({
     return errorBox.current?.contains(document.activeElement) === true
   }
 
-  // The list loaded again, and the API has the log after all. "Try again" goes away now.
+  // The API has the log after all. "Try again" goes away now.
   function handleSavedBefore(answer) {
     if (tryAgainHasFocus()) {
       logButton.current.focus({ preventScroll: true })
     }
     showBriefly(loggedText(answer, user))
-    onListChanged()
   }
 
   // One tap: logs 1, now, or what a sheet sends. While a log is not logged, each tap is the
@@ -147,17 +164,14 @@ export default function ChoreRow({
       }
     }
     setError(null)
-    setSending(true)
     try {
       const answer = await sendLog(user, task, body)
-      changedAt.current = Date.now()
-      setSending(false)
       leaveTryAgain()
       changeSideButton(answer.completion)
       onLogged(answer)
       return true
     } catch (logError) {
-      setSending(false)
+      setFailedLogs((count) => count + 1)
       if (logError.status === 404) {
         // Gone: the row goes away with the next list, so the reason is on top.
         setSheetOpen(false)
@@ -314,9 +328,10 @@ export default function ChoreRow({
       <div ref={errorBox} className="relative flex flex-wrap items-center gap-x-3">
         <ErrorMessage
           text={sheetOpen ? null : notLogged?.text}
+          comesIntoView={false}
           className={`mt-2 ${sending ? 'invisible' : ''}`}
         />
-        {notLogged && !sheetOpen && (
+        {notLogged?.text && !sheetOpen && (
           <button
             type="button"
             onClick={() => logNow(notLogged.body)}

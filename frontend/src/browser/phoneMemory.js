@@ -2,8 +2,8 @@
 // "Your usual" (chorelog.usual), the period of the points, picked last on
 // Points or on the note on Chores (chorelog.pointsPeriod), and the one on How
 // often (chorelog.howOften), the household and the role of the last visit
-// (chorelog.lastAccess), and the logs that got no answer (chorelog.notLogged). One entry per person id: { "1": "month" }. And, for the phone
-// itself, that somebody logged in on it (chorelog.hadLogin).
+// (chorelog.lastAccess), and the logs that are on their way or got no answer
+// (chorelog.notLogged). One entry per person id: { "1": "month" }. And, for the phone itself, that somebody logged in on it (chorelog.hadLogin).
 
 const HAD_LOGIN = 'chorelog.hadLogin'
 // Any of these is from a person who was logged in, maybe before HAD_LOGIN was kept.

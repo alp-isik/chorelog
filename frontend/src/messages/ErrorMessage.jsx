@@ -4,18 +4,19 @@
 // Empty, it is out of the flow (absolute, no size), so it takes no room
 // and adds no gap, but it stays in the accessibility tree: display: none
 // would take it out. A new text scrolls into view: the tab bar, the end of a
-// sheet or a long list may hide it.
+// sheet or a long list may hide it. Not with comesIntoView={false}, for words that can
+// show in several places at once.
 
 import { useEffect, useRef } from 'react'
 
-export default function ErrorMessage({ id, text, className = '' }) {
+export default function ErrorMessage({ id, text, comesIntoView = true, className = '' }) {
   const line = useRef(null)
 
   useEffect(() => {
-    if (text) {
+    if (text && comesIntoView) {
       line.current.scrollIntoView({ block: 'nearest' })
     }
-  }, [text])
+  }, [text, comesIntoView])
 
   return (
     <p

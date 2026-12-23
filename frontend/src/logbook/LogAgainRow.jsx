@@ -17,12 +17,12 @@ import { loggedName, loggedText } from './logMessages'
 // onListChanged loads only the chores.
 export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, onListChanged }) {
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [sending, setSending] = useState(false)
   const [error, setError] = useActionError()
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
-  // Your log of this chore that got no answer, or null: it goes first.
+  // Your log of this chore that is on its way or got no answer, or null: it goes first.
   const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleLogged })
+  const sending = notLogged?.isOnItsWay === true
   const errorText = error?.text ?? notLogged?.text
 
   function openSheet() {
@@ -49,11 +49,9 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
       return
     }
     setError(null)
-    setSending(true)
     try {
       handleLogged(await sendLog(user, task, body))
     } catch (logError) {
-      setSending(false)
       if (logError.status === 404) {
         // Gone: this row goes away with the next list of chores.
         closeSheet()
@@ -72,12 +70,18 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
   return (
     <li ref={ref} tabIndex={-1} className="flex flex-wrap items-center gap-x-3 py-3">
       <p className="min-w-0 flex-1 basis-32 break-words text-muted">Removed {loggedName(log)}</p>
-      <button type="button" onClick={openSheet} aria-haspopup="dialog" className="button-text">
+      <button
+        type="button"
+        onClick={openSheet}
+        aria-disabled={sending}
+        aria-haspopup="dialog"
+        className="button-text"
+      >
         Log it again
       </button>
       <div className="relative basis-full">
         {/* An open sheet shows the error itself. */}
-        <ErrorMessage text={sheetOpen ? null : errorText} />
+        <ErrorMessage text={sheetOpen || sending ? null : errorText} />
       </div>
       {sheetOpen && (
         <LogSheet
