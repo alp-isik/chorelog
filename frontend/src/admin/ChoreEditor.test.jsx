@@ -1,4 +1,4 @@
-// Edit mode on Chores: who sees it, the edit rows, categories, "Show"
+// Edit mode on Chores: who sees it, the edit rows, categories, the row of choices
 // and the archived chores, through the whole app with a fake API.
 
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -73,8 +73,12 @@ async function startEditing(user) {
   await user.click(await screen.findByRole('button', { name: 'Edit list' }))
 }
 
-// "Show": the phone's own list. In edit mode its name says that.
-const showList = () => screen.findByRole('combobox', { name: /^Show chores( to edit)?$/ })
+// The row of choices over the chores. In edit mode its name says that.
+const showRow = async () =>
+  within(await screen.findByRole('group', { name: /^Show chores( to edit)?$/ }))
+const choicesOf = (row) => row.getAllByRole('radio').map((radio) => radio.parentElement.textContent)
+const picked = async () => (await showRow()).getByRole('radio', { checked: true })
+const show = async (user, name) => user.click((await showRow()).getByRole('radio', { name }))
 
 // The search is behind its icon: a tap opens the field.
 async function openSearch(user) {
@@ -99,14 +103,12 @@ describe('who can edit the list', () => {
     expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
   })
 
-  it('has one tools row: "Show", the search icon and the pencil, in that order', async () => {
-    const shower = { ...dishes, id: 13, name: 'Clean the shower', category: null }
-    setUp({ tasks: [dishes, shower] })
+  it('has one tools row: the search icon and the pencil, in that order', async () => {
+    setUp()
 
-    const show = await showList()
+    await screen.findByRole('button', { name: 'Log Dishes' })
     const pencil = screen.getByRole('button', { name: 'Edit list' })
     const row = within(pencil.parentElement.parentElement)
-    expect(row.getByRole('combobox')).toBe(show)
     expect(row.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
       'Search chores',
       'Edit list',
@@ -281,7 +283,7 @@ describe('the list in edit mode', () => {
     expect(screen.queryByRole('heading', { name: 'Garden' })).not.toBeInTheDocument()
   })
 
-  it('offers to add a chore that a search does not find, only when "Show" is "All"', async () => {
+  it('offers to add a chore that a search does not find, only when all of them show', async () => {
     const { user } = setUp()
     await startEditing(user)
 
@@ -290,21 +292,19 @@ describe('the list in edit mode', () => {
     expect(await screen.findByLabelText('Name')).toHaveValue('litter')
     await user.click(screen.getByRole('button', { name: 'Close' }))
 
-    await user.selectOptions(await showList(), 'No points')
+    await show(user, 'No points')
     expect(screen.getByText('No chores match.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add "litter"' })).not.toBeInTheDocument()
   })
 })
 
-describe('"Show" in edit mode', () => {
+describe('the row of choices in edit mode', () => {
   it('is in the same place with its own choices, also when there are no chores', async () => {
     const { user } = setUp({ tasks: [] })
     await startEditing(user)
 
-    const show = await showList()
-    expect(show).toHaveAccessibleName('Show chores to edit')
-    const options = within(show).getAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual([
+    await screen.findByRole('group', { name: 'Show chores to edit' })
+    expect(choicesOf(await showRow())).toEqual([
       'All',
       'Archived',
       'No points',
@@ -314,23 +314,23 @@ describe('"Show" in edit mode', () => {
 
   it('leaves the pick of the list to log from alone, and starts at "All" each time', async () => {
     const { user } = setUp({ tasks: [dishes, walk] })
-    await user.selectOptions(await showList(), 'Kitchen')
+    await show(user, 'Kitchen')
 
     await startEditing(user)
-    expect(await showList()).toHaveDisplayValue('All')
-    await user.selectOptions(await showList(), 'No points')
+    expect(await picked()).toHaveAccessibleName('All')
+    await show(user, 'No points')
     await user.click(screen.getByRole('button', { name: 'Stop editing' }))
-    expect(await showList()).toHaveDisplayValue('Kitchen')
+    expect(await picked()).toHaveAccessibleName('Kitchen')
 
     await startEditing(user)
-    expect(await showList()).toHaveDisplayValue('All')
+    expect(await picked()).toHaveAccessibleName('All')
   })
 
   it('"No points" shows only the chores that are just counted', async () => {
     const { user } = setUp({ tasks: [dishes, walk] })
     await startEditing(user)
 
-    await user.selectOptions(await showList(), 'No points')
+    await show(user, 'No points')
 
     expect(screen.getByRole('button', { name: 'Edit Walk' })).toBeInTheDocument()
     expect(screen.getByText('Just counted')).toBeInTheDocument()
@@ -341,7 +341,7 @@ describe('"Show" in edit mode', () => {
     const { user } = setUp({ tasks: [dishes, vacuum, walk] })
     await startEditing(user)
 
-    await user.selectOptions(await showList(), 'Not done in a while')
+    await show(user, 'Not done in a while')
 
     const editButtons = screen.getAllByRole('button', { name: /^Edit (?!list)/ })
     expect(editButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
@@ -601,7 +601,7 @@ describe('delete buttons', () => {
     await startEditing(user)
 
     expect(await screen.findByRole('button', { name: 'Delete Kitchen' })).toHaveClass('text-danger')
-    await user.selectOptions(await showList(), 'Archived')
+    await show(user, 'Archived')
     expect(await screen.findByRole('button', { name: 'Delete Wash the Car for good' })).toHaveClass(
       'text-danger',
     )
@@ -611,7 +611,7 @@ describe('delete buttons', () => {
 describe('archived chores', () => {
   async function openArchived(user) {
     await startEditing(user)
-    await user.selectOptions(await showList(), 'Archived')
+    await show(user, 'Archived')
   }
 
   it('brings a chore back and says so', async () => {

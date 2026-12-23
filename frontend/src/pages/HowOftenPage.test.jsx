@@ -96,7 +96,7 @@ describe('how often', () => {
     await user.selectOptions(await findPeriod(), 'This week')
 
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
-    await user.click(await screen.findByRole('link', { name: 'How often' }))
+    await user.click(await screen.findByRole('link', { name: 'See how often' }))
 
     expect(await findPeriod()).toHaveDisplayValue('This week')
   })
@@ -280,7 +280,7 @@ describe('the choice of a person', () => {
   it('takes the person along from Stats, and the new pick back to it', async () => {
     const { user } = setUp({ path: '/stats?person=2' })
 
-    await user.click(await screen.findByRole('link', { name: 'How often' }))
+    await user.click(await screen.findByRole('link', { name: 'See how often' }))
     expect(await findPerson('Mia')).toBeChecked()
     await user.click(await findPerson('Everyone'))
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))

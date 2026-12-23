@@ -249,8 +249,7 @@ describe('a list whose rows move up', () => {
   it('a double tap on "Bring back" takes one chore', async () => {
     const fetchMock = setUpEditing()
     tapAt(await button('Edit list'), 300, 100)
-    const show = await screen.findByRole('combobox', { name: 'Show chores to edit' })
-    fireEvent.change(show, { target: { value: 'archived' } })
+    fireEvent.click(await screen.findByRole('radio', { name: 'Archived' }))
 
     const bringBack = await button('Bring back Dishes')
     tapAt(bringBack, 300, 300)

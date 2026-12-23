@@ -3,6 +3,7 @@
 // kept places and the failed logs after each test.
 // jsdom draws no page, so it has no scrolling and no color setting: stubs that
 // do nothing.
+// Nor does it size anything, so a ResizeObserver never has something to tell.
 // It has no modal dialogs either: showModal and close only open and close
 // the dialog (the Sheet).
 
@@ -15,7 +16,13 @@ import { forgetFirstPage } from '../browser/usePageTitle'
 import { forgetNotLogged } from '../chores/notLogged'
 
 Element.prototype.scrollIntoView = () => {}
+Element.prototype.scrollTo = () => {}
 window.scrollTo = () => {}
+window.scrollBy = () => {}
+window.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+}
 window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 HTMLDialogElement.prototype.showModal = function showModal() {
   this.open = true

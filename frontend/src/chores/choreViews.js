@@ -1,4 +1,4 @@
-// The choices of "Show" on Chores.
+// What the row over the chores can show (ChoiceRow in ChoresPage).
 
 import { groupByCategory } from '../categories/groupByCategory'
 

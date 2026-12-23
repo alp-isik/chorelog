@@ -192,7 +192,7 @@ describe('the choice of a person', () => {
     })
     await user.click(await screen.findByRole('radio', { name: 'Mia' }))
 
-    await user.click(screen.getByRole('link', { name: 'How often' }))
+    await user.click(screen.getByRole('link', { name: 'See how often' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'How often' })).toHaveFocus()
     expect(await screen.findByText('Mia has no chores yet.')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Back to Stats' }))
@@ -221,38 +221,37 @@ describe('the choice of a month', () => {
     [`GET ${PAGE}?${NOVEMBER}`]: { body: { completions: [inNovember], next: null } },
     [`GET ${PAGE}?userId=1&${NOVEMBER}`]: { body: { completions: [], next: null } },
   }
-  const months = () => screen.findByRole('combobox', { name: 'Show logs of the month' })
+  const months = async () =>
+    within(await screen.findByRole('group', { name: 'Show logs of the month' }))
+  const pickedMonth = async () => (await months()).getByRole('radio', { checked: true })
 
   beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-23T12:00:00Z'), toFake: ['Date'] }))
   afterEach(() => vi.useRealTimers())
 
   it('shows the logs of one month, and all again', async () => {
     const { user } = setUp({ logs: [makeLog(6, alp, 30), inNovember], routes: monthRoutes })
-    const select = await months()
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['All months', 'December', 'November', 'February 2025'])
+    const row = await months()
+    const names = row.getAllByRole('radio').map((radio) => radio.parentElement.textContent)
+    expect(names).toEqual(['All months', 'December', 'November', 'February 2025'])
 
-    await user.selectOptions(select, 'November')
+    await user.click(row.getByRole('radio', { name: 'November' }))
     await waitFor(() => expect(rowTexts()).toHaveLength(1))
     expect(rowTexts()[0]).toContain('Mia Dishes')
 
-    await user.selectOptions(select, 'All months')
+    await user.click(row.getByRole('radio', { name: 'All months' }))
     await waitFor(() => expect(rowTexts()).toHaveLength(2))
   })
 
   it('keeps the month for another person, and says when they have nothing in it', async () => {
     const { user } = setUp({ path: '/stats?month=2026-11', routes: monthRoutes })
-    expect(await months()).toHaveValue('2026-11')
+    expect(await pickedMonth()).toHaveAccessibleName('November')
     expect(rowTexts()).toHaveLength(1)
 
     await user.click(screen.getByRole('radio', { name: 'You' }))
 
     expect(await screen.findByText('You have no chores in November.')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Log a chore' })).not.toBeInTheDocument()
-    expect(await months()).toHaveValue('2026-11')
+    expect(await pickedMonth()).toHaveAccessibleName('November')
   })
 
   it.each(['2026-13', 'november'])('shows all for the wrong address month %s', async (month) => {
@@ -261,7 +260,7 @@ describe('the choice of a month', () => {
       logs: [makeLog(6, alp, 30)],
       routes: monthRoutes,
     })
-    expect(await months()).toHaveValue('')
+    expect(await pickedMonth()).toHaveAccessibleName('All months')
     expect(rowTexts()).toHaveLength(1)
   })
 
@@ -276,12 +275,12 @@ describe('the choice of a month', () => {
       },
     })
     expect(await screen.findByText('You have no chores in October.')).toBeInTheDocument()
-    expect(await months()).toHaveValue('2026-10')
+    expect(await pickedMonth()).toHaveAccessibleName('October')
 
-    await user.click(screen.getByRole('link', { name: 'How often' }))
+    await user.click(screen.getByRole('link', { name: 'See how often' }))
     await user.click(await screen.findByRole('link', { name: 'Back to Stats' }))
 
-    expect(await months()).toHaveValue('2026-10')
+    expect(await pickedMonth()).toHaveAccessibleName('October')
     expect(screen.getByRole('radio', { name: 'You' })).toBeChecked()
   })
 
@@ -292,7 +291,7 @@ describe('the choice of a month', () => {
     ]) {
       setUp({ logs: [makeLog(6, alp, 30)], routes: { 'GET /api/completions/months': answer } })
       expect(await screen.findAllByRole('listitem')).toHaveLength(1)
-      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: 'All months' })).not.toBeInTheDocument()
       cleanup()
     }
   })
@@ -402,12 +401,12 @@ describe('edit mode', () => {
     expect(done).toHaveFocus()
     expect(await findMessage('status', 'Edit mode is on.')).toBeInTheDocument()
     // Nothing leaves its place.
-    expect(screen.getByRole('link', { name: 'How often' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See how often' })).toBeInTheDocument()
     expect(rowButtons()).toEqual([expect.stringMatching(/^Remove Dishes by Alp/), null])
 
     await user.click(done)
     expect(screen.getByRole('button', { name: 'Edit list' })).toHaveFocus()
-    expect(screen.getByRole('link', { name: 'How often' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See how often' })).toBeInTheDocument()
     expect(rowButtons()).toEqual([null, null])
   })
 

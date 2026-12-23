@@ -1,7 +1,7 @@
 // The Stats page, tab 3: every log of the household, day by day, newest first,
 // for everyone or for one person, and of all months or one of them. Both picks are in the
-// address (?person=2&month=2026-11), so a reload keeps them. The link by the heading opens how
-// often each chore was done (HowOftenPage), for the same person. The pencil
+// address (?person=2&month=2026-11), so a reload keeps them. The link under the heading opens
+// how often each chore was done (HowOftenPage), for the same person. The pencil
 // ("Edit list") turns on edit mode, where a log can be removed. Someone who can
 // remove none of the logs sees no pencil. When the logs do not load, the buttons
 // stay: another person may load.
@@ -13,10 +13,10 @@ import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
 import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
+import ChoiceRow from '../components/ChoiceRow'
 import { EditBar, EditSwitch } from '../components/EditMode'
 import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
-import WordSelect from '../components/WordSelect'
 import AppHeader from '../layout/AppHeader'
 import { canRemoveSome } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
@@ -31,7 +31,7 @@ import { monthText } from '../points/words'
 import { emptyMonthText, EMPTY_TEXTS, personEmptyText } from '../stats/words'
 import { dayKey, today } from '../time/time'
 
-const ALL_MONTHS = 'All months'
+const ALL_MONTHS = { id: null, name: 'All months' }
 
 function logsPath(person, month) {
   const query = new URLSearchParams({
@@ -65,7 +65,7 @@ export default function StatsPage() {
   // The picked month is there too when it has no logs, or none any more.
   const monthChoices = [...new Set([...(months.data?.months ?? []), ...(month ? [month] : [])])]
     .sort((a, b) => b.localeCompare(a))
-    .map((one) => [one, monthText(one, todayKey)])
+    .map((one) => ({ id: one, name: monthText(one, todayKey) }))
 
   function emptyMessage() {
     const isYou = person === user.id
@@ -94,15 +94,13 @@ export default function StatsPage() {
           onPick={pickPerson}
         />
         {(month || monthChoices.length > 1) && (
-          <WordSelect
-            label="Show logs of the month"
-            choices={[['', ALL_MONTHS], ...monthChoices]}
-            value={month ?? ''}
+          <ChoiceRow
+            legend="Show logs of the month"
+            choices={[ALL_MONTHS, ...monthChoices]}
+            picked={month}
             onPick={pickMonth}
-            className="mt-3 w-fit font-marker text-xl"
-          >
-            {month ? monthText(month, todayKey) : ALL_MONTHS}
-          </WordSelect>
+            className="mt-3"
+          />
         )}
         {logs.error ? (
           <LoadFailed error={logs.error} onRetry={logs.reload} />
@@ -138,19 +136,18 @@ export default function StatsPage() {
         <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
           Stats
         </h1>
-        <PageLink
-          to={`/stats/how-often${listSearch(person, month)}`}
-          state={{ back: `/stats${listSearch(person, month)}` }}
-          className="ml-0 max-[359px]:pl-0 max-[359px]:text-base"
-        >
-          How often
-        </PageLink>
         {canEdit && (
           <div className="ml-auto">
             <EditSwitch editing={editing} onToggle={() => setEditOn((on) => !on)} />
           </div>
         )}
       </EditBar>
+      <PageLink
+        to={`/stats/how-often${listSearch(person, month)}`}
+        state={{ back: `/stats${listSearch(person, month)}` }}
+      >
+        See how often
+      </PageLink>
       <StatusMessage text={editing ? 'Edit mode is on.' : null} className="sr-only" />
       {content()}
     </main>

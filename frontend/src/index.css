@@ -238,6 +238,57 @@
     @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
     @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
   }
+
+  /* A row of choices that swipes sideways (ChoiceRow.jsx). It fades out at an end that has
+     more. */
+  .choice-row {
+    --fade: 40px;
+    --fade-left: 0px;
+    --fade-right: 0px;
+    @apply overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--fade-left),
+      black calc(100% - var(--fade-right)),
+      transparent
+    );
+  }
+
+  .choice-row[data-more-left='true'] {
+    --fade-left: var(--fade);
+  }
+
+  .choice-row[data-more-right='true'] {
+    --fade-right: var(--fade);
+  }
+
+  /* Low, so more of the list shows. The room above and under it counts for the finger too:
+     44 px. */
+  .choice-low {
+    @apply shrink-0 bg-paper py-[4px] whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1.5;
+    @apply has-focus-visible:outline-offset-1;
+  }
+
+  .choice-row-arrow {
+    @apply absolute top-1/2 hidden size-[32px] -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-paper;
+    @apply hover:bg-board active:bg-board;
+
+    svg {
+      @apply size-[20px] [stroke-width:2.4];
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .choice-row {
+      --fade: 56px;
+    }
+
+    .choice-row-arrow {
+      @apply grid;
+    }
+  }
 }
 
 /* High contrast (Windows) takes the background colors away, and with them the sign of what

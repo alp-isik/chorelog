@@ -1,5 +1,5 @@
 // Admin, in edit mode on Chores: the archived chores, for
-// "Archived" in "Show". It loads them when it shows, so a member never asks for
+// "Archived" in the row of choices. It loads them when it shows, so a member never asks for
 // them. Anyone who manages can bring one back. Only the owner can delete
 // one for good, with its whole history, after typing its name.
 

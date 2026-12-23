@@ -1,7 +1,7 @@
 // Admin: the chore list in edit mode on Chores. Each chore has an edit
 // pencil and an archive box. Each category has edit and delete, and ends
-// with "Add a chore" with that category picked. "Show" in the row over the list
-// (ListTools) picks all chores, the archived ones, the ones with no points, or the
+// with "Add a chore" with that category picked. The row of choices over the list
+// (ChoresPage) picks all chores, the archived ones, the ones with no points, or the
 // ones not done in a while (the oldest last log first). The add and edit forms open in a
 // sheet over the list, so the place in the list stays.
 
@@ -35,7 +35,7 @@ function editGroups(tasks, categories) {
   return [...named, ...groups.filter((group) => group.id === 'none')]
 }
 
-// view: what "Show" picked, of EDIT_VIEWS (choreViews.js). initialSheet: a sheet to open at the start, or null (see ChoreSheet).
+// view: which chores show, an id of EDIT_VIEWS (choreViews.js). initialSheet: a sheet to open at the start, or null (see ChoreSheet).
 // onChanged loads the chores again, and gets a message when one says what
 // was done. onMissingAdded gets the chore added from a search with no match.
 // onFocusLost moves the focus on when the focused button went away with its

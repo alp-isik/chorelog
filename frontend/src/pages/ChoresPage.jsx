@@ -1,6 +1,6 @@
-// The home page in a household: the household's name (a link to People), the
-// points (in the period that this person picked last on this phone, here or on Points), a
-// row of tools (ListTools), and the chores to log, with your usual ones on top.
+// The home page in a household: a row of tools (ListTools), the points (in the period that this
+// person picked last on this phone, here or on Points), a row of choices that says which chores
+// show, and the chores to log, with your usual ones on top.
 //
 // Admins also set up the chores here: the pencil ("Edit list") turns on edit mode
 // (ChoreEditor), and crossed out it turns it off. The address /admin opens edit mode
@@ -24,11 +24,13 @@ import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
 import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import ChoreList from '../chores/ChoreList'
+import { choreViews, EDIT_VIEWS } from '../chores/choreViews'
 import ListTools from '../chores/ListTools'
 import { NoChoreMatches, NoChoresYet } from '../chores/NoChores'
 import { useLogEnd } from '../chores/notLogged'
 import { matchesSearch } from '../chores/search'
 import { useUsualChores } from '../chores/useUsualChores'
+import ChoiceRow from '../components/ChoiceRow'
 import { FoldIcon } from '../components/icons'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
@@ -40,7 +42,7 @@ import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/poin
 import { useFirstLogTip } from '../points/useFirstLogTip'
 import { useMonthWinner } from '../points/useMonthWinner'
 
-// The category that "Show" picked, as text for the add form, or '' for none.
+// The category that shows, as text for the add form, or '' for none.
 function pickedCategoryId(tasks, view) {
   return tasks.some((task) => task.category?.id === view) ? String(view) : ''
 }
@@ -65,12 +67,12 @@ export default function ChoresPage() {
   // types again or taps "Show all chores".
   const [search, setSearch] = useKeptState('search', { text: '', found: '' })
   const [searchOpen, setSearchOpen] = useKeptState('searchOpen', false)
-  // What "Show" picked: 'all', 'stale' or the id of a category.
+  // Which chores show: 'all', 'stale' or the id of a category.
   const [view, setView] = useKeptState('view', 'all')
   const [editOn, setEditOn] = useState(location.state?.editing === true)
   // Read with the role, so a person who loses the admin role leaves edit mode.
   const editing = editOn && canEdit
-  // What "Show" picked in edit mode.
+  // The same in edit mode: an id of EDIT_VIEWS.
   const [editView, setEditView] = useState('all')
   // The sheet that edit mode opens at the start (see ChoreSheet), or null.
   const [startSheet, setStartSheet] = useState(null)
@@ -82,6 +84,8 @@ export default function ChoresPage() {
   // moves under a finger after it shows.
   const noteLoading = points.loading || usual.loading || tip.loading || winner.loading
   const loading = tasks.loading || noteLoading
+  // A search looks in all chores, but in edit mode in the ones that show.
+  const shownView = searchOpen ? 'all' : view
   useKeptScroll(!loading)
   useOpenTabTap(reloadList)
   useLogEnd(user.id, reloadList)
@@ -167,6 +171,14 @@ export default function ChoresPage() {
     searchField.current.focus({ preventScroll: true })
   }
 
+  // A search looks in all chores, so a pick closes it.
+  function pickView(id) {
+    if (searchOpen) {
+      toggleSearch()
+    }
+    setView(id)
+  }
+
   // The button goes away: the focus goes to the search field.
   function showAllChores() {
     setSearch({ text: '', found: '' })
@@ -205,6 +217,26 @@ export default function ChoresPage() {
           />
         </Reloading>
       </div>
+    )
+  }
+
+  function viewChoices() {
+    const views = editing ? EDIT_VIEWS : choreViews(tasks.data.tasks)
+    const shown = editing ? editView : shownView
+    // One chore needs no choice.
+    if (!editing && tasks.data.tasks.length < 2) {
+      return null
+    }
+    return (
+      <ChoiceRow
+        key={editing ? 'edit' : 'log'}
+        legend={editing ? 'Show chores to edit' : 'Show chores'}
+        choices={views}
+        // A picked category that is gone after a reload shows all of them again.
+        picked={views.some(({ id }) => id === shown) ? shown : 'all'}
+        onPick={editing ? setEditView : pickView}
+        className="mt-1"
+      />
     )
   }
 
@@ -248,7 +280,6 @@ export default function ChoresPage() {
         />
       )
     }
-    const shownView = searchOpen ? 'all' : view
     // "Your usual" waits while a search shows: it would show the same chores twice.
     const usualTasks = usual.ids.map((id) => allTasks.find((task) => task.id === id))
     return (
@@ -295,9 +326,7 @@ export default function ChoresPage() {
       />
       <ListTools
         heading={heading}
-        tasks={tasks.data?.tasks ?? []}
-        view={editing ? editView : view}
-        onPickView={editing ? setEditView : setView}
+        hasChores={tasks.data?.tasks.length > 0}
         search={{
           isOpen: searchOpen,
           text: search.text,
@@ -308,6 +337,7 @@ export default function ChoresPage() {
         editMode={canEdit ? { isOn: editing, onToggle: toggleEditing, button: editSwitch } : null}
       />
       {pointsContent()}
+      {!loading && !tasks.error && viewChoices()}
       {choresContent()}
     </main>
   )

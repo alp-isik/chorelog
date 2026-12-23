@@ -57,10 +57,7 @@ it('loads only what a pick changes, not the page', async () => {
   const { user, loadsOf } = await openTab('/stats', 'Stats')
   const before = loadsOf(MONTHS)
 
-  await user.selectOptions(
-    await screen.findByRole('combobox', { name: 'Show logs of the month' }),
-    '2025-12',
-  )
+  await user.click(await screen.findByRole('radio', { name: 'December 2025' }))
   await waitFor(() => expect(loadsOf(`${LOGS}?from=2025-12-01&to=2025-12-31`)).toBe(1))
   await act(async () => {})
 

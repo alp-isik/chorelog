@@ -1,7 +1,7 @@
 // The household's chores, grouped by category, with "Your usual" on top
 // while all categories show, or "Usual at home" in the first days of a person. With no categories, an "All chores" heading
 // under "Your usual" keeps the rest from looking like part of it. view: what
-// "Show" picked (ListTools.jsx): all chores, the ones not done in a while
+// the row of choices picked (ChoresPage): all chores, the ones not done in a while
 // (the oldest last log first, and the never logged ones at the end), or one category.
 
 import { useState } from 'react'
