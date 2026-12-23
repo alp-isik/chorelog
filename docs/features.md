@@ -6,7 +6,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 - **Log with one tap** on the round check. It fills, and the points rise from it. The three dots next to it are for an amount, a note, yesterday or an earlier day, up to 30 days back.
 - **Undo** shows in the row for 8 seconds, and then says "Removed Vacuum, -4 pts". For the rest of the day it is in the log sheet and on the page of the chore: "You logged it at 18:16".
-- **See what is done already.** A chore of today says who did it: "You, 18:16", or "3× today: Linn 2, Jonas 1". When two people log the same chore, the message says so. A tap on the open Chores tab shows what the others logged since.
+- **See what is done already.** A chore of today says who did it: "You, 18:16", or "3× today: Linn 2, Jonas 1". When two people log the same chore, the message says so. A tap on the tab that is open loads it again, on every tab, and shows what the others logged since.
 - **Your usual chores on top:** the 6 you log most, each in the same place from visit to visit. In your first days it is "Usual at home".
 - **Show**, the heading of Chores: one category, or "Not done in a while" with the oldest first and the never logged ones at the end, from the phone's own list. **Search** finds chores, the names on their lists and categories.
 - **The points note** shows everyone's share. A tap opens Points. In the first 3 days of a month it also says who won the last one: "Nora won December". Until your first log, it also says how to log.

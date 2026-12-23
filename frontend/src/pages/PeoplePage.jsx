@@ -9,6 +9,7 @@ import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { adminNames, isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
+import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import { GearIcon } from '../components/icons'
 import PeopleList from '../household/PeopleList'
@@ -24,6 +25,7 @@ export default function PeoplePage() {
   // After a change to a person, the focus goes here, by the list.
   const homeHeading = useRef(null)
   const household = useFetch('/group')
+  useOpenTabTap(household.reload)
   const { showBriefly } = useMessages()
   const members = household.data?.group.members
   const isAlone = members?.length === 1

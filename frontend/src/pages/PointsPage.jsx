@@ -13,6 +13,7 @@ import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import Podium from '../art/Podium'
 import { useAuth } from '../auth/useAuth'
+import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
@@ -40,6 +41,11 @@ export default function PointsPage() {
   const points = useFetch(`/group/points?${period.query}`)
   const streaks = useFetch('/group/streaks')
   const winners = useFetch('/group/winners')
+  useOpenTabTap(() => {
+    points.reload()
+    streaks.reload()
+    winners.reload()
+  })
   // The person whose sheet is open, or null.
   const [picked, setPicked] = useState(null)
   const members = points.data?.members ?? []

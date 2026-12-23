@@ -11,6 +11,7 @@ import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
+import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import { EditBar, EditSwitch } from '../components/EditMode'
 import PageLink from '../components/PageLink'
@@ -55,6 +56,11 @@ export default function StatsPage() {
   const editing = editOn && canEdit
   const loading = household.loading || logs.loading || months.loading
   useKeptScroll(!loading)
+  useOpenTabTap(() => {
+    household.reload()
+    months.reload()
+    logs.reload()
+  })
 
   // The picked month is there too when it has no logs, or none any more.
   const monthChoices = [...new Set([...(months.data?.months ?? []), ...(month ? [month] : [])])]

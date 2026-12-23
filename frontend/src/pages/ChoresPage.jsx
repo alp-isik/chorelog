@@ -10,7 +10,7 @@
 // After a log the search field is empty again, and the found chores stay, so Undo stays
 // in view.
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import AddChore from '../admin/AddChore'
@@ -21,6 +21,7 @@ import { isAdmin } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import { useKeptScroll, useKeptState } from '../browser/keptPlace'
 import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
+import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import ChoreList from '../chores/ChoreList'
 import ListTools from '../chores/ListTools'
@@ -81,6 +82,7 @@ export default function ChoresPage() {
   const noteLoading = points.loading || usual.loading || tip.loading || winner.loading
   const loading = tasks.loading || noteLoading
   useKeptScroll(!loading)
+  useOpenTabTap(reloadList)
 
   // The address /admin opens edit mode once: the browser would keep the state, and
   // open it again after Back or a reload.
@@ -90,16 +92,6 @@ export default function ChoresPage() {
       navigate('/', { replace: true })
     }
   }, [openedByAddress, navigate])
-
-  // A tap on the open tab, or on the logo, gives this page a new key: the list loads again.
-  const shownKey = useRef(location.key)
-  const handleOpenTabTap = useEffectEvent(reloadList)
-  useEffect(() => {
-    if (shownKey.current !== location.key) {
-      shownKey.current = location.key
-      handleOpenTabTap()
-    }
-  }, [location.key])
 
   function pickPointsPeriod(value) {
     setPointsPeriod(value)

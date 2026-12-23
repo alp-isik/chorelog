@@ -72,7 +72,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **Chores that nobody ever logged come last in "Not done in a while"**, under their own heading. On top they hid what was really forgotten.
 - **A sheet with typed text asks before it closes**, also with the phone's Back. A pick or a search is one tap to do again, so it does not ask.
 - **A request stops after 15 seconds, and says so.** The API may have done the work, so every save is safe to send again.
-- **An open page loads again when the app comes back to the front**, and Chores also with a tap on its open tab. No polling: it costs battery, and a row must not change while someone reads it.
+- **An open page loads again when the app comes back to the front**, and each tab also with a tap on it while it is open. No polling: it costs battery, and a row must not change while someone reads it.
 - **Counts are "4×" everywhere.** Days and months are in English on every phone, like the words around them. The clock follows the phone.
 
 ## Technique

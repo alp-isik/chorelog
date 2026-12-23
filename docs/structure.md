@@ -63,7 +63,7 @@ What every page uses, in `src/`:
 | `components/` | A sheet, a form and its fields, a pick from the phone's own list, a confirm step, the pencil of edit mode, every icon. |
 | `messages/` | What the app says: the message at the top, an error line, a status line, "did not load". |
 | `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a save that never counts twice (`postOnce.js`). |
-| `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, the second tap. |
+| `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, a tap on the open tab, the second tap. |
 | `auth/` | Who is logged in, the route guards, the roles, the checks for an email and a password. |
 | `people/` | A person's color and letters, the bar with each person's share, the buttons that pick a person. |
 | `period/` | The choice of a period. |
