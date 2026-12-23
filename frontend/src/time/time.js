@@ -48,12 +48,16 @@ export function noonOf(key) {
   return new Date(`${key}T12:00:00Z`)
 }
 
-// The day before, on the calendar. Not "24 hours earlier": a day with a
+// Some days before a day, on the calendar. Not "24 hours earlier": a day with a
 // clock change has 23 or 25 hours.
-export function dayBefore(key) {
+export function daysBefore(key, days) {
   const date = noonOf(key)
-  date.setUTCDate(date.getUTCDate() - 1)
+  date.setUTCDate(date.getUTCDate() - days)
   return date.toISOString().slice(0, 10)
+}
+
+export function dayBefore(key) {
+  return daysBefore(key, 1)
 }
 
 // 12:00 in a time zone on a day like "2026-12-08": the time of a log for an

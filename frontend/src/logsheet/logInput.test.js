@@ -24,6 +24,18 @@ describe('the day of a log', () => {
     expect(detailsBody(picked, OSLO).completedAt).toBe('2026-12-17T11:00:00.000Z')
   })
 
+  it('can be at most 30 days back, like in the API', () => {
+    // 1 March in Oslo, 28 February in UTC.
+    vi.useFakeTimers({ now: new Date('2027-02-28T23:30:00Z') })
+    const tooOld = { field: 'day', text: 'You can log a chore at most 30 days back.' }
+
+    expect(checkDetails(dishes, details({ when: 'pick', day: '2027-01-30' }), OSLO)).toBeNull()
+    expect(checkDetails(dishes, details({ when: 'pick', day: '2027-01-29' }), OSLO)).toEqual(tooOld)
+    expect(checkDetails(dishes, details({ when: 'pick', day: '2027-01-29' }), 'UTC')).toBeNull()
+    // A year typed with 2 digits.
+    expect(checkDetails(dishes, details({ when: 'pick', day: '0026-02-20' }), OSLO)).toEqual(tooOld)
+  })
+
   it("uses the household's day: the 19th has started in Oslo, not in UTC", () => {
     vi.useFakeTimers({ now: new Date('2026-12-18T23:01:00Z') })
     const picked = details({ when: 'pick', day: '2026-12-19' })

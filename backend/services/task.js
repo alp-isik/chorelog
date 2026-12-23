@@ -296,6 +296,7 @@ async function deleteTask(currentUser, taskId, confirmName) {
 }
 
 module.exports = {
+  groupInclude,
   findInGroup,
   saveNewTask,
   createTask,

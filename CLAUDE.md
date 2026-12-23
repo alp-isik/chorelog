@@ -19,7 +19,7 @@ What comes next: [PLAN.md](PLAN.md). What was done: [devlog/README.md](devlog/RE
 ## Tests
 
 - The test names say what each feature is meant to do. When behaviour changes, change or add the test in the same commit.
-- **API:** one file per feature in `backend/tests/`. Each test makes its own users with `helpers.js`: `newAccount()` is in no household, `newUser()` owns a new one (Europe/Oslo), `newMemberOf(owner)` has joined it. `createTask` and `complete` make a task and log it. `as(user).post("/api/...")` sends a request as that user. The limits are off (`RATE_LIMITS=off`), except in the two tests of the limits.
+- **API:** one file per feature in `backend/tests/`. Each test makes its own users with `helpers.js`: `newAccount()` is in no household, `newUser()` owns a new one (Europe/Oslo), `newMemberOf(owner)` has joined it. `createTask` and `complete` make a task and log it, `completeLongAgo` for a day over 30 days back. `as(user).post("/api/...")` sends a request as that user. The limits are off (`RATE_LIMITS=off`), except in the two tests of the limits.
 - **App:** `src/test/helpers.jsx` has the test users, the fake API and `renderApp`. A page sets its title and focus just after it draws, so a test waits for them.
 - **The main flows** (`npm run test:flows`) tap faster than a person: `waitOutSecondTap` in `e2e/app-steps.js` waits where a button comes under the last tap.
 - **Words of a dinner:** add a real dish to `tests/dinnerWords.test.js` before you add a word to `data/dinnerKinds.js`.
@@ -49,7 +49,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 - A 404 on a change means it is gone already: say the API's text, take it off the screen and load again. After any other error, load again too when the change may be saved.
 - A save closes its form and says it at the top ("Saved Dishes."): one message line for the whole app (`useMessages`). An error shows where the tap was, and at the top when the person went on (`tellIfGone`).
 - `completedAt`: leave it out for today. For an earlier day, send `noonIn(day, timeZone)`.
-- The points formula, the limit of 10 in one log and the 30 days to remove one are in the API and in the app (`chorePoints.js`, `logInput.js`, `canRemove.js`). Change them together. `chorePoints.test.js` compares the first two.
+- The points formula, the limits of a log (10 in one, 30 days back) and the 30 days to remove one are in the API and in the app (`chorePoints.js`, `logInput.js`, `canRemove.js`). Change them together. `chorePoints.test.js` compares the first two.
 - `request.js` must handle a body that is not JSON: the dev proxy answers when the API is down.
 - On a 403, do not match on the error text: load the user again and let the guards redirect.
 

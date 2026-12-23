@@ -474,6 +474,8 @@ describe('not done in a while', () => {
 })
 
 describe('logging a chore', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('logs a simple chore in one tap, shows the points and loads the points again', async () => {
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4)
@@ -710,7 +712,8 @@ describe('logging a chore', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
   })
 
-  it('logs for a picked day, needs the day, and blocks one in the future', async () => {
+  it('logs for a picked day, needs the day, and blocks one in the future or too long ago', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-10T09:00:00Z') })
     const { routes, fetchMock, user } = setUp()
     routes['POST /api/tasks/10/complete'] = completionFor(dishes, 4, {
       completedAt: '2026-03-04T11:00:00.000Z',
@@ -736,7 +739,7 @@ describe('logging a chore', () => {
     fireEvent.change(day, { target: { value: '0026-03-04' } })
     await user.click(logIt)
     expect(
-      await findMessage('alert', 'The time must be from the year 2000 up to now.'),
+      await findMessage('alert', 'You can log a chore at most 30 days back.'),
     ).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([])
 

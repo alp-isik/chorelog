@@ -7,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
   fakeClock,
 } = require('./helpers')
 const { DateTime } = require('luxon')
@@ -24,7 +25,7 @@ async function streakOf(user, person = user) {
 
 async function logAt(user, task, moments) {
   for (const completedAt of moments) {
-    await complete(user, task, { completedAt })
+    await completeLongAgo(user, task, { completedAt })
   }
 }
 
@@ -234,7 +235,7 @@ describe('the day of a log, over many years and clock changes', () => {
   test('is found fast, also with one log in the year 2000', async () => {
     const owner = await newUser('Mia')
     const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(owner, task, { completedAt: '2000-01-02T12:00:00Z' })
+    await completeLongAgo(owner, task, { completedAt: '2000-01-02T12:00:00Z' })
 
     const times = []
     for (let i = 0; i < 8; i += 1) {

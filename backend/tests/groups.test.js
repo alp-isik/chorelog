@@ -7,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
   fakeClock,
 } = require('./helpers')
 const { sequelize, User, Group, TaskCompletion } = require('../models')
@@ -689,7 +690,7 @@ describe('points per member', () => {
     await complete(member, task, { quantity: 3 }) // now: 6 points
     await complete(owner, task, {}) // now: 2 points
     await complete(owner, task, { completedAt: daysAgo(8) }) // before this week: 2 points
-    await complete(owner, task, { completedAt: daysAgo(40) }) // before this month: 2 points
+    await completeLongAgo(owner, task, { completedAt: daysAgo(40) }) // before this month: 2 points
 
     const week = await as(owner).get('/api/group/points?period=week')
     const all = await as(owner).get('/api/group/points?period=all')
@@ -728,9 +729,9 @@ describe('points per member', () => {
       const owner = await newUser('owner')
       // 2 points x low priority (1) = 2 points per log.
       const task = await createTask(owner, { name: 'Dishes', basePoints: 2, priority: 'low' })
-      await complete(owner, task, { completedAt: '2026-12-31T23:30:00Z' }) // 00:30 on 1 Jan: in
-      await complete(owner, task, { completedAt: '2027-02-01T12:00:00Z' }) // February: in
-      await complete(owner, task, { completedAt: '2026-12-31T22:59:00Z' }) // 23:59 on 31 Dec: out
+      await completeLongAgo(owner, task, { completedAt: '2026-12-31T23:30:00Z' }) // 00:30 on 1 Jan: in
+      await completeLongAgo(owner, task, { completedAt: '2027-02-01T12:00:00Z' }) // February: in
+      await completeLongAgo(owner, task, { completedAt: '2026-12-31T22:59:00Z' }) // 23:59 on 31 Dec: out
 
       const res = await as(owner).get('/api/group/points?period=year')
 
@@ -783,10 +784,10 @@ describe('points per member', () => {
       priority: 'low',
     })
     // The household is in Oslo (UTC+1 in November).
-    await complete(owner, task, { completedAt: '2026-11-02T23:30:00+01:00' }) // 2 Nov: out
-    await complete(owner, task, { completedAt: '2026-11-03T00:30:00+01:00' }) // 3 Nov: in
-    await complete(owner, task, { completedAt: '2026-11-04T23:59:00+01:00' }) // 4 Nov: in
-    await complete(owner, task, { completedAt: '2026-11-05T00:00:00+01:00' }) // 5 Nov: out
+    await completeLongAgo(owner, task, { completedAt: '2026-11-02T23:30:00+01:00' }) // 2 Nov: out
+    await completeLongAgo(owner, task, { completedAt: '2026-11-03T00:30:00+01:00' }) // 3 Nov: in
+    await completeLongAgo(owner, task, { completedAt: '2026-11-04T23:59:00+01:00' }) // 4 Nov: in
+    await completeLongAgo(owner, task, { completedAt: '2026-11-05T00:00:00+01:00' }) // 5 Nov: out
 
     const res = await as(owner).get('/api/group/points?period=range&from=2026-11-03&to=2026-11-04')
 

@@ -64,6 +64,17 @@ function complete(user, task, body) {
   return as(user).post(`/api/tasks/${task.id}/complete`).send(body)
 }
 
+// Logs it on any day. A person can log at most 30 days back, so this makes a log like the older
+// ones in a real household.
+async function completeLongAgo(user, task, body) {
+  process.env.OLD_LOGS = 'on'
+  try {
+    return await complete(user, task, body)
+  } finally {
+    delete process.env.OLD_LOGS
+  }
+}
+
 // Sets the clock to now (an ISO text), for the tests of a file part. Only the
 // clock is fake: the database needs real timers. Call jest.useRealTimers() after.
 function fakeClock(now) {
@@ -93,5 +104,6 @@ module.exports = {
   as,
   createTask,
   complete,
+  completeLongAgo,
   fakeClock,
 }

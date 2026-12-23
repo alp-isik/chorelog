@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
-import { dateInWords, dayBefore, dayKey } from '../time/time'
+import { dateInWords, dayKey, daysBefore, today } from '../time/time'
 
 // The one list of periods, from big to small, then the days picked by hand.
 // The same words on every page (PeriodHeading).
@@ -22,12 +22,8 @@ export const PERIODS = {
 // The days that the choice of dates opens on: the last 7 days in the household's
 // time zone, today included, as the date fields and the API write them.
 function lastSevenDaysRange(timeZone) {
-  const to = dayKey(new Date(), timeZone)
-  let from = to
-  for (let i = 0; i < 6; i += 1) {
-    from = dayBefore(from)
-  }
-  return { from, to }
+  const to = today(timeZone)
+  return { from: daysBefore(to, 6), to }
 }
 
 // A day outside these years is a typing mistake, also one on its way to the

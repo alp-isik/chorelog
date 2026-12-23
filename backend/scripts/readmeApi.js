@@ -9,6 +9,8 @@ const { mock } = require('node:test')
 process.env.DB_NAME = 'chorelog_readme'
 // The script sends a few hundred logs in some seconds.
 process.env.RATE_LIMITS = 'off'
+// Their logs go back 5 weeks, further than a person can log.
+process.env.OLD_LOGS = 'on'
 mock.timers.enable({ apis: ['Date'], now: new Date(process.argv[2]) })
 
 // In place of the random letters of an invite code (utils/inviteCode.js): each

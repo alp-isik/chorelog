@@ -4,11 +4,22 @@
 
 import { useState } from 'react'
 import { forDay } from '../logbook/logMessages'
-import { EARLIEST_DAY } from '../period/period'
-import { noonIn, today } from '../time/time'
+import { daysBefore, noonIn, today } from '../time/time'
 
 // The most times one log can count, like the API (a test compares them). More: log it again.
 export const MAX_QUANTITY = 10
+
+// The same as LOG_DAYS_BACK in the API (backend/services/completion.js).
+export const LOG_DAYS_BACK = 30
+
+// The first day that a log can have, in the household's time zone.
+export function firstLogDay(timeZone) {
+  return daysBefore(today(timeZone), LOG_DAYS_BACK)
+}
+
+function isLogDay(day, timeZone) {
+  return day >= firstLogDay(timeZone) && day <= today(timeZone)
+}
 
 // when: 'today', 'yesterday' or 'pick'. day: the earlier day, like
 // "2026-12-17", set at the tap: after midnight it is still the day the
@@ -36,18 +47,18 @@ export function checkDetails(task, details, timeZone) {
   if (details.day > today(timeZone)) {
     return { field: 'day', text: 'Pick a day that is not in the future.' }
   }
-  // A year typed with 2 digits: "26" is the year 26. The API has the same text.
-  if (details.day < EARLIEST_DAY) {
-    return { field: 'day', text: 'The time must be from the year 2000 up to now.' }
+  // Also a year typed with 2 digits: "26" is the year 26. The API has the same text.
+  if (details.day < firstLogDay(timeZone)) {
+    return { field: 'day', text: `You can log a chore at most ${LOG_DAYS_BACK} days back.` }
   }
   return null
 }
 
 // The day of the log for its button: " for yesterday" or " for Wednesday 16
-// December". Nothing for today, with no day picked yet, or for a day in the
-// future, which checkDetails refuses.
+// December". Nothing for today, with no day picked yet, or for a day that
+// checkDetails refuses.
 export function pickedDayText(details, timeZone) {
-  if (details.when === 'today' || !details.day || details.day > today(timeZone)) {
+  if (details.when === 'today' || !isLogDay(details.day, timeZone)) {
     return ''
   }
   return forDay(details.day, timeZone)

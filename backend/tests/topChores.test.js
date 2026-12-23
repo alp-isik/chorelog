@@ -7,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
 } = require('./helpers')
 
 // The chores that gave a person the most points: GET /api/group/members/:id/top-chores.
@@ -97,9 +98,9 @@ describe('the top chores of a person', () => {
   test('count only the days of the period, like the points', async () => {
     const owner = await newUser('Mia')
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    await complete(owner, dust, { completedAt: '2026-11-02T22:59:00Z' }) // 23:59 on the 2nd, out
-    await complete(owner, dust, { completedAt: '2026-11-02T23:00:00Z' }) // in
-    await complete(owner, dust, { completedAt: '2026-11-04T23:00:00Z' }) // the 5th, out
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-02T22:59:00Z' }) // 23:59 on the 2nd, out
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-02T23:00:00Z' }) // in
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-04T23:00:00Z' }) // the 5th, out
 
     const res = await as(owner).get(topPath(owner, 'period=range&from=2026-11-03&to=2026-11-04'))
 

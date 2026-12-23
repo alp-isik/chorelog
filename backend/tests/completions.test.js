@@ -7,6 +7,8 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
+  fakeClock,
 } = require('./helpers')
 const { Task, TaskOption, TaskCompletion } = require('../models')
 
@@ -105,7 +107,7 @@ describe('logging a completion', () => {
     const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
 
     // 20:30 in Oslo in summer is 18:30 UTC.
-    const res = await complete(admin, task, {
+    const res = await completeLongAgo(admin, task, {
       completedAt: '2026-09-29T20:30+02:00',
     })
 
@@ -144,7 +146,7 @@ describe('logging a completion', () => {
     expect(tenMinutesAhead.status).toBe(400)
   })
 
-  test('the time must be ISO text with a time zone, on a real day from the year 2000 on', async () => {
+  test('the time must be ISO text with a time zone, on a real day', async () => {
     const task = await createTask(admin, { name: 'Dates', basePoints: 1 })
 
     // 5 would be saved as 1970, "0001-01-01" as 2001. A date alone, or a
@@ -164,15 +166,52 @@ describe('logging a completion', () => {
       false,
     ]
     for (const completedAt of badDates) {
-      const res = await complete(admin, task, { completedAt })
+      const res = await completeLongAgo(admin, task, { completedAt })
       expect(res.status).toBe(400)
     }
 
-    const withTime = await complete(admin, task, {
+    const withTime = await completeLongAgo(admin, task, {
       completedAt: '2026-09-29T18:30:00Z',
     })
     expect(withTime.status).toBe(201)
     expect(withTime.body.completion.completedAt).toBe('2026-09-29T18:30:00.000Z')
+  })
+
+  describe('at most 30 days back', () => {
+    afterEach(() => jest.useRealTimers())
+
+    test("counted in days of the household's time zone", async () => {
+      // 00:30 on 1 March 2027 in Oslo (UTC+1). In UTC it is still February.
+      fakeClock('2027-02-28T23:30:00Z')
+      const owner = await newUser('owner')
+      const task = await createTask(owner, { name: 'Gym', basePoints: 5 })
+
+      // 30 January starts at 23:00 UTC on the 29th.
+      const firstMoment = await complete(owner, task, { completedAt: '2027-01-29T23:00:00Z' })
+      const dayBefore = await complete(owner, task, { completedAt: '2027-01-29T22:59:59Z' })
+      const lastYear = await complete(owner, task, { completedAt: '2026-01-05T12:00:00Z' })
+
+      expect(firstMoment.status).toBe(201)
+      for (const res of [dayBefore, lastYear]) {
+        expect(res.status).toBe(400)
+        expect(res.body.error).toBe('You can log a chore at most 30 days back.')
+      }
+    })
+
+    test('a second try of a log that was saved in time still gets its answer', async () => {
+      fakeClock('2027-02-28T22:59:00Z')
+      const owner = await newUser('owner')
+      const task = await createTask(owner, { name: 'Gym', basePoints: 5 })
+      const body = { completedAt: '2027-01-29T11:00:00Z', requestId: 'just-before-midnight' }
+      const first = await complete(owner, task, body)
+
+      fakeClock('2027-02-28T23:01:00Z')
+      const again = await complete(owner, task, body)
+
+      expect(first.status).toBe(201)
+      expect(again.status).toBe(201)
+      expect(again.body.completion.id).toBe(first.body.completion.id)
+    })
   })
 
   test('quantity can be at most 10: for more, log it again', async () => {
@@ -428,9 +467,9 @@ describe('listing completions', () => {
     const outsider = await newUser('outsider')
     const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
     const theirTask = await createTask(outsider, { name: 'Theirs', basePoints: 1 })
-    await complete(owner, task, { completedAt: '2026-09-01T12:00:00Z' })
-    await complete(member, task, { completedAt: '2026-09-03T12:00:00Z' })
-    await complete(owner, task, { completedAt: '2026-09-02T12:00:00Z' })
+    await completeLongAgo(owner, task, { completedAt: '2026-09-01T12:00:00Z' })
+    await completeLongAgo(member, task, { completedAt: '2026-09-03T12:00:00Z' })
+    await completeLongAgo(owner, task, { completedAt: '2026-09-02T12:00:00Z' })
     await complete(outsider, theirTask)
 
     const res = await as(owner).get('/api/completions')
@@ -516,8 +555,8 @@ describe('listing only recent logs with ?days', () => {
     const owner = await newUser('owner')
     const task = await createTask(owner, { name: 'Dust', basePoints: 1 })
     const recent = (await complete(owner, task)).body.completion
-    const backdated = (await complete(owner, task, { completedAt: '2026-01-05T09:00:00Z' })).body
-      .completion
+    const backdated = (await completeLongAgo(owner, task, { completedAt: '2026-01-05T09:00:00Z' }))
+      .body.completion
     const old = (await complete(owner, task)).body.completion
     await pretendLoggedHoursAgo(old, 8 * 24)
 
@@ -618,7 +657,7 @@ describe('reading the logs page by page', () => {
     const first = await as(owner).get('/api/completions/page')
     // A new one on top, a late one far down, and the last log of the page is undone.
     await complete(owner, task, { comment: 'new' })
-    await complete(owner, task, { comment: 'late', completedAt: '2026-08-01T12:00:00Z' })
+    await completeLongAgo(owner, task, { comment: 'late', completedAt: '2026-08-01T12:00:00Z' })
     await as(owner).delete(`/api/completions/${first.body.completions.at(-1).id}`)
     const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
 
@@ -768,7 +807,7 @@ describe('deleting a completion', () => {
       logs: 0,
     })
 
-    await complete(owner, task, { completedAt: '2026-10-03T10:00:00Z' })
+    await completeLongAgo(owner, task, { completedAt: '2026-10-03T10:00:00Z' })
     expect(await numbers()).toEqual({
       points: 3,
       times: 1,
@@ -781,8 +820,8 @@ describe('deleting a completion', () => {
 
   test('a backdated log can still be undone right after it was typed in', async () => {
     const task = await createTask(admin, { name: 'Late', basePoints: 1 })
-    const completion = (await complete(admin, task, { completedAt: '2026-09-01T12:00:00Z' })).body
-      .completion
+    const completion = (await completeLongAgo(admin, task, { completedAt: '2026-09-01T12:00:00Z' }))
+      .body.completion
 
     const res = await as(admin).delete(`/api/completions/${completion.id}`)
 
@@ -829,9 +868,9 @@ describe('deleting a completion', () => {
 describe('another log of the same chore on the same day', () => {
   test('is null for the first log of a day', async () => {
     const task = await createTask(admin, { name: 'First', basePoints: 1 })
-    await complete(admin, task, { completedAt: '2026-09-01T12:00:00Z' })
+    await completeLongAgo(admin, task, { completedAt: '2026-09-01T12:00:00Z' })
 
-    const res = await complete(admin, task, { completedAt: '2026-09-02T12:00:00Z' })
+    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-02T12:00:00Z' })
 
     expect(res.body.sameDay).toBeNull()
   })
@@ -839,11 +878,11 @@ describe('another log of the same chore on the same day', () => {
   test("is someone else's last one, before the person's own", async () => {
     const maya = await newMemberOf(admin, 'Maya')
     const task = await createTask(admin, { name: 'Wash the car', basePoints: 1 })
-    await complete(maya, task, { completedAt: '2026-09-01T08:00:00Z' })
-    await complete(maya, task, { completedAt: '2026-09-01T09:00:00Z' })
-    await complete(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+    await completeLongAgo(maya, task, { completedAt: '2026-09-01T08:00:00Z' })
+    await completeLongAgo(maya, task, { completedAt: '2026-09-01T09:00:00Z' })
+    await completeLongAgo(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
 
-    const res = await complete(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay).toEqual({
       user: { id: maya.id, username: 'Maya' },
@@ -853,9 +892,9 @@ describe('another log of the same chore on the same day', () => {
 
   test("is the person's own when nobody else did it", async () => {
     const task = await createTask(admin, { name: 'Alone', basePoints: 1 })
-    await complete(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+    await completeLongAgo(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
 
-    const res = await complete(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay.user.id).toBe(admin.id)
   })
@@ -863,10 +902,10 @@ describe('another log of the same chore on the same day', () => {
   test("counts the day in the household's time zone", async () => {
     const task = await createTask(admin, { name: 'Midnight', basePoints: 1 })
     // Oslo is 2 hours ahead in September: 23:30 on 1 Sep and 00:30 on 2 Sep.
-    await complete(admin, task, { completedAt: '2026-09-01T21:30:00Z' })
+    await completeLongAgo(admin, task, { completedAt: '2026-09-01T21:30:00Z' })
 
-    const nextDay = await complete(admin, task, { completedAt: '2026-09-01T22:30:00Z' })
-    const sameDay = await complete(admin, task, { completedAt: '2026-09-02T21:00:00Z' })
+    const nextDay = await completeLongAgo(admin, task, { completedAt: '2026-09-01T22:30:00Z' })
+    const sameDay = await completeLongAgo(admin, task, { completedAt: '2026-09-02T21:00:00Z' })
 
     expect(nextDay.body.sameDay).toBeNull()
     expect(sameDay.body.sameDay.completedAt).toBe('2026-09-01T22:30:00.000Z')

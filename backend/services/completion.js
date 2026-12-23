@@ -9,6 +9,7 @@ const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { completionIncludes, toResponse } = require('./completionList')
 const { isRealDay, readPeriod, completedAtWhere } = require('./period')
+const { groupInclude } = require('./task')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const JUST_DELETED = 'Someone just deleted this.'
@@ -75,15 +76,29 @@ function pickQuantity(quantity) {
 // Hours 00-23 and minutes and seconds 00-59: "T24:00" would move to the next day.
 const ISO_MOMENT =
   /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/
-// Older dates are typing mistakes, not chores logged late.
+// A day further back changes the winner of a month that everyone saw, and nobody notices. The
+// app has the same number (frontend/src/logsheet/logInput.js).
+const LOG_DAYS_BACK = 30
+// The first log a script can make.
 const EARLIEST_DATE = new Date('2000-01-01T00:00:00Z')
 // A phone clock can run a little ahead of the server's, so a time of now can be a
 // few seconds in the future here. A time up to this far ahead counts as now.
 const CLOCK_AHEAD_MS = 2 * 60 * 1000
 
+// The start of the first day that a log can have, in the household's time zone. Only a script
+// that fills a throwaway database sets OLD_LOGS=on, like the one for the README pictures
+// (scripts/readmeApi.js), and the tests of older logs.
+function firstLogTime(timeZone) {
+  if (process.env.OLD_LOGS === 'on') {
+    return EARLIEST_DATE
+  }
+  const today = DateTime.now().setZone(timeZone).startOf('day')
+  return today.minus({ days: LOG_DAYS_BACK }).toJSDate()
+}
+
 // Optional: set the time for a chore that is being logged late.
 // Not sent means now. An empty text or false is refused below.
-function pickCompletedAt(completedAt) {
+function pickCompletedAt(completedAt, timeZone) {
   if (completedAt === undefined || completedAt === null) {
     return new Date()
   }
@@ -103,8 +118,8 @@ function pickCompletedAt(completedAt) {
   }
 
   const now = new Date()
-  if (date < EARLIEST_DATE) {
-    throw new AppError(400, 'The time must be from the year 2000 up to now.')
+  if (date < firstLogTime(timeZone)) {
+    throw new AppError(400, `You can log a chore at most ${LOG_DAYS_BACK} days back.`)
   }
   // The app sends no time for today, so this is a client whose clock runs more than 2 minutes
   // fast, or a day that has not started yet.
@@ -132,10 +147,11 @@ async function findSentLog(currentUser, taskId, requestId) {
   })
 }
 
+// With its options, and the time zone of its household.
 async function findActiveTask(groupId, taskId) {
   const task = await Task.findOne({
     where: { id: taskId, groupId, isActive: true },
-    include: [{ model: TaskOption, as: 'options' }],
+    include: [{ model: TaskOption, as: 'options' }, groupInclude],
   })
   if (!task) {
     throw new AppError(404, 'This chore is not on the list any more.')
@@ -211,7 +227,7 @@ async function saveLog(currentUser, taskId, input) {
     selectedOptionId: pickOption(task, input.selectedOptionId)?.id ?? null,
     comment: pickComment(task, input.comment),
     quantity: pickQuantity(input.quantity),
-    completedAt: pickCompletedAt(input.completedAt),
+    completedAt: pickCompletedAt(input.completedAt, task.group.timeZone),
     requestId,
   })
 

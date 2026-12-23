@@ -1,4 +1,12 @@
-const { newUser, newMemberOf, as, createTask, complete, fakeClock } = require('./helpers')
+const {
+  newUser,
+  newMemberOf,
+  as,
+  createTask,
+  complete,
+  completeLongAgo,
+  fakeClock,
+} = require('./helpers')
 const { Task } = require('../models')
 
 let admin
@@ -179,12 +187,18 @@ describe('listing tasks', () => {
       ],
     })
     const [push, pull] = gym.options
-    await complete(owner, gym, { selectedOptionId: push.id, completedAt: '2026-10-01T08:00:00Z' })
-    await complete(member, gym, {
+    await completeLongAgo(owner, gym, {
+      selectedOptionId: push.id,
+      completedAt: '2026-10-01T08:00:00Z',
+    })
+    await completeLongAgo(member, gym, {
       selectedOptionId: push.id,
       completedAt: '2026-10-03T08:00:00Z',
     })
-    await complete(owner, gym, { selectedOptionId: pull.id, completedAt: '2026-10-02T08:00:00Z' })
+    await completeLongAgo(owner, gym, {
+      selectedOptionId: pull.id,
+      completedAt: '2026-10-02T08:00:00Z',
+    })
 
     const tasks = (await as(member).get('/api/tasks')).body.tasks
     const listedGym = tasks.find((task) => task.id === gym.id)
@@ -202,11 +216,11 @@ describe('who logged a chore last', () => {
     const mop = await createTask(owner, { name: 'Mop', basePoints: 1 })
     const sweep = await createTask(owner, { name: 'Sweep', basePoints: 1 })
     const noon = '2026-10-03T12:00:00Z'
-    await complete(member, dust, { completedAt: noon })
+    await completeLongAgo(member, dust, { completedAt: noon })
     // Typed in later, for an earlier day: Leo is still the last.
-    await complete(owner, dust, { completedAt: '2026-10-01T12:00:00Z' })
-    await complete(member, mop, { completedAt: noon })
-    await complete(owner, mop, { completedAt: noon })
+    await completeLongAgo(owner, dust, { completedAt: '2026-10-01T12:00:00Z' })
+    await completeLongAgo(member, mop, { completedAt: noon })
+    await completeLongAgo(owner, mop, { completedAt: noon })
 
     const tasks = (await as(member).get('/api/tasks')).body.tasks
     const lastOf = (chore) => tasks.find((task) => task.id === chore.id).lastLoggedBy

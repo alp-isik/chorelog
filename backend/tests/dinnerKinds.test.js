@@ -1,7 +1,7 @@
 // The kinds of dinner, and the dishes under them.
 
 const { DateTime } = require('luxon')
-const { newUser, newMemberOf, as, createTask, complete } = require('./helpers')
+const { newUser, newMemberOf, as, createTask, complete, completeLongAgo } = require('./helpers')
 
 let owner
 let member
@@ -409,8 +409,8 @@ describe('the numbers', () => {
       DateTime.now().setZone('Europe/Oslo').minus({ days }).set({ hour: 12 }).toISO()
     const body = { selectedOptionId: carbonara.id }
     await complete(member, dinner, { ...body, quantity: 3 })
-    await complete(owner, dinner, { ...body, completedAt: daysAgo(89) })
-    await complete(owner, dinner, { ...body, completedAt: daysAgo(90) })
+    await completeLongAgo(owner, dinner, { ...body, completedAt: daysAgo(89) })
+    await completeLongAgo(owner, dinner, { ...body, completedAt: daysAgo(90) })
 
     expect((await named('Carbonara')).timesLately).toBe(4)
     expect((await named('Pasta')).timesLately).toBe(0)

@@ -6,9 +6,8 @@ import { useId } from 'react'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { MinusIcon, PlusIcon } from '../components/icons'
-import { EARLIEST_DAY } from '../period/period'
 import { dayBefore, today } from '../time/time'
-import { MAX_QUANTITY } from './logInput'
+import { firstLogDay, MAX_QUANTITY } from './logInput'
 
 // problem: what checkDetails found, or null. It shows at its field. onNoteEnter: Enter in the
 // note. timeZone: the household's.
@@ -108,7 +107,7 @@ export default function LogDetails({ task, timeZone, details, onChange, onNoteEn
             <FormField
               label="Day"
               type="date"
-              min={EARLIEST_DAY}
+              min={firstLogDay(timeZone)}
               max={todayKey}
               field="day"
               error={problem}

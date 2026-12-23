@@ -76,7 +76,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 
 | Method | Route | Who | What it does |
 | --- | --- | --- | --- |
-| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment` (at most 500 characters), `completedAt` (a past moment with a time zone, not sent for now). `sameDay` in the answer is another log of that day, or `null` |
+| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment` (at most 500 characters), `completedAt` (a moment with a time zone, at most 30 days back in the days of the household, not sent for now). `sameDay` in the answer is another log of that day, or `null` |
 | GET | `/api/completions?days=7` | member | The logs, or only those typed in during the last days |
 | GET | `/api/completions/page` | member | The logs, page by page. `userId=2`: of one person |
 | GET | `/api/tasks/:taskId/completions` | member | The logs of one chore, page by page |

@@ -6,7 +6,7 @@ const {
   newMemberOf,
   as,
   createTask,
-  complete,
+  completeLongAgo,
   fakeClock,
 } = require('./helpers')
 
@@ -33,11 +33,11 @@ describe('the winners of the past months', () => {
     const mop = await createTask(owner, { name: 'Mop', basePoints: 2, priority: 'high' })
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
     // November: Mia 6 + 2 = 8, Leo 7. September: Leo 1. December and October: no winner.
-    await complete(owner, mop, { completedAt: '2026-11-03T12:00:00Z' })
-    await complete(owner, dust, { completedAt: '2026-11-20T12:00:00Z', quantity: 2 })
-    await complete(member, dust, { completedAt: '2026-11-05T12:00:00Z', quantity: 7 })
-    await complete(member, dust, { completedAt: '2026-09-05T12:00:00Z' })
-    await complete(member, dust, { completedAt: '2026-12-02T12:00:00Z' })
+    await completeLongAgo(owner, mop, { completedAt: '2026-11-03T12:00:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-20T12:00:00Z', quantity: 2 })
+    await completeLongAgo(member, dust, { completedAt: '2026-11-05T12:00:00Z', quantity: 7 })
+    await completeLongAgo(member, dust, { completedAt: '2026-09-05T12:00:00Z' })
+    await completeLongAgo(member, dust, { completedAt: '2026-12-02T12:00:00Z' })
 
     const res = await as(member).get('/api/group/winners')
 
@@ -64,10 +64,10 @@ describe('the winners of the past months', () => {
     const member = await newMemberOf(owner, 'Leo')
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
     const gym = await createTask(owner, { name: 'Gym', basePoints: 0 })
-    await complete(owner, dust, { completedAt: '2026-11-03T12:00:00Z', quantity: 3 })
-    await complete(member, dust, { completedAt: '2026-11-04T12:00:00Z' })
-    await complete(member, dust, { completedAt: '2026-11-05T12:00:00Z', quantity: 2 })
-    await complete(owner, gym, { completedAt: '2026-10-05T12:00:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-03T12:00:00Z', quantity: 3 })
+    await completeLongAgo(member, dust, { completedAt: '2026-11-04T12:00:00Z' })
+    await completeLongAgo(member, dust, { completedAt: '2026-11-05T12:00:00Z', quantity: 2 })
+    await completeLongAgo(owner, gym, { completedAt: '2026-10-05T12:00:00Z' })
 
     expect(await winnersFor(owner)).toEqual([
       { month: '2026-11', points: 3, winners: ['Leo', 'Mia'] },
@@ -78,13 +78,13 @@ describe('the winners of the past months', () => {
     const owner = await newUser('Mia')
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
     // Midnight of 1 November and 1 December in Oslo, and one minute before.
-    await complete(owner, dust, { completedAt: '2026-10-31T22:59:00Z' })
-    await complete(owner, dust, { completedAt: '2026-10-31T23:00:00Z', quantity: 2 })
-    await complete(owner, dust, { completedAt: '2026-11-30T22:59:00Z', quantity: 4 })
-    await complete(owner, dust, { completedAt: '2026-11-30T23:00:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-10-31T22:59:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-10-31T23:00:00Z', quantity: 2 })
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-30T22:59:00Z', quantity: 4 })
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-30T23:00:00Z' })
     // Midnight of 1 July in the summer time, and one minute before.
-    await complete(owner, dust, { completedAt: '2026-06-30T21:59:00Z' })
-    await complete(owner, dust, { completedAt: '2026-06-30T22:00:00Z', quantity: 5 })
+    await completeLongAgo(owner, dust, { completedAt: '2026-06-30T21:59:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-06-30T22:00:00Z', quantity: 5 })
 
     expect(await winnersFor(owner)).toEqual([
       { month: '2026-11', points: 6, winners: ['Mia'] },
@@ -99,8 +99,8 @@ describe('the winners of the past months', () => {
     const leaver = await newMemberOf(owner, 'Leo')
     const deleted = await newMemberOf(owner, 'Sam')
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    await complete(leaver, dust, { completedAt: '2026-11-03T12:00:00Z' })
-    await complete(deleted, dust, { completedAt: '2026-10-03T12:00:00Z' })
+    await completeLongAgo(leaver, dust, { completedAt: '2026-11-03T12:00:00Z' })
+    await completeLongAgo(deleted, dust, { completedAt: '2026-10-03T12:00:00Z' })
     await as(leaver).post('/api/group/leave')
     await as(deleted).delete('/api/auth/me').send({ currentPassword: deleted.password })
 
@@ -115,7 +115,7 @@ describe('the winners of the past months', () => {
   test('the points of a chore that changed change the past months too', async () => {
     const owner = await newUser('Mia')
     const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    await complete(owner, dust, { completedAt: '2026-11-03T12:00:00Z' })
+    await completeLongAgo(owner, dust, { completedAt: '2026-11-03T12:00:00Z' })
     await as(owner).patch(`/api/tasks/${dust.id}`).send({ basePoints: 5 })
 
     expect((await winnersFor(owner))[0].points).toBe(5)
@@ -125,7 +125,7 @@ describe('the winners of the past months', () => {
     const owner = await newUser('Mia')
     const stranger = await newUser('Stranger')
     const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
-    await complete(stranger, theirs, { completedAt: '2026-11-03T12:00:00Z' })
+    await completeLongAgo(stranger, theirs, { completedAt: '2026-11-03T12:00:00Z' })
 
     const noLogin = await request(app).get('/api/group/winners')
     const noHousehold = await as(await newAccount()).get('/api/group/winners')

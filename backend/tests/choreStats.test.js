@@ -10,6 +10,7 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
 } = require('./helpers')
 
 // Noon in Oslo, some days ago: the household's time zone in these tests.
@@ -44,7 +45,7 @@ describe('the numbers of one chore', () => {
       [member, { selectedOptionId: soup.id, completedAt: '2026-11-02T18:00:00Z' }],
     ]
     for (const [user, body] of logs) {
-      await complete(user, dinner, body)
+      await completeLongAgo(user, dinner, body)
     }
 
     const res = await as(member).get(

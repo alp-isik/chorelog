@@ -7,6 +7,7 @@ const {
   as,
   createTask,
   complete,
+  completeLongAgo,
   fakeClock,
 } = require('./helpers')
 
@@ -44,10 +45,10 @@ describe('stats: how often each chore was done', () => {
     // All time: Dishes 5 times (Leo 1 + 3, Mia 1), dinner 3 times (Pasta 2, Tacos 1).
     await complete(member, dishes, {})
     await complete(member, dishes, { quantity: 3 })
-    await complete(owner, dishes, { completedAt: daysAgo(400) })
+    await completeLongAgo(owner, dishes, { completedAt: daysAgo(400) })
     await complete(owner, dinner, { selectedOptionId: pasta.id })
-    await complete(member, dinner, { selectedOptionId: pasta.id, completedAt: daysAgo(400) })
-    await complete(owner, dinner, { selectedOptionId: tacos.id, completedAt: daysAgo(400) })
+    await completeLongAgo(member, dinner, { selectedOptionId: pasta.id, completedAt: daysAgo(400) })
+    await completeLongAgo(owner, dinner, { selectedOptionId: tacos.id, completedAt: daysAgo(400) })
 
     const res = await as(owner).get('/api/stats?period=all')
 
@@ -92,14 +93,22 @@ describe('stats: how often each chore was done', () => {
     const before = '2026-11-02T12:00:00+01:00'
     const during = '2026-11-03T12:00:00+01:00'
     // Dinner in 2 logs: Pasta 3 by Mia, Tacos 1 by Leo. Before: Pasta 2.
-    await complete(owner, dinner, { selectedOptionId: pasta.id, quantity: 3, completedAt: during })
-    await complete(member, dinner, { selectedOptionId: tacos.id, completedAt: during })
-    await complete(owner, dinner, { selectedOptionId: pasta.id, quantity: 2, completedAt: before })
+    await completeLongAgo(owner, dinner, {
+      selectedOptionId: pasta.id,
+      quantity: 3,
+      completedAt: during,
+    })
+    await completeLongAgo(member, dinner, { selectedOptionId: tacos.id, completedAt: during })
+    await completeLongAgo(owner, dinner, {
+      selectedOptionId: pasta.id,
+      quantity: 2,
+      completedAt: before,
+    })
     // Dishes in 3 logs of 1. Before: 10.
-    await complete(member, dishes, { completedAt: during })
-    await complete(member, dishes, { completedAt: during })
-    await complete(member, dishes, { completedAt: during })
-    await complete(member, dishes, { quantity: 10, completedAt: before })
+    await completeLongAgo(member, dishes, { completedAt: during })
+    await completeLongAgo(member, dishes, { completedAt: during })
+    await completeLongAgo(member, dishes, { completedAt: during })
+    await completeLongAgo(member, dishes, { quantity: 10, completedAt: before })
 
     const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
 
@@ -122,7 +131,7 @@ describe('stats: how often each chore was done', () => {
     const owner = await newUser('Mia')
     const dinner = await createTask(owner, { name: 'Make dinner', basePoints: 2 })
     await complete(owner, dinner, { quantity: 2 })
-    await complete(owner, dinner, { completedAt: aYearAgo() })
+    await completeLongAgo(owner, dinner, { completedAt: aYearAgo() })
 
     const res = await as(owner).get('/api/stats?period=year')
 
@@ -134,11 +143,11 @@ describe('stats: how often each chore was done', () => {
     const owner = await newUser('Mia')
     const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 2 })
     // The household is in Oslo (UTC+1 in November).
-    await complete(owner, vacuum, { completedAt: '2026-11-01T12:00:00+01:00' }) // before, out
-    await complete(owner, vacuum, { completedAt: '2026-11-02T12:00:00+01:00' }) // before: in
-    await complete(owner, vacuum, { completedAt: '2026-11-03T00:30:00+01:00' }) // in
-    await complete(owner, vacuum, { completedAt: '2026-11-04T23:59:00+01:00' }) // in
-    await complete(owner, vacuum, { completedAt: '2026-11-05T00:00:00+01:00' }) // after, out
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-11-01T12:00:00+01:00' }) // before, out
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-11-02T12:00:00+01:00' }) // before: in
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-11-03T00:30:00+01:00' }) // in
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-11-04T23:59:00+01:00' }) // in
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-11-05T00:00:00+01:00' }) // after, out
 
     // 3 to 4 November: the 2 days before are 1 and 2 November.
     const res = await as(owner).get('/api/stats?period=range&from=2026-11-03&to=2026-11-04')
@@ -158,9 +167,9 @@ describe('stats: how often each chore was done', () => {
     const owner = await newUser('Mia')
     const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 2 })
     // In Oslo, 29 March 2026 has 23 hours. The 7 days before 30 March start on 23 March.
-    await complete(owner, vacuum, { completedAt: '2026-03-22T23:30:00+01:00' }) // before, out
-    await complete(owner, vacuum, { completedAt: '2026-03-23T00:30:00+01:00' }) // before: in
-    await complete(owner, vacuum, { completedAt: '2026-03-30T12:00:00+02:00' }) // in
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-03-22T23:30:00+01:00' }) // before, out
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-03-23T00:30:00+01:00' }) // before: in
+    await completeLongAgo(owner, vacuum, { completedAt: '2026-03-30T12:00:00+02:00' }) // in
 
     const res = await as(owner).get('/api/stats?period=range&from=2026-03-30&to=2026-04-05')
 
@@ -176,13 +185,13 @@ describe('stats: how often each chore was done', () => {
     const stranger = await newUser('Stranger')
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
     const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
-    await complete(owner, dishes, { completedAt: '2026-11-03T12:00:00+01:00' })
-    await complete(stranger, theirs, { completedAt: '2026-11-02T12:00:00+01:00' })
+    await completeLongAgo(owner, dishes, { completedAt: '2026-11-03T12:00:00+01:00' })
+    await completeLongAgo(stranger, theirs, { completedAt: '2026-11-02T12:00:00+01:00' })
     const path = '/api/stats?period=range&from=2026-11-03&to=2026-11-04'
 
     const first = await as(owner).get(path)
     // A log long before counts too: the days just before can be empty.
-    await complete(owner, dishes, { completedAt: '2026-09-01T12:00:00+02:00' })
+    await completeLongAgo(owner, dishes, { completedAt: '2026-09-01T12:00:00+02:00' })
     const later = await as(owner).get(path)
 
     expect(first.body.previous).toBeNull()
@@ -291,7 +300,7 @@ describe('stats: how often each chore was done', () => {
     const sheets = await createTask(owner, { name: 'Change the sheets', basePoints: 3 })
     const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
     await complete(owner, dishes, {})
-    await complete(owner, sheets, { completedAt: daysAgo(400) })
+    await completeLongAgo(owner, sheets, { completedAt: daysAgo(400) })
 
     const res = await as(owner).get('/api/stats?period=year')
 
