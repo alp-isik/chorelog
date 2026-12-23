@@ -2,10 +2,11 @@
 // and the pages of a household, a person or a chore.
 
 const { Op } = require('sequelize')
-const { Task, TaskCompletion, User } = require('../models')
+const { Group, Task, TaskCompletion, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
+const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { optionWithKind, withPoints } = require('./points')
 const { findInGroup } = require('./task')
 
@@ -78,6 +79,19 @@ function afterPlace(place) {
   }
 }
 
+// The where for the logs of a period, with the same words as the points and the stats. Without
+// a period: the days from from to to, or all logs.
+async function inPeriod(groupId, { period, from, to }) {
+  const hasDays = from !== undefined || to !== undefined
+  const asked = period ?? (hasDays ? 'range' : 'all')
+  checkPeriod(asked, from, to)
+  if (asked === 'all') {
+    return {}
+  }
+  const { timeZone } = await Group.findByPk(groupId, { attributes: ['timeZone'] })
+  return completedAtWhere(readPeriod(asked, from, to, timeZone))
+}
+
 // One page of the logs that match, newest first. next is the place of its
 // last log: send it as after for the next page, null on the last page. A
 // place, not a page number: a new log in between moves nothing, so no log
@@ -106,10 +120,11 @@ async function pageForGroup(groupId, userId, after) {
   return listPage(groupId, where, after)
 }
 
-// The logs of one chore, also of an archived one.
-async function pageForTask(groupId, taskId, after) {
+// The logs of one chore, also of an archived one. query: { after, period, from, to }.
+async function pageForTask(groupId, taskId, query) {
+  const days = await inPeriod(groupId, query)
   const task = await findInGroup(taskId, groupId, { attributes: ['id'] })
-  return listPage(groupId, { taskId: task.id }, after)
+  return listPage(groupId, { taskId: task.id, ...days }, query.after)
 }
 
 module.exports = { completionIncludes, toResponse, listForGroup, pageForGroup, pageForTask }

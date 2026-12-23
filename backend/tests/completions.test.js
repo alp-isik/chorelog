@@ -716,6 +716,50 @@ describe('reading the logs page by page', () => {
     expect(second.body.next).toBeNull()
   })
 
+  test('the history of one chore can be of one period, over its pages', async () => {
+    const owner = await newUser('owner')
+    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    // Log 1 to 40, one each hour from 14:00 on 1 September in Oslo. Log 11 is at 00:00 on
+    // the 2nd, log 35 at 00:00 on the 3rd.
+    await addLogs(owner, dishes, 40)
+    await complete(owner, dishes, { comment: 'today' })
+    const path = `/api/tasks/${dishes.id}/completions`
+
+    const oneDay = await as(owner).get(`${path}?from=2026-09-02&to=2026-09-02`)
+    const asRange = await as(owner).get(`${path}?period=range&from=2026-09-02&to=2026-09-02`)
+    const first = await as(owner).get(`${path}?from=2026-09-01&to=2026-09-03`)
+    const second = await as(owner).get(
+      `${path}?from=2026-09-01&to=2026-09-03&after=${first.body.next}`,
+    )
+    const today = await as(owner).get(`${path}?period=day`)
+
+    expect(notes(oneDay)).toEqual(notesFrom(34, 11))
+    expect(asRange.body).toEqual(oneDay.body)
+    expect(notes(first)).toEqual(notesFrom(40, 11))
+    expect(notes(second)).toEqual(notesFrom(10, 1))
+    expect(second.body.next).toBeNull()
+    expect(notes(today)).toEqual(['today'])
+  })
+
+  test('refuses an unknown period and wrong days, like the stats', async () => {
+    const task = await createTask(admin, { name: 'Dates of logs', basePoints: 1 })
+    const DAYS =
+      'from and to must be dates like 2026-12-01 from the years 2000 to 2999, and from must not be after to.'
+    const wrong = {
+      'period=decade': 'period must be day, week, month, year, all or range.',
+      'period=range': DAYS,
+      'from=2026-09-01': DAYS,
+      'to=2026-09-01': DAYS,
+      'from=2026-09-03&to=2026-09-01': DAYS,
+      'from=2026-02-30&to=2026-03-01': DAYS,
+    }
+    for (const [query, error] of Object.entries(wrong)) {
+      const res = await as(admin).get(`/api/tasks/${task.id}/completions?${query}`)
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe(error)
+    }
+  })
+
   test("never shows another household's logs, also when asked for a person in it", async () => {
     const owner = await newUser('owner')
     const stranger = await newUser('stranger')

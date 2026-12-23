@@ -153,6 +153,10 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/tasks/{{taskId}}/completions
 Authorization: Bearer {{token}}
 
+### List the completions of one task in some days (or period=month, like the stats)
+GET {{baseUrl}}/tasks/{{taskId}}/completions?from=2026-12-01&to=2026-12-07
+Authorization: Bearer {{token}}
+
 ### Show the stats of one task: who, which options, the last 10 days
 GET {{baseUrl}}/stats/chores/{{taskId}}?period=month
 Authorization: Bearer {{token}}

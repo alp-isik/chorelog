@@ -23,10 +23,11 @@ async function listCompletionsPage(req, res) {
   res.json(page)
 }
 
-// GET /api/tasks/:taskId/completions?after=2026-12-18T10:30:00.000Z_57
+// GET /api/tasks/:taskId/completions?period=month&after=2026-12-18T10:30:00.000Z_57
+// GET /api/tasks/:taskId/completions?from=2026-12-01&to=2026-12-07
 async function listCompletionsForTask(req, res) {
   const { taskId } = req.params
-  const page = await completionList.pageForTask(req.user.groupId, taskId, req.query.after)
+  const page = await completionList.pageForTask(req.user.groupId, taskId, req.query)
 
   res.json(page)
 }
