@@ -416,6 +416,27 @@ describe('the numbers', () => {
     expect((await named('Pasta')).timesLately).toBe(0)
   })
 
+  test('the list says when each name was picked last', async () => {
+    const carbonara = await addDish('Carbonara', 'Pasta')
+    const body = { selectedOptionId: carbonara.id }
+    const times = [
+      '2026-10-03T10:00:00.000Z',
+      '2026-11-04T18:00:00.000Z',
+      '2026-09-01T10:00:00.000Z',
+    ]
+    for (const completedAt of times) {
+      await completeLongAgo(owner, dinner, { ...body, completedAt })
+    }
+    // A log without a name is a log of the chore, and of no name.
+    await completeLongAgo(owner, dinner, { completedAt: '2026-12-01T17:00:00.000Z' })
+
+    expect((await named('Carbonara')).lastLoggedAt).toBe('2026-11-04T18:00:00.000Z')
+    expect((await named('Pasta')).lastLoggedAt).toBeNull()
+    const list = await as(owner).get('/api/tasks')
+    const listed = list.body.tasks.find((task) => task.id === dinner.id)
+    expect(listed.lastLoggedAt).toBe('2026-12-01T17:00:00.000Z')
+  })
+
   test('the page of the chore adds the dishes up per kind', async () => {
     const pasta = await named('Pasta')
     const carbonara = await addDish('Carbonara', 'Pasta')

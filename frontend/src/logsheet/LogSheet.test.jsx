@@ -153,6 +153,8 @@ async function goBack() {
 const stepsInHistory = (count) =>
   waitFor(() => expect(window.history.state?.sheetStep ?? 0).toBe(count))
 
+afterEach(() => vi.useRealTimers())
+
 describe('the kinds of dinner', () => {
   it('shows only 8 kinds, the rest under "More", and the points once', async () => {
     const { user } = setUp()
@@ -223,6 +225,36 @@ describe('the kinds of dinner', () => {
     expect(logsOf(fetchMock, dinner)).toEqual([{ quantity: 1, selectedOptionId: 20 }])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(button('Log Make dinner')).toHaveFocus()
+  })
+
+  it('a dish says when it was logged last, and a kind says nothing', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-17T19:00:00Z'), toFake: ['Date'] })
+    const lastLogs = {
+      Carbonara: '2026-12-16T18:00:00Z',
+      'Lobster pasta': '2026-12-03T18:00:00Z',
+      'Frozen pizza': '2025-12-24T18:00:00Z',
+      Pizza: '2026-12-10T18:00:00Z',
+      Takeaway: '2026-12-17T17:00:00Z',
+    }
+    const options = dinner.options.map((item) => ({
+      ...item,
+      lastLoggedAt: lastLogs[item.label] ?? null,
+    }))
+    const { user } = setUp({ tasks: [{ ...dinner, options }] })
+
+    await openSheet(user, dinner)
+    await user.click(button('More'))
+    expect(shownNames()).toContain('Pizza, 6 pts, open')
+    expect(button('Takeaway, 2 pts, last today')).toHaveTextContent('Takeaway 2 pts today')
+    await user.click(button('Pasta, open'))
+    expect(shownNames().slice(0, 3)).toEqual([
+      'Bolognese',
+      'Carbonara, last yesterday',
+      expect.stringMatching(/^Lobster pasta, 12 pts, last (3 Dec|Dec 3)$/),
+    ])
+    await user.click(button('Back'))
+    await user.click(button('Pizza, 6 pts, open'))
+    expect(button(/^Frozen pizza, last .*2025$/)).toBeInTheDocument()
   })
 
   it('"Just pasta" logs the kind, for the picked day and amount', async () => {
@@ -642,8 +674,6 @@ describe('your log of earlier today', () => {
       toFake: ['Date', 'setInterval', 'clearInterval'],
     }),
   )
-  afterEach(() => vi.useRealTimers())
-
   it('is in the sheet with its time, and Undo takes it back in one tap', async () => {
     const { routes, fetchMock, user } = setUp({ tasks: [{ ...vacuum, ...doneToday }] })
     routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }

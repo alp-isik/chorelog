@@ -403,7 +403,7 @@ step('a new household logs a dinner in two taps, and one that is not on the list
   // The owner finds it under the same kind. Back goes to the kinds, then out of the sheet.
   await ownerPage.reload()
   const same = await openKind(ownerPage, 'Tacos and wraps')
-  await same.getByRole('button', { name: 'Falafel wraps', exact: true }).waitFor()
+  await same.getByRole('button', { name: 'Falafel wraps, last today' }).waitFor()
   await ownerPage.goBack()
   await ownerPage.getByRole('dialog', { name: 'Make dinner' }).waitFor()
   await ownerPage.goBack()

@@ -58,7 +58,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 
 | Method | Route | Who | What it does |
 | --- | --- | --- | --- |
-| GET | `/api/tasks` | member | The active chores with their options, who did each one last, who did it today and how often, and my own last log of today |
+| GET | `/api/tasks` | member | The active chores with their options and when each option was logged last, who did each chore last, who did it today and how often, and my own last log of today |
 | GET | `/api/tasks/archived` | admin | The archived ones |
 | POST | `/api/tasks` | admin | Add one: `name`, `basePoints` (0 to 100), `priority`, `categoryId`, `requiresComment`. With `hasOptions: true` also `options`, and `membersAddOptions` or `withKinds` (the kinds of dinner) |
 | PATCH | `/api/tasks/:id` | admin | Change it. Only the fields that are sent change |

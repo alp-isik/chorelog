@@ -1,5 +1,6 @@
 // When each chore was last done and by whom, who did it today, the last log of today of the
-// person who asks, and how often each option was picked lately, for the list of chores.
+// person who asks, and when each option was picked last and how often lately, for the list of
+// chores.
 
 const { Op, fn, col } = require('sequelize')
 const { DateTime } = require('luxon')
@@ -25,6 +26,29 @@ async function countLately(groupId, taskIds, startOfToday, timeZone) {
   }
   const rows = await countTimes(groupId, where, ['selectedOptionId'])
   return new Map(rows.map((row) => [row.selectedOptionId, row.times]))
+}
+
+// When each task and each option was logged last: { taskTimes: Map(task id -> time),
+// optionTimes: Map(option id -> time) }. One that was never logged is not in it.
+async function readLastTimes(taskIds) {
+  const rows = await TaskCompletion.findAll({
+    attributes: ['taskId', 'selectedOptionId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
+    where: { taskId: taskIds },
+    group: ['taskId', 'selectedOptionId'],
+    raw: true,
+  })
+  const taskTimes = new Map()
+  const optionTimes = new Map()
+  for (const { taskId, selectedOptionId, lastLoggedAt } of rows) {
+    const time = new Date(lastLoggedAt)
+    if (!taskTimes.has(taskId) || time > taskTimes.get(taskId)) {
+      taskTimes.set(taskId, time)
+    }
+    if (selectedOptionId) {
+      optionTimes.set(selectedOptionId, time)
+    }
+  }
+  return { taskTimes, optionTimes }
 }
 
 // Who logged each task last, who did it since the start of today and how often, and the last
@@ -94,21 +118,15 @@ function myLogResponse(log, task) {
 // household, or null. The app sorts by it for "Not done in a while". Each task also has
 // lastLoggedBy, the person of that log, or null, and peopleToday, who did it today in the
 // household's time zone and how often, most first, and myLogToday, the last log of today by
-// the person with userId, or null. Each option has timesLately, how
-// often it was picked in the last 90 days.
+// the person with userId, or null. Each option has timesLately, how often it was picked in
+// the last 90 days, and its own lastLoggedAt.
 // tasks: read with their options and the time zone of their group, which the
 // answer leaves out.
 async function withLastLogs(tasks, userId) {
   if (tasks.length === 0) {
     return []
   }
-  const lastLogs = await TaskCompletion.findAll({
-    attributes: ['taskId', [fn('MAX', col('completedAt')), 'lastLoggedAt']],
-    where: { taskId: tasks.map((task) => task.id) },
-    group: ['taskId'],
-    raw: true,
-  })
-  const taskTimes = new Map(lastLogs.map((log) => [log.taskId, new Date(log.lastLoggedAt)]))
+  const { taskTimes, optionTimes } = await readLastTimes(tasks.map((task) => task.id))
 
   const { groupId } = tasks[0]
   const { timeZone } = tasks[0].group
@@ -128,6 +146,7 @@ async function withLastLogs(tasks, userId) {
     json.options = json.options.map((option) => ({
       ...option,
       timesLately: timesLately.get(option.id) ?? 0,
+      lastLoggedAt: optionTimes.get(option.id) ?? null,
     }))
     return json
   })

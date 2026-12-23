@@ -134,6 +134,25 @@ export function daysAgoText(isoText, timeZone, now = new Date()) {
   return `${days} days ago`
 }
 
+// "today", "yesterday" or "3 Dec", short enough to stand next to a name. The year shows only
+// when it is not this one.
+export function shortDayText(isoText, timeZone, now = new Date()) {
+  const key = dayKey(new Date(isoText), timeZone)
+  const todayKey = dayKey(now, timeZone)
+  if (key === todayKey) {
+    return 'today'
+  }
+  if (key === dayBefore(todayKey)) {
+    return 'yesterday'
+  }
+  return dateInWords(noonOf(key), {
+    day: 'numeric',
+    month: 'short',
+    year: key.slice(0, 4) === todayKey.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
 // "Last done today", "Last done yesterday", "Last done 12 days ago", or
 // "Never logged" for null.
 export function lastDoneText(isoText, timeZone, now = new Date()) {

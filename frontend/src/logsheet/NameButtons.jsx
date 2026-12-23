@@ -2,8 +2,10 @@
 // name. With the arrow it opens the names under it, and with the pencil of edit mode the
 // small sheet that changes it.
 
+import { Fragment } from 'react'
 import { pointsFor, pointsText } from '../chores/chorePoints'
 import { ForwardIcon, PencilIcon } from '../components/icons'
+import { shortDayText } from '../time/time'
 
 export function NameTiles({ options, ...buttonProps }) {
   return (
@@ -32,11 +34,13 @@ export function NameChips({ options, className, children, ...buttonProps }) {
 }
 
 // usualPoints: what the names here are worth, before the priority. A name shows its
-// points only when they differ. opens(option): true for a name with the arrow.
+// points only when they differ. opens(option): true for a name with the arrow. The others say
+// when they were logged last: no pasta again if it was pasta yesterday.
 function NameButton({
   option,
   className,
   task,
+  timeZone,
   usualPoints,
   quantity,
   editing,
@@ -47,7 +51,10 @@ function NameButton({
   const hasArrow = opens(option)
   const points =
     option.points === usualPoints ? null : pointsText(pointsFor(task, option, quantity))
-  let label = points ? `${option.label}, ${points}` : option.label
+  const lastDay =
+    !hasArrow && option.lastLoggedAt ? shortDayText(option.lastLoggedAt, timeZone) : null
+  const facts = [points, lastDay].filter(Boolean)
+  let label = [option.label, points, lastDay && `last ${lastDay}`].filter(Boolean).join(', ')
   if (editing) {
     label = `Edit ${option.label}`
   } else if (hasArrow) {
@@ -64,11 +71,13 @@ function NameButton({
     >
       <span className="min-w-0 break-words">
         {option.label}{' '}
-        {points && (
-          <span className="font-sans text-base/tight font-normal whitespace-nowrap text-muted">
-            {points}
-          </span>
-        )}
+        {facts.map((fact) => (
+          <Fragment key={fact}>
+            <span className="font-sans text-base/tight font-normal whitespace-nowrap text-muted">
+              {fact}
+            </span>{' '}
+          </Fragment>
+        ))}
       </span>
       {/* Hidden in edit mode, not gone: the name keeps its lines. */}
       {hasArrow && (

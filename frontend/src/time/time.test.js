@@ -9,6 +9,7 @@ import {
   lastDoneText,
   makeTimeFormat,
   noonIn,
+  shortDayText,
 } from './time'
 
 // 02:22 in the morning, in the device's own time zone.
@@ -46,6 +47,21 @@ describe('when a chore was last done', () => {
 
   it('says so when it was never logged', () => {
     expect(lastDoneText(null, 'Europe/Oslo', now)).toBe('Never logged')
+  })
+})
+
+describe('the short day of the last log', () => {
+  const text = (isoText) => shortDayText(isoText, 'Europe/Oslo', now)
+
+  it('is a word for today and yesterday, by the clock of the household', () => {
+    expect(text('2026-12-17T23:05:00Z')).toBe('today')
+    expect(text('2026-12-17T22:55:00Z')).toBe('yesterday')
+  })
+
+  it('is a date before that, with the year when it is another one', () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('nb-NO')
+    expect(text('2026-12-03T17:00:00Z')).toBe('3 Dec')
+    expect(text('2025-12-31T17:00:00Z')).toBe('31 Dec 2025')
   })
 })
 

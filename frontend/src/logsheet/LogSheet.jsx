@@ -294,6 +294,7 @@ export default function LogSheet({
 
   const nameProps = {
     task,
+    timeZone,
     usualPoints,
     quantity: details.quantity,
     editing,

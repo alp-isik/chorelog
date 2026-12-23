@@ -14,7 +14,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 ## Dinner and other lists
 
-- **Dinner in two taps.** The check of "Make dinner" shows kinds, such as Pasta, Pizza or Soup and noodles. A tap opens the dishes of that kind: tap one, or "Just pasta". At most 8 kinds show. The rest are under "More", and a kind that nobody makes goes there by itself.
+- **Dinner in two taps.** The check of "Make dinner" shows kinds, such as Pasta, Pizza or Soup and noodles. A tap opens the dishes of that kind: tap one, or "Just pasta". Each dish says when it was last made: "Carbonara yesterday". At most 8 kinds show. The rest are under "More", and a kind that nobody makes goes there by itself.
 - **Nobody sorts a dish.** A new one goes under the kind where you add it, or its words place it, in English and Norwegian ("Fiskesuppe" is a soup). With no clear word it goes under Other.
 - **Other chores with a list** (Push, Pull, Legs) open the same sheet: one tap on a name logs it. "Your own" adds a name, and the gym, breakfast and lunch have ideas.
 - **The pencil in the sheet (admins)** renames a name, moves it to another kind, gives it its own points or removes it.
