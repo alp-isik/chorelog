@@ -13,6 +13,7 @@ const { optionWithKind, withPoints } = require('./points')
 const { findInGroup } = require('./task')
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const PAGE_SIZE = 30
 
 // A completion as the API sends it: with its points and who logged it.
 function toResponse(completion) {
@@ -32,11 +33,12 @@ function completionIncludes(groupId) {
   ]
 }
 
-// days (optional): only the logs typed in during the last that many days,
-// counted from now. By createdAt, so a chore logged late still shows and
-// can still be undone.
+// days: the logs typed in during the last that many days, counted from now. By createdAt, so a
+// chore logged late still shows and can still be undone. Not sent: only the newest ones, as many
+// as on a page.
 async function listForGroup(groupId, days) {
   const where = {}
+  const limit = days === undefined ? PAGE_SIZE : undefined
   if (days !== undefined) {
     const dayCount = toWholeNumber(days)
     if (dayCount === null || dayCount < 1 || dayCount > 366) {
@@ -49,12 +51,12 @@ async function listForGroup(groupId, days) {
     where,
     include: completionIncludes(groupId),
     order: [['completedAt', 'DESC']],
+    limit,
   })
 
   return completions.map(toResponse)
 }
 
-const PAGE_SIZE = 30
 // The time and the id of a log, like "2026-12-18T10:30:00.000Z_57".
 const LOG_PLACE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)_(\d+)$/
 

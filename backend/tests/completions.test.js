@@ -567,7 +567,7 @@ describe('listing only recent logs with ?days', () => {
     expect(ids).toEqual([recent.id, backdated.id])
   })
 
-  test('without days, every log comes back', async () => {
+  test('without days, an old log comes back too', async () => {
     const owner = await newUser('owner')
     const task = await createTask(owner, { name: 'Mop', basePoints: 1 })
     const old = (await complete(owner, task)).body.completion
@@ -616,6 +616,16 @@ describe('reading the logs page by page', () => {
   function notesFrom(newest, oldest) {
     return Array.from({ length: newest - oldest + 1 }, (_, index) => `log ${newest - index}`)
   }
+
+  test('the list without days has only the newest 30', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, task, 31)
+
+    const res = await as(owner).get('/api/completions')
+
+    expect(notes(res)).toEqual(notesFrom(31, 2))
+  })
 
   test('sends 30 logs, newest first, and next until the last page', async () => {
     const owner = await newUser('owner')
