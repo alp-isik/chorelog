@@ -8,6 +8,14 @@ async function completeTask(req, res) {
   res.status(201).json(logged)
 }
 
+// GET /api/tasks/:taskId/complete/:requestId
+async function getSentLog(req, res) {
+  const { taskId, requestId } = req.params
+  const answer = await completionService.getSentLog(req.user, taskId, requestId)
+
+  res.json(answer)
+}
+
 // GET /api/completions?days=30
 async function listCompletions(req, res) {
   const completions = await completionList.listForGroup(req.user.groupId, req.query.days)
@@ -47,6 +55,7 @@ async function deleteCompletion(req, res) {
 
 module.exports = {
   completeTask,
+  getSentLog,
   listCompletions,
   listCompletionsPage,
   listMonths,

@@ -202,14 +202,23 @@ async function findSameDayLog(groupId, completion) {
   return { user: toResponse(log).user, completedAt: log.completedAt }
 }
 
-// Any group member can log a completion on any active task in their group.
-// Returns { completion, sameDay }: the log, and another one of that day.
-async function logCompletion(currentUser, taskId, input) {
-  const completion = await saveLog(currentUser, taskId, input)
+// { completion, sameDay }: the log, and another one of that day.
+async function answerFor(currentUser, completion) {
   return {
     completion: toResponse(completion),
     sameDay: await findSameDayLog(currentUser.groupId, completion),
   }
+}
+
+// Any group member can log a completion on any active task in their group.
+async function logCompletion(currentUser, taskId, input) {
+  return answerFor(currentUser, await saveLog(currentUser, taskId, input))
+}
+
+// Was my log saved? The answer that the app did not get, or { completion: null, sameDay: null }.
+async function getSentLog(currentUser, taskId, requestId) {
+  const completion = await findSentLog(currentUser, taskId, requestId)
+  return completion ? answerFor(currentUser, completion) : { completion: null, sameDay: null }
 }
 
 // Saves the log, or finds the one this person sent before with the same requestId.
@@ -272,4 +281,4 @@ async function deleteCompletion(currentUser, completionId) {
   await completion.destroy()
 }
 
-module.exports = { logCompletion, deleteCompletion }
+module.exports = { logCompletion, getSentLog, deleteCompletion }

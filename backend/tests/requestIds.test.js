@@ -93,6 +93,42 @@ describe('a log sent twice', () => {
     expect(await countLogs()).toBe(0)
   })
 
+  test('can be asked for by its id, as the answer to the log was', async () => {
+    const logged = await complete(owner, task, { requestId: REQUEST_ID, quantity: 2 })
+
+    const res = await as(owner).get(`/api/tasks/${task.id}/complete/${REQUEST_ID}`)
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual(logged.body)
+  })
+
+  test('is null when it was never saved, or is of someone else or of another chore', async () => {
+    const other = await createTask(owner, { name: 'Vacuum', basePoints: 2 })
+    await complete(owner, task, { requestId: REQUEST_ID })
+
+    const answers = [
+      await as(owner).get(`/api/tasks/${task.id}/complete/never-saved`),
+      await as(member).get(`/api/tasks/${task.id}/complete/${REQUEST_ID}`),
+      await as(owner).get(`/api/tasks/${other.id}/complete/${REQUEST_ID}`),
+    ]
+
+    for (const res of answers) {
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ completion: null, sameDay: null })
+    }
+  })
+
+  test('is null for a log of a household the person left', async () => {
+    const guest = await newMemberOf(owner, 'guest')
+    await complete(guest, task, { requestId: REQUEST_ID })
+    await as(guest).post('/api/group/leave')
+    await as(guest).post('/api/group').send({ name: 'Own home', timeZone: 'UTC' })
+
+    const res = await as(guest).get(`/api/tasks/${task.id}/complete/${REQUEST_ID}`)
+
+    expect(res.body.completion).toBeNull()
+  })
+
   test('no answer holds the id', async () => {
     const logged = await complete(owner, task, { requestId: REQUEST_ID })
     const list = await as(owner).get('/api/completions')
