@@ -2,6 +2,14 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Log it again
+
+- A wrong log is fixed in place: after a Remove, "Log it again" opens the sheet with the day and the dish filled in. A log goes at most 30 days back, so nobody changes a month that is long over.
+- Chores says who did what today ("3× today: Linn 2, Jonas 1"), and who won last month in the first 3 days of a new one. A dish says when it was last made.
+- Stats shows one month at a time, and a tap on the open Chores tab loads the list again.
+
+![The dishes with their last day, a removed log and its sheet by day, one month on Stats by night](images/2026-12-23-log-again.webp)
+
 ## 2026-12-23 - Clear words, safe taps
 
 - A double tap on "Add" could archive a chore, because the page scrolled under the finger. Now the second tap does nothing, and a quick, aimed tap on a dish counts sooner.

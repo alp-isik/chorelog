@@ -10,7 +10,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
 </p>
 
 - **One tap logs a chore**, with Undo right there. Your usual chores are on top.
-- **You see what is done already.** "2× today: Nora 1, Elias 1": the cats have had their breakfast and their dinner.
+- **You see what is done already.** "2× today: Elias 1, Ida 1": the cats have had their breakfast and their dinner.
 - **Dinner asks what it was:** first the kind, then the dish. A new dish finds its kind by its name.
 - **A race with a podium:** points, streaks, prizes, and a winner for every month. Everyone has their own color.
 - **People join with a code or a link.** Admins set up the chores, members log them.
