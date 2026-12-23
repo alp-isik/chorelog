@@ -653,7 +653,7 @@ describe('edit mode', () => {
         quantity: 1,
         comment: 'With salad',
         selectedOptionId: 20,
-        completedAt: expect.any(String),
+        completedAt: yesterdayNoon,
       },
     ])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

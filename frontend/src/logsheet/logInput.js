@@ -23,13 +23,13 @@ export function isLogDay(day, timeZone) {
 
 // when: 'today', 'yesterday' or 'pick'. day: the earlier day, like
 // "2026-12-17", set at the tap: after midnight it is still the day the
-// person meant.
+// person meant. loggedAt: only for a log that is logged again, the time it had.
 const START = { quantity: 1, note: '', when: 'today', day: '' }
 
 // The values that log the same again. log: one of the API.
 export function detailsOfLog({ quantity, comment, completedAt }, timeZone) {
   const day = dayKey(new Date(completedAt), timeZone)
-  const details = { quantity, note: comment ?? '' }
+  const details = { quantity, note: comment ?? '', loggedAt: completedAt }
   if (day === today(timeZone)) {
     return { ...START, ...details }
   }
@@ -76,14 +76,19 @@ export function pickedDayText(details, timeZone) {
 
 // The log's body, without the option. A log for today has no completedAt:
 // the API takes the time of now, so it is never in the future. An earlier day
-// is sent as noon of that day in the household's time zone.
+// is sent as noon of that day in the household's time zone. A removed log that is logged again
+// on its own day keeps its time.
 export function detailsBody(details, timeZone) {
   const body = { quantity: details.quantity }
   if (details.note.trim()) {
     body.comment = details.note.trim()
   }
-  if (details.when !== 'today' && details.day !== today(timeZone)) {
-    body.completedAt = noonIn(details.day, timeZone).toISOString()
+  const todayKey = today(timeZone)
+  const day = details.when === 'today' ? todayKey : details.day
+  if (details.loggedAt && dayKey(new Date(details.loggedAt), timeZone) === day) {
+    body.completedAt = details.loggedAt
+  } else if (day !== todayKey) {
+    body.completedAt = noonIn(day, timeZone).toISOString()
   }
   return body
 }

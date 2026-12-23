@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkDetails, detailsBody } from './logInput'
+import { checkDetails, detailsBody, detailsOfLog } from './logInput'
 
 const OSLO = 'Europe/Oslo'
 const dishes = { requiresComment: false }
@@ -22,6 +22,21 @@ describe('the day of a log', () => {
 
     expect(checkDetails(dishes, picked, OSLO)).toBeNull()
     expect(detailsBody(picked, OSLO).completedAt).toBe('2026-12-17T11:00:00.000Z')
+  })
+
+  it('keeps the time of a removed log on its own day, and has none on another day', () => {
+    // 18:00 in Oslo. The logs were at 16:32 that day, and at 16:32 the day before.
+    vi.useFakeTimers({ now: new Date('2026-12-18T17:00:00Z') })
+    const ofToday = detailsOfLog({ quantity: 1, completedAt: '2026-12-18T15:32:00.000Z' }, OSLO)
+    const ofYesterday = detailsOfLog({ quantity: 1, completedAt: '2026-12-17T15:32:00.000Z' }, OSLO)
+    const timeOf = (one) => detailsBody(one, OSLO).completedAt
+
+    expect(timeOf(ofToday)).toBe('2026-12-18T15:32:00.000Z')
+    expect(timeOf(ofYesterday)).toBe('2026-12-17T15:32:00.000Z')
+    expect(timeOf({ ...ofToday, when: 'yesterday', day: '2026-12-17' })).toBe(
+      '2026-12-17T11:00:00.000Z',
+    )
+    expect(timeOf({ ...ofYesterday, when: 'today', day: '' })).toBeUndefined()
   })
 
   it('can be at most 30 days back, like in the API', () => {
