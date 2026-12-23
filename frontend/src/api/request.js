@@ -75,9 +75,9 @@ async function readJson(response) {
 }
 
 // A change that got no answer may still be saved. A second try must not do it
-// twice: a new log or chore goes through postOnce, and for the others the API
-// sees that it is done already.
-export async function apiRequest(path, { method = 'GET', body } = {}) {
+// twice: a new log goes through sendLog, a new chore through postOnce, and for the others the
+// API sees that it is done already.
+export async function apiRequest(path, { method = 'GET', body, timeLimit = TIME_LIMIT_MS } = {}) {
   const token = getToken()
   const headers = {}
   if (token) {
@@ -88,7 +88,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   }
 
   const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), TIME_LIMIT_MS)
+  const timer = setTimeout(() => stop.abort(), timeLimit)
   let response
   let data
   try {

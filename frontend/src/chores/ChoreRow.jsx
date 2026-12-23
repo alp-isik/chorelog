@@ -8,11 +8,11 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
-import { postOnce } from '../api/postOnce'
 import { apiRequest } from '../api/request'
 import { actionError, useActionError } from '../api/useActionError'
 import { isAdmin } from '../auth/roles'
 import { MoreIcon, TickIcon } from '../components/icons'
+import { loggedText } from '../logbook/logMessages'
 import LogSheet from '../logsheet/LogSheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
@@ -20,7 +20,7 @@ import { chorePageFromList } from '../stats/chorePage'
 import { dayKey, lastDoneText, makeTimeFormat } from '../time/time'
 import { pointsFor, pointsLabel } from './chorePoints'
 import LogButton from './LogButton'
-import { NOT_LOGGED, useNotLogged } from './notLogged'
+import { isNoAnswer, sendLog, useNotLogged } from './notLogged'
 import UndoButton from './UndoButton'
 
 // After a log or an undo, the check ignores taps in this time, so quick taps send
@@ -72,8 +72,6 @@ export default function ChoreRow({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useActionError()
-  // Your log that did not reach the API, or null.
-  const [notLogged, setNotLogged] = useNotLogged(user.id, task)
   const [sending, setSending] = useState(false)
   // The log that Undo takes back, or null when its time is up.
   const [lastLog, setLastLog] = useState(null)
@@ -82,13 +80,15 @@ export default function ChoreRow({
   // read the error and try once more.
   const [failedUndos, setFailedUndos] = useState(0)
   const busy = sending || undoing
-  const notLoggedText = notLogged ? NOT_LOGGED : null
+  const tryAgainWords = sending ? 'Logging…' : 'Try again'
   const opensSheet = task.hasOptions || task.requiresComment
   const detailId = useId()
   const doneToday = doneTodayBy(task, user, todayKey)
   const myLog = myLogOfToday(task, user, todayKey)
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
+  // Your log that got no answer, or null.
+  const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleSavedBefore })
   const isNew = task.id === newTaskId
   const nameLink = useRef(null)
   const logButton = useRef(null)
@@ -118,50 +118,59 @@ export default function ChoreRow({
     setLastLog(log)
   }
 
-  // The words and the button of a failed log go away: the focus goes to the check.
-  function clearNotLogged() {
-    if (errorBox.current?.contains(document.activeElement)) {
-      logButton.current.focus({ preventScroll: true })
-    }
-    setNotLogged(null)
+  function tryAgainHasFocus() {
+    return errorBox.current?.contains(document.activeElement) === true
   }
 
-  // One tap: logs 1, now, or what a sheet sends. Returns true when the log
-  // worked. A failed log before it stays on the row until the answer is there, so nothing jumps.
+  // The list loaded again, and the API has the log after all. "Try again" goes away now.
+  function handleSavedBefore(answer) {
+    if (tryAgainHasFocus()) {
+      logButton.current.focus({ preventScroll: true })
+    }
+    showBriefly(loggedText(answer, user))
+    onListChanged()
+  }
+
+  // One tap: logs 1, now, or what a sheet sends. While a log is not logged, each tap is the
+  // second try of that one. Its words stay until the answer is there, so nothing jumps. Returns
+  // true when the log worked.
   async function logNow(body) {
     if (busy || Date.now() - changedAt.current < TAP_PAUSE_MS) {
       return false
     }
 
+    const isTryAgain = tryAgainHasFocus()
+    // Not when the person went to something else while the log was on its way.
+    const leaveTryAgain = () => {
+      if (isTryAgain && (tryAgainHasFocus() || document.activeElement === document.body)) {
+        logButton.current.focus({ preventScroll: true })
+      }
+    }
     setError(null)
     setSending(true)
     try {
-      const answer = await postOnce(`/tasks/${task.id}/complete`, body)
+      const answer = await sendLog(user, task, body)
       changedAt.current = Date.now()
       setSending(false)
-      clearNotLogged()
+      leaveTryAgain()
       changeSideButton(answer.completion)
       onLogged(answer)
       return true
     } catch (logError) {
       setSending(false)
-      if (logError.status === 0) {
-        setNotLogged({ body, lastId: task.myLogToday?.id ?? 0 })
-        tellIfGone(`Could not log ${task.name}.`, logError)
-        onListChanged()
-        return false
-      }
-      clearNotLogged()
       if (logError.status === 404) {
         // Gone: the row goes away with the next list, so the reason is on top.
         setSheetOpen(false)
         showProblem(`Could not log ${task.name}. ${logError.message}`)
       } else {
-        setError(actionError(logError))
+        // With no answer, the row says "Not logged".
+        if (!isNoAnswer(logError)) {
+          leaveTryAgain()
+          setError(actionError(logError))
+        }
         tellIfGone(`Could not log ${task.name}.`, logError)
       }
-      // The list shows what is true now: an option that is gone, or a log that
-      // was saved when only the answer got lost.
+      // The list shows what is true now, such as an option that is gone.
       onListChanged()
       return false
     }
@@ -204,7 +213,6 @@ export default function ChoreRow({
       return
     }
     setError(null)
-    setNotLogged(null)
     setSheetOpen(true)
   }
 
@@ -235,7 +243,6 @@ export default function ChoreRow({
   function closeSheet() {
     setSheetOpen(false)
     setError(null)
-    setNotLogged(null)
   }
 
   return (
@@ -299,24 +306,25 @@ export default function ChoreRow({
           sending={sending}
           disabled={busy}
           log={lastLog}
-          onTap={opensSheet ? openSheet : () => logNow({})}
+          onTap={opensSheet ? openSheet : () => logNow(notLogged?.body ?? {})}
         />
       </div>
       {/* An open sheet shows both errors itself. While "Try again" waits for its answer, the
           words keep their room, and a screen reader reads them again after a new error. */}
       <div ref={errorBox} className="relative flex flex-wrap items-center gap-x-3">
         <ErrorMessage
-          text={sheetOpen ? null : notLoggedText}
+          text={sheetOpen ? null : notLogged?.text}
           className={`mt-2 ${sending ? 'invisible' : ''}`}
         />
         {notLogged && !sheetOpen && (
           <button
             type="button"
             onClick={() => logNow(notLogged.body)}
+            aria-label={`${tryAgainWords} ${task.name}`}
             aria-disabled={busy}
             className="button-outline mt-2 min-h-11"
           >
-            {sending ? 'Logging…' : 'Try again'}
+            {tryAgainWords}
           </button>
         )}
       </div>
@@ -327,9 +335,10 @@ export default function ChoreRow({
         <LogSheet
           task={task}
           timeZone={user.group.timeZone}
+          start={notLogged?.asLog}
           canEdit={isAdmin(user)}
           sending={sending}
-          error={sending ? null : (error?.text ?? notLoggedText)}
+          error={sending ? null : (error?.text ?? notLogged?.text)}
           onLog={handleSheetLog}
           myLog={myLog}
           undoing={undoing}

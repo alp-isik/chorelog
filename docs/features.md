@@ -52,7 +52,7 @@ A period is always one of the same six: all time, this year, month or week, toda
 - **Nothing twice, nothing lost.** A double tap logs once, and a second try after a lost connection too. After 15 seconds with no answer, the app says so. A sheet with typed text asks before it closes.
 - **A wrong field says what is wrong**, right under it, and the focus goes there. The words go when the field is right.
 - **You are told when something is taken away:** "You are not in Flat 4B any more", or not an admin, also when you open the app a day later. When a change was refused for it, the app says that it was not saved.
-- **A log without internet says it.** "Not logged: no connection." stays under the chore, also when the internet is back or after another tab, until "Try again" works. Closing the log sheet or opening it from the row gives the log up. The app never sends it by itself.
+- **A log without internet says it.** "Not logged: no connection." stays under the chore, also when the internet is back, after another tab or a reload, until "Try again" works. The log sheet opens with what it holds. If the log got there and only the answer was lost, the app finds that out and says "Logged". A log from yesterday still counts for yesterday. The app never sends it by itself.
 - **Other words about a lost connection go away** when the phone is online again or the next change works.
 - **Light and dark**, from the phone's setting or the button in the header.
 - **Small phones and large text.** Everything fits a 320 px screen and 200% text, with no sideways scrolling.

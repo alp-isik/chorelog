@@ -103,6 +103,8 @@ function completionFor(task, pointsEarned, { id = 99, option = null, completedAt
     id,
     task,
     option,
+    quantity: 1,
+    comment: null,
     pointsEarned,
     completedAt: completedAt ?? new Date().toISOString(),
   }

@@ -4,7 +4,7 @@ What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
 ## 2026-12-23 - Sure what is logged
 
-- A log without internet says "Not logged" with "Try again" until it is there. The red words went away with the internet back, and then the log looked saved.
+- A log without internet says "Not logged" with "Try again" until it is there. The red words went away with the internet back, and then the log looked saved. It stays after a reload too, and the app asks the server if it has the log, so a lost answer never makes a second one.
 - "Show" is a funnel button that is filled while only a part of the chores shows. In the heading nobody saw it.
 - A tap on the open tab loads every page again. "Log it again" keeps the time of the log. On the page of a chore, the period counts for the logs too. The red words at a field go when it is right.
 

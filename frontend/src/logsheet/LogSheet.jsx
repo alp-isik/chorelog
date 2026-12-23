@@ -46,8 +46,8 @@ function samePoints(options) {
 
 // canEdit: an admin. error: the API's answer to the last log, from ChoreRow. onLog(body)
 // sends the log. onListChanged loads the chores again after a change to the list. myLog: your
-// own last log of today, or null. onUndo takes it back. start: the removed log to log again,
-// or nothing.
+// own last log of today, or null. onUndo takes it back. start: the log to log again (a
+// removed one, or one that is not logged yet), or nothing.
 export default function LogSheet({
   task,
   timeZone,
@@ -66,7 +66,7 @@ export default function LogSheet({
   const hasKinds = options.some((option) => option.kindKey)
   // Counted when the sheet opens: no name changes its place while it is open.
   const [uses] = useState(() => countUses(options))
-  // The name of the removed log, on the button at the bottom until another screen opens.
+  // The name of the log to log again, on the button at the bottom until another screen opens.
   const [pickedId, setPickedId] = useState(start?.option?.id ?? null)
   const [kindId, setKindId] = useState(() => {
     const startName = options.find((option) => option.id === pickedId)

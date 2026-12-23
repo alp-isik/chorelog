@@ -4,10 +4,9 @@
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { postOnce } from '../api/postOnce'
 import { actionError, useActionError } from '../api/useActionError'
 import { isAdmin } from '../auth/roles'
-import { NOT_LOGGED } from '../chores/notLogged'
+import { isNoAnswer, sendLog, useNotLogged } from '../chores/notLogged'
 import LogSheet from '../logsheet/LogSheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
@@ -22,6 +21,9 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
   const [error, setError] = useActionError()
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
+  // Your log of this chore that got no answer, or null: it goes first.
+  const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleLogged })
+  const errorText = error?.text ?? notLogged?.text
 
   function openSheet() {
     if (sending) {
@@ -36,6 +38,12 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
     setError(null)
   }
 
+  function handleLogged(answer) {
+    flushSync(closeSheet)
+    showBriefly(loggedText(answer, user))
+    onLogged(answer.completion)
+  }
+
   async function logAgain(body) {
     if (sending) {
       return
@@ -43,10 +51,7 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
     setError(null)
     setSending(true)
     try {
-      const answer = await postOnce(`/tasks/${task.id}/complete`, body)
-      flushSync(closeSheet)
-      showBriefly(loggedText(answer, user))
-      onLogged(answer.completion)
+      handleLogged(await sendLog(user, task, body))
     } catch (logError) {
       setSending(false)
       if (logError.status === 404) {
@@ -54,11 +59,12 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
         closeSheet()
         showProblem(`Could not log ${task.name}. ${logError.message}`)
       } else {
-        // It stays until the next try, as on Chores.
-        setError(logError.status === 0 ? { text: NOT_LOGGED } : actionError(logError))
+        // With no answer, the row says "Not logged", as on Chores.
+        if (!isNoAnswer(logError)) {
+          setError(actionError(logError))
+        }
         tellIfGone(`Could not log ${task.name}.`, logError)
       }
-      // The log may be saved, and only the answer got lost: then it is in the list.
       onFailed()
     }
   }
@@ -71,16 +77,16 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
       </button>
       <div className="relative basis-full">
         {/* An open sheet shows the error itself. */}
-        <ErrorMessage text={sheetOpen ? null : error?.text} />
+        <ErrorMessage text={sheetOpen ? null : errorText} />
       </div>
       {sheetOpen && (
         <LogSheet
           task={task}
           timeZone={user.group.timeZone}
-          start={log}
+          start={notLogged?.asLog ?? log}
           canEdit={isAdmin(user)}
           sending={sending}
-          error={error?.text}
+          error={sending ? null : errorText}
           onLog={logAgain}
           myLog={null}
           undoing={false}

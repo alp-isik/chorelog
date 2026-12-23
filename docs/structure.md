@@ -62,7 +62,7 @@ What every page uses, in `src/`:
 | `layout/` | The header, the tab bar, the heading with the arrow back, the light/dark button. |
 | `components/` | A sheet, a form and its fields, a pick from the phone's own list, a confirm step, the pencil of edit mode, every icon. |
 | `messages/` | What the app says: the message at the top, an error line, a status line, "did not load". |
-| `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a save that never counts twice (`postOnce.js`). |
+| `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a new chore that is never there twice (`postOnce.js`). |
 | `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, a tap on the open tab, the second tap. |
 | `auth/` | Who is logged in, the route guards, the roles, the checks for an email and a password. |
 | `people/` | A person's color and letters, the bar with each person's share, the buttons that pick a person. |
@@ -83,4 +83,4 @@ What every page uses, in `src/`:
 
 ## What the phone remembers
 
-In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, and the last household and role (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.
+In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, the last household and role, and the logs that got no answer yet (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.

@@ -1,7 +1,7 @@
-// Sends a new log or a new chore. Each one carries a random id (requestId).
-// When the answer gets lost, nobody knows if it was saved. The next try of the
-// same thing sends the same id, and the API gives back the first one, so
-// nothing is saved twice. After an answer, the same tap is a new one.
+// Sends a new chore. Each one carries a random id (requestId). When the answer gets lost,
+// nobody knows if it was saved. The next try of the same thing sends the same id, and the API
+// gives back the first one, so nothing is saved twice. After an answer, the same tap is a new
+// one. A log has its own way (chores/notLogged.js).
 
 import { apiRequest } from './request'
 
@@ -13,7 +13,7 @@ const failedTries = new Map()
 
 // Not crypto.randomUUID(): a phone that opens the dev server by its network
 // address has no https, and then that does not exist.
-function newRequestId() {
+export function newRequestId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }

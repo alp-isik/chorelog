@@ -102,6 +102,10 @@ Content-Type: application/json
   "requestId": "example-log-0001"
 }
 
+### Was my log saved? The one with this requestId, or null
+GET {{baseUrl}}/tasks/{{taskId}}/complete/example-log-0001
+Authorization: Bearer {{token}}
+
 ### Complete simple task, logged late (at most 30 days back: change the date)
 POST {{baseUrl}}/tasks/{{taskId}}/complete
 Authorization: Bearer {{token}}
@@ -161,7 +165,7 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/stats/chores/{{taskId}}?period=month
 Authorization: Bearer {{token}}
 
-### List all completions in group
+### List the newest 30 completions in group
 GET {{baseUrl}}/completions
 Authorization: Bearer {{token}}
 

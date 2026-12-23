@@ -43,12 +43,15 @@ function sameDayText({ user, completedAt }, userId, timeZone) {
   return `${name} did it that day too.`
 }
 
-// completion and sameDay: the API's answer to a log. user: the person who
-// logged it.
-export function loggedText({ completion, sameDay }, user) {
+// completion and sameDay: the API's answer to a log. isFirstTry: not what the person sent now,
+// but the try before it (chores/notLogged.js). user: the person who logged it.
+export function loggedText({ completion, sameDay, isFirstTry }, user) {
   const { timeZone } = user.group
   const day = dayKey(new Date(completion.completedAt), timeZone)
   const name = `${loggedName(completion)}${forDay(day, timeZone)}`
+  if (isFirstTry) {
+    return `Your first try was logged after all: ${completion.quantity}× ${name}. Not right? Take it back and log it again.`
+  }
   const earned = earnedLabel(completion.pointsEarned)
   const logged = earned ? `Logged ${name}, ${earned}` : `Logged ${name}`
   if (!sameDay) {

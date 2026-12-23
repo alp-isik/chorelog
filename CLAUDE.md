@@ -44,11 +44,11 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 **Loading and saving**
 
 - Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some answers leave out fields. One exception: `useLogPages` takes a removed log out of its list and puts a new one in, because a reload would close the pages behind "Show more".
-- A new log or chore goes through `postOnce`, an edit sends `changedFields`, and a form or button in a household saves with `useSave`.
+- A new log goes through `sendLog` (`chores/notLogged.js`), a new chore through `postOnce`, an edit sends `changedFields`, and a form or button in a household saves with `useSave`.
 - The app stops a request after 15 seconds, but the API may have done it. So a second try of every save must be safe: the same end result, or a clear message and fresh data.
 - A 404 on a change means it is gone already: say the API's text, take it off the screen and load again. After any other error, load again too when the change may be saved.
 - A save closes its form and says it at the top ("Saved Dishes."): one message line for the whole app (`useMessages`). An error shows where the tap was, and at the top when the person went on (`tellIfGone`).
-- Hold that error with `useActionError()` and set it with `actionError(error)`: one about a lost connection goes away by itself when the phone is online again. Only a failed log stays until it is sent (`chores/notLogged.js`).
+- Hold that error with `useActionError()` and set it with `actionError(error)`: one about a lost connection goes away by itself when the phone is online again. Only a log with no answer stays, until the API has it or refuses it (`chores/notLogged.js`). Never guess from the list that it was saved.
 - `completedAt`: leave it out for today. For an earlier day, send `noonIn(day, timeZone)`.
 - The points formula, the limits of a log (10 in one, 30 days back) and the 30 days to remove one are in the API and in the app (`chorePoints.js`, `logInput.js`, `canRemove.js`). Change them together. `chorePoints.test.js` compares the first two.
 - `request.js` must handle a body that is not JSON: the dev proxy answers when the API is down.

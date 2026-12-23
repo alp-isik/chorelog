@@ -26,9 +26,10 @@ export function isLogDay(day, timeZone) {
 // person meant. loggedAt: only for a log that is logged again, the time it had.
 const START = { quantity: 1, note: '', when: 'today', day: '' }
 
-// The values that log the same again. log: one of the API.
+// The values that log the same again. log: one of the API, or one that did not get there
+// (chores/notLogged.js). That one has no completedAt when it is for now.
 export function detailsOfLog({ quantity, comment, completedAt }, timeZone) {
-  const day = dayKey(new Date(completedAt), timeZone)
+  const day = completedAt ? dayKey(new Date(completedAt), timeZone) : today(timeZone)
   const details = { quantity, note: comment ?? '', loggedAt: completedAt }
   if (day === today(timeZone)) {
     return { ...START, ...details }

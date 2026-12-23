@@ -51,15 +51,19 @@ const defaultRoutes = {
   },
 }
 
+const SENT_ID = /\/complete\/\w+$/
+const notSaved = { body: { completion: null, sameDay: null } }
+
 // routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
 // function of the request options, which may return a promise for a slow
 // answer. Tests can change the object later; the fake fetch reads it on
-// every call.
+// every call. The random id at the end of "was this log saved" is :requestId, and by default
+// the answer is no.
 export function mockApi(routes) {
   const fetchMock = vi.fn(async (url, options = {}) => {
-    const key = `${options.method ?? 'GET'} ${url}`
-    const route = routes[key] ?? defaultRoutes[key]
-    const answer = typeof route === 'function' ? await route(options) : route
+    const key = `${options.method ?? 'GET'} ${url.replace(SENT_ID, '/complete/:requestId')}`
+    const route = routes[key] ?? defaultRoutes[key] ?? (SENT_ID.test(url) ? notSaved : undefined)
+    const answer = typeof route === 'function' ? await route(options, url) : route
     if (!answer) {
       throw new TypeError(`No fake answer for ${key}`)
     }
