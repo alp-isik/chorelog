@@ -1,7 +1,6 @@
 // The points on the Chores page: a choice of the period, the same one as on the Points page
-// (pointsPeriod.js), one bar next to it, split into each person's share, and the names and
-// points under it. A tap anywhere else on
-// the note opens that page: its link covers the whole note.
+// (pointsPeriod.js), under it one bar, split into each person's share, and the names and
+// points. A tap anywhere else on the note opens that page: its link covers the whole note.
 
 import { Link } from 'react-router'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
@@ -29,11 +28,11 @@ export default function PointsBar({
   return (
     <section
       aria-label="Points of everyone"
-      className="points-note rounded-lg @container px-4 pt-1 pb-2 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-marker"
+      className="points-note rounded-lg px-4 pt-1 pb-2 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-marker"
     >
       <span aria-hidden="true" className="note-pins" />
-      {/* With large text, the bar goes onto its own line. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 pl-2">
+      {/* With large text, the arrow goes onto its own line. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-2">
         {/* z-1: over the link that covers the note. The focus outline is on the light paper
             also at night. */}
         <WordSelect
@@ -45,11 +44,6 @@ export default function PointsBar({
         >
           {NOTE_PERIODS[period]}
         </WordSelect>
-        <ShareBar
-          shares={shares}
-          members={members}
-          className="order-last basis-full @min-[15rem]:order-none @min-[15rem]:flex-1 @min-[15rem]:basis-0"
-        />
         <Link
           to="/points"
           aria-label="See all points"
@@ -58,6 +52,8 @@ export default function PointsBar({
           <ForwardIcon />
         </Link>
       </div>
+
+      <ShareBar shares={shares} members={members} className="" />
 
       {/* The tip stands in the place of the names, which come after the first log. It has their
           room, yours too, so then no chore moves under the finger and no line stays empty. */}
