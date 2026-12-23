@@ -631,7 +631,7 @@ describe('your log of earlier today', () => {
   const doneToday = {
     lastLoggedAt: at(17),
     lastLoggedBy: { id: 1, username: 'Alp' },
-    timesToday: 1,
+    peopleToday: [{ id: 1, username: 'Alp', times: 1 }],
     myLogToday: { id: 77, quantity: 1, completedAt: at(17), option: null },
   }
 

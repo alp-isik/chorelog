@@ -305,7 +305,7 @@ describe('your own last log of today', () => {
   })
 })
 
-describe('how often a chore was done today', () => {
+describe('who did a chore today, and how often', () => {
   // 00:05 on Saturday 16 January in Oslo, where it is UTC+1. In UTC it is
   // still the 15th.
   beforeEach(() => fakeClock('2027-01-15T23:05:00Z'))
@@ -322,19 +322,20 @@ describe('how often a chore was done today', () => {
     await complete(owner, dog, { completedAt: '2027-01-15T22:50:00Z' })
 
     const afterMidnight = await firstTask(owner)
-    expect(afterMidnight.timesToday).toBe(0)
+    expect(afterMidnight.peopleToday).toEqual([])
     expect(afterMidnight.lastLoggedAt).toBe('2027-01-15T22:50:00.000Z')
 
     // Midnight sharp is today.
     await complete(owner, dog, { completedAt: '2027-01-15T23:00:00Z' })
-    expect((await firstTask(owner)).timesToday).toBe(1)
+    const mia = { id: owner.id, username: 'Mia' }
+    expect((await firstTask(owner)).peopleToday).toEqual([{ ...mia, times: 1 }])
 
     // In UTC both were on the 15th, which is still today there.
     await as(owner).patch('/api/group').send({ timeZone: 'UTC' })
-    expect((await firstTask(owner)).timesToday).toBe(2)
+    expect((await firstTask(owner)).peopleToday).toEqual([{ ...mia, times: 2 }])
   })
 
-  test('counts the logs of everyone, an amount of 3 as 3, with any option', async () => {
+  test('has everyone, most first, an amount of 3 as 3, with any option', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
     const dinner = await createTask(owner, {
@@ -357,17 +358,20 @@ describe('how often a chore was done today', () => {
 
     const task = await firstTask(member)
 
-    expect(task.timesToday).toBe(4)
+    expect(task.peopleToday).toEqual([
+      { id: member.id, username: 'Leo', times: 3 },
+      { id: owner.id, username: 'Mia', times: 1 },
+    ])
     expect(task.lastLoggedBy).toEqual({ id: owner.id, username: 'Mia' })
   })
 
-  test('a chore that was never logged has 0, and the answer has no household in it', async () => {
+  test('is nobody for a chore that was never logged, and the answer has no household in it', async () => {
     const owner = await newUser('Mia')
     await createTask(owner, { name: 'Dust', basePoints: 1 })
 
     const task = await firstTask(owner)
 
-    expect(task.timesToday).toBe(0)
+    expect(task.peopleToday).toEqual([])
     expect(task).not.toHaveProperty('group')
   })
 })

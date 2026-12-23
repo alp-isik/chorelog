@@ -3,7 +3,7 @@
 // an amount, an earlier day, a note or a name, and to take back your own log of today. A chore with a list or a required note
 // has no default, so its check opens LogSheet. After a log, Undo takes the
 // place of "⋯" until its time is up. A chore that was done today shows who did
-// it last, when, and how often, on the line of the points.
+// it, and when or how often, on the line of the points.
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -26,10 +26,10 @@ import UndoButton from './UndoButton'
 // one log. Undo is there for a tap that was not meant.
 const TAP_PAUSE_MS = 1000
 
-// The last log of the chore, when it was today: { name, time, times }, with
-// "You" or a name, the time ("18:16") and how often it was done today by
-// everyone. Else null.
-function lastDoneToday(task, user, todayKey) {
+// Who did the chore today: { name, time, times, people }, or null. name: "You" or the name of
+// the last person. time: when that was ("18:16"). times: how often, by everyone. people:
+// ["Linn 2", "Jonas 1"], most first.
+function doneTodayBy(task, user, todayKey) {
   if (!task.lastLoggedAt || !task.lastLoggedBy) {
     return null
   }
@@ -38,10 +38,12 @@ function lastDoneToday(task, user, todayKey) {
   if (dayKey(loggedAt, timeZone) !== todayKey) {
     return null
   }
+  const nameOf = (person) => (person.id === user.id ? 'You' : person.username)
   return {
-    name: task.lastLoggedBy.id === user.id ? 'You' : task.lastLoggedBy.username,
+    name: nameOf(task.lastLoggedBy),
     time: makeTimeFormat(undefined, timeZone).format(loggedAt),
-    times: task.timesToday,
+    times: task.peopleToday.reduce((total, person) => total + person.times, 0),
+    people: task.peopleToday.map((person) => `${nameOf(person)} ${person.times}`),
   }
 }
 
@@ -79,7 +81,7 @@ export default function ChoreRow({
   const busy = sending || undoing
   const opensSheet = task.hasOptions || task.requiresComment
   const detailId = useId()
-  const doneToday = lastDoneToday(task, user, todayKey)
+  const doneToday = doneTodayBy(task, user, todayKey)
   const myLog = myLogOfToday(task, user, todayKey)
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
@@ -300,10 +302,40 @@ export default function ChoreRow({
   )
 }
 
-// "✓ You, 18:16", and "2× today" when it was done more than once today. The
-// word "today" goes out of view when the line is full. Then a long name is
-// cut, never the time or the count.
-function DoneToday({ name, time, times }) {
+// "✓ You, 18:16", and "2× today" when you did it twice. When more people did it: "✓ 3× today:
+// Linn 2, Jonas 1".
+function DoneToday({ people, ...last }) {
+  return people.length > 1 ? (
+    <DoneByMore people={people} times={last.times} />
+  ) : (
+    <DoneByOne {...last} />
+  )
+}
+
+// The names need more room than one name with a time: when they do not fit, the points go out
+// of view. Then the end of the names is cut.
+function DoneByMore({ people, times }) {
+  const names = people.join(', ')
+  return (
+    <>
+      <span className="sr-only">
+        , done {times} times today: {names}
+      </span>
+      <span aria-hidden="true" className="flex max-w-full min-w-0 items-center gap-1">
+        <span className="text-tick">
+          <TickIcon />
+        </span>
+        <span className="truncate">
+          <span className="font-bold text-ink">{times}× today:</span> {names}
+        </span>
+      </span>
+    </>
+  )
+}
+
+// The word "today" goes out of view when the line is full. Then a long name is cut, never the
+// time or the count.
+function DoneByOne({ name, time, times }) {
   const done = times > 1 ? `done ${times} times today, last by` : 'done today by'
   return (
     <>

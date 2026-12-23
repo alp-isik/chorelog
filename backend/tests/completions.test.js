@@ -836,7 +836,7 @@ describe('deleting a completion', () => {
         times: stats.body.chores[0]?.times ?? 0,
         choreTimes: chore.body.times,
         lastLoggedAt: listed.lastLoggedAt,
-        timesToday: listed.timesToday,
+        peopleToday: listed.peopleToday,
         logs: logs.body.completions.length,
       }
     }
@@ -847,7 +847,7 @@ describe('deleting a completion', () => {
       times: 0,
       choreTimes: 0,
       lastLoggedAt: null,
-      timesToday: 0,
+      peopleToday: [],
       logs: 0,
     })
 
@@ -857,7 +857,7 @@ describe('deleting a completion', () => {
       times: 1,
       choreTimes: 1,
       lastLoggedAt: '2026-10-03T10:00:00.000Z',
-      timesToday: 0,
+      peopleToday: [],
       logs: 1,
     })
   })

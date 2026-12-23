@@ -1,4 +1,4 @@
-// When each chore was last done and by whom, how often today, the last log of today of the
+// When each chore was last done and by whom, who did it today, the last log of today of the
 // person who asks, and how often each option was picked lately, for the list of chores.
 
 const { Op, fn, col } = require('sequelize')
@@ -27,17 +27,18 @@ async function countLately(groupId, taskIds, startOfToday, timeZone) {
   return new Map(rows.map((row) => [row.selectedOptionId, row.times]))
 }
 
-// Who logged each task last, how often it was done since the start of today, and the last
+// Who logged each task last, who did it since the start of today and how often, and the last
 // log of today by the person with userId: { lastLoggers: Map(task id -> { id, username }),
-// timesToday: Map(task id -> times), myLogs: Map(task id -> log) }. taskTimes: Map(task id -> the time of its last
-// log). A log with an amount of 3 counts as 3. One query reads the last log
-// of each task and every log of today.
+// loggersToday: Map(task id -> Map(user id -> { id, username, times })),
+// myLogs: Map(task id -> log) }. taskTimes: Map(task id -> the time of its last log). A log
+// with an amount of 3 counts as 3. One query reads the last log of each task and every log
+// of today.
 async function readLastAndToday(taskTimes, startOfToday, userId) {
   const lastLoggers = new Map()
-  const timesToday = new Map()
+  const loggersToday = new Map()
   const myLogs = new Map()
   if (taskTimes.size === 0) {
-    return { lastLoggers, timesToday, myLogs }
+    return { lastLoggers, loggersToday, myLogs }
   }
   const logs = await TaskCompletion.findAll({
     attributes: ['id', 'taskId', 'selectedOptionId', 'quantity', 'completedAt'],
@@ -57,15 +58,25 @@ async function readLastAndToday(taskTimes, startOfToday, userId) {
   })
   for (const log of logs) {
     const { taskId, quantity, completedAt, user } = log
-    lastLoggers.set(taskId, { id: user.id, username: shownName(user) })
+    const person = { id: user.id, username: shownName(user) }
+    lastLoggers.set(taskId, person)
     if (completedAt >= startOfToday) {
-      timesToday.set(taskId, (timesToday.get(taskId) ?? 0) + quantity)
+      const people = loggersToday.get(taskId) ?? new Map()
+      const times = (people.get(user.id)?.times ?? 0) + quantity
+      loggersToday.set(taskId, people.set(user.id, { ...person, times }))
       if (user.id === userId) {
         myLogs.set(taskId, log)
       }
     }
   }
-  return { lastLoggers, timesToday, myLogs }
+  return { lastLoggers, loggersToday, myLogs }
+}
+
+// people: Map(user id -> { id, username, times }), or undefined. A tie by name.
+function mostFirst(people = new Map()) {
+  return [...people.values()].sort(
+    (a, b) => b.times - a.times || a.username.localeCompare(b.username),
+  )
 }
 
 // The log that its person can take back in the log sheet, with the name that was picked, or
@@ -81,8 +92,8 @@ function myLogResponse(log, task) {
 
 // The tasks as JSON, each with lastLoggedAt: the time of its last log in the
 // household, or null. The app sorts by it for "Not done in a while". Each task also has
-// lastLoggedBy, the person of that log, or null, and timesToday, how often
-// the household did it today, in its own time zone, and myLogToday, the last log of today by
+// lastLoggedBy, the person of that log, or null, and peopleToday, who did it today in the
+// household's time zone and how often, most first, and myLogToday, the last log of today by
 // the person with userId, or null. Each option has timesLately, how
 // often it was picked in the last 90 days.
 // tasks: read with their options and the time zone of their group, which the
@@ -102,7 +113,7 @@ async function withLastLogs(tasks, userId) {
   const { groupId } = tasks[0]
   const { timeZone } = tasks[0].group
   const today = readPeriod('day', null, null, timeZone)
-  const [{ lastLoggers, timesToday, myLogs }, timesLately] = await Promise.all([
+  const [{ lastLoggers, loggersToday, myLogs }, timesLately] = await Promise.all([
     readLastAndToday(taskTimes, today.since, userId),
     countLately(groupId, [...taskTimes.keys()], today.since, timeZone),
   ])
@@ -112,7 +123,7 @@ async function withLastLogs(tasks, userId) {
     delete json.group
     json.lastLoggedAt = taskTimes.get(task.id) ?? null
     json.lastLoggedBy = lastLoggers.get(task.id) ?? null
-    json.timesToday = timesToday.get(task.id) ?? 0
+    json.peopleToday = mostFirst(loggersToday.get(task.id))
     json.myLogToday = myLogResponse(myLogs.get(task.id), json)
     json.options = json.options.map((option) => ({
       ...option,

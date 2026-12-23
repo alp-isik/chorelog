@@ -233,7 +233,7 @@ describe('a tap on the open Chores tab', () => {
       ...dishes,
       lastLoggedAt: new Date().toISOString(),
       lastLoggedBy: mia,
-      timesToday: 1,
+      peopleToday: [{ ...mia, times: 1 }],
     }
     routes['GET /api/tasks'] = { body: { tasks: [loggedByMia] } }
     await user.click(screen.getByRole('link', { name: 'Chores' }))
@@ -1164,7 +1164,7 @@ describe('the search after a log', () => {
 })
 
 describe('who did it today', () => {
-  const doneNow = { lastLoggedAt: new Date().toISOString(), timesToday: 1 }
+  const you = { id: 1, username: 'Alp' }
 
   // Only the clock and the timers of the page are fake. It is 18 December.
   function fakeTimeInOslo(time) {
@@ -1181,23 +1181,23 @@ describe('who did it today', () => {
     const evening = { lastLoggedAt: '2026-12-18T17:16:00.000Z' }
     setUp({
       tasks: [
-        { ...dishes, ...evening, timesToday: 1, lastLoggedBy: mia },
+        { ...dishes, ...evening, lastLoggedBy: mia, peopleToday: [{ ...mia, times: 1 }] },
         {
           ...dishes,
           ...evening,
           id: 13,
           name: 'Feed the dog',
-          timesToday: 2,
-          lastLoggedBy: { id: 1, username: 'Alp' },
+          lastLoggedBy: you,
+          peopleToday: [{ ...you, times: 2 }],
         },
         // 23:59 the evening before.
         {
           ...fixSomething,
           lastLoggedAt: '2026-12-17T22:59:00.000Z',
-          timesToday: 0,
           lastLoggedBy: mia,
+          peopleToday: [],
         },
-        { ...gym, lastLoggedAt: null, timesToday: 0, lastLoggedBy: null },
+        { ...gym, lastLoggedAt: null, lastLoggedBy: null, peopleToday: [] },
       ],
     })
 
@@ -1219,6 +1219,23 @@ describe('who did it today', () => {
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveAccessibleDescription('4–6 pts')
   })
 
+  it('says who did how many when more than one person did it', async () => {
+    fakeTimeInOslo('20:00')
+    const peopleToday = [
+      { ...mia, times: 2 },
+      { ...you, times: 1 },
+    ]
+    const evening = { lastLoggedAt: '2026-12-18T17:16:00.000Z', lastLoggedBy: you }
+    setUp({ tasks: [{ ...dishes, ...evening, peopleToday }, fixSomething] })
+
+    expect(await screen.findByRole('button', { name: 'Log Dishes' })).toHaveAccessibleDescription(
+      /^4 pts ?, done 3 times today: Mia 2, You 1$/,
+    )
+    expect(screen.getByRole('link', { name: /^Dishes/ })).toHaveTextContent(
+      /3× today: Mia 2, You 1$/,
+    )
+  })
+
   it('shows nothing of yesterday on a page that stays open past midnight', async () => {
     fakeTimeInOslo('23:50')
     const { fetchMock } = setUp({
@@ -1226,8 +1243,8 @@ describe('who did it today', () => {
         {
           ...dishes,
           lastLoggedAt: '2026-12-18T22:40:00.000Z',
-          timesToday: 2,
           lastLoggedBy: mia,
+          peopleToday: [{ ...mia, times: 2 }],
         },
       ],
     })
@@ -1251,10 +1268,13 @@ describe('who did it today', () => {
     expect(row).toBeInTheDocument()
     expect(row).toHaveAccessibleDescription('4 pts')
 
+    const doneByYou = {
+      lastLoggedAt: new Date().toISOString(),
+      lastLoggedBy: you,
+      peopleToday: [{ ...you, times: 1 }],
+    }
     routes['GET /api/tasks'] = {
-      body: {
-        tasks: [{ ...dishes, ...doneNow, lastLoggedBy: { id: 1, username: 'Alp' } }, fixSomething],
-      },
+      body: { tasks: [{ ...dishes, ...doneByYou }, fixSomething] },
     }
     routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
     const clock = fakeClock()

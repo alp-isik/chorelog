@@ -26,7 +26,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **A log can be at most 30 days back.** Further back it changes the winner of a month that everyone saw, and nobody notices. A script that fills a throwaway database can go further (`OLD_LOGS=on`).
 - **The same log sent twice is one log.** A lost answer looks like a failed log. So each new log and chore carries a random `requestId`, and a second try within 10 minutes sends the same one. An edit sends only the fields that changed, so two admins can change one chore at the same time.
 - **"Your usual" keeps its places**, so a thumb that knows the place hits the right chore. A chore passes another one only when it is 3 logs ahead, and the list loads once per visit. Until a person has 3 usual chores, the ones that the household does most fill it ("Usual at home").
-- **The row says who did it last, when and how often, only for today.** Older days would make the list noisy: Stats has them.
+- **The row says who did it, only for today.** Older days would make the list noisy: Stats has them. One person has the time of the last log. When more people did it, each one has a count in place of the time: "Jonas, 14:12 3× today" read as if Jonas did all 3.
 
 ## Lists and dinner
 
