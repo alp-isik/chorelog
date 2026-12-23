@@ -28,7 +28,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 ## Stats (tab 3)
 
-- **Every log, day by day**, of everyone or of one person. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first. A wrong one of your own: remove it, tap "Log it again", and only change what was wrong.
+- **Every log, day by day**, of everyone or of one person, and of all months or one of them. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first. A wrong one of your own: remove it, tap "Log it again", and only change what was wrong.
 - **How often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
 - **A page for each chore**, also from its name on Chores: your log of today with Undo, who did it last, the last 10 days, each person's share, what it was, and its logs.
 

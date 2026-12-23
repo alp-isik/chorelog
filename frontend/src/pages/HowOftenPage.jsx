@@ -12,10 +12,11 @@ import { usePageTitle } from '../browser/usePageTitle'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
+import { listSearch, useMonth } from '../logbook/useMonth'
 import LoadFailed from '../messages/LoadFailed'
 import NothingYet from '../messages/NothingYet'
 import PersonPicker from '../people/PersonPicker'
-import { personSearch, usePerson } from '../people/usePerson'
+import { usePerson } from '../people/usePerson'
 import { periodText, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import ChoreCounts from '../stats/ChoreCounts'
@@ -42,6 +43,8 @@ export default function HowOftenPage() {
   const household = useFetch('/group')
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
+  // Only for the way back: the month of the list on Stats.
+  const [month] = useMonth()
   const period = usePeriod(user.group.timeZone, {
     rememberAs: 'chorelog.howOften',
     userId: user.id,
@@ -123,7 +126,7 @@ export default function HowOftenPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-32">
       <AppHeader />
-      <PageHeading heading={heading} back={`/stats${personSearch(person)}`}>
+      <PageHeading heading={heading} back={`/stats${listSearch(person, month)}`}>
         How often
       </PageHeading>
       {content()}

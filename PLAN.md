@@ -34,7 +34,6 @@ Nothing is half done: everything on `main` works. The next step is a pick from "
 - **The household's own pets on Chores:** pick them in the settings (cat, dog, fish, several or none). Each has a few painted poses, one pet a day, and prints that fit it. With no pet a broom and dustpan, or a robot vacuum for a home that has one (painted already: `no-pet-options.png` in `art-source/`).
 - **The logo changes with the season.**
 - **A calendar of gym days**, and a card with the year in review.
-- **A jump to a day on Stats**, for a household with months of logs.
 - **A short celebration** when you win a prize.
 - **Flag unfair points:** a member says why, and an admin changes them or answers.
 - **A reminder** for a chore.

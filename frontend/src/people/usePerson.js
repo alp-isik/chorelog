@@ -25,8 +25,3 @@ export function usePerson(members) {
 
   return [person, pickPerson]
 }
-
-// '?person=2', or '' for everyone: the end of the way to the other page.
-export function personSearch(person) {
-  return person ? `?person=${person}` : ''
-}

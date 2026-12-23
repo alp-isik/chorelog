@@ -169,6 +169,14 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/completions/page
 Authorization: Bearer {{token}}
 
+### List the completions of one month
+GET {{baseUrl}}/completions/page?from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### The months that have completions, newest first
+GET {{baseUrl}}/completions/months
+Authorization: Bearer {{token}}
+
 ### List only the completions typed in during the last 7 days
 GET {{baseUrl}}/completions?days=7
 Authorization: Bearer {{token}}

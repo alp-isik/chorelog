@@ -773,6 +773,43 @@ describe('reading the logs page by page', () => {
     expect(ofStranger.body).toEqual({ completions: [], next: null })
   })
 
+  test('with a period, sends only its logs, also for one person', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner, 'Mia')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    // In Oslo, 23:30 on 31 October and 00:30 on 1 November.
+    await completeLongAgo(owner, task, { comment: 'Oct', completedAt: '2026-10-31T22:30:00Z' })
+    await completeLongAgo(owner, task, { comment: 'Nov', completedAt: '2026-10-31T23:30:00Z' })
+    await completeLongAgo(member, task, { comment: 'Mia', completedAt: '2026-11-20T10:00:00Z' })
+    const november = 'period=range&from=2026-11-01&to=2026-11-30'
+
+    const all = await as(owner).get(`/api/completions/page?${november}`)
+    const ofOwner = await as(owner).get(`/api/completions/page?${november}&userId=${owner.id}`)
+    const wrong = await as(owner).get('/api/completions/page?period=monday')
+
+    expect(notes(all)).toEqual(['Mia', 'Nov'])
+    expect(notes(ofOwner)).toEqual(['Nov'])
+    expect(wrong.status).toBe(400)
+  })
+
+  test('the months with logs, by the clock of the household, newest first', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const stranger = await newUser('stranger')
+    const theirs = await createTask(stranger, { name: 'Theirs', basePoints: 2 })
+    await completeLongAgo(stranger, theirs, { completedAt: '2026-05-05T10:00:00Z' })
+    expect((await as(owner).get('/api/completions/months')).body).toEqual({ months: [] })
+
+    // The first one is 00:30 on 1 November in Oslo.
+    for (const day of ['2026-10-31T23:30:00Z', '2026-11-20T10:00:00Z', '2025-12-24T10:00:00Z']) {
+      await completeLongAgo(owner, task, { completedAt: day })
+    }
+
+    const res = await as(owner).get('/api/completions/months')
+    expect(res.body).toEqual({ months: ['2026-11', '2025-12'] })
+    expect((await request(app).get('/api/completions/months')).status).toBe(401)
+  })
+
   test('refuses a wrong place or person', async () => {
     const wrongPlaces = ['after=', 'after=5', 'after=2026-13-45T10:00:00.000Z_1', 'after=a&after=b']
     for (const query of wrongPlaces) {

@@ -6,6 +6,8 @@ const { Group, Task, TaskCompletion, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
+const { countTimes } = require('./countTimes')
+const { householdDay } = require('./householdDays')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { optionWithKind, withPoints } = require('./points')
 const { findInGroup } = require('./task')
@@ -114,10 +116,18 @@ async function listPage(groupId, where, after) {
   }
 }
 
-// The household's logs, or with userId only those of one person.
-async function pageForGroup(groupId, userId, after) {
-  const where = userId === undefined ? {} : { userId: parseId(userId) }
-  return listPage(groupId, where, after)
+// The household's logs, or with userId only those of one person. query: { userId, after,
+// period, from, to }.
+async function pageForGroup(groupId, query) {
+  const ofPerson = query.userId === undefined ? {} : { userId: parseId(query.userId) }
+  return listPage(groupId, { ...ofPerson, ...(await inPeriod(groupId, query)) }, query.after)
+}
+
+// The months that have logs, newest first, for the pick on Stats: ["2026-12", "2026-11"].
+async function monthsWithLogs(groupId) {
+  const { timeZone } = await Group.findByPk(groupId, { attributes: ['timeZone'] })
+  const rows = await countTimes(groupId, {}, [await householdDay(groupId, timeZone, 'month')])
+  return rows.map((row) => row.month).sort((a, b) => b.localeCompare(a))
 }
 
 // The logs of one chore, also of an archived one. query: { after, period, from, to }.
@@ -127,4 +137,11 @@ async function pageForTask(groupId, taskId, query) {
   return listPage(groupId, { taskId: task.id, ...days }, query.after)
 }
 
-module.exports = { completionIncludes, toResponse, listForGroup, pageForGroup, pageForTask }
+module.exports = {
+  completionIncludes,
+  toResponse,
+  listForGroup,
+  pageForGroup,
+  pageForTask,
+  monthsWithLogs,
+}

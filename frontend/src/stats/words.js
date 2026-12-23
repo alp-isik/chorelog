@@ -26,6 +26,14 @@ export function personEmptyText(name, isYou, period) {
   return `${isYou ? 'You' : name} ${verb} ${PERSON_EMPTY_ENDS[period]}.`
 }
 
+// "Nora has no chores in November.", or without a name: "Nothing logged in November."
+export function emptyMonthText(monthName, name, isYou) {
+  if (!name) {
+    return `Nothing logged in ${monthName}.`
+  }
+  return `${isYou ? 'You have' : `${name} has`} no chores in ${monthName}.`
+}
+
 export function timesText(count) {
   return count === 1 ? '1 time' : `${count} times`
 }

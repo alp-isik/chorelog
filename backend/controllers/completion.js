@@ -15,12 +15,18 @@ async function listCompletions(req, res) {
   res.json({ completions })
 }
 
-// GET /api/completions/page?userId=2&after=2026-12-18T10:30:00.000Z_57
+// GET /api/completions/page?userId=2&period=month&after=2026-12-18T10:30:00.000Z_57
 async function listCompletionsPage(req, res) {
-  const { userId, after } = req.query
-  const page = await completionList.pageForGroup(req.user.groupId, userId, after)
+  const page = await completionList.pageForGroup(req.user.groupId, req.query)
 
   res.json(page)
+}
+
+// GET /api/completions/months
+async function listMonths(req, res) {
+  const months = await completionList.monthsWithLogs(req.user.groupId)
+
+  res.json({ months })
 }
 
 // GET /api/tasks/:taskId/completions?period=month&after=2026-12-18T10:30:00.000Z_57
@@ -43,6 +49,7 @@ module.exports = {
   completeTask,
   listCompletions,
   listCompletionsPage,
+  listMonths,
   listCompletionsForTask,
   deleteCompletion,
 }
