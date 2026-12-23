@@ -77,10 +77,11 @@ async function leaveGroup(req, res) {
 }
 
 // DELETE /api/group/members/:id
+// The new invite code is not in the answer: GET /api/group has it, for admins.
 async function removeMember(req, res) {
   const member = await memberService.removeMember(req.user, req.params.id)
 
-  res.json({ message: `${member.username} has been removed.` })
+  res.json({ message: `${member.username} has been removed. The old invite code stopped working.` })
 }
 
 // PATCH /api/group/members/:id/role
