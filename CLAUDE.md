@@ -48,6 +48,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 - The app stops a request after 15 seconds, but the API may have done it. So a second try of every save must be safe: the same end result, or a clear message and fresh data.
 - A 404 on a change means it is gone already: say the API's text, take it off the screen and load again. After any other error, load again too when the change may be saved.
 - A save closes its form and says it at the top ("Saved Dishes."): one message line for the whole app (`useMessages`). An error shows where the tap was, and at the top when the person went on (`tellIfGone`).
+- Hold that error with `useActionError()` and set it with `actionError(error)`: one about a lost connection goes away by itself when the phone is online again.
 - `completedAt`: leave it out for today. For an earlier day, send `noonIn(day, timeZone)`.
 - The points formula, the limits of a log (10 in one, 30 days back) and the 30 days to remove one are in the API and in the app (`chorePoints.js`, `logInput.js`, `canRemove.js`). Change them together. `chorePoints.test.js` compares the first two.
 - `request.js` must handle a body that is not JSON: the dev proxy answers when the API is down.
@@ -58,6 +59,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 - The API checks every value, and the app shows its error text as it is. If a text reads badly, fix it in the API.
 - Every form is a `Form`: it turns the browser's own bubble off, and moves the focus to the first wrong field after a check. `required` stays on the fields for a screen reader, and `maxLength` stops the typing.
 - In the browser, check only what a person gets wrong by hand: an empty field, an email with no @, a short password, two fields that must match, a missing pick. The answer comes at once, and a wrong try does not count toward the limit on guessing. The words show under the field: `setError({ field, text })`, with `field` and `error` on `FormField`.
+- What the API refuses in an account form goes under its field with `accountProblem(error, fields)` (`auth/accountChecks.js`), as the API sends only a text.
 - Points are a text field with the number keys (`inputMode="numeric"`): a number field turns "1,5" into 15.
 
 **Buttons and screen readers**
