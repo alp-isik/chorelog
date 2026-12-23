@@ -5,11 +5,13 @@
 // same time then run one after the other, so the second one sees what the
 // first one saved. Logs never lock the household, so they don't wait.
 
+const { hasIdeas } = require('../data/choreIdeas')
 const { sequelize, TaskOption, TaskCompletion } = require('../models')
 const AppError = require('../utils/AppError')
 const { checkLabelIsFree, isSameLabel, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
+const { checkListLength, checkRoomForNames } = require('./choreLimits')
 const { findOther, hasKinds, isKind, kindForLabel, kindOf, moveUnder } = require('./dinnerKinds')
 const { lockActor, lockAsAdmin, lockGroup } = require('./groupLocks')
 const { optionPoints, pointsFields, toOptionResponse } = require('./points')
@@ -30,9 +32,9 @@ function answerOf(option, task, kind) {
   return toOptionResponse(task, { ...option.toJSON(), parent: kind })
 }
 
-// A member may add an option only to a chore that allows it (membersAddOptions), or
-// that has no list yet, and only without points. An admin may add to any chore, with
-// points.
+// A member may add an option only to a chore that allows it (membersAddOptions), and only
+// without points. The first one of a chore without a list only where the app has ideas for
+// it, like the gym. An admin may add to any chore, with points.
 function checkMayAdd(user, task, points) {
   if (isAdminRole(user.role)) {
     return
@@ -40,9 +42,24 @@ function checkMayAdd(user, task, points) {
   if (task.hasOptions && !task.membersAddOptions) {
     throw new AppError(403, 'Only an admin can add to this list.')
   }
+  if (!task.hasOptions && !hasIdeas(task.name)) {
+    throw new AppError(403, 'Only an admin can start a list on this chore.')
+  }
   if (points !== undefined) {
     throw new AppError(403, 'Only an admin can set the points of an option.')
   }
+}
+
+// The label as it is saved, or the error of the model. Before anything else reads it: the
+// words of a dish pick its kind.
+async function checkLabel(label) {
+  const option = TaskOption.build({ label })
+  await option.validate({ fields: ['label'] })
+  return option.label
+}
+
+function countActive(options) {
+  return options.filter((option) => option.isActive).length
 }
 
 // The columns for the points of an option. Only where members add options can one
@@ -68,7 +85,7 @@ function findKind(parentId, options) {
 // Where a new option goes: under a kind, or null for the top of the list. On a chore
 // with kinds, parentId is the id of one, null makes a new kind, and not sent lets the
 // words of the label pick.
-function pickKind(user, { label, parentId }, options) {
+function pickKind(user, label, parentId, options) {
   if (parentId !== undefined && parentId !== null) {
     return findKind(parentId, options)
   }
@@ -76,7 +93,7 @@ function pickKind(user, { label, parentId }, options) {
     return null
   }
   if (parentId === undefined) {
-    return kindForLabel(String(label ?? ''), options)
+    return kindForLabel(label, options)
   }
   if (!isAdminRole(user.role)) {
     throw new AppError(403, ADMIN_ADDS_KINDS)
@@ -105,7 +122,7 @@ function bringBack(user, task, option, kind, points, options) {
 // gives a chore without a list one that everyone may add to. The name must differ from
 // the task's other options, and a name that was removed comes back.
 async function addOption(currentUser, taskId, input) {
-  const { label, points } = input
+  const { points, parentId } = input
   return sequelize.transaction(async (t) => {
     const group = await lockGroup(currentUser.groupId, t)
     const actor = await lockActor(currentUser, group.id, t, t.LOCK.SHARE)
@@ -115,20 +132,24 @@ async function addOption(currentUser, taskId, input) {
       throw new AppError(404, 'This chore is not on the list any more.')
     }
     checkMayAdd(actor, task, points)
+    const label = await checkLabel(input.label)
     const options = await TaskOption.findAll({
       where: { taskId: task.id },
       transaction: t,
     })
-    const kind = pickKind(actor, input, options)
+    const kind = pickKind(actor, label, parentId, options)
 
     const archived = options.find((option) => !option.isActive && isSameLabel(option.label, label))
     if (archived) {
+      checkListLength(countActive(options) + 1)
       bringBack(actor, task, archived, kind, points, options)
       await archived.save({ transaction: t })
       return answerOf(archived, task, kindOf(archived, options))
     }
 
     checkLabelIsFree(label, options)
+    checkListLength(countActive(options) + 1)
+    await checkRoomForNames(group.id, 1, t)
     if (!task.hasOptions) {
       await task.update({ hasOptions: true, membersAddOptions: true }, { transaction: t })
     }
@@ -182,7 +203,8 @@ async function updateOption(currentUser, taskId, optionId, input) {
     if (points !== undefined) {
       option.set(newPoints(task, kind, points))
     }
-    if (isActive === true) {
+    if (isActive === true && !option.isActive) {
+      checkListLength(countActive(options) + 1)
       option.isActive = true
     }
 

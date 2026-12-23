@@ -198,13 +198,33 @@ describe('logging a completion', () => {
     }
   })
 
-  test('a comment over 64 KB is refused', async () => {
+  test('a note has at most 500 characters, counted like the field in the app', async () => {
     const task = await createTask(admin, { name: 'Chatty', basePoints: 1 })
 
-    const res = await complete(admin, task, { comment: 'y'.repeat(70000) })
+    const longest = await complete(admin, task, { comment: 'y'.repeat(500) })
+    const tooLong = await complete(admin, task, { comment: 'y'.repeat(501) })
+    const emoji = await complete(admin, task, { comment: '😀'.repeat(251) })
 
-    expect(res.status).toBe(400)
-    expect(res.body.error).toBe('The note is too long (max 64 KB).')
+    expect(longest.status).toBe(201)
+    for (const res of [tooLong, emoji]) {
+      expect(res.status).toBe(400)
+      expect(res.body.error).toBe('The note can be at most 500 characters.')
+    }
+  })
+
+  test('an older note that is longer still shows in full, and can go', async () => {
+    const owner = await newUser('owner')
+    const task = await createTask(owner, { name: 'Old', basePoints: 1 })
+    const old = await TaskCompletion.create(
+      { taskId: task.id, userId: owner.id, comment: 'y'.repeat(9000) },
+      { validate: false },
+    )
+
+    const [log] = (await as(owner).get('/api/completions/page')).body.completions
+    const removed = await as(owner).delete(`/api/completions/${old.id}`)
+
+    expect(log.comment).toHaveLength(9000)
+    expect(removed.status).toBe(200)
   })
 
   test('quantity and option id can be sent as text, like a form sends them', async () => {

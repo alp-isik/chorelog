@@ -427,17 +427,74 @@ test('a closed household never gets a working code again, even with a new code a
 })
 
 describe('removing someone', () => {
-  test('an admin removes a member, who can come back with the code', async () => {
+  const codeNow = async (user) => (await as(user).get('/api/group')).body.group.inviteCode
+
+  test('an admin removes a member, who can come back only with the new code', async () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
 
     const res = await as(owner).delete(`/api/group/members/${member.id}`)
     const removed = await me(member)
-    const back = await join(member, owner.inviteCode)
+    const withOld = await join(member, owner.inviteCode)
+    const newCode = await codeNow(owner)
+    const withNew = await join(member, newCode)
 
     expect(res.status).toBe(200)
     expect(removed.groupId).toBe(null)
-    expect(back.status).toBe(200)
+    expect(newCode).not.toBe(owner.inviteCode)
+    expect(withOld.status).toBe(404)
+    expect(withNew.status).toBe(200)
+  })
+
+  test('shows the new code only to admins: not in the answer, and not to who was removed', async () => {
+    const owner = await newUser()
+    const admin = await newMemberOf(owner, 'admin')
+    const member = await newMemberOf(owner, 'stays')
+    const removed = await newMemberOf(owner, 'removed')
+    await setRole(owner, admin, 'admin')
+    await setRole(owner, removed, 'admin')
+
+    const res = await as(owner).delete(`/api/group/members/${removed.id}`)
+    const newCode = await codeNow(admin)
+
+    expect(res.body).toEqual({
+      message: 'removed has been removed. The old invite code stopped working.',
+    })
+    expect(newCode).not.toBe(owner.inviteCode)
+    expect(await codeNow(owner)).toBe(newCode)
+    expect(await codeNow(member)).toBe(null)
+    expect((await as(removed).get('/api/group')).status).toBe(403)
+    const oldLink = await request(app).get(`/api/group/invite/${owner.inviteCode}`)
+    expect(oldLink.status).toBe(404)
+  })
+
+  test('that is refused, and a leave, keep the code', async () => {
+    const owner = await newUser()
+    const admin = await newMemberOf(owner, 'admin')
+    const member = await newMemberOf(owner)
+    await setRole(owner, admin, 'admin')
+
+    await as(admin).delete(`/api/group/members/${owner.id}`)
+    await as(member).post('/api/group/leave')
+
+    expect(await codeNow(owner)).toBe(owner.inviteCode)
+  })
+
+  test('at the moment someone joins with the old code never fails', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const owner = await newUser()
+      const member = await newMemberOf(owner)
+      const joiner = await newAccount()
+
+      const [remove, joined] = await Promise.all([
+        as(owner).delete(`/api/group/members/${member.id}`),
+        join(joiner, owner.inviteCode),
+      ])
+
+      expect(remove.status).toBe(200)
+      expect([200, 404]).toContain(joined.status)
+      expect((await join(member, owner.inviteCode)).status).toBe(404)
+    }
   })
 
   test("an admin can't remove another admin, but the owner can", async () => {

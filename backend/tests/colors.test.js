@@ -63,6 +63,8 @@ describe('the color a person gets', () => {
     await as(owner).delete(`/api/group/members/${removed.id}`)
     await as(deleted).delete('/api/auth/me').send({ currentPassword: deleted.password })
 
+    // The code changed with the removal.
+    owner.inviteCode = (await as(owner).get('/api/group')).body.group.inviteCode
     await newMemberOf(owner, 'one')
     await newMemberOf(owner, 'two')
     await newMemberOf(owner, 'three')

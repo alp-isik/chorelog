@@ -189,7 +189,7 @@ Content-Type: application/json
 POST {{baseUrl}}/group/leave
 Authorization: Bearer {{token}}
 
-### Owner removes the member (they can join again with the code)
+### Owner removes the member (only the new code lets them back in)
 DELETE {{baseUrl}}/group/members/{{memberId}}
 Authorization: Bearer {{token}}
 

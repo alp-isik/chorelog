@@ -11,40 +11,58 @@
 // A log at 22:30 UTC on 1 July gets 120 minutes: it is 00:30 on 2 July there.
 
 const { fn, col, literal } = require('sequelize')
-const { DateTime } = require('luxon')
+const { IANAZone } = require('luxon')
 const { Task, TaskCompletion } = require('../models')
 
 const COLUMN = '`TaskCompletion`.`completedAt`'
 const FORMATS = { day: '%Y-%m-%d', month: '%Y-%m' }
 
-// The first moment after `before` with another offset. Clocks change on a quarter of an hour.
-function findChange(before) {
-  let moment = before
-  while (moment.offset === before.offset) {
-    moment = moment.plus({ minutes: 15 })
+const MINUTE = 60 * 1000
+// How far apart the zone is asked for its offset: day by day was slow for a log of years ago.
+// Two changes within one step would be missed. Since 2000, the first year a log can have, the
+// two closest were 7 days apart, less an hour (a part of Brazil in October 2000).
+const STEP = 6 * 24 * 60 * MINUTE
+
+// The minute in which the offset changes, between two moments with another offset: cut the
+// time between them in half until one minute is left.
+function findChange(zone, before, after) {
+  const oldOffset = zone.offset(before)
+  let low = before
+  let high = after
+  while (high - low > MINUTE) {
+    const middle = low + Math.floor((high - low) / MINUTE / 2) * MINUTE
+    if (zone.offset(middle) === oldOffset) {
+      low = middle
+    } else {
+      high = middle
+    }
   }
-  return moment
+  return high
 }
 
 // The clock changes of a zone from a moment up to now, oldest first: [{ until, offset }].
 // offset: the minutes ahead of UTC before that change. The last one has until null.
 function clockOffsets(timeZone, since) {
-  const now = DateTime.now()
+  const zone = IANAZone.create(timeZone)
+  const now = Date.now()
   const offsets = []
-  let moment = DateTime.fromJSDate(since, { zone: timeZone }).startOf('hour')
+  let moment = Math.floor(since.getTime() / MINUTE) * MINUTE
+  let offset = zone.offset(moment)
   while (moment < now) {
-    const nextDay = moment.plus({ days: 1 })
-    if (nextDay.offset !== moment.offset) {
-      offsets.push({ until: findChange(moment), offset: moment.offset })
+    const next = moment + STEP
+    const nextOffset = zone.offset(next)
+    if (nextOffset !== offset) {
+      offsets.push({ until: new Date(findChange(zone, moment, next)), offset })
     }
-    moment = nextDay
+    moment = next
+    offset = nextOffset
   }
-  return [...offsets, { until: null, offset: moment.offset }]
+  return [...offsets, { until: null, offset }]
 }
 
 // "2026-03-29 01:00:00", as the database stores a moment in UTC.
 function toSqlTime(moment) {
-  return moment.toUTC().toFormat('yyyy-MM-dd HH:mm:ss')
+  return moment.toISOString().slice(0, 19).replace('T', ' ')
 }
 
 async function firstLogTime(groupId) {

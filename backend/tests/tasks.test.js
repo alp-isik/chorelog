@@ -551,7 +551,7 @@ describe('wrong input when creating a task', () => {
       .send({ name: 'x'.repeat(256), basePoints: 1 })
     const longDescription = await as(admin)
       .post('/api/tasks')
-      .send({ name: 'Long', basePoints: 1, description: 'y'.repeat(70000) })
+      .send({ name: 'Long', basePoints: 1, description: 'y'.repeat(501) })
     const longLabel = await as(admin)
       .post('/api/tasks')
       .send({
@@ -562,7 +562,7 @@ describe('wrong input when creating a task', () => {
 
     expect(longName.status).toBe(400)
     expect(longDescription.status).toBe(400)
-    expect(longDescription.body.error).toContain('Description is too long (max 64 KB).')
+    expect(longDescription.body.error).toBe('The description can be at most 500 characters.')
     expect(longLabel.status).toBe(400)
   })
 

@@ -2,6 +2,12 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Safe limits
+
+- One household with endless lists could stop the app for everyone: with 25 loads of such a list at once, the others waited 24 seconds. Now a household has a most of chores and names, far above any real home, and they wait 0.6 seconds.
+- Someone who is removed can't come back with the old invite link: the code changes in the same step.
+- A name always shows something, a note has the same limit in the API as in the form, and the streaks stay fast with a log from years ago.
+
 ## 2026-12-22 - Small fixes from the first days
 
 - "Log in" is at the top of the sign-up page, an account without a household can be deleted, and the page of a chore has Undo for your log of today.

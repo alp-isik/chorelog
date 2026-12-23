@@ -45,10 +45,8 @@ function toOptionResponse(task, option) {
 
 // options: all of a chore, as plain objects. Gives each one the kind it is under.
 function withParents(options) {
-  return options.map((option) => ({
-    ...option,
-    parent: options.find((other) => other.id === option.parentId),
-  }))
+  const byId = new Map(options.map((option) => [option.id, option]))
+  return options.map((option) => ({ ...option, parent: byId.get(option.parentId) }))
 }
 
 // A chore as the API sends it. task: read with its options.

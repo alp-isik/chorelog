@@ -1,6 +1,6 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
-const { nameField, pointsField, requestIdField, hideRequestId } = require('./fields')
+const { nameField, pointsField, textField, requestIdField, hideRequestId } = require('./fields')
 
 const PRIORITIES = ['low', 'medium', 'high']
 
@@ -9,15 +9,7 @@ const Task = sequelize.define(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: nameField('name', 'Chore name', 255),
-    description: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      validate: {
-        // A MySQL TEXT column holds 65535 bytes. len counts characters, so
-        // text with many multi-byte characters is caught by the error handler.
-        len: { args: [0, 65535], msg: 'Description is too long (max 64 KB).' },
-      },
-    },
+    description: textField('The description'),
 
     // The points of a chore without options. On a chore with options, the
     // picked option's points count instead. Where members add options

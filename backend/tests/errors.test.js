@@ -158,6 +158,30 @@ describe('validation messages', () => {
     expect(timeZone.body.error).toBe('The time zone must be a name like Europe/Oslo.')
   })
 
+  test('say what is wrong with a value of the wrong type, in every form', async () => {
+    const owner = await newUser()
+    const send = (method, path, body) => as(owner)[method](path).send(body)
+    const wrong = { toString: 1 }
+
+    const answers = [
+      await send('patch', '/api/auth/me', { username: wrong }),
+      await send('patch', '/api/group', { name: wrong }),
+      await send('post', '/api/categories', { name: wrong }),
+      await send('post', '/api/tasks', { name: wrong, basePoints: 1 }),
+      await send('post', '/api/tasks', { name: 'Dishes', basePoints: wrong }),
+      await send('post', '/api/tasks', { name: 'Dishes', basePoints: 1, priority: wrong }),
+    ]
+
+    expect(answers.map((res) => [res.status, res.body.error])).toEqual([
+      [400, 'Username must be text.'],
+      [400, 'Household name must be text.'],
+      [400, 'Category name must be text.'],
+      [400, 'Chore name must be text.'],
+      [400, 'Points must be a whole number from 0 to 100.'],
+      [400, 'Priority must be low, medium or high.'],
+    ])
+  })
+
   // A chore's name and points: tests/tasks.test.js.
   test("use the app's words when a chore is logged", async () => {
     const owner = await newUser()

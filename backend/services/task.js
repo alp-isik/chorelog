@@ -1,11 +1,12 @@
 // The chores of a household: adding, editing, archiving and deleting them, and the two
 // lists of them. Their options are in taskOption.js.
 
-const { UniqueConstraintError } = require('sequelize')
+const { DINNER_KINDS } = require('../data/dinnerKinds')
 const { sequelize, Group, Task, TaskOption, Category } = require('../models')
 const AppError = require('../utils/AppError')
-const { checkLabelIsFree, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
+const { checkLabelsDiffer, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
 const { toWholeNumber } = require('../utils/wholeNumber')
+const { checkRoomForChore, checkListLength, checkRoomForNames } = require('./choreLimits')
 const { sortUnderKinds } = require('./dinnerKinds')
 const { lockAsAdmin, lockAsOwner } = require('./groupLocks')
 const { withLastLogs } = require('./lastLogs')
@@ -91,10 +92,7 @@ function checkOptions(options, membersAddOptions) {
         : 'hasOptions is true, so options must be a list of at least one { label, points }.',
     )
   }
-  options.forEach((opt, index) => {
-    const earlier = options.slice(0, index).map(({ label }) => ({ label }))
-    checkLabelIsFree(opt.label, earlier)
-  })
+  checkLabelsDiffer(options.map(({ label }) => label))
 }
 
 function checkNewTask({
@@ -114,6 +112,7 @@ function checkNewTask({
   }
   if (hasOptions) {
     checkOptions(options, membersAddOptions)
+    checkListLength(countNewNames({ hasOptions, withKinds, options }))
   }
   if (!hasOptions && (basePoints === undefined || basePoints === null)) {
     throw new AppError(400, 'The chore needs points, or options with points.')
@@ -146,33 +145,35 @@ async function saveNewTask(fields, { options, withKinds }, transaction) {
   return task
 }
 
+// How many names a new task gets. A name that is the one of a kind of dinner counts twice,
+// which only matters at the limit.
+function countNewNames({ hasOptions, withKinds, options }) {
+  if (!hasOptions) {
+    return 0
+  }
+  return options.length + (withKinds ? DINNER_KINDS.length : 0)
+}
+
 // The id of the task this person added before with the same requestId: its
 // answer got lost, and the app tries again. null when there is none.
-async function findSentTaskId(currentUser, requestId) {
+async function findSentTaskId(currentUser, requestId, transaction) {
   if (typeof requestId !== 'string') {
     return null
   }
   const task = await Task.findOne({
     where: { createdByUserId: currentUser.id, groupId: currentUser.groupId, requestId },
     attributes: ['id'],
+    transaction,
   })
   return task ? task.id : null
 }
 
 // input: the body of the request. With hasOptions: true it has an options list, which
-// may be empty only when membersAddOptions is true.
+// may be empty only when membersAddOptions is true. All of it is under the household lock:
+// two tries with one requestId give one task, and two tasks at once can't pass a limit.
 async function createTask(currentUser, input) {
   const { groupId } = currentUser
   const { name, description, categoryId, basePoints, priority, withKinds, requestId } = input
-
-  const sentId = await findSentTaskId(currentUser, requestId)
-  if (sentId !== null) {
-    return readTask(sentId, groupId)
-  }
-
-  checkNewTask(input)
-  await checkCategory(categoryId, groupId)
-
   const fields = {
     name,
     description,
@@ -187,18 +188,20 @@ async function createTask(currentUser, input) {
   }
   const options = input.hasOptions ? input.options : undefined
 
-  let taskId
-  try {
-    // One transaction, so a task is never saved without its options.
-    const task = await sequelize.transaction((t) => saveNewTask(fields, { options, withKinds }, t))
-    taskId = task.id
-  } catch (error) {
-    if (!(error instanceof UniqueConstraintError)) {
-      throw error
+  const taskId = await sequelize.transaction(async (t) => {
+    await lockAsAdmin(currentUser, t)
+    const sentId = await findSentTaskId(currentUser, requestId, t)
+    if (sentId !== null) {
+      return sentId
     }
-    // Two tries with one id at the same moment: the other one was first.
-    taskId = await findSentTaskId(currentUser, requestId)
-  }
+
+    checkNewTask(input)
+    await checkCategory(categoryId, groupId, t)
+    await checkRoomForChore(groupId, t)
+    await checkRoomForNames(groupId, countNewNames(input), t)
+    const task = await saveNewTask(fields, { options, withKinds }, t)
+    return task.id
+  })
   return readTask(taskId, groupId)
 }
 
@@ -263,6 +266,9 @@ async function setTaskActive(currentUser, taskId, isActive) {
   await sequelize.transaction(async (transaction) => {
     await lockAsAdmin(currentUser, transaction)
     const task = await findInGroup(taskId, currentUser.groupId, { transaction })
+    if (isActive && !task.isActive) {
+      await checkRoomForChore(currentUser.groupId, transaction)
+    }
     task.isActive = isActive
     await task.save({ transaction })
   })

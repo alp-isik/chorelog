@@ -2,6 +2,7 @@
 
 const { sequelize, User } = require('../models')
 const AppError = require('../utils/AppError')
+const { newInviteCode } = require('../utils/inviteCode')
 const { parseId } = require('../utils/wholeNumber')
 const { lockGroup, lockActor, lockAsAdmin, lockAsOwner, lockMember } = require('./groupLocks')
 
@@ -41,7 +42,8 @@ async function leaveInTransaction(currentUser, t) {
 }
 
 // Admins can remove members. Only the owner can remove an admin.
-// Nobody can remove the owner.
+// Nobody can remove the owner. The invite code changes with it: an admin knows the old one,
+// and the link is still in their chat, so they could come straight back.
 async function removeMember(currentUser, targetUserId) {
   const targetId = parseId(targetUserId)
   if (targetId === currentUser.id) {
@@ -60,6 +62,8 @@ async function removeMember(currentUser, targetUserId) {
     }
 
     await takeOutOfGroup(member, t)
+    group.inviteCode = newInviteCode()
+    await group.save({ transaction: t })
     return member
   })
 }
