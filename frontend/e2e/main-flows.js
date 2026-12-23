@@ -2,7 +2,8 @@
 // visitor and join with the new code. Log a chore, Undo, see the streak, and take back a log of earlier
 // in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
-// log on Stats, look at high contrast, compare two headings, and delete both accounts.
+// log on Stats, look at high contrast, compare two headings, look for 4 chores on the first
+// screen, and delete both accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -495,6 +496,20 @@ step('the headings of Stats and People start at the same height', async () => {
     return (await heading.boundingBox()).y
   }
   assert.equal(await headingTop('Stats'), await headingTop('People'))
+})
+
+step('4 chores show on Chores without a scroll, also with the bars of the browser', async () => {
+  await ownerPage.setViewportSize({ width: 390, height: 664 })
+  await openTab(ownerPage, 'Points')
+  await openTab(ownerPage, 'Chores')
+  const row = ownerPage.getByRole('listitem').filter({ hasText: CHORE }).first()
+  const { height } = await row.boundingBox()
+  const first = await ownerPage.locator('main li').first().boundingBox()
+  const bar = await ownerPage.getByRole('navigation', { name: 'Main' }).boundingBox()
+  // The tab bar may cover the empty edge of the last row.
+  const covered = first.y + 4 * height - bar.y
+  assert.ok(covered <= 8, `the tab bar covers ${covered} px of the 4th chore`)
+  await ownerPage.setViewportSize({ width: 390, height: 844 })
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

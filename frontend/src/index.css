@@ -245,6 +245,7 @@
 @layer components {
   @media (forced-colors: active) {
     .choice:has(:checked),
+    .button-icon-on,
     [aria-current='page'] > .tab-icon {
       forced-color-adjust: none;
       border-color: Highlight;
