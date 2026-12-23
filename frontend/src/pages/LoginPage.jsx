@@ -25,13 +25,10 @@ export default function LoginPage() {
   const [sending, setSending] = useState(false)
   const noticeId = useId()
 
+  const check = () => checkEmail(email) ?? checkPassword(password)
+
   async function handleSubmit() {
     if (sending) {
-      return
-    }
-    const problem = checkEmail(email) ?? checkPassword(password)
-    if (problem) {
-      setError(problem)
       return
     }
     setError(null)
@@ -61,7 +58,13 @@ export default function LoginPage() {
           {notice}
         </p>
       )}
-      <Form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSubmit}
+        className="mt-5 space-y-4"
+      >
         <FormField
           label="Email"
           field="email"

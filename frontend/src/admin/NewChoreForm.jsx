@@ -73,13 +73,9 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
     return { field: 'label', ...problem, optionKey: row.key }
   }
 
-  function handleSubmit() {
-    const problem = checkChore(values, true) ?? (hasOptions ? checkList() : null)
-    if (problem) {
-      setError(problem)
-      return
-    }
+  const check = () => checkChore(values, true) ?? (hasOptions ? checkList() : null)
 
+  function handleSubmit() {
     // The points go along also with a fixed list, where they do not count yet: they do once
     // everyone may add to the list.
     const body = {
@@ -101,7 +97,13 @@ export default function NewChoreForm({ categories, categoryId, name, onAdded }) 
   }
 
   return (
-    <Form onSubmit={handleSubmit} className="mt-4 space-y-5">
+    <Form
+      check={check}
+      error={error}
+      setError={setError}
+      onSubmit={handleSubmit}
+      className="mt-4 space-y-5"
+    >
       <ChoreFields
         values={values}
         onChange={changeValue}

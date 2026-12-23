@@ -19,17 +19,14 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
   const [sending, setSending] = useState(false)
   const choresHelpId = useId()
   const petHelpId = useId()
+  const trimmedName = name.trim()
+
+  const check = () => (trimmedName ? null : { field: 'name', text: 'Give the household a name.' })
 
   async function handleSubmit() {
     if (sending) {
       return
     }
-    const trimmedName = name.trim()
-    if (!trimmedName) {
-      setError({ field: 'name', text: 'Give the household a name.' })
-      return
-    }
-
     setError(null)
     setSending(true)
     // The phone's time zone decides when a day and a week start. Admins can
@@ -56,7 +53,13 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
       <p className="mt-1 text-muted">
         Every chore gives points. More work, more points: you decide together.
       </p>
-      <Form onSubmit={handleSubmit} className="mt-3 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSubmit}
+        className="mt-3 space-y-4"
+      >
         <FormField
           label="Household name"
           required

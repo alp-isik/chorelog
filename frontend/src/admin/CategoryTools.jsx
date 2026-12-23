@@ -15,7 +15,9 @@ import ErrorMessage from '../messages/ErrorMessage'
 import CategoryPicture from './CategoryPicture'
 import { MAX_CATEGORY_NAME } from './choreInput'
 
-const NO_NAME = 'Give the category a name.'
+function checkCategoryName(name) {
+  return name.trim() ? null : { field: 'name', text: 'Give the category a name.' }
+}
 
 // onSave(changes) and onDelete() run the API call, and throw when it failed.
 // After a delete, the heading is gone: the part that draws it moves the focus
@@ -124,11 +126,9 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
 
+  const check = () => checkCategoryName(name)
+
   async function handleSubmit() {
-    if (!name.trim()) {
-      setError({ field: 'name', text: NO_NAME })
-      return
-    }
     const changes = changedFields(before, { name: name.trim(), picture })
     if (await save(() => onSave(changes), `Could not save ${before.name}.`)) {
       onSaved()
@@ -136,7 +136,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
   }
 
   return (
-    <Form onSubmit={handleSubmit} className="py-1">
+    <Form check={check} error={error} setError={setError} onSubmit={handleSubmit} className="py-1">
       {/* With large text, the name goes under the picture. */}
       <div className="flex flex-wrap items-end gap-2">
         <CategoryPicture name={name} picked={picture} onPick={setPicture} />
@@ -172,11 +172,9 @@ export function AddCategoryForm({ onAdd }) {
   const { error, setError, saving, save } = useSave()
   const errorId = useId()
 
+  const check = () => checkCategoryName(name)
+
   async function handleAdd() {
-    if (!name.trim()) {
-      setError({ field: 'name', text: NO_NAME })
-      return
-    }
     const added = { name: name.trim(), picture }
     if (await save(() => onAdd(added), `Could not add ${added.name}.`)) {
       setName('')
@@ -185,7 +183,7 @@ export function AddCategoryForm({ onAdd }) {
   }
 
   return (
-    <Form onSubmit={handleAdd} className="mt-8">
+    <Form check={check} error={error} setError={setError} onSubmit={handleAdd} className="mt-8">
       <div className="flex flex-wrap items-end gap-2">
         <CategoryPicture name={name} picked={picture} onPick={setPicture} />
         <div className="min-w-0 flex-1 basis-32">

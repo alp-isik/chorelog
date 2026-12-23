@@ -36,13 +36,10 @@ export default function RegisterPage() {
   const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
 
+  const check = () => checkName(username) ?? checkEmail(email) ?? checkNewPassword(password)
+
   async function handleSubmit() {
     if (sending) {
-      return
-    }
-    const problem = checkName(username) ?? checkEmail(email) ?? checkNewPassword(password)
-    if (problem) {
-      setError(problem)
       return
     }
     setError(null)
@@ -69,7 +66,13 @@ export default function RegisterPage() {
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Make an account
       </h1>
-      <Form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSubmit}
+        className="mt-5 space-y-4"
+      >
         <FormField
           label="Your name"
           autoComplete="nickname"

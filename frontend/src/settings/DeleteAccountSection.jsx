@@ -36,12 +36,9 @@ export default function DeleteAccountSection({ members }) {
     openButton.current.focus()
   }
 
+  const check = () => checkCurrentPassword(current)
+
   async function handleSubmit() {
-    const problem = checkCurrentPassword(current)
-    if (problem) {
-      setError(problem)
-      return
-    }
     return save(
       async () => {
         await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
@@ -99,7 +96,13 @@ export default function DeleteAccountSection({ members }) {
   return (
     <section className={`card ${user.group ? 'mt-4' : 'mt-8'}`}>
       <Heading className="font-marker text-xl font-bold">Delete account</Heading>
-      <Form onSubmit={handleSubmit} className="mt-3 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSubmit}
+        className="mt-3 space-y-4"
+      >
         <p id={warningId} className="break-words">
           {user.group
             ? `Your account closes for good, and you leave ${user.group.name}. Your logs and their points stay there, under the name "Deleted member".`

@@ -57,8 +57,8 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 **Forms**
 
 - The API checks every value, and the app shows its error text as it is. If a text reads badly, fix it in the API.
-- Every form is a `Form`: it turns the browser's own bubble off, and moves the focus to the first wrong field after a check. `required` stays on the fields for a screen reader, and `maxLength` stops the typing.
-- In the browser, check only what a person gets wrong by hand: an empty field, an email with no @, a short password, two fields that must match, a missing pick. The answer comes at once, and a wrong try does not count toward the limit on guessing. The words show under the field: `setError({ field, text })`, with `field` and `error` on `FormField`.
+- Every form is a `Form`: it turns the browser's own bubble off, runs `check()` before the send, and moves the focus to the first wrong field. `required` stays on the fields for a screen reader, and `maxLength` stops the typing.
+- In the browser, check only what a person gets wrong by hand: an empty field, an email with no @, a short password, two fields that must match, a missing pick. The answer comes at once, and a wrong try does not count toward the limit on guessing. The words show under the field: `check()` of the `Form` returns `{ field, text }`, with `field` and `error` on `FormField`. They go when the field is right again, or, for a refusal of the API, when it changes.
 - What the API refuses in an account form goes under its field with `accountProblem(error, fields)` (`auth/accountChecks.js`), as the API sends only a text.
 - Points are a text field with the number keys (`inputMode="numeric"`): a number field turns "1,5" into 15.
 

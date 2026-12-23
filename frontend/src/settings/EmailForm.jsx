@@ -33,12 +33,9 @@ export default function EmailForm({ onSaved }) {
     openButton.current?.focus()
   }
 
+  const check = () => checkEmail(email) ?? checkCurrentPassword(current)
+
   async function handleSubmit() {
-    const problem = checkEmail(email) ?? checkCurrentPassword(current)
-    if (problem) {
-      setError(problem)
-      return
-    }
     const newEmail = email.trim()
     const saved = await save(
       async () => {
@@ -60,7 +57,13 @@ export default function EmailForm({ onSaved }) {
   return (
     <div>
       {open ? (
-        <Form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <Form
+          check={check}
+          error={error}
+          setError={setError}
+          onSubmit={handleSubmit}
+          className="space-y-4 py-4"
+        >
           <p className="break-words text-muted">Email: {user.email}</p>
           <FormField
             label="New email"

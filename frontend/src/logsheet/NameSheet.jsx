@@ -72,14 +72,13 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
     }
   }
 
-  function handleSave() {
+  function check() {
     const others = task.options.filter((other) => other.id !== option.id)
     const checkedPoints = points.trim() === '' && canFollow ? String(followed) : points
-    const found = checkOption(label, checkedPoints) ?? checkLabelIsFree(label, others)
-    if (found) {
-      setError(found)
-      return
-    }
+    return checkOption(label, checkedPoints) ?? checkLabelIsFree(label, others)
+  }
+
+  function handleSave() {
     const fields = fieldsOf(label, parentId, points.trim())
     const isMoved = parentId !== option.parentId
     const changes = changedFields(fieldsOf(option.label, option.parentId, startPoints), fields)
@@ -129,7 +128,13 @@ export default function NameSheet({ task, option, onDone, onListChanged, onClose
 
   return (
     <Sheet title={option.label} onClose={onClose}>
-      <Form onSubmit={handleSave} className="mt-3 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSave}
+        className="mt-3 space-y-4"
+      >
         <FormField
           label="Name"
           autoComplete="off"

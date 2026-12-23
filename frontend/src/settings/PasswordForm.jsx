@@ -34,7 +34,7 @@ export default function PasswordForm({ onSaved }) {
   }
 
   // The first problem as { field, text }, or null.
-  function checkFields() {
+  function check() {
     const problem = checkCurrentPassword(current)
     if (problem) {
       return problem
@@ -52,12 +52,6 @@ export default function PasswordForm({ onSaved }) {
   }
 
   async function handleSubmit() {
-    const problem = checkFields()
-    if (problem) {
-      setError(problem)
-      return
-    }
-
     const saved = await save(
       () => changePassword(current, newPassword),
       'Could not change the password.',
@@ -72,7 +66,13 @@ export default function PasswordForm({ onSaved }) {
   return (
     <div>
       {open ? (
-        <Form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <Form
+          check={check}
+          error={error}
+          setError={setError}
+          onSubmit={handleSubmit}
+          className="space-y-4 py-4"
+        >
           <FormField
             label="Current password"
             field="current"

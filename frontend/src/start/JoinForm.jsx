@@ -20,15 +20,17 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
   const [sending, setSending] = useState(false)
   const isLinkCode = linkCode !== '' && code === linkCode
 
+  function check() {
+    if (code.length !== CODE_LENGTH) {
+      return { field: 'code', text: `The code has ${CODE_LENGTH} letters and digits.` }
+    }
+    return null
+  }
+
   async function handleSubmit() {
     if (sending) {
       return
     }
-    if (code.length !== CODE_LENGTH) {
-      setError({ field: 'code', text: `The code has ${CODE_LENGTH} letters and digits.` })
-      return
-    }
-
     setError(null)
     setSending(true)
     try {
@@ -60,7 +62,13 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
       <h2 className="font-marker text-2xl font-bold break-words">
         {isLinkCode && invite.name ? `Join ${invite.name}` : 'Join with a code'}
       </h2>
-      <Form onSubmit={handleSubmit} className="mt-3 space-y-4">
+      <Form
+        check={check}
+        error={error}
+        setError={setError}
+        onSubmit={handleSubmit}
+        className="mt-3 space-y-4"
+      >
         {/* No maxLength: a pasted code with spaces around it would be cut
             before the spaces are trimmed. */}
         <FormField

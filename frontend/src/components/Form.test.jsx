@@ -20,10 +20,12 @@ const dishes = {
   category: kitchen,
   options: [],
 }
+// A part of the words at a wrong field.
+const WRONG = /needs|Type|valid|Give|must|match|has 8/
 const owner = { ...alpInFlat, role: 'owner' }
 
 // me: the user who is logged in, or null.
-function open(path, me) {
+function open(path, me, routes) {
   if (me) {
     saveToken('tok')
   }
@@ -34,6 +36,7 @@ function open(path, me) {
     'GET /api/group': {
       body: { group: { ...alpInFlat.group, members: [{ id: 1, username: 'Alp', role: 'owner' }] } },
     },
+    ...routes,
   })
   renderApp(path)
   return { fetchMock, user: userEvent.setup() }
@@ -47,6 +50,13 @@ async function fill(user, label, text) {
   if (text) {
     await user.type(field, text)
   }
+}
+
+// The words at the field go when it is right, before the form is sent again.
+async function fillRight(user, label, text) {
+  await fill(user, label, text)
+  expect(screen.getByLabelText(label)).not.toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getByLabelText(label)).not.toHaveAccessibleDescription(WRONG)
 }
 
 // Taps the button of the form, and expects this one field to be wrong.
@@ -71,7 +81,7 @@ describe('a wrong field', () => {
     await expectWrong(user, 'Log in', 'Email', 'Type an email address.')
     await fill(user, 'Email', 'alp')
     await expectWrong(user, 'Log in', 'Email', 'That is not a valid email.')
-    await fill(user, 'Email', 'alp@test.com')
+    await fillRight(user, 'Email', 'alp@test.com')
     await expectWrong(user, 'Log in', 'Password', 'Type your password.')
     expectNothingSent(fetchMock)
   })
@@ -82,11 +92,11 @@ describe('a wrong field', () => {
     const password = 'Password (at least 8 characters)'
 
     await expectWrong(user, button, 'Your name', 'Your name needs at least one letter.')
-    await fill(user, 'Your name', 'Alp')
+    await fillRight(user, 'Your name', 'Alp')
     await expectWrong(user, button, 'Email', 'Type an email address.')
     await fill(user, 'Email', 'alp@test')
     await expectWrong(user, button, 'Email', 'That is not a valid email.')
-    await fill(user, 'Email', 'alp@test.com')
+    await fillRight(user, 'Email', 'alp@test.com')
     await expectWrong(user, button, password, 'The password needs at least 8 characters.')
     await fill(user, password, 'test123')
     await expectWrong(user, button, password, 'The password needs at least 8 characters.')
@@ -100,7 +110,7 @@ describe('a wrong field', () => {
     await tap(user, 'Join with a code')
     await expectWrong(user, 'Join household', 'Invite code', 'The code has 8 letters and digits.')
     await tap(user, 'Delete account')
-    await fill(user, 'Invite code', 'ABCD2345')
+    await fillRight(user, 'Invite code', 'ABCD2345')
     await tap(user, 'Delete my account')
     expect(screen.getByLabelText('Current password')).toHaveFocus()
     expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
@@ -115,7 +125,7 @@ describe('a wrong field', () => {
     await fill(user, 'Your name', '')
     await expectWrong(user, 'Save', 'Your name', 'Your name needs at least one letter.')
     // Back to the saved name takes "Save" away, and the error with it.
-    await fill(user, 'Your name', 'Alp')
+    await fillRight(user, 'Your name', 'Alp')
     expect(screen.getByLabelText('Your name')).not.toHaveAttribute('aria-invalid')
     expectNothingSent(fetchMock)
   })
@@ -127,7 +137,7 @@ describe('a wrong field', () => {
     await expectWrong(user, 'Save email', 'New email', 'Type an email address.')
     await fill(user, 'New email', 'alp@')
     await expectWrong(user, 'Save email', 'New email', 'That is not a valid email.')
-    await fill(user, 'New email', 'new@test.com')
+    await fillRight(user, 'New email', 'new@test.com')
     await expectWrong(user, 'Save email', 'Current password', 'Type your current password.')
     expectNothingSent(fetchMock)
   })
@@ -139,15 +149,16 @@ describe('a wrong field', () => {
 
     await tap(user, 'Change password')
     await expectWrong(user, 'Save password', current, 'Type your current password.')
-    await fill(user, current, 'my-pass-123')
+    await fillRight(user, current, 'my-pass-123')
     await expectWrong(
       user,
       'Save password',
       newPassword,
       'The new password needs at least 8 characters.',
     )
-    await fill(user, newPassword, 'test1234')
+    await fillRight(user, newPassword, 'test1234')
     await expectWrong(user, 'Save password', 'New password again', "The new passwords don't match.")
+    await fillRight(user, 'New password again', 'test1234')
     await tap(user, 'Cancel')
 
     await tap(user, 'Delete account')
@@ -168,7 +179,7 @@ describe('a wrong field', () => {
     await tap(user, 'Edit list')
 
     await expectWrong(user, 'Add', 'New category', 'Give the category a name.')
-    await fill(user, 'New category', 'Pets')
+    await fillRight(user, 'New category', 'Pets')
     await tap(user, 'Edit Kitchen')
     await fill(user, 'New name for Kitchen', '')
     await tap(user, 'Save')
@@ -185,13 +196,13 @@ describe('a wrong field', () => {
 
     await tap(user, 'Add a chore')
     await expectWrong(user, 'Add chore', 'Name', 'Give the chore a name.')
-    await fill(user, 'Name', 'Gym')
+    await fillRight(user, 'Name', 'Gym')
     await expectWrong(user, 'Add chore', 'Points', points)
-    await fill(user, 'Points', '5')
+    await fillRight(user, 'Points', '5')
     await user.click(screen.getByLabelText('Has a list to pick from'))
     await fill(user, 'Points 2', '6')
     await expectWrong(user, 'Add chore', 'Name 2', 'Each one on the list needs a name.')
-    await fill(user, 'Name 2', 'Push')
+    await fillRight(user, 'Name 2', 'Push')
     await fill(user, 'Points 2', '101')
     await expectWrong(user, 'Add chore', 'Points 2', points)
     await tap(user, 'Close')
@@ -201,5 +212,34 @@ describe('a wrong field', () => {
     await fill(user, 'Name', '')
     await expectWrong(user, 'Save', 'Name', 'Give the chore a name.')
     expectNothingSent(fetchMock)
+  })
+
+  it('keeps its words while it is still wrong', async () => {
+    const { user } = open('/register', null)
+    await fill(user, 'Your name', 'Alp')
+    await fill(user, 'Email', 'alp')
+    await expectWrong(user, 'Make an account', 'Email', 'That is not a valid email.')
+
+    await user.type(screen.getByLabelText('Email'), '@test')
+
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('That is not a valid email.')
+  })
+
+  it('that the API refused loses its words when it changes, not with another field', async () => {
+    const taken = 'An account with this email exists already.'
+    const { user } = open('/register', null, {
+      'POST /api/auth/register': { status: 409, body: { error: taken } },
+    })
+    const password = 'Password (at least 8 characters)'
+    await fill(user, 'Your name', 'Alp')
+    await fill(user, 'Email', 'alp@test.com')
+    await fill(user, password, 'test1234')
+    await expectWrong(user, 'Make an account', 'Email', taken)
+
+    await user.type(screen.getByLabelText(password), '5')
+    expect(screen.getByText(taken)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Email'), 'x')
+    expect(screen.queryByText(taken)).not.toBeInTheDocument()
   })
 })

@@ -16,11 +16,9 @@ export default function NameForm({ label, name: savedName, maxLength, emptyText,
   const errorId = useId()
   const trimmed = name.trim()
 
+  const check = () => (trimmed ? null : { field: 'name', text: emptyText })
+
   function handleSubmit() {
-    if (!trimmed) {
-      setError({ field: 'name', text: emptyText })
-      return
-    }
     save(
       () => onSave(trimmed),
       `Could not save ${trimmed}.`,
@@ -29,7 +27,7 @@ export default function NameForm({ label, name: savedName, maxLength, emptyText,
   }
 
   return (
-    <Form onSubmit={handleSubmit}>
+    <Form check={check} error={error} setError={setError} onSubmit={handleSubmit}>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <FormField

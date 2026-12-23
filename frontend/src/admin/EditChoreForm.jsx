@@ -43,13 +43,9 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
     setValues((current) => ({ ...current, [field]: value }))
   }
 
-  function handleSave() {
-    const problem = checkChore(values, usesOwnPoints(values, task.hasOptions))
-    if (problem) {
-      setError(problem)
-      return
-    }
+  const check = () => checkChore(values, usesOwnPoints(values, task.hasOptions))
 
+  function handleSave() {
     const body = choreBody(values, task.hasOptions)
     save(async () => {
       try {
@@ -69,7 +65,13 @@ export default function EditChoreForm({ task, categories, onSaved, onListChanged
   }
 
   return (
-    <Form onSubmit={handleSave} className="mt-4 space-y-5">
+    <Form
+      check={check}
+      error={error}
+      setError={setError}
+      onSubmit={handleSave}
+      className="mt-4 space-y-5"
+    >
       <ChoreFields
         values={values}
         onChange={changeValue}
