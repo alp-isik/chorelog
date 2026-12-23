@@ -13,7 +13,15 @@ import './points-note.css'
 import { NOTE_PERIODS } from './pointsPeriod'
 
 // showTip: this person never logged, and there is a chore to log (useFirstLogTip.js).
-export default function PointsBar({ members, userId, period, onPeriodChange, showTip }) {
+// winnerText: who won last month, or '' (useMonthWinner.js).
+export default function PointsBar({
+  members,
+  userId,
+  period,
+  onPeriodChange,
+  showTip,
+  winnerText,
+}) {
   const scorers = members.filter((member) => member.points > 0)
   const shares = scorers.map((member) => ({ person: member, amount: member.points }))
   // The tip stood under the names of the others. It keeps its room after the first log, so
@@ -71,6 +79,8 @@ export default function PointsBar({ members, userId, period, onPeriodChange, sho
           <LogTip />
         </p>
       )}
+      {/* The link that covers the note opens Points, with all past winners. */}
+      {winnerText && <p className="mt-1 font-bold break-words">{winnerText}</p>}
     </section>
   )
 }

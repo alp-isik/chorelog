@@ -244,6 +244,84 @@ describe('a tap on the open Chores tab', () => {
   })
 })
 
+describe('who won last month', () => {
+  const nora = { id: 2, username: 'Nora' }
+  const alp = { id: 1, username: 'Alp' }
+  const WINNERS = 'GET /api/group/winners'
+
+  function openOn(
+    now,
+    { winners = [nora], month = '2026-12', members = [alp, nora], ...rest } = {},
+  ) {
+    vi.useFakeTimers({
+      now: new Date(now),
+      toFake: ['Date', 'setInterval', 'clearInterval'],
+    })
+    return setUp({
+      routes: {
+        [WINNERS]: { body: { timeZone: 'Europe/Oslo', months: [{ month, points: 90, winners }] } },
+        'GET /api/group/points?period=month': {
+          body: {
+            period: 'month',
+            since: null,
+            timeZone: 'Europe/Oslo',
+            members: members.map((member) => ({ ...member, points: 4 })),
+          },
+        },
+        ...rest,
+      },
+    })
+  }
+
+  const note = async () => within(await screen.findByRole('region', { name: 'Points of everyone' }))
+
+  afterEach(() => vi.useRealTimers())
+
+  it("says it for the first 3 days of a month, by the household's clock, with no number", async () => {
+    // 00:30 on 1 January in Oslo.
+    openOn('2026-12-31T23:30:00Z')
+    expect((await note()).getByText('Nora won December')).toBeInTheDocument()
+
+    cleanup()
+    // 23:30 on 3 January in Oslo.
+    openOn('2027-01-03T22:30:00Z')
+    expect((await note()).getByText('Nora won December')).toBeInTheDocument()
+  })
+
+  it('says nothing before and after, and does not ask', async () => {
+    for (const now of ['2026-12-31T22:30:00Z', '2027-01-03T23:30:00Z']) {
+      const { fetchMock } = openOn(now)
+      expect((await note()).queryByText(/ won /)).not.toBeInTheDocument()
+      expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/group/winners')
+      cleanup()
+    }
+  })
+
+  it('goes from a page that stays open after the third day', async () => {
+    openOn('2027-01-03T22:58:30Z')
+    expect((await note()).getByText('Nora won December')).toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000))
+
+    expect((await note()).queryByText(/ won /)).not.toBeInTheDocument()
+  })
+
+  it('names everyone after a tie, you first', async () => {
+    openOn('2027-01-02T12:00:00Z', { winners: [nora, alp] })
+    expect((await note()).getByText('You and Nora won December')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['nobody got points last month', { month: '2026-11' }],
+    ['someone who lives alone won', { winners: [alp], members: [alp] }],
+    ['the winners do not load', { [WINNERS]: { status: 503, body: { error: 'Down.' } } }],
+  ])('says nothing when %s', async (_, changes) => {
+    openOn('2027-01-02T12:00:00Z', changes)
+    expect((await note()).queryByText(/ won /)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
+  })
+})
+
 describe('your usual', () => {
   // Alp: Dishes 3 times, Dust and Fix something twice, Gym once. Mia: Gym 5 times.
   const dust = { ...dishes, id: 16, name: 'Dust' }

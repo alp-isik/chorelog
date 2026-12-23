@@ -10,6 +10,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **One period for the points.** The note on Chores and the Points page share one pick, so they never show two numbers for one fact. It starts on this month: a race that starts again is more fun than a total that never moves. How often and the page of a chore start on all time, because a quiet week says little.
 - **Each number shows in one place.** Chores is to log, Points is who is ahead, Stats is what was done, People is who lives here. The same number on several pages was too much to read.
 - **A prize stays won**, also when the streak breaks: the longest streak wins it. A new household starts from zero, because who leaves a home may want nothing from it to follow.
+- **"Nora won December" is on Chores for 3 days, with no number.** Most people open only Chores, so nobody saw who won. The note is a link to Points already, so the line has no link of its own. Someone who lives alone has no race, as on Points.
 - **Nobody on the first 3 places is left off the podium.** After a tie it can have 4 steps or more. Past winners work the same way: a tie has both, and someone who left keeps their months, in grey.
 - **Someone who lives alone** sees an invitation in place of a race of one.
 

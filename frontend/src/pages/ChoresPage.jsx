@@ -37,6 +37,7 @@ import { useMessages } from '../messages/messages'
 import PointsBar from '../points/PointsBar'
 import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/pointsPeriod'
 import { useFirstLogTip } from '../points/useFirstLogTip'
+import { useMonthWinner } from '../points/useMonthWinner'
 
 // The category that "Show" picked, as text for the add form, or '' for none.
 function pickedCategoryId(tasks, view) {
@@ -57,6 +58,7 @@ export default function ChoresPage() {
   const points = useFetch(`/group/points?period=${pointsPeriod}`)
   const usual = useUsualChores(tasks.data?.tasks, user.id)
   const tip = useFirstLogTip(points, usual, user.id)
+  const winner = useMonthWinner(user, points.data?.members.length)
   const { showBriefly } = useMessages()
   // found: the search before the last log. Its chores stay until the person
   // types again or taps "Show all chores".
@@ -77,7 +79,8 @@ export default function ChoresPage() {
   const searchField = useRef(null)
   // The list waits for "Your usual" and the points bar above it, so no row
   // moves under a finger after it shows.
-  const loading = tasks.loading || usual.loading || points.loading || tip.loading
+  const noteLoading = points.loading || usual.loading || tip.loading || winner.loading
+  const loading = tasks.loading || noteLoading
   useKeptScroll(!loading)
 
   // The address /admin opens edit mode once: the browser would keep the state, and
@@ -104,9 +107,11 @@ export default function ChoresPage() {
     keepOnPhone(POINTS_PERIOD, user.id, value)
   }
 
-  // The points, and who did it last today in the row.
+  // The points, who won last month (a log can be for an older day), and who did it last today
+  // in the row.
   function reloadList() {
     points.reload()
+    winner.reload()
     tasks.reload()
   }
 
@@ -192,7 +197,7 @@ export default function ChoresPage() {
     if (points.error) {
       return <LoadFailed error={points.error} onRetry={points.reload} />
     }
-    if (points.loading || usual.loading || tip.loading) {
+    if (noteLoading) {
       return null
     }
     return (
@@ -203,6 +208,7 @@ export default function ChoresPage() {
             userId={user.id}
             period={pointsPeriod}
             onPeriodChange={pickPointsPeriod}
+            winnerText={winner.text}
             showTip={tip.isShown && tasks.data?.tasks.length > 0 && !editing}
           />
         </Reloading>
