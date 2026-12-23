@@ -887,7 +887,7 @@ describe('logging a chore', () => {
     }
     const log = await screen.findByRole('button', { name: 'Log Dishes' })
     await user.click(log)
-    await findMessage('alert', "Can't reach ChoreLog")
+    await findMessage('alert', 'Not logged')
 
     routes[`POST ${url}`] = completionFor(dishes, 4)
     await user.click(log)

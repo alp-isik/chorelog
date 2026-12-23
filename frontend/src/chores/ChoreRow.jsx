@@ -20,6 +20,7 @@ import { chorePageFromList } from '../stats/chorePage'
 import { dayKey, lastDoneText, makeTimeFormat } from '../time/time'
 import { pointsFor, pointsLabel } from './chorePoints'
 import LogButton from './LogButton'
+import { NOT_LOGGED, useNotLogged } from './notLogged'
 import UndoButton from './UndoButton'
 
 // After a log or an undo, the check ignores taps in this time, so quick taps send
@@ -71,6 +72,8 @@ export default function ChoreRow({
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useActionError()
+  // Your log that did not reach the API, or null.
+  const [notLogged, setNotLogged] = useNotLogged(user.id, task)
   const [sending, setSending] = useState(false)
   // The log that Undo takes back, or null when its time is up.
   const [lastLog, setLastLog] = useState(null)
@@ -79,6 +82,7 @@ export default function ChoreRow({
   // read the error and try once more.
   const [failedUndos, setFailedUndos] = useState(0)
   const busy = sending || undoing
+  const notLoggedText = notLogged ? NOT_LOGGED : null
   const opensSheet = task.hasOptions || task.requiresComment
   const detailId = useId()
   const doneToday = doneTodayBy(task, user, todayKey)
@@ -89,6 +93,7 @@ export default function ChoreRow({
   const nameLink = useRef(null)
   const logButton = useRef(null)
   const sideBox = useRef(null)
+  const errorBox = useRef(null)
   // The time of the last log or undo that worked.
   const changedAt = useRef(0)
 
@@ -113,8 +118,16 @@ export default function ChoreRow({
     setLastLog(log)
   }
 
+  // The words and the button of a failed log go away: the focus goes to the check.
+  function clearNotLogged() {
+    if (errorBox.current?.contains(document.activeElement)) {
+      logButton.current.focus({ preventScroll: true })
+    }
+    setNotLogged(null)
+  }
+
   // One tap: logs 1, now, or what a sheet sends. Returns true when the log
-  // worked.
+  // worked. A failed log before it stays on the row until the answer is there, so nothing jumps.
   async function logNow(body) {
     if (busy || Date.now() - changedAt.current < TAP_PAUSE_MS) {
       return false
@@ -126,11 +139,19 @@ export default function ChoreRow({
       const answer = await postOnce(`/tasks/${task.id}/complete`, body)
       changedAt.current = Date.now()
       setSending(false)
+      clearNotLogged()
       changeSideButton(answer.completion)
       onLogged(answer)
       return true
     } catch (logError) {
       setSending(false)
+      if (logError.status === 0) {
+        setNotLogged({ body, lastId: task.myLogToday?.id ?? 0 })
+        tellIfGone(`Could not log ${task.name}.`, logError)
+        onListChanged()
+        return false
+      }
+      clearNotLogged()
       if (logError.status === 404) {
         // Gone: the row goes away with the next list, so the reason is on top.
         setSheetOpen(false)
@@ -183,6 +204,7 @@ export default function ChoreRow({
       return
     }
     setError(null)
+    setNotLogged(null)
     setSheetOpen(true)
   }
 
@@ -213,6 +235,7 @@ export default function ChoreRow({
   function closeSheet() {
     setSheetOpen(false)
     setError(null)
+    setNotLogged(null)
   }
 
   return (
@@ -279,8 +302,25 @@ export default function ChoreRow({
           onTap={opensSheet ? openSheet : () => logNow({})}
         />
       </div>
+      {/* An open sheet shows both errors itself. While "Try again" waits for its answer, the
+          words keep their room, and a screen reader reads them again after a new error. */}
+      <div ref={errorBox} className="relative flex flex-wrap items-center gap-x-3">
+        <ErrorMessage
+          text={sheetOpen ? null : notLoggedText}
+          className={`mt-2 ${sending ? 'invisible' : ''}`}
+        />
+        {notLogged && !sheetOpen && (
+          <button
+            type="button"
+            onClick={() => logNow(notLogged.body)}
+            aria-disabled={busy}
+            className="button-outline mt-2 min-h-11"
+          >
+            {sending ? 'Logging…' : 'Try again'}
+          </button>
+        )}
+      </div>
       <div className="relative">
-        {/* An open sheet shows the error itself. */}
         <ErrorMessage text={sheetOpen ? null : error?.text} className="mt-2" />
       </div>
       {sheetOpen && (
@@ -289,7 +329,7 @@ export default function ChoreRow({
           timeZone={user.group.timeZone}
           canEdit={isAdmin(user)}
           sending={sending}
-          error={error?.text}
+          error={sending ? null : (error?.text ?? notLoggedText)}
           onLog={handleSheetLog}
           myLog={myLog}
           undoing={undoing}

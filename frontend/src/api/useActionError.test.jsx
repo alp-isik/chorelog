@@ -40,23 +40,29 @@ const logged = (task) => ({
 const dishes = makeChore(10, 'Dishes')
 const vacuum = makeChore(12, 'Vacuum')
 
-async function failOneLog(answer = offline) {
+async function openChores(logDishes) {
   saveToken('tok')
-  const routes = {
+  mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/tasks': { body: { tasks: [dishes, vacuum] } },
-    'POST /api/tasks/10/complete': answer,
+    'POST /api/tasks/10/complete': logDishes,
     'POST /api/tasks/12/complete': logged(vacuum),
-  }
-  mockApi(routes)
+    'DELETE /api/completions/99': offline,
+  })
   renderApp('/')
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'Log Dishes' }))
   return user
 }
 
+async function failOneUndo() {
+  const user = await openChores(logged(dishes))
+  await user.click(await screen.findByRole('button', { name: 'Undo Dishes' }))
+  return user
+}
+
 it('goes away when the phone is online again', async () => {
-  await failOneLog()
+  await failOneUndo()
   expect(await screen.findByText(LOST)).toBeInTheDocument()
 
   act(() => void window.dispatchEvent(new Event('online')))
@@ -64,8 +70,8 @@ it('goes away when the phone is online again', async () => {
   expect(screen.queryByText(LOST)).not.toBeInTheDocument()
 })
 
-it('goes away when the next log works, on another chore too', async () => {
-  const user = await failOneLog()
+it('goes away when the next change works, on another chore too', async () => {
+  const user = await failOneUndo()
   expect(await screen.findByText(LOST)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Log Vacuum' }))
@@ -74,7 +80,7 @@ it('goes away when the next log works, on another chore too', async () => {
 })
 
 it('keeps the words of a refused log: internet does not change them', async () => {
-  const user = await failOneLog({ status: 400, body: { error: 'Too many points.' } })
+  const user = await openChores({ status: 400, body: { error: 'Too many points.' } })
   expect(await screen.findByText('Too many points.')).toBeInTheDocument()
 
   act(() => void window.dispatchEvent(new Event('online')))

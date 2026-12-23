@@ -1,6 +1,7 @@
 // The error of something the person did: [error, setError], like useState. One about a lost
 // connection (isLost) goes away by itself when the phone is online again, or when another
-// change reached the API. Red words that are not true any more read as a new problem.
+// change reached the API. Red words that are not true any more read as a new problem. Not the
+// ones of a log: those stay (chores/notLogged.js).
 //
 // Not when a page only loads again: that can work a moment after the change failed, and the
 // person would never see that it did.

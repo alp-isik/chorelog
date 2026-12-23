@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { postOnce } from '../api/postOnce'
 import { actionError, useActionError } from '../api/useActionError'
 import { isAdmin } from '../auth/roles'
+import { NOT_LOGGED } from '../chores/notLogged'
 import LogSheet from '../logsheet/LogSheet'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
@@ -53,7 +54,8 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
         closeSheet()
         showProblem(`Could not log ${task.name}. ${logError.message}`)
       } else {
-        setError(actionError(logError))
+        // It stays until the next try, as on Chores.
+        setError(logError.status === 0 ? { text: NOT_LOGGED } : actionError(logError))
         tellIfGone(`Could not log ${task.name}.`, logError)
       }
       // The log may be saved, and only the answer got lost: then it is in the list.
