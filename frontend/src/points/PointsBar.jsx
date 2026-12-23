@@ -3,7 +3,6 @@
 // points under it. A tap anywhere else on
 // the note opens that page: its link covers the whole note.
 
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
 import WordSelect from '../components/WordSelect'
@@ -23,13 +22,8 @@ export default function PointsBar({
   winnerText,
 }) {
   const scorers = members.filter((member) => member.points > 0)
+  const isScorerOrYou = (member) => member.points > 0 || member.id === userId
   const shares = scorers.map((member) => ({ person: member, amount: member.points }))
-  // The tip stood under the names of the others. It keeps its room after the first log, so
-  // no chore moves under the finger.
-  const [hadTipLine, setHadTipLine] = useState(false)
-  if (showTip && scorers.length > 0 && !hadTipLine) {
-    setHadTipLine(true)
-  }
 
   return (
     <section
@@ -64,28 +58,43 @@ export default function PointsBar({
         </Link>
       </div>
 
-      {/* One line, like the names that come after the first log, so nothing jumps. */}
-      {scorers.length === 0 && <p className="mt-1">{showTip ? <LogTip /> : 'No points yet.'}</p>}
-      {scorers.length > 0 && (
-        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-          {scorers.map((member) => (
-            <span key={member.id} className="flex max-w-full min-w-0 items-center gap-1.5">
-              <PersonDot person={member} members={members} />
-              <span className="min-w-0 break-words">
-                {member.id === userId ? 'You' : member.username} {member.points}
-              </span>
-            </span>
-          ))}
-        </p>
+      {/* The tip stands in the place of the names, which come after the first log. It has their
+          room, yours too, so then no chore moves under the finger and no line stays empty. */}
+      {showTip && (
+        <div className="mt-1 grid">
+          <p className="[grid-area:1/1]">
+            <LogTip />
+          </p>
+          <div aria-hidden="true" className="invisible [grid-area:1/1]">
+            <Names people={members.filter(isScorerOrYou)} members={members} userId={userId} />
+          </div>
+        </div>
       )}
-      {scorers.length > 0 && hadTipLine && (
-        <p className={`mt-1 ${showTip ? '' : 'invisible'}`}>
-          <LogTip />
-        </p>
+      {!showTip && scorers.length === 0 && <p className="mt-1">No points yet.</p>}
+      {!showTip && scorers.length > 0 && (
+        <div className="mt-1">
+          <Names people={scorers} members={members} userId={userId} />
+        </div>
       )}
       {/* The link that covers the note opens Points, with all past winners. */}
       {winnerText && <p className="mt-1 font-bold break-words">{winnerText}</p>}
     </section>
+  )
+}
+
+// "Linn 8  You 2", each with their color.
+function Names({ people, members, userId }) {
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1">
+      {people.map((person) => (
+        <span key={person.id} className="flex max-w-full min-w-0 items-center gap-1.5">
+          <PersonDot person={person} members={members} />
+          <span className="min-w-0 break-words">
+            {person.id === userId ? 'You' : person.username} {person.points}
+          </span>
+        </span>
+      ))}
+    </p>
   )
 }
 

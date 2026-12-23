@@ -58,17 +58,19 @@ function setUp({ mine = 0, mias = 0, longest = 0, logs = [] }) {
 
 const findNote = () => screen.findByRole('region', { name: 'Points of everyone' })
 
-it('shows for an invited person under the points of the others, until the first log', async () => {
+it('shows for an invited person in the place of the names, until the first log', async () => {
   const { user } = setUp({ mias: 24 })
 
   const note = await findNote()
-  expect(note).toHaveTextContent('Mia 24')
   expect(note).toHaveTextContent(TIP)
+  // Only their room is there.
+  expect(screen.getByText('Mia 24').closest('[aria-hidden="true"]')).toHaveClass('invisible')
 
   await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
   await waitFor(() => expect(note).toHaveTextContent('You 4'))
-  // Its line keeps the room, so no chore moves.
-  expect(screen.getByText(/to log a chore/)).toHaveClass('invisible')
+  // Not in the page any more: a hidden tip would leave an empty line.
+  expect(screen.queryByText(/to log a chore/)).not.toBeInTheDocument()
+  expect(screen.getByText('You 4').closest('[aria-hidden="true"]')).toBeNull()
 })
 
 it('gives its place to the names after the first log of the household', async () => {
