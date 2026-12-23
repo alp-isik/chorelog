@@ -2,6 +2,14 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Easier pages
+
+- The chores and the months on Stats are picked from one row that swipes sideways. As a long list that opens, nobody saw what there was to pick before a tap. A mouse gets an arrow at the end of the row, and the arrow keys pick.
+- The bar on the points note is full width again, and "See how often" has a line of its own on Stats. The top of Chores is a bit higher for it: about 3 usual chores show without a scroll, not 4.
+- A tap on a person opens what you can do right under the name, with its question in the same place. "Invite someone" is a big button, not a small plus.
+
+![Chores by day, one month on Stats by night, a person that is open by day](images/2026-12-23-easier-pages.webp)
+
 ## 2026-12-23 - Known before it is sent
 
 - A log is kept on the phone before it goes out. With a slow server, a tap after a change of page made a second log, a reload lost the first one without a word, and a second tab knew nothing of it. Now every page and tab knows it, and the app says "Not logged" only when no answer can come any more.

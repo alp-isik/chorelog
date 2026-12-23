@@ -17,13 +17,14 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 - **A box with a word** is only for the main action of a form, a question or an empty page, and where a new person would be lost without the word. "Log" in 20 boxes made a page loud. The rest is calmer:
   - **An action that an icon says:** a round button with the icon (`.button-icon`), 44 px, with its name for a screen reader and as a tooltip. With no circle when it matters less (`.button-icon-quiet`).
   - **A place to go to:** its name and an arrow (`PageLink`), or a whole row with an arrow at its end.
+  - **One pick of many:** a row of choices that swipes sideways (`ChoiceRow`). It fades out where there is more, and a mouse gets an arrow there. A few choices that are the heading of numbers open the phone's own list (`WordSelect`).
   - **More of the page:** words and the arrow down (`.button-text`).
   - **A list of things to do:** rows with an icon at the end (`.button-row`), the dangerous one in red.
-- **Open and filled** mean the same on every switch: open is "to do", filled is "on" (also the funnel, while only a part of the chores shows) or "just logged".
+- **Open and filled** mean the same on every switch: open is "to do", filled is "on" (also the picked choice in a row) or "just logged".
 - **Icons** (`src/components/icons.jsx`) are one set: a line of 2 px, one icon per meaning. The weight of the icon stands in the middle of its button: measure it after a change.
 - **Cards** (`.card`) are for pages of small facts, like People. A page with one long list stays open.
 - **The header is 80 px high on every page**, so the logo and the button never move. The tabs have a word under each icon.
-- **The headings of Stats and People start level.** Points has the podium beside it, so it starts lower. Chores starts right under the header: 4 usual chores must show on a phone of 390 x 844, also with the bars of its browser (about 660 px left).
+- **The headings of Stats and People start level.** Points has the podium beside it, so it starts lower. Chores starts right under the header: 3 usual chores must show on a phone of 390 x 844, also with the bars of its browser (about 660 px left).
 
 ## Pictures
 

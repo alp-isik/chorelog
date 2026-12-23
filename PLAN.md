@@ -13,7 +13,7 @@ Nothing is half done: everything on `main` works. The next step is a pick from "
 - **A chore that got the kinds of dinner by mistake** can't lose them, because Other always stays. Now: archive it and add it again.
 - **A name that was logged once** keeps its chore a list, also when that log is removed later.
 - **After some weeks of real use:** look at the limits (100 points, 10 in one log), and at the dishes under Other. Some dinners fit two kinds, like sushi: add a word only when it is clear.
-- **The points note on Chores can grow by a line after a log:** with 4 people their names go to a second line, and the list moves down 28 px (`Names` in `PointsBar.jsx`). On a screen of 390 x 660 the 4th usual chore is then half under the tab bar.
+- **The points note on Chores can grow by a line after a log:** with 4 people their names go to a second line, and the list moves down 28 px (`Names` in `PointsBar.jsx`). On a screen of 390 x 660 the 3rd usual chore is then a third under the tab bar.
 - **Not checked yet:** a real screen reader (NVDA).
 - **The first open of Points** has one frame of 50 to 80 ms on a slow phone, and the floor is 17. It is the first layout of all its text. Without the note, the podium, the cards or the second font it stays the same, so there is no cheap fix.
 - **A GIF in the README** when the look is final: a log, the points that change, and Undo.

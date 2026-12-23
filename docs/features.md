@@ -8,7 +8,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 - **Undo** shows in the row for 8 seconds, and then says "Removed Vacuum, -4 pts". For the rest of the day it is in the log sheet and on the page of the chore: "You logged it at 18:16".
 - **See what is done already.** A chore of today says who did it: "You, 18:16", or "3× today: Linn 2, Jonas 1". When two people log the same chore, the message says so. A tap on the tab that is open loads it again, on every tab, and shows what the others logged since.
 - **Your usual chores on top:** the 6 you log most, each in the same place from visit to visit. In your first days it is "Usual at home".
-- **Show**, the funnel on Chores: one category, or "Not done in a while" with the oldest first and the never logged ones at the end, from the phone's own list. The heading says what shows, and the funnel is filled. **Search** finds chores, the names on their lists and categories.
+- **Pick what shows**, in the row over the chores that swipes sideways: all, one category, or "Not done in a while" with the oldest first and the never logged ones at the end. **Search** finds chores, the names on their lists and categories.
 - **The points note** shows everyone's share. A tap opens Points. In the first 3 days of a month it also says who won the last one: "Nora won December". Until your first log, it says how to log, in the place of the names.
 - **A chore worth 0 points** is only counted, like the gym.
 
@@ -28,8 +28,8 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 ## Stats (tab 3)
 
-- **Every log, day by day**, of everyone or of one person, and of all months or one of them. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first. A wrong one of your own: remove it, tap "Log it again", and only change what was wrong. On the same day it keeps its time.
-- **How often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
+- **Every log, day by day**, of everyone or of one person, and of all months or one of them, in a row that swipes sideways. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first. A wrong one of your own: remove it, tap "Log it again", and only change what was wrong. On the same day it keeps its time.
+- **See how often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
 - **A page for each chore**, also from its name on Chores: your log of today with Undo, who did it last, the last 10 days, and for the period you pick: each person's share, what it was, and the logs.
 
 A period is always one of the same six: all time, this year, month or week, today, or any range of days.
@@ -37,14 +37,14 @@ A period is always one of the same six: all time, this year, month or week, toda
 ## People (tab 4)
 
 - **You on top**, with one of 8 colors. It is yours in the points, the bars and the logs.
-- **Everyone at home with their role.** The owner makes admins and hands the household over. Admins remove members, and then the invite code changes by itself.
+- **Everyone at home with their role.** A tap on a person opens what you can do, right under the name. The owner makes admins and hands the household over. Admins remove members, and then the invite code changes by itself.
 - **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
 - **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. Without a household, the account can be deleted on the page to start or join one.
 
 ## Setting up the chores (admins)
 
 - **Start with 22 common chores**, and with "Feed the pet" and "Walk the dog" for a pet. "Add a chore" is at the end of the list.
-- **Edit mode**, with the pencil on Chores: edit and archive a chore, and add, edit and delete categories. The funnel then shows the archived chores, the ones with no points, and the ones not done in a while.
+- **Edit mode**, with the pencil on Chores: edit and archive a chore, and add, edit and delete categories. The row over the list then has all of them, the archived chores, the ones with no points, and the ones not done in a while.
 - **A picture for each category.** The app picks one of 52 by the words in the name, or an admin picks one.
 
 ## Everywhere

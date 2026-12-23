@@ -9,7 +9,7 @@
   {
     "name": "Stats",
     "path": "/stats",
-    "note": "Everyone's logs, day by day. Pick a person for only their logs. The pencil turns on edit mode, to remove a wrong log."
+    "note": "Everyone's logs, day by day. Pick a person or a month for only those logs. The pencil turns on edit mode, to remove a wrong log."
   },
   {
     "name": "How often",
@@ -19,12 +19,12 @@
   {
     "name": "Edit list",
     "path": "/admin",
-    "note": "Admins edit the chores and the points on the Chores page. The funnel shows the archived ones. Members do not see it."
+    "note": "Admins edit the chores and the points on the Chores page. The row over the list also shows the archived ones. Members do not see it."
   },
   {
     "name": "People",
     "path": "/people",
-    "note": "You with your color, then everyone at home with their role. Tap a person to change their role, and the plus to invite someone."
+    "note": "You with your color, then everyone at home with their role. Tap a person to change their role or remove them, right under the name. The big button invites someone."
   },
   {
     "name": "Settings",

@@ -60,7 +60,7 @@ What every page uses, in `src/`:
 | Folder | What it holds |
 | --- | --- |
 | `layout/` | The header, the tab bar, the heading with the arrow back, the light/dark button. |
-| `components/` | A sheet, a form and its fields, a pick from the phone's own list, a confirm step, the pencil of edit mode, every icon. |
+| `components/` | A sheet, a form and its fields, a row of choices that swipes, a pick from the phone's own list, a confirm step, the pencil of edit mode, every icon. |
 | `messages/` | What the app says: the message at the top, an error line, a status line, "did not load". |
 | `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a new chore that is never there twice (`postOnce.js`). |
 | `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, a tap on the open tab, the second tap. |

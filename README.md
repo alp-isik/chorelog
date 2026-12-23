@@ -17,7 +17,7 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
 - **Made for a phone:** light and dark mode, large text, and its own icon on the Home Screen.
 
 <p align="center">
-  <img src="docs/household.webp" width="400" alt="The Points page by day: a podium, everyone's points this month and their streaks. The People page by night: your color, everyone at home with their role, and a plus to invite someone">&nbsp;
+  <img src="docs/household.webp" width="400" alt="The Points page by day: a podium, everyone's points this month and their streaks. The People page by night: your color, everyone at home with their role, and the button to invite someone">&nbsp;
   <img src="docs/stats.webp" width="400" alt="How often each chore was done, with bars in the colors of the people, and the page of one chore: who did it last, the last 10 days and the share of each person">
 </p>
 
