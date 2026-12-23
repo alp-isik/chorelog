@@ -131,15 +131,49 @@ describe('adding an option', () => {
     expect(logs.map((log) => log.pointsEarned)).toEqual([5, 5, 5])
   })
 
+  test('a member starts a list only on a chore that the app has ideas for, an admin on every one', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner)
+    const addTo = async (user, name) => {
+      const task = await createTask(owner, { name, basePoints: 2 })
+      return as(user).post(`/api/tasks/${task.id}/options`).send({ label: 'Quick' })
+    }
+
+    for (const name of ['Gym time', 'Lage frokost', 'Pack the lunch']) {
+      expect((await addTo(member, name)).status).toBe(201)
+    }
+    for (const name of ['Vacuum', 'Gymnastics', 'Make dinner']) {
+      const res = await addTo(member, name)
+      expect(res.status).toBe(403)
+      expect(res.body.error).toBe('Only an admin can start a list on this chore.')
+    }
+    expect((await addTo(owner, 'Vacuum')).status).toBe(201)
+    const vacuum = (await as(owner).get('/api/tasks')).body.tasks.filter(
+      (task) => task.name === 'Vacuum',
+    )
+    expect(vacuum.map((task) => task.hasOptions)).toEqual([false, true])
+  })
+
+  test('a member adds to an open list that is empty', async () => {
+    const owner = await newUser('owner')
+    const member = await newMemberOf(owner)
+    const open = { name: 'Vacuum', hasOptions: true, membersAddOptions: true, options: [] }
+    const task = await createTask(owner, open)
+
+    const res = await as(member).post(`/api/tasks/${task.id}/options`).send({ label: 'Upstairs' })
+
+    expect(res.status).toBe(201)
+  })
+
   describe('and a name that was a mistake', () => {
-    // "Vacuum" got one name, by a member.
+    // "Vacuum" got one name, by the owner.
     async function withOneName() {
       const owner = await newUser('owner')
       const member = await newMemberOf(owner)
       const vacuum = await createTask(owner, { name: 'Vacuum', basePoints: 4 })
       const path = `/api/tasks/${vacuum.id}/options`
       const add = (user, label) => as(user).post(path).send({ label })
-      const { option } = (await add(member, 'Vaccum')).body
+      const { option } = (await add(owner, 'Vaccum')).body
       const remove = () => as(owner).delete(`${path}/${option.id}`)
       const read = async () => (await as(owner).get('/api/tasks')).body.tasks[0]
       return { owner, member, vacuum, option, add, remove, read }
@@ -182,9 +216,9 @@ describe('adding an option', () => {
 
     test('removed at the moment someone adds a good one leaves the good one', async () => {
       for (let i = 0; i < 5; i += 1) {
-        const { member, add, remove, read } = await withOneName()
+        const { owner, add, remove, read } = await withOneName()
 
-        const results = await Promise.all([remove(), add(member, 'Upstairs')])
+        const results = await Promise.all([remove(), add(owner, 'Upstairs')])
 
         expect(results.map((res) => res.status)).toEqual([200, 201])
         const task = await read()
@@ -291,7 +325,7 @@ describe('option names', () => {
   })
 
   test('nobody can add a name to an archived chore, and it can be added after "Bring back"', async () => {
-    const task = await createTask(admin, { name: 'Retired', basePoints: 1 })
+    const task = await createTask(admin, { name: 'Gym', basePoints: 1 })
     const member = await newMemberOf(admin)
     const addName = (user) =>
       as(user).post(`/api/tasks/${task.id}/options`).send({ label: 'Upstairs' })

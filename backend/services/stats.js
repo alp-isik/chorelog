@@ -132,9 +132,9 @@ async function lastLogs(groupId, taskId) {
 // How often each option was picked, most first: [{ id, label, times }]. A kind counts
 // its dishes too, and has them as names in the same shape.
 function optionTimes(options, rows) {
+  const byParent = Map.groupBy(options, (option) => option.parentId)
   function countUnder(parentId) {
-    return options
-      .filter((option) => option.parentId === parentId)
+    return (byParent.get(parentId) ?? [])
       .map(({ id, label }) => {
         const names = countUnder(id)
         const own = sumTimes(rows, (row) => row.selectedOptionId === id)

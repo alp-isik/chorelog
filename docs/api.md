@@ -8,6 +8,8 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 - **Scope.** Every query is limited to the household of the user.
 - **Errors** are JSON: `{ "error": "..." }`, with a text the app can show as it is. 400 for bad input, 401 for a bad token, 403 for no right to do it, 404 for something that is gone, 409 for a duplicate, 413 for a body over 100 KB, 429 for too many tries, 503 when the database is down, 500 for the rest.
 - **Limits.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, 10 wrong invite codes or passwords for one user, 10 wrong invite codes from one address without a login, and 10 new accounts from one address. Right tries don't count toward the limits on guessing. And 300 requests a minute from one address.
+- **Names and notes.** A name (of a person, a household, a chore, a category, or on a list) needs a character that people can see. It is saved without control characters, direction marks and spaces with no width. Letters of every language, emoji and flags stay. A note has at most 500 characters.
+- **Sizes.** A household has at most 300 chores that are not archived, a list at most 200 names that are not removed, and all lists together at most 2000 names, with the removed ones and those of archived chores. Over it: 400.
 - **Periods.** `period` is `day` (today), `week` (from Monday, the default), `month`, `year`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the years 2000 to 2999). The days are those of the household's time zone.
 - **Pages of logs.** 30 at a time, newest first. `next` in the answer is the `after` for the next page (`?after=...`), or `null` on the last one. It is a place, not a number, so a new log in between skips nothing.
 - **Safe to send twice.** A new task or log can carry a `requestId`, a random text. Sent again by the same person, it gives back the first one.
@@ -37,7 +39,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | POST | `/api/group/invite-code` | admin | Make a new code. The old one stops working |
 | PATCH | `/api/group/my-color` | member | Pick my `color`: `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `teal` or `brown`. 409 when someone has it |
 | POST | `/api/group/leave` | member | Leave. An owner with others hands over first |
-| DELETE | `/api/group/members/:id` | admin | Remove a member. Only the owner removes an admin |
+| DELETE | `/api/group/members/:id` | admin | Remove a member. Only the owner removes an admin. The invite code changes too: `GET /api/group` has the new one |
 | PATCH | `/api/group/members/:id/role` | owner | `role`: `admin` or `member` |
 | POST | `/api/group/members/:id/make-owner` | owner | Hand over the household |
 
@@ -62,7 +64,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | PATCH | `/api/tasks/:id` | admin | Change it. Only the fields that are sent change |
 | PATCH | `/api/tasks/:id/archive`, `/api/tasks/:id/reactivate` | admin | Archive it, or bring it back |
 | DELETE | `/api/tasks/:id` | owner | Delete an archived one for good, with its logs: `confirmName` |
-| POST | `/api/tasks/:id/options` | admin, or a member where the list is open or there is none | Add a `label`. The name of a removed one brings it back. An admin can send `points`. On a dinner, `parentId` is its kind: not sent, the words pick it, and `null` makes a new kind (admin) |
+| POST | `/api/tasks/:id/options` | admin, or a member where the list is open, or where there is none and the app has ideas for the chore ([the words](../backend/data/choreIdeas.js)) | Add a `label`. The name of a removed one brings it back. An admin can send `points`. On a dinner, `parentId` is its kind: not sent, the words pick it, and `null` makes a new kind (admin) |
 | PATCH | `/api/tasks/:id/options/:optionId` | admin | Change the `label`, the `points` (`null`: follow the kind or the chore) or the kind (`parentId`) |
 | DELETE | `/api/tasks/:id/options/:optionId` | admin | Delete it, or archive it if it was logged. The dishes of a kind go to Other, which always stays |
 | GET | `/api/categories` | member | The categories |
@@ -74,7 +76,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 
 | Method | Route | Who | What it does |
 | --- | --- | --- | --- |
-| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment`, `completedAt` (a past moment with a time zone, not sent for now). `sameDay` in the answer is another log of that day, or `null` |
+| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment` (at most 500 characters), `completedAt` (a past moment with a time zone, not sent for now). `sameDay` in the answer is another log of that day, or `null` |
 | GET | `/api/completions?days=7` | member | The logs, or only those typed in during the last days |
 | GET | `/api/completions/page` | member | The logs, page by page. `userId=2`: of one person |
 | GET | `/api/tasks/:taskId/completions` | member | The logs of one chore, page by page |

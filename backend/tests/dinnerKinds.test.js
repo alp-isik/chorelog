@@ -52,6 +52,16 @@ async function pointsOfLogs() {
   return completions.map((log) => log.pointsEarned).sort((a, b) => a - b)
 }
 
+test('a new name that is not text is refused', async () => {
+  for (const label of [{ toString: 1 }, {}, ['Tacos'], 5, true]) {
+    const res = await add(member, { label })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('Option name must be text.')
+  }
+  expect((await add(member, {})).body.error).toBe('Option name is required.')
+  expect(await listNow()).toHaveLength(15)
+})
+
 describe('a chore with kinds', () => {
   test('starts with 15 kinds in one order, all worth the same as the chore', () => {
     expect(dinner.options.map((kind) => kind.label)).toEqual([

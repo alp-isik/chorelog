@@ -24,8 +24,8 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 | `controllers/` | Read the request, call a service, send the answer. |
 | `services/` | The rules and their queries, see below. |
 | `models/` | The tables, how they link (`index.js`), and the column rules they share (`fields.js`). |
-| `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the 8 colors, the names of the category pictures. |
-| `utils/` | Small helpers, such as the points formula (`logPoints.js`), the invite codes and `AppError`, an error with an HTTP status. |
+| `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the words of the chores that the app has ideas for, the 8 colors, the names of the category pictures. |
+| `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes and `AppError`, an error with an HTTP status. |
 | `scripts/` | Load a chore list into a household, empty a throwaway database, and the API for the README pictures. |
 | `requests/` | Requests to try by hand in VS Code. |
 | `tests/` | One file per feature, and `helpers.js` to make users and chores. |
@@ -34,7 +34,7 @@ The services by topic:
 
 - **The account:** `account.js`.
 - **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`).
-- **Chores:** `task.js`, the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), a ready-made list (`choreList.js`).
+- **Chores:** `task.js`, the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
 - **Logs:** saving and removing one (`completion.js`), the lists of them (`completionList.js`), the last log of each chore (`lastLogs.js`).
 - **Numbers:** points (`points.js`), streaks (`streaks.js`), past winners (`winners.js`), how often (`stats.js`). MySQL adds up the amounts (`countTimes.js`), so years of logs never leave the database. A year becomes a few thousand sums.
 - **Days:** a period (`period.js`), and the day of a log in SQL (`householdDays.js`). MySQL knows no time zones by name without its extra tables, so Luxon finds the clock changes and the query gets them as minutes to add.

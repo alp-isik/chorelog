@@ -1,6 +1,6 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
-const { requestIdField, hideRequestId } = require('./fields')
+const { textField, requestIdField, hideRequestId } = require('./fields')
 
 // No points field here on purpose - points are always calculated live
 // from the linked Task/TaskOption, never stored. This table only holds
@@ -16,15 +16,7 @@ const TaskCompletion = sequelize.define(
       allowNull: false,
       defaultValue: 1,
     },
-    comment: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      validate: {
-        // A MySQL TEXT column holds 65535 bytes. len counts characters, so
-        // text with many multi-byte characters is caught by the error handler.
-        len: { args: [0, 65535], msg: 'The note is too long (max 64 KB).' },
-      },
-    },
+    comment: textField('The note'),
     completedAt: {
       type: DataTypes.DATE,
       allowNull: false,
