@@ -2,6 +2,14 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Sure what is logged
+
+- A log without internet says "Not logged" with "Try again" until it is there. The red words went away with the internet back, and then the log looked saved.
+- "Show" is a funnel button that is filled while only a part of the chores shows. In the heading nobody saw it.
+- A tap on the open tab loads every page again. "Log it again" keeps the time of the log. On the page of a chore, the period counts for the logs too. The red words at a field go when it is right.
+
+![A log that did not go through by day, only the kitchen by night, one week of a chore by day](images/2026-12-23-sure-taps.webp)
+
 ## 2026-12-23 - Log it again
 
 - A wrong log is fixed in place: after a Remove, "Log it again" opens the sheet with the day and the dish filled in. A log goes at most 30 days back, so nobody changes a month that is long over.
