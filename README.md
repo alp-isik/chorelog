@@ -1,7 +1,5 @@
 # ChoreLog
 
-[![CI](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml/badge.svg)](https://github.com/alp-isik/chorelog/actions/workflows/ci.yml)
-
 A phone app for the chores of a household. Log a chore with one tap, earn points for it, and see who did what. A React app on a REST API with Express and MySQL.
 
 <p align="center">
