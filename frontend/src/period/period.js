@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { keepOnPhone, readFromPhone } from '../browser/phoneMemory'
-import { dateInWords, dayKey, daysBefore, today } from '../time/time'
+import { dateInWords, dayKey, daysBefore, noonOf, today } from '../time/time'
 
 // The one list of periods, from big to small, then the days picked by hand.
 // The same words on every page (PeriodHeading).
@@ -40,7 +40,9 @@ function isDayInYears(day) {
   if (day < EARLIEST_DAY || day > LATEST_DAY) {
     return false
   }
-  return true
+  // new Date() turns 2026-02-30 into 2 March, and 2026-13-01 into no date at all.
+  const date = noonOf(day)
+  return !isNaN(date) && date.toISOString().startsWith(day)
 }
 
 // What is wrong with a range of days, or null. Two dates in the YYYY-MM-DD

@@ -78,7 +78,12 @@ function makeLog(id, user, changes = {}) {
 }
 
 // logs: the ones of this week. The API gives the ones of today for your own log.
-function setUp({ stats = dinnerStats(), logs = [], routes: extra = {} } = {}) {
+function setUp({
+  stats = dinnerStats(),
+  logs = [],
+  routes: extra = {},
+  path = '/stats/chores/18?period=week',
+} = {}) {
   saveToken('tok')
   const todayKey = lastDayKeys(1)[0]
   const ofToday = logs.filter((log) => dayKey(new Date(log.completedAt), OSLO) === todayKey)
@@ -90,7 +95,7 @@ function setUp({ stats = dinnerStats(), logs = [], routes: extra = {} } = {}) {
     ...extra,
   }
   const fetchMock = mockApi(routes)
-  renderApp('/stats/chores/18?period=week')
+  renderApp(path)
   return { routes, fetchMock, user: userEvent.setup() }
 }
 
@@ -392,6 +397,23 @@ describe('how often', () => {
     await waitFor(() => expect(within(section).getByRole('listitem')).toHaveTextContent('Pasta'))
     expect(screen.getByText(/^You logged Tacos at/)).toBeInTheDocument()
   })
+
+  it.each(['2026-02-30', '2026-13-01'])(
+    'shows the last 7 days for %s in the address: that day does not exist',
+    async (day) => {
+      const week = `period=range&from=${lastDayKeys(7)[0]}&to=${lastDayKeys(1)[0]}`
+      setUp({
+        path: `/stats/chores/18?period=range&from=${day}&to=2026-12-20`,
+        routes: {
+          [`GET /api/stats/chores/18?${week}`]: { body: dinnerStats({ period: 'range' }) },
+          [`GET ${LOGS}?${week}`]: { body: { completions: [], next: null } },
+        },
+      })
+
+      expect(await screen.findByRole('heading', { name: 'How often' })).toBeInTheDocument()
+      expect(screen.getByLabelText('First day')).toHaveValue(lastDayKeys(7)[0])
+    },
+  )
 
   // lastLoggedAt: Alp's last time, or null when nobody ever did it.
   function emptyWeek(lastLoggedAt) {
