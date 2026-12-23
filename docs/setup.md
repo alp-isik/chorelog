@@ -54,7 +54,7 @@ In VS Code, Ctrl+Shift+B starts both and opens the app.
 | `frontend/` | `npm run speed` | The load and the slowest frames on a slow phone, after `npm run build` and with the API on. Add `-- --slow-network` for Slow 4G. |
 | both | `npm run lint`, `npm run format` | oxlint and Prettier. |
 
-GitHub Actions runs all of these except the speed check, on each pull request and each push to `main` that changes more than docs.
+Run them before a push. GitHub Actions can run all of these except the speed check too, by hand: the Actions tab, "Run workflow".
 
 ## Other commands
 
