@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { forDay } from '../logbook/logMessages'
-import { daysBefore, noonIn, today } from '../time/time'
+import { dayBefore, dayKey, daysBefore, noonIn, today } from '../time/time'
 
 // The most times one log can count, like the API (a test compares them). More: log it again.
 export const MAX_QUANTITY = 10
@@ -17,7 +17,7 @@ export function firstLogDay(timeZone) {
   return daysBefore(today(timeZone), LOG_DAYS_BACK)
 }
 
-function isLogDay(day, timeZone) {
+export function isLogDay(day, timeZone) {
   return day >= firstLogDay(timeZone) && day <= today(timeZone)
 }
 
@@ -26,9 +26,19 @@ function isLogDay(day, timeZone) {
 // person meant.
 const START = { quantity: 1, note: '', when: 'today', day: '' }
 
+// The values that log the same again. log: one of the API.
+export function detailsOfLog({ quantity, comment, completedAt }, timeZone) {
+  const day = dayKey(new Date(completedAt), timeZone)
+  const details = { quantity, note: comment ?? '' }
+  if (day === today(timeZone)) {
+    return { ...START, ...details }
+  }
+  return { ...details, when: day === dayBefore(today(timeZone)) ? 'yesterday' : 'pick', day }
+}
+
 // [details, change]: change({ note: 'x' }) sets only the values it is given.
-export function useLogDetails() {
-  const [details, setDetails] = useState(START)
+export function useLogDetails(start = START) {
+  const [details, setDetails] = useState(start)
   const change = (changes) => setDetails((current) => ({ ...current, ...changes }))
   return [details, change]
 }

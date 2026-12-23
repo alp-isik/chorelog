@@ -1,19 +1,23 @@
 // Logs, newest first, with a heading for each day (in the household's time
 // zone) and "Show more" for older ones. In edit mode, a log can be removed
-// (LogRow).
+// (LogRow), and your own logged again (LogAgainRow).
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { actionError, useActionError } from '../api/useActionError'
+import { useFetch } from '../api/useFetch'
 import { isAdmin } from '../auth/roles'
 import { FoldIcon } from '../components/icons'
+import { isLogDay } from '../logsheet/logInput'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { dayHeading, dayKey } from '../time/time'
 import { canRemove } from './canRemove'
+import LogAgainRow from './LogAgainRow'
 import { removedText } from './logMessages'
 import LogRow from './LogRow'
+import { withLog } from './useLogPages'
 
 // [{ day: '2026-12-18', logs }], in the order of the logs.
 function groupByDay(logs, timeZone) {
@@ -32,8 +36,8 @@ function groupByDay(logs, timeZone) {
 // household, for their colors. heading: the ref of the heading over the
 // list. DayHeading: 'h2' or 'h3', one level under that heading. empty: what
 // shows when there are no logs. canEdit: this person may remove some of them.
-// editing: edit mode is on, and those show their trash can. onRemoved runs after
-// a remove.
+// editing: edit mode is on, and those show their trash can. onChanged runs after
+// a remove and after a new log.
 export default function LogBook({
   pages,
   user,
@@ -44,7 +48,7 @@ export default function LogBook({
   empty,
   canEdit,
   editing,
-  onRemoved,
+  onChanged,
 }) {
   const { logs, hasMore } = pages
   const { timeZone } = user.group
@@ -53,14 +57,32 @@ export default function LogBook({
   const [loadingMore, setLoadingMore] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
+  // Your own log that was removed just now: its place offers to log it again.
+  const [removedLog, setRemovedLog] = useState(null)
+  // Loaded when edit mode starts, so after a remove the button is there at once.
+  const chores = useFetch(editing || removedLog ? '/tasks' : null)
   const { showBriefly } = useMessages()
   const tellIfGone = useTellIfGone()
   const rows = useRef({})
+
+  const taskOf = (log) => chores.data?.tasks.find((task) => task.id === log.task.id)
+  const againTask = removedLog && taskOf(removedLog)
+  const shownLogs = againTask ? withLog(logs, removedLog) : logs
 
   // The crossed-out pencil takes an open question along.
   if (!editing && confirmId !== null) {
     setConfirmId(null)
     setError(null)
+  }
+  // Edit mode also ends when no log is left to remove: then the offer stays.
+  if (!editing && canEdit && removedLog !== null) {
+    setRemovedLog(null)
+  }
+
+  // An archived chore can't be logged either: it is not in the list of chores (againTask).
+  function canLogAgain(log) {
+    const day = dayKey(new Date(log.completedAt), timeZone)
+    return log.user.id === user.id && isLogDay(day, timeZone)
   }
 
   // The focus goes to a log when the button that had it is gone, so the
@@ -93,13 +115,32 @@ export default function LogBook({
 
   function takeOut(log, text) {
     const index = logs.indexOf(log)
+    const offersAgain = canLogAgain(log)
     flushSync(() => {
       setConfirmId(null)
+      setRemovedLog(offersAgain ? log : null)
       pages.remove(log)
     })
-    focusLog(logs[index + 1] ?? logs[index - 1])
+    focusLog(offersAgain && taskOf(log) ? log : (logs[index + 1] ?? logs[index - 1]))
     showBriefly(text)
-    onRemoved?.()
+    // The sheet says when each dish was logged last: not the removed log.
+    chores.reload()
+    onChanged?.()
+  }
+
+  function handleLoggedAgain(log) {
+    flushSync(() => {
+      setRemovedLog(null)
+      pages.add(log)
+    })
+    focusLog(log)
+    onChanged?.()
+  }
+
+  function handleAgainFailed() {
+    chores.reload()
+    pages.reload()
+    onChanged?.()
   }
 
   function openConfirm(log) {
@@ -144,34 +185,51 @@ export default function LogBook({
 
   return (
     <>
-      {logs.length === 0 && !hasMore && empty}
+      {shownLogs.length === 0 && !hasMore && empty}
       {ownLogsHint()}
-      {groupByDay(logs, timeZone).map((group) => (
+      {groupByDay(shownLogs, timeZone).map((group) => (
         <section key={group.day} className="mt-6">
           <DayHeading className="font-marker text-xl font-bold">
             {dayHeading(group.day, timeZone)}
           </DayHeading>
           <ul className="@container divide-y-2 divide-ink/15">
-            {group.logs.map((log) => (
-              <LogRow
-                key={log.id}
-                ref={(row) => {
-                  rows.current[log.id] = row
-                }}
-                log={log}
-                user={user}
-                members={members}
-                showChore={showChore}
-                keepsRoom={canEdit}
-                editing={editing}
-                asking={confirmId === log.id}
-                busy={deletingId !== null}
-                error={error?.logId === log.id ? error.text : null}
-                onAsk={() => openConfirm(log)}
-                onCancel={cancelRemove}
-                onDelete={() => deleteLog(log)}
-              />
-            ))}
+            {group.logs.map((log) => {
+              const setRow = (row) => {
+                rows.current[log.id] = row
+              }
+              if (log === removedLog) {
+                return (
+                  <LogAgainRow
+                    key={log.id}
+                    ref={setRow}
+                    log={log}
+                    task={againTask}
+                    user={user}
+                    onLogged={handleLoggedAgain}
+                    onFailed={handleAgainFailed}
+                    onListChanged={chores.reload}
+                  />
+                )
+              }
+              return (
+                <LogRow
+                  key={log.id}
+                  ref={setRow}
+                  log={log}
+                  user={user}
+                  members={members}
+                  showChore={showChore}
+                  keepsRoom={canEdit}
+                  editing={editing}
+                  asking={confirmId === log.id}
+                  busy={deletingId !== null}
+                  error={error?.logId === log.id ? error.text : null}
+                  onAsk={() => openConfirm(log)}
+                  onCancel={cancelRemove}
+                  onDelete={() => deleteLog(log)}
+                />
+              )
+            })}
           </ul>
         </section>
       ))}

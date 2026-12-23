@@ -43,7 +43,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 
 **Loading and saving**
 
-- Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some answers leave out fields. One exception: `useLogPages` takes a removed log out of its list, because a reload would close the pages behind "Show more".
+- Load data with `useFetch`, and call `reload()` after each change. Do not patch state: some answers leave out fields. One exception: `useLogPages` takes a removed log out of its list and puts a new one in, because a reload would close the pages behind "Show more".
 - A new log or chore goes through `postOnce`, an edit sends `changedFields`, and a form or button in a household saves with `useSave`.
 - The app stops a request after 15 seconds, but the API may have done it. So a second try of every save must be safe: the same end result, or a clear message and fresh data.
 - A 404 on a change means it is gone already: say the API's text, take it off the screen and load again. After any other error, load again too when the change may be saved.

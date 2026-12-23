@@ -1,11 +1,23 @@
 // A list of logs that loads page by page, newest first:
-// { logs, hasMore, error, loading, changing, reload, loadMore, remove }.
+// { logs, hasMore, error, loading, changing, reload, loadMore, remove, add }.
 // path: an API route that answers { completions, next }.
 
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useFetch } from '../api/useFetch'
+
+// By the time it was done, then by the id, like the API.
+function isNewer(log, other) {
+  const later = new Date(log.completedAt) - new Date(other.completedAt)
+  return later > 0 || (later === 0 && log.id > other.id)
+}
+
+// The logs with one more, at its place.
+export function withLog(logs, log) {
+  const index = logs.findIndex((other) => isNewer(log, other))
+  return index === -1 ? [...logs, log] : logs.toSpliced(index, 0, log)
+}
 
 export function useLogPages(path) {
   // The pages after the first one. They belong to one answer for the first
@@ -14,12 +26,23 @@ export function useLogPages(path) {
   // A refresh would close the pages that "Show more" opened.
   const first = useFetch(path, { refreshOnReturn: more.path !== path })
   const [removedIds, setRemovedIds] = useState([])
+  // The logs that add() put in. Like the pages above, they belong to one first page.
+  const [added, setAdded] = useState([])
 
   let logs = first.data?.completions ?? []
   let next = first.data?.next ?? null
   if (first.data && more.first === first.data) {
     logs = [...logs, ...more.logs]
     next = more.next
+  }
+  for (const { log } of added.filter((one) => one.first === first.data)) {
+    const isLoaded = logs.some((other) => other.id === log.id)
+    const longer = withLog(logs, log)
+    // One after the last log of the page comes with "Show more".
+    const comesLater = next !== null && longer.at(-1) === log
+    if (!isLoaded && !comesLater) {
+      logs = longer
+    }
   }
   logs = logs.filter((log) => !removedIds.includes(log.id))
 
@@ -45,6 +68,11 @@ export function useLogPages(path) {
     setRemovedIds((ids) => [...ids, log.id])
   }
 
+  // Puts a new log at its place in the list, also without a reload.
+  function add(log) {
+    setAdded((all) => [...all, { first: first.data, log }])
+  }
+
   return {
     logs,
     hasMore: next !== null,
@@ -54,5 +82,6 @@ export function useLogPages(path) {
     reload: first.reload,
     loadMore,
     remove,
+    add,
   }
 }

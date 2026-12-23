@@ -70,7 +70,7 @@ export default function ChoreStatsPage() {
         canEdit={canEdit}
         editing={editing}
         empty={<p className="mt-4 text-lg text-muted">Nothing logged yet.</p>}
-        onRemoved={stats.reload}
+        onChanged={stats.reload}
       />
     )
   }

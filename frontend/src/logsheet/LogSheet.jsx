@@ -5,7 +5,7 @@
 // opens its dishes in the same sheet, and nothing moves. Every other name logs with one
 // tap. The button at the bottom logs without a closer name. For an admin, the pencil
 // turns the same taps into "change it" (NameSheet). ChoreRow sends the log and closes
-// the sheet.
+// the sheet. For "Log it again" (LogAgainRow) it opens with the values of the removed log.
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -24,7 +24,7 @@ import Fold from './Fold'
 import { ideasForChore, ideasForKind } from './ideas'
 import LogDetails from './LogDetails'
 import LoggedToday from './LoggedToday'
-import { checkDetails, detailsBody, pickedDayText, useLogDetails } from './logInput'
+import { checkDetails, detailsBody, detailsOfLog, pickedDayText, useLogDetails } from './logInput'
 import { NameChips, NameTiles } from './NameButtons'
 import { countUses, firstNames, namesUnder, OTHER_KIND } from './nameOrder'
 import NameSheet from './NameSheet'
@@ -46,7 +46,8 @@ function samePoints(options) {
 
 // canEdit: an admin. error: the API's answer to the last log, from ChoreRow. onLog(body)
 // sends the log. onListChanged loads the chores again after a change to the list. myLog: your
-// own last log of today, or null. onUndo takes it back.
+// own last log of today, or null. onUndo takes it back. start: the removed log to log again,
+// or nothing.
 export default function LogSheet({
   task,
   timeZone,
@@ -59,12 +60,19 @@ export default function LogSheet({
   onUndo,
   onListChanged,
   onClose,
+  start,
 }) {
   const options = activeOptions(task)
+  const hasKinds = options.some((option) => option.kindKey)
   // Counted when the sheet opens: no name changes its place while it is open.
   const [uses] = useState(() => countUses(options))
-  const [kindId, setKindId] = useState(null)
-  const [details, changeDetails] = useLogDetails()
+  // The name of the removed log, on the button at the bottom until another screen opens.
+  const [pickedId, setPickedId] = useState(start?.option?.id ?? null)
+  const [kindId, setKindId] = useState(() => {
+    const startName = options.find((option) => option.id === pickedId)
+    return startName && opens(startName) ? startName.id : (startName?.parentId ?? null)
+  })
+  const [details, changeDetails] = useLogDetails(start && detailsOfLog(start, timeZone))
   // A chore with nothing to pick, or that needs a note, starts with the fields open.
   const [detailsOpen, setDetailsOpen] = useState(
     task.requiresComment || (options.length === 0 && ideasForChore(task.name).length === 0),
@@ -89,9 +97,9 @@ export default function LogSheet({
 
   const busy = adding || sending || undoing
   const dayText = pickedDayText(details, timeZone)
-  const hasKinds = options.some((option) => option.kindKey)
   // The open kind, or null on the first screen, also when someone removed it.
   const kind = options.find((option) => option.id === kindId) ?? null
+  const picked = options.find((option) => option.id === pickedId && option !== kind) ?? null
   const names = kind ? namesUnder(kind, options, uses) : firstNames(options, uses)
   const tiles = kind ? [] : names.slice(0, TILE_COUNT)
   const rest = kind ? [] : names.slice(TILE_COUNT)
@@ -133,6 +141,7 @@ export default function LogSheet({
   function goTo(nextKindId) {
     flushSync(() => {
       setKindId(nextKindId)
+      setPickedId(null)
       setDetailsOpen((open) => open && checkDetails(task, details, timeZone) !== null)
       setEditing(false)
       setOwnOpen(false)
@@ -287,7 +296,7 @@ export default function LogSheet({
   }
   const firstLine = pickText(task, usualPoints, details.quantity, dayText)
   const editLine = 'Tap one to change it.'
-  let pickLine = kind ? pickText(task, null, details.quantity, dayText) : firstLine
+  let pickLine = kind || picked ? pickText(task, null, details.quantity, dayText) : firstLine
   if (isEmpty) {
     pickLine = ''
   }
@@ -310,11 +319,11 @@ export default function LogSheet({
 
   // The button at the bottom logs the open kind, or no name. "Other" says nothing about a
   // dinner, so that log has no name.
-  const buttonOption = kind && kind.kindKey !== OTHER_KIND ? kind : null
+  const buttonOption = picked ?? (kind && kind.kindKey !== OTHER_KIND ? kind : null)
   // A fixed list needs a pick, and a kind is one.
   const hasButton = !(isNewTyped && !editing) && !(isFixed && !buttonOption)
-  // It is blue in a kind, and on a chore with nothing to pick.
-  const isMainButton = kind !== null || nothingToPick
+  // It is blue in a kind, for the name of a removed log, and on a chore with nothing to pick.
+  const isMainButton = kind !== null || picked !== null || nothingToPick
 
   // Enter in the note does what the blue button does. Where a pick is still the next step, it
   // goes to the names, and the keyboard of the phone closes.
@@ -331,6 +340,7 @@ export default function LogSheet({
       return null
     }
     const words = buttonText(task, buttonOption, {
+      isPicked: picked !== null,
       onlyWay: nothingToPick,
       showPoints: isMainButton,
       quantity: details.quantity,

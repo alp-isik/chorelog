@@ -5,7 +5,7 @@ import { earnedLabel } from '../chores/chorePoints'
 import { dayHeading, dayKey, hasRealTime, makeTimeFormat } from '../time/time'
 
 // "Gym: Push" for a log with an option, else the chore's name.
-function loggedName(completion) {
+export function loggedName(completion) {
   if (completion.option) {
     return `${completion.task.name}: ${completion.option.label}`
   }

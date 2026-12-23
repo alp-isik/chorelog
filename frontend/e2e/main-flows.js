@@ -466,6 +466,13 @@ step('a wrong log is removed on Stats, and the question opens over the tab bar',
     .getByRole('status')
     .filter({ hasText: 'Removed Make dinner: Falafel wraps' })
     .waitFor()
+
+  // Its place offers to log it again, in the sheet with the dish on the button.
+  await waitOutSecondTap(memberPage)
+  await memberPage.getByRole('button', { name: 'Log it again' }).click()
+  await memberPage.getByRole('button', { name: /^Log Falafel wraps/ }).waitFor()
+  await waitOutSecondTap(memberPage)
+  await memberPage.getByRole('button', { name: 'Close' }).click()
   await memberPage.setViewportSize({ width: 390, height: 844 })
 })
 

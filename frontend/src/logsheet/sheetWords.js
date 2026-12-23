@@ -41,11 +41,14 @@ function inSentence(label) {
   return rest === rest.toLowerCase() ? label.toLowerCase() : label
 }
 
-// "Just pasta for yesterday, +4 pts". option: the kind that the button logs, or null for a
-// log without a name. onlyWay: there is nothing to pick. showPoints: no line says them.
-export function buttonText(task, option, { onlyWay, showPoints, quantity, dayText }) {
+// "Just pasta for yesterday, +4 pts". option: the name that the button logs, or null for a
+// log without a name. isPicked: it is the name of a removed log ("Log Lasagne"), and not the
+// open kind. onlyWay: there is nothing to pick. showPoints: no line says them.
+export function buttonText(task, option, { isPicked, onlyWay, showPoints, quantity, dayText }) {
   let words = onlyWay ? 'Log it' : 'Just log it'
-  if (option) {
+  if (isPicked) {
+    words = `Log ${option.label}`
+  } else if (option) {
     words = `Just ${inSentence(option.label)}`
   }
   const earned = showPoints ? earnedLabel(pointsFor(task, option, quantity)) : null

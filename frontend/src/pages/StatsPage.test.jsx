@@ -504,6 +504,177 @@ describe('edit mode', () => {
     expect(screen.queryByRole('button', { name: 'Stop editing' })).not.toBeInTheDocument()
   })
 
+  // "Make dinner", 2 points at medium priority, with Lasagne under Pasta.
+  const dinner = {
+    id: 18,
+    name: 'Make dinner',
+    basePoints: 2,
+    priority: 'medium',
+    hasOptions: true,
+    membersAddOptions: true,
+    requiresComment: false,
+    options: [
+      { id: 1, label: 'Pasta', kindKey: 'pasta', parentId: null },
+      { id: 20, label: 'Lasagne', kindKey: null, parentId: 1 },
+    ].map((option) => ({ ...option, points: 2, isActive: true, timesLately: 0 })),
+  }
+  const yesterdayNoon = new Date(Date.now() - DAY_HOURS * HOUR_MS).toISOString()
+  const lasagne = (id, changes) =>
+    makeLog(id, alp, 1, {
+      task: { id: 18, name: 'Make dinner' },
+      option: { id: 20, label: 'Lasagne' },
+      completedAt: yesterdayNoon,
+      ...changes,
+    })
+
+  async function removeFirst(user) {
+    await user.click(screen.getAllByRole('button', { name: /^Remove / })[0])
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    return screen.queryByRole('button', { name: 'Log it again' })
+  }
+
+  it('logs your removed log again, with its day, dish, amount and note filled in', async () => {
+    const wrong = lasagne(2, { quantity: 2, comment: 'With salad' })
+    const { routes, fetchMock, user } = setUp({ logs: [wrong, makeLog(1, mia, 80)] })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    routes['POST /api/tasks/18/complete'] = {
+      status: 201,
+      body: { completion: lasagne(3), sameDay: null },
+    }
+    await startEditing(user)
+
+    const again = await removeFirst(user)
+    expect(rowTexts()).toEqual([
+      'Removed Make dinner: LasagneLog it again',
+      expect.stringContaining('Mia'),
+    ])
+    expect(again.closest('li')).toHaveFocus()
+    await user.click(again)
+
+    const sheet = screen.getByRole('dialog', { name: 'Pasta' })
+    expect(
+      within(sheet).getByRole('button', { name: '2×, for yesterday, with a note' }),
+    ).toBeVisible()
+    await user.click(within(sheet).getByRole('button', { name: /^2×/ }))
+    await user.click(within(sheet).getByRole('button', { name: 'One less' }))
+    await user.click(
+      within(sheet).getByRole('button', { name: /^Log Lasagne for yesterday, \+4\spts$/ }),
+    )
+
+    expect(await findMessage('status', 'Logged Make dinner: Lasagne')).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/tasks/18/complete')).toEqual([
+      {
+        quantity: 1,
+        comment: 'With salad',
+        selectedOptionId: 20,
+        completedAt: expect.any(String),
+      },
+    ])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText('Log it again')).not.toBeInTheDocument()
+    expect(rowTexts()).toEqual([
+      expect.stringContaining('Alp Make dinner: Lasagne'),
+      expect.stringContaining('Mia'),
+    ])
+    expect(screen.getAllByRole('listitem')[0]).toHaveFocus()
+  })
+
+  it('leaves a log for a day further down to "Show more", where it shows once', async () => {
+    const next = '2026-12-01T10:00:00.000Z_1'
+    const older = new Date(Date.now() - 6 * DAY_HOURS * HOUR_MS).toISOString()
+    const again = lasagne(3, { completedAt: older })
+    const { routes, user } = setUp({ logs: [lasagne(2), makeLog(1, mia, 80)], next })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    routes['POST /api/tasks/18/complete'] = { status: 201, body: { completion: again } }
+    routes[`GET ${PAGE}?after=${next}`] = { body: { completions: [again], next: null } }
+    await startEditing(user)
+    await user.click(await removeFirst(user))
+    await user.click(screen.getByRole('button', { name: /^Log Lasagne/ }))
+    await findMessage('status', 'Logged Make dinner: Lasagne')
+    expect(rowTexts()).toEqual([expect.stringContaining('Mia')])
+
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+
+    await waitFor(() => expect(rowTexts()).toHaveLength(2))
+    expect(rowTexts()[1]).toContain('Lasagne')
+  })
+
+  it('shows the error in the row when the sheet was closed, and loads the logs again', async () => {
+    const { routes, user } = setUp({ logs: [lasagne(2), makeLog(1, mia, 80)] })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    let answer
+    routes['POST /api/tasks/18/complete'] = () => new Promise((resolve) => (answer = resolve))
+    await startEditing(user)
+    await user.click(await removeFirst(user))
+    await user.click(screen.getByRole('button', { name: /^Log Lasagne/ }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    // It was saved, and only the answer got lost.
+    routes[`GET ${PAGE}`] = {
+      body: { completions: [lasagne(3), makeLog(1, mia, 80)], next: null },
+    }
+    await act(async () => answer({ status: 503, body: { error: 'The database is down.' } }))
+
+    const error = await findMessage('alert', 'The database is down.')
+    expect(error.closest('li')).toHaveTextContent('Log it again')
+    await waitFor(() => expect(rowTexts()).toHaveLength(3))
+  })
+
+  it('another dish than the removed one is one tap in the same sheet', async () => {
+    const { routes, user } = setUp({ logs: [lasagne(2)] })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
+
+    // It was the only log: edit mode ends, and the way back stays.
+    const again = await removeFirst(user)
+    expect(screen.queryByText('Nothing logged yet.')).not.toBeInTheDocument()
+    await user.click(again)
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    const sheet = screen.getByRole('dialog', { name: 'Make dinner' })
+    expect(within(sheet).getByRole('button', { name: 'For yesterday' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Just log it for yesterday' })).toBeVisible()
+  })
+
+  it('offers it only for your own log, of a chore and a day that can be logged', async () => {
+    const old = new Date(Date.now() - 32 * DAY_HOURS * HOUR_MS).toISOString()
+    const { routes, user } = setUp({
+      user: { ...alpInFlat, role: 'admin' },
+      logs: [
+        makeLog(4, mia, 1, { task: { id: 18, name: 'Make dinner' } }),
+        makeLog(3, alp, 2, { task: { id: 77, name: 'Archived chore' } }),
+        lasagne(2, { completedAt: old }),
+      ],
+    })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    for (const id of [2, 3, 4]) {
+      routes[`DELETE /api/completions/${id}`] = { body: { message: 'Completion deleted.' } }
+    }
+    await startEditing(user)
+
+    expect(await removeFirst(user)).not.toBeInTheDocument()
+    expect(await removeFirst(user)).not.toBeInTheDocument()
+    expect(await removeFirst(user)).not.toBeInTheDocument()
+    expect(screen.getByText('Nothing logged yet.')).toBeInTheDocument()
+  })
+
+  it('takes the offer away with the crossed-out pencil', async () => {
+    const { routes, user } = setUp({ logs: [lasagne(2), makeLog(1, alp, 50)] })
+    routes['GET /api/tasks'] = { body: { tasks: [dinner] } }
+    routes['DELETE /api/completions/2'] = { body: { message: 'Completion deleted.' } }
+    await startEditing(user)
+    expect(await removeFirst(user)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Stop editing' }))
+
+    expect(screen.queryByText('Log it again')).not.toBeInTheDocument()
+    expect(rowTexts()).toHaveLength(1)
+  })
+
   it('keeps the log when a remove fails, with the error in its row, until "Cancel"', async () => {
     const { routes, user } = setUp({ logs: [makeLog(3, alp, 5), makeLog(1, mia, 30)] })
     routes['DELETE /api/completions/3'] = { status: 503, body: { error: 'The database is down.' } }
