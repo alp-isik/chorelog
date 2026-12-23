@@ -38,7 +38,7 @@ export async function startHousehold(page, name) {
   await page.getByRole('button', { name: 'Start household' }).click()
 }
 
-// After a tap takes its button away, the app ignores a tap on the same spot for half a second: it
+// After a tap takes its button away, the app ignores a tap on the same spot for a moment: it
 // takes it for a double tap (src/browser/secondTap.js). A script is faster than a person, so it waits.
 export async function waitOutSecondTap(page) {
   await page.waitForTimeout(600)

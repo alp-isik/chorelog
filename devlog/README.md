@@ -2,6 +2,14 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Clear words, safe taps
+
+- A double tap on "Add" could archive a chore, because the page scrolled under the finger. Now the second tap does nothing, and a quick, aimed tap on a dish counts sooner.
+- The app says what happened: that you are not in the household any more, that a new password may be saved already, which field the API refused, and what Undo took away.
+- The tip on how to log stays until your first log, also for a person who was invited.
+
+![The tip for an invited person and dinner for yesterday by day, Undo and the page after a removal by night](images/2026-12-23-clear-words.webp)
+
 ## 2026-12-23 - Safe limits
 
 - One household with endless lists could stop the app for everyone: with 25 loads of such a list at once, the others waited 24 seconds. Now a household has a most of chores and names, far above any real home, and they wait 0.6 seconds.

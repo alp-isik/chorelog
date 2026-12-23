@@ -77,10 +77,10 @@ What every page uses, in `src/`:
 
 - The phone keeps only the token. The user always comes from `GET /auth/me`, because login and the household routes return a smaller user, or none.
 - The token holds the user id and `tokenVersion`. The role and the household are read from the database on each request. A password change and "Log out everywhere" raise `tokenVersion`, so every older token gets 401.
-- **On a 403**, the app loads `/auth/me` again and the guards redirect: the person was removed, or has another role.
+- **On a 403**, the app loads `/auth/me` again and the guards redirect: the person was removed, or has another role. The app compares it with the household and the role from before, and says what is gone (`src/auth/lostAccess.js`).
 - **On a 401**, the login ends only if the saved token is still the one that was sent. A request from before a password change comes back with a 401 too, and the new token is good.
 - When another tab logs out, this one does too, and the login page says why.
 
 ## What the phone remembers
 
-In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points and the one on How often (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.
+In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, and the last household and role (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.

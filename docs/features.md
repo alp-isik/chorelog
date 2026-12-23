@@ -5,11 +5,11 @@ Every feature, with its small rules. The short version is in the [README](../REA
 ## Chores (tab 1)
 
 - **Log with one tap** on the round check. It fills, and the points rise from it. The three dots next to it are for an amount, a note, yesterday or an earlier day.
-- **Undo** shows in the row for 8 seconds. For the rest of the day it is in the log sheet and on the page of the chore: "You logged it at 18:16".
+- **Undo** shows in the row for 8 seconds, and then says "Removed Vacuum, -4 pts". For the rest of the day it is in the log sheet and on the page of the chore: "You logged it at 18:16".
 - **See what is done already.** A chore of today says who did it last, when and how often: "You, 18:16 2× today". When two people log the same chore, the message says so.
 - **Your usual chores on top:** the 6 you log most, each in the same place from visit to visit. In your first days it is "Usual at home".
-- **Show** one category, or "Not done in a while" with the oldest first, from the phone's own list. **Search** finds chores, the names on their lists and categories.
-- **The points note** shows everyone's share. A tap opens Points.
+- **Show** one category, or "Not done in a while" with the oldest first and the never logged ones at the end, from the phone's own list. **Search** finds chores, the names on their lists and categories.
+- **The points note** shows everyone's share. A tap opens Points. Until your first log, it also says how to log.
 - **A chore worth 0 points** is only counted, like the gym.
 
 ## Dinner and other lists
@@ -51,6 +51,8 @@ A period is always one of the same six: all time, this year, month or week, toda
 
 - **Nothing twice, nothing lost.** A double tap logs once, and a second try after a lost connection too. After 15 seconds with no answer, the app says so. A sheet with typed text asks before it closes.
 - **A wrong field says what is wrong**, right under it, and the focus goes there.
+- **You are told when something is taken away:** "You are not in Flat 4B any more", or not an admin, also when you open the app a day later. When a change was refused for it, the app says that it was not saved.
+- **The words about a lost connection go away** when the phone is online again or the next change works.
 - **Light and dark**, from the phone's setting or the button in the header.
 - **Small phones and large text.** Everything fits a 320 px screen and 200% text, with no sideways scrolling.
 - **Full screen from the Home Screen**, with its own icon.
