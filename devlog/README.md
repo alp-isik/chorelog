@@ -2,6 +2,12 @@
 
 What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
+## 2026-12-23 - Known before it is sent
+
+- A log is kept on the phone before it goes out. With a slow server, a tap after a change of page made a second log, a reload lost the first one without a word, and a second tab knew nothing of it. Now every page and tab knows it, and the app says "Not logged" only when no answer can come any more.
+- "Try again" keeps the time of the first tap: failed at 17:59 and logged at 18:01 is a log of 17:59.
+- Without internet, the page stays at the chore you tapped. It jumped to the same chore lower in the list. The bar on the points note is empty until the names of its colors are there.
+
 ## 2026-12-23 - Sure what is logged
 
 - A log without internet says "Not logged" with "Try again" until it is there. The red words went away with the internet back, and then the log looked saved. It stays after a reload too, and the app asks the server if it has the log, so a lost answer never makes a second one.

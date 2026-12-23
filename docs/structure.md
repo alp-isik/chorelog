@@ -83,4 +83,4 @@ What every page uses, in `src/`:
 
 ## What the phone remembers
 
-In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, the last household and role, and the logs that got no answer yet (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.
+In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, the last household and role, and the logs that are on their way or got no answer yet (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.
