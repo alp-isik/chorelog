@@ -10,6 +10,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
 import { activeOptions } from '../chores/chorePoints'
 import { isSameLabel } from '../chores/optionNames'
 import { EditSwitch } from '../components/EditMode'
@@ -28,7 +29,7 @@ import { NameChips, NameTiles } from './NameButtons'
 import { countUses, firstNames, namesUnder, OTHER_KIND } from './nameOrder'
 import NameSheet from './NameSheet'
 import OwnName from './OwnName'
-import { buttonText, pickText } from './sheetWords'
+import { buttonText, DETAILS_NAME, detailsText, pickText } from './sheetWords'
 import SteadyLine from './SteadyLine'
 
 const TILE_COUNT = 8
@@ -75,7 +76,7 @@ export default function LogSheet({
   // The name that the small sheet changes, or null.
   const [changedName, setChangedName] = useState(null)
   const [problem, setProblem] = useState(null)
-  const [addError, setAddError] = useState(null)
+  const [addError, setAddError] = useActionError()
   const [adding, setAdding] = useState(false)
   const message = useStatusText()
   const heading = useRef(null)
@@ -126,10 +127,13 @@ export default function LogSheet({
     return hasKinds && !option.parentId && !ONE_TAP_KINDS.includes(option.kindKey)
   }
 
-  // Another screen of the same sheet: a kind, or null for the first one.
+  // Another screen of the same sheet: a kind, or null for the first one. The open fields would
+  // push its names out of view: they close to a line that says what they hold, unless
+  // something in them is still missing.
   function goTo(nextKindId) {
     flushSync(() => {
       setKindId(nextKindId)
+      setDetailsOpen((open) => open && checkDetails(task, details, timeZone) !== null)
       setEditing(false)
       setOwnOpen(false)
       setTyped('')
@@ -222,7 +226,7 @@ export default function LogSheet({
       })
       added = data.option
     } catch (failed) {
-      setAddError(failed.message)
+      setAddError(actionError(failed))
     }
     setAdding(false)
     // Also after an error: the name may be saved, and only the answer got
@@ -247,9 +251,15 @@ export default function LogSheet({
   }
 
   // The fields push the names down, on a small phone out of view. After the pick of another
-  // day they come back, so a tap on one is still the next step.
+  // day they come back, so a tap on one is still the next step. The words at a wrong field go
+  // when the person changes it.
   function handleDetails(changes) {
-    flushSync(() => changeDetails(changes))
+    flushSync(() => {
+      changeDetails(changes)
+      if (problem && problem.field in changes) {
+        setProblem(null)
+      }
+    })
     if (changes.day && !nothingToPick) {
       namesPart.current.scrollIntoView({ block: 'nearest' })
     }
@@ -297,31 +307,41 @@ export default function LogSheet({
   const isNewTyped =
     ownOpen && typed.trim() !== '' && !options.some((option) => isSameLabel(option.label, typed))
 
-  // The blue button logs the open kind, or a chore with nothing to pick. "Other" says
-  // nothing about a dinner, so that log has no name.
+  // The button at the bottom logs the open kind, or no name. "Other" says nothing about a
+  // dinner, so that log has no name.
+  const buttonOption = kind && kind.kindKey !== OTHER_KIND ? kind : null
+  // A fixed list needs a pick, and a kind is one.
+  const hasButton = !(isNewTyped && !editing) && !(isFixed && !buttonOption)
+  // It is blue in a kind, and on a chore with nothing to pick.
+  const isMainButton = kind !== null || nothingToPick
+
+  // Enter in the note does what the blue button does. Where a pick is still the next step, it
+  // goes to the names, and the keyboard of the phone closes.
+  function handleNoteEnter() {
+    if (hasButton && isMainButton) {
+      log(buttonOption)
+      return
+    }
+    namesPart.current.querySelector('button')?.focus()
+  }
+
   function footerButton() {
-    if (isNewTyped && !editing) {
+    if (!hasButton) {
       return null
     }
-    const option = kind && kind.kindKey !== OTHER_KIND ? kind : null
-    // A fixed list needs a pick, and a kind is one.
-    if (isFixed && !option) {
-      return null
-    }
-    const isMain = kind !== null || nothingToPick
-    const words = buttonText(task, option, {
+    const words = buttonText(task, buttonOption, {
       onlyWay: nothingToPick,
-      showPoints: isMain,
+      showPoints: isMainButton,
       quantity: details.quantity,
       dayText,
     })
     return (
       <button
         type="button"
-        onClick={() => log(option)}
+        onClick={() => log(buttonOption)}
         aria-disabled={busy}
         inert={editing}
-        className={`${isMain ? 'button-primary' : 'button-outline w-full'} min-h-12 inert:opacity-40`}
+        className={`${isMainButton ? 'button-primary' : 'button-outline w-full'} min-h-12 inert:opacity-40`}
       >
         {sending ? 'Logging…' : words}
       </button>
@@ -401,7 +421,7 @@ export default function LogSheet({
           onToggle={() => setDetailsOpen((open) => !open)}
           controls={`${id}-details`}
         >
-          How many, when, note
+          {detailsOpen ? DETAILS_NAME : detailsText(details, dayText)}
         </Fold>
         <div ref={detailsPart} id={`${id}-details`} hidden={!detailsOpen} className="card mb-3">
           <LogDetails
@@ -409,12 +429,13 @@ export default function LogSheet({
             timeZone={timeZone}
             details={details}
             onChange={handleDetails}
+            onNoteEnter={handleNoteEnter}
             problem={problem}
           />
         </div>
       </div>
       <div className="relative">
-        <ErrorMessage text={addError ?? error} className="mb-3" />
+        <ErrorMessage text={addError?.text ?? error} className="mb-3" />
       </div>
 
       <div ref={namesPart} className="scroll-my-3">

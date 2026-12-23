@@ -135,7 +135,7 @@ describe('a sheet', () => {
     tapAt(name, 350, 250)
     expect(name).toBeInTheDocument()
 
-    // Half a second later, the same place is a new tap.
+    // A moment later, the same place is a new tap.
     now += 600
     tapAt(screen.getByRole('button', { name: 'More for Dishes' }), 350, 250)
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('Undo after a log', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
 
     tapAt(undo, 296, 300)
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
   })
 
@@ -203,7 +203,7 @@ describe('Undo after a log', () => {
     tapAt(await screen.findByRole('button', { name: 'Edit list' }), 350, 100)
     tapAt(screen.getAllByRole('button', { name: /^Remove/ })[0], 350, 300)
     tapAt(screen.getByRole('button', { name: 'Remove' }), 80, 400)
-    await findMessage('status', 'Removed: Dishes')
+    await findMessage('status', 'Removed Dishes')
     // The next log moved up under the finger.
     tapAt(screen.getByRole('button', { name: /^Remove/ }), 80, 400)
 
@@ -259,6 +259,99 @@ describe('a list whose rows move up', () => {
 
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/reactivate')).toHaveLength(1)
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/reactivate')).toHaveLength(0)
+  })
+})
+
+describe('a page that scrolls under the finger', () => {
+  // jsdom draws nothing: the test says what is under the finger now.
+  function setUnderFinger(element) {
+    document.elementFromPoint = () => element
+  }
+
+  function setUpEditing() {
+    return setUp({
+      user: admin,
+      routes: {
+        'GET /api/tasks': { body: { tasks: [dishes, vacuum] } },
+        'PATCH /api/tasks/12/archive': { body: { task: vacuum } },
+        'POST /api/categories': { status: 201, body: { category: { id: 3, name: 'Garden' } } },
+      },
+    })
+  }
+
+  it('a double tap on "Add" for a new category archives no chore', async () => {
+    const { routes, fetchMock } = setUpEditing()
+    tapAt(await button('Edit list'), 300, 100)
+    fireEvent.change(await screen.findByLabelText('New category'), { target: { value: 'Garden' } })
+    now += 2000
+
+    const add = screen.getByRole('button', { name: 'Add' })
+    const archive = screen.getByRole('button', { name: 'Archive Vacuum' })
+    routes['GET /api/categories'] = {
+      body: { categories: [{ id: 3, name: 'Garden', picture: null }] },
+    }
+    tapAt(add, 340, 700)
+    await findMessage('status', 'Added the category Garden.')
+    // The new category came into view, and "Archive" stands where "Add" was. "Add" is still
+    // on the page.
+    expect(add).toBeInTheDocument()
+    setUnderFinger(archive)
+    fireEvent.scroll(document)
+    now += 200
+    fireEvent.click(archive, { clientX: 341, clientY: 702, detail: 1 })
+
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/archive')).toHaveLength(0)
+
+    now += 400
+    fireEvent.click(archive, { clientX: 341, clientY: 702, detail: 1 })
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/archive')).toHaveLength(1),
+    )
+  })
+
+  it('counts a tap after the finger itself scrolled the list', async () => {
+    const { fetchMock } = setUp()
+    tapAt(await button('Log Dishes'), 300, 300)
+    fireEvent.pointerCancel(document.body)
+
+    const next = screen.getByRole('button', { name: 'Log Vacuum' })
+    setUnderFinger(next)
+    now += 200
+    fireEvent.click(next, { clientX: 300, clientY: 300, detail: 1 })
+
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+    )
+  })
+})
+
+describe('a fast tap with an aim', () => {
+  it('counts on the button beside the first one, when nothing moved', async () => {
+    const { fetchMock } = setUp()
+    const first = await button('Log Dishes')
+    const next = screen.getByRole('button', { name: 'Log Vacuum' })
+
+    tapAt(first, 300, 300)
+    // tapAt says that the tapped one is under the finger, so the first is still in its place.
+    now += 100
+    document.elementFromPoint = () => first
+    fireEvent.click(next, { clientX: 300, clientY: 340, detail: 1 })
+
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+    )
+  })
+
+  it('on a name counts 0.4 seconds after the sheet opened under it', async () => {
+    const { fetchMock } = setUp()
+
+    tapAt(await button('Log Gym'), 300, 500)
+    now += 400
+    tapAt(within(screen.getByRole('dialog')).getByRole('button', { name: /Push/ }), 302, 498)
+
+    await waitFor(() =>
+      expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1),
+    )
   })
 })
 

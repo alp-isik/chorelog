@@ -2,7 +2,7 @@
 // while all categories show, or "Usual at home" in the first days of a person. With no categories, an "All chores" heading
 // under "Your usual" keeps the rest from looking like part of it. view: what
 // "Show" picked (ListTools.jsx): all chores, the ones not done in a while
-// (the oldest last log first), or one category.
+// (the oldest last log first, and the never logged ones at the end), or one category.
 
 import { useState } from 'react'
 import CategoryHeading from '../categories/CategoryHeading'
@@ -10,6 +10,7 @@ import { groupByCategory } from '../categories/groupByCategory'
 import { byLastLog } from '../time/time'
 import { useToday } from '../time/useToday'
 import ChoreRow from './ChoreRow'
+import NeverLoggedHeading from './NeverLoggedHeading'
 
 // usualTasks: your usual chores, in their order. They show twice: on top, and
 // in their category. usualIsYours: false while the household's chores fill them up. user: the person who looks. onLogged gets the API's
@@ -79,20 +80,29 @@ function ChoreRows({ tasks, rowProps, showLastDone = false }) {
 // The order is the one from when the list opened: a log here moves no row.
 function StaleChores({ tasks, rowProps }) {
   const [loggedAtStart] = useState(() => new Map(tasks.map((task) => [task.id, task.lastLoggedAt])))
-  const order = byLastLog(
+  const { logged, neverLogged } = byLastLog(
     tasks.map(({ id, lastLoggedAt }) => ({
       id,
       lastLoggedAt: loggedAtStart.has(id) ? loggedAtStart.get(id) : lastLoggedAt,
     })),
   )
+  const rowsOf = (order) => (
+    <ChoreRows
+      tasks={order.map(({ id }) => tasks.find((task) => task.id === id))}
+      rowProps={rowProps}
+      showLastDone
+    />
+  )
   return (
     <section>
       <h2 className="font-marker text-xl font-bold">Not done in a while</h2>
-      <ChoreRows
-        tasks={order.map(({ id }) => tasks.find((task) => task.id === id))}
-        rowProps={rowProps}
-        showLastDone
-      />
+      {logged.length > 0 && rowsOf(logged)}
+      {neverLogged.length > 0 && (
+        <>
+          <NeverLoggedHeading />
+          {rowsOf(neverLogged)}
+        </>
+      )}
     </section>
   )
 }

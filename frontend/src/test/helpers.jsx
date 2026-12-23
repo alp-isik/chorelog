@@ -95,20 +95,23 @@ export function sentIds(fetchMock, url) {
 }
 
 // A tap with a finger: it has a place on the screen. fireEvent.click alone is
-// like a click from the keyboard (detail 0).
+// like a click from the keyboard (detail 0). jsdom draws no page, so it can't say what is under
+// a finger: here the element stays there as long as it is on the page.
 export function tapAt(element, clientX = 100, clientY = 100) {
+  document.elementFromPoint = () => (element.isConnected ? element : null)
   fireEvent.click(element, { clientX, clientY, detail: 1 })
 }
 
 // The alert and status lines stay on the page and only their text changes,
 // so a page can have several, most of them empty. Waits for the one with
-// the text. role: 'alert' or 'status'. A no-break space counts as a space,
-// as it looks the same.
+// the text. role: 'alert' or 'status'. text: a part of the words, or a pattern. A no-break
+// space counts as a space, as it looks the same.
 export function findMessage(role, text) {
   return waitFor(() => {
-    const found = screen
-      .getAllByRole(role)
-      .find((element) => element.textContent.replace(/\s/g, ' ').includes(text))
+    const found = screen.getAllByRole(role).find((element) => {
+      const words = element.textContent.replace(/\s/g, ' ')
+      return text instanceof RegExp ? text.test(words) : words.includes(text)
+    })
     if (!found) {
       throw new Error(`No ${role} says "${text}".`)
     }

@@ -34,16 +34,29 @@ export function choresDoneText(count) {
   return count === 1 ? '1 chore done' : `${count} chores done`
 }
 
-// "60%". A small part is never 0%, and only all of it is 100%.
-export function percentText(part, total) {
-  const percent = Math.round((part / total) * 100)
-  if (percent === 0) {
-    return 'under 1%'
+// ["60%", "40%"] for the parts of one whole. The numbers add up to 100: each is rounded
+// down, and the points that are left go to the parts that lost most. A small part is never
+// 0%, and only all of it is 100%.
+export function percentTexts(parts) {
+  const total = parts.reduce((sum, part) => sum + part, 0)
+  const percents = parts.map((part) => Math.floor((part * 100) / total))
+  const left = 100 - percents.reduce((sum, percent) => sum + percent, 0)
+  const byLoss = parts
+    .map((part, index) => ({ index, lost: (part * 100) % total }))
+    .sort((a, b) => b.lost - a.lost)
+  for (const { index } of byLoss.slice(0, left)) {
+    percents[index] += 1
   }
-  if (percent === 100 && part < total) {
-    return 'over 99%'
-  }
-  return `${percent}%`
+
+  return percents.map((percent, index) => {
+    if (percent === 0) {
+      return 'under 1%'
+    }
+    if (percent === 100 && parts[index] < total) {
+      return 'over 99%'
+    }
+    return `${percent}%`
+  })
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

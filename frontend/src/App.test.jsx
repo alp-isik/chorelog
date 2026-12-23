@@ -1,6 +1,6 @@
 // The login flow and the route guards, through the whole app with a fake API.
 
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { getToken, saveToken } from './api/request'
@@ -105,6 +105,10 @@ describe('login and guards', () => {
     await user.click(screen.getByRole('button', { name: 'Make an account' }))
 
     expect(await findMessage('alert', 'That email is already registered.')).toBeInTheDocument()
+    const field = screen.getByLabelText('Email')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('That email is already registered.')
+    await waitFor(() => expect(field).toHaveFocus())
   })
 
   it('refuses a name of only spaces on register, and marks the name field', async () => {

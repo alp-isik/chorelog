@@ -126,7 +126,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
 
   async function handleSubmit() {
     if (!name.trim()) {
-      setError({ text: NO_NAME })
+      setError({ field: 'name', text: NO_NAME })
       return
     }
     const changes = changedFields(before, { name: name.trim(), picture })
@@ -146,7 +146,7 @@ function EditCategoryForm({ category, onSave, onSaved, onCancel }) {
             required
             autoFocus
             maxLength={MAX_CATEGORY_NAME}
-            errorId={error ? errorId : undefined}
+            errorId={error?.field ? errorId : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -174,7 +174,7 @@ export function AddCategoryForm({ onAdd }) {
 
   async function handleAdd() {
     if (!name.trim()) {
-      setError({ text: NO_NAME })
+      setError({ field: 'name', text: NO_NAME })
       return
     }
     const added = { name: name.trim(), picture }
@@ -193,7 +193,7 @@ export function AddCategoryForm({ onAdd }) {
             label="New category"
             required
             maxLength={MAX_CATEGORY_NAME}
-            errorId={error ? errorId : undefined}
+            errorId={error?.field ? errorId : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />

@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
 import { useAuth } from '../auth/useAuth'
 import { TickIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -21,7 +22,7 @@ export default function ColorPicker({ household }) {
   const { user, refreshUser } = useAuth()
   // Shows before it is saved. null: your saved color shows.
   const [picked, setPicked] = useState(null)
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const lastPick = useRef(null)
   const saving = useRef(false)
   const arrowWait = useRef(null)
@@ -73,7 +74,7 @@ export default function ColorPicker({ household }) {
     if (fieldset.current?.contains(document.activeElement)) {
       fieldset.current.querySelector(':checked').focus()
     }
-    setError(problem.message)
+    setError(actionError(problem))
     tellIfGone('Could not save your color.', problem)
     household.reload()
     refreshUser()
@@ -134,7 +135,7 @@ export default function ColorPicker({ household }) {
           })}
         </div>
       </fieldset>
-      <ErrorMessage text={error} className="mt-2" />
+      <ErrorMessage text={error?.text} className="mt-2" />
     </div>
   )
 }

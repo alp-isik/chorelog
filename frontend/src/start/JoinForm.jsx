@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { tidyCode } from '../invite/joinLink'
@@ -15,7 +16,7 @@ const CODE_LENGTH = 8
 export default function JoinForm({ linkCode, focusFirst, onJoined }) {
   const invite = useInvite(linkCode)
   const [code, setCode] = useState(linkCode)
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
   const isLinkCode = linkCode !== '' && code === linkCode
 
@@ -39,7 +40,9 @@ export default function JoinForm({ linkCode, focusFirst, onJoined }) {
         // In a household already: the answer of the first try got lost.
         await onJoined()
       }
-      setError({ text: joinError.message })
+      // 404: no household has this code.
+      const field = joinError.status === 404 ? 'code' : undefined
+      setError({ field, ...actionError(joinError) })
     }
     setSending(false)
   }

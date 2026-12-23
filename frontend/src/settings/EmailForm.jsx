@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
-import { checkCurrentPassword, checkEmail } from '../auth/accountChecks'
+import { accountProblem, checkCurrentPassword, checkEmail } from '../auth/accountChecks'
 import { useAuth } from '../auth/useAuth'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
@@ -40,13 +40,17 @@ export default function EmailForm({ onSaved }) {
       return
     }
     const newEmail = email.trim()
-    const saved = await save(async () => {
-      await apiRequest('/auth/email', {
-        method: 'PATCH',
-        body: { email: newEmail, currentPassword: current },
-      })
-      await refreshUser()
-    }, 'Could not save the email.')
+    const saved = await save(
+      async () => {
+        await apiRequest('/auth/email', {
+          method: 'PATCH',
+          body: { email: newEmail, currentPassword: current },
+        })
+        await refreshUser()
+      },
+      'Could not save the email.',
+      (saveError) => accountProblem(saveError, ['email', 'current']),
+    )
     if (saved) {
       close()
       onSaved(newEmail)

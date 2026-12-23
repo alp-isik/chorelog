@@ -1,7 +1,7 @@
 // The Stats page through the whole app with a fake API: the logs by day, the
 // choice of a person, "Show more", edit mode with Remove, and the way to How often.
 
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveToken } from '../api/request'
@@ -375,6 +375,18 @@ describe('edit mode', () => {
     expect(rowButtons()).toEqual([miasLog, miasLog, null])
   })
 
+  it('says to a member why some logs have no trash can, and nothing to an admin', async () => {
+    const logs = [makeLog(1, mia, 1), makeLog(2, alp, 2)]
+    const { user } = setUp({ logs })
+    await startEditing(user)
+    expect(screen.getByText('You can remove only your own logs.')).toBeInTheDocument()
+    cleanup()
+
+    setUp({ user: { ...alpInFlat, role: 'admin' }, logs })
+    await startEditing(user)
+    expect(screen.queryByText(/only your own logs/)).not.toBeInTheDocument()
+  })
+
   it('has the pencil when your own log can come with "Show more", and says where it is', async () => {
     const next = '2026-12-01T10:00:00.000Z_2'
     const { user } = setUp({
@@ -412,7 +424,7 @@ describe('edit mode', () => {
     await user.click(screen.getByRole('button', { name: /^Remove Dishes by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
   })
@@ -460,7 +472,7 @@ describe('edit mode', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Remove' }))
-    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/3')).toHaveLength(1)
   })
 
@@ -473,7 +485,7 @@ describe('edit mode', () => {
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
     expect(rowTexts()).toHaveLength(1)
     expect(screen.getByRole('listitem')).toHaveFocus()
@@ -560,7 +572,7 @@ describe('edit mode', () => {
     await user.click(remove)
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await findMessage('status', 'Removed: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
     expect(rowTexts()).toHaveLength(2)
     expect(screen.getAllByRole('listitem')[1]).toHaveFocus()

@@ -790,6 +790,7 @@ describe('the points note on the Chores page', () => {
     setUp('/', {
       'GET /api/group/points?period=month': noPoints,
       'GET /api/tasks': { body: { tasks: [dishes] } },
+      'GET /api/group/streaks': streaksAnswer([{ id: 1, streak: 0, longest: 0, days: [] }]),
     })
 
     expect(await findNote()).toHaveTextContent(

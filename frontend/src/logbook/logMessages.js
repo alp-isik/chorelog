@@ -57,10 +57,11 @@ export function loggedText({ completion, sameDay }, user) {
   return `${logged}. ${sameDayText(sameDay, user.id, timeZone)}`
 }
 
+// "Removed Dishes, -6 pts", after Undo and after Remove.
 export function removedText(completion) {
-  return `Removed: ${loggedName(completion)}`
-}
-
-export function undoneText(completion) {
-  return `Undo: ${loggedName(completion)}`
+  const earned = earnedLabel(completion.pointsEarned)
+  if (!earned) {
+    return `Removed ${loggedName(completion)}.`
+  }
+  return `Removed ${loggedName(completion)}, ${earned.replace('+', '-')}`
 }

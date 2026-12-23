@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { postOnce } from '../api/postOnce'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
 import { isAdmin } from '../auth/roles'
 import { MoreIcon, TickIcon } from '../components/icons'
 import LogSheet from '../logsheet/LogSheet'
@@ -17,7 +18,7 @@ import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
 import { chorePageFromList } from '../stats/chorePage'
 import { dayKey, lastDoneText, makeTimeFormat } from '../time/time'
-import { pointsLabel } from './chorePoints'
+import { pointsFor, pointsLabel } from './chorePoints'
 import LogButton from './LogButton'
 import UndoButton from './UndoButton'
 
@@ -67,7 +68,7 @@ export default function ChoreRow({
   onNewShown,
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
   // The log that Undo takes back, or null when its time is up.
   const [lastLog, setLastLog] = useState(null)
@@ -133,7 +134,7 @@ export default function ChoreRow({
         setSheetOpen(false)
         showProblem(`Could not log ${task.name}. ${logError.message}`)
       } else {
-        setError(logError.message)
+        setError(actionError(logError))
         tellIfGone(`Could not log ${task.name}.`, logError)
       }
       // The list shows what is true now: an option that is gone, or a log that
@@ -158,7 +159,7 @@ export default function ChoreRow({
       onUndone(log)
     } catch (undoError) {
       if (undoError.status !== 404) {
-        setError(undoError.message)
+        setError(actionError(undoError))
         setFailedUndos((count) => count + 1)
         setUndoing(false)
         tellIfGone(`Could not undo ${task.name}.`, undoError)
@@ -198,8 +199,11 @@ export default function ChoreRow({
     }
   }
 
+  // The log in the list of chores has no points and no id of its name.
   async function handleSheetUndo() {
-    if (await undo({ ...myLog, task })) {
+    const option = task.options.find(({ label }) => label === myLog.option?.label) ?? null
+    const pointsEarned = pointsFor(task, option, myLog.quantity)
+    if (await undo({ ...myLog, task, pointsEarned })) {
       closeSheetWhenDone()
     }
   }
@@ -275,7 +279,7 @@ export default function ChoreRow({
       </div>
       <div className="relative">
         {/* An open sheet shows the error itself. */}
-        <ErrorMessage text={sheetOpen ? null : error} className="mt-2" />
+        <ErrorMessage text={sheetOpen ? null : error?.text} className="mt-2" />
       </div>
       {sheetOpen && (
         <LogSheet
@@ -283,7 +287,7 @@ export default function ChoreRow({
           timeZone={user.group.timeZone}
           canEdit={isAdmin(user)}
           sending={sending}
-          error={error}
+          error={error?.text}
           onLog={handleSheetLog}
           myLog={myLog}
           undoing={undoing}

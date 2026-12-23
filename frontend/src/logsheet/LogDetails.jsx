@@ -3,14 +3,16 @@
 // values from useLogDetails (logInput.js).
 
 import { useId } from 'react'
+import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { MinusIcon, PlusIcon } from '../components/icons'
 import { EARLIEST_DAY } from '../period/period'
 import { dayBefore, today } from '../time/time'
 import { MAX_QUANTITY } from './logInput'
 
-// problem: what checkDetails found, or null. It shows at its field. timeZone: the household's.
-export default function LogDetails({ task, timeZone, details, onChange, problem }) {
+// problem: what checkDetails found, or null. It shows at its field. onNoteEnter: Enter in the
+// note. timeZone: the household's.
+export default function LogDetails({ task, timeZone, details, onChange, onNoteEnter, problem }) {
   const id = useId()
   const todayKey = today(timeZone)
   const days = [
@@ -73,14 +75,17 @@ export default function LogDetails({ task, timeZone, details, onChange, problem 
         </div>
       </div>
 
-      <FormField
-        label={task.requiresComment ? 'Note' : 'Note (optional)'}
-        maxLength={500}
-        field="note"
-        error={problem}
-        value={details.note}
-        onChange={(event) => onChange({ note: event.target.value })}
-      />
+      <Form onSubmit={onNoteEnter}>
+        <FormField
+          label={task.requiresComment ? 'Note' : 'Note (optional)'}
+          enterKeyHint="done"
+          maxLength={500}
+          field="note"
+          error={problem}
+          value={details.note}
+          onChange={(event) => onChange({ note: event.target.value })}
+        />
+      </Form>
 
       <fieldset>
         <legend className="font-bold">When</legend>

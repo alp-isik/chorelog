@@ -6,9 +6,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api/request'
 import { rememberLogin } from '../browser/phoneMemory'
+import { lastAccess, lostAccessText, rememberAccess } from './lostAccess'
 import { AuthContext } from './useAuth'
 
 const LOGIN_ENDED = 'You were logged out. Log in again.'
+const PASSWORD_UNSURE =
+  'You were logged out. Your new password may be saved already: try it first, then the old one.'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -16,9 +19,35 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState(getToken() ? 'loading' : 'ready')
   const [notice, setNotice] = useState(null)
   const loggedIn = useRef(status === 'loading')
+  // What someone else took away (lostAccess.js), in words, until the person has read it.
+  const [lostAccess, setLostAccess] = useState(null)
+  // The { role, group } that the app showed last, or null before the first user.
+  const access = useRef(null)
+  // The API refused a change since the user was read last.
+  const changeRefused = useRef(false)
+  // The person leaves the household: then nobody took it away.
+  const leaving = useRef(false)
+  // The answer to a password change got lost, so nobody knows which password works.
+  const passwordUnsure = useRef(false)
+
+  const showUser = useCallback((freshUser) => {
+    const before = access.current ?? lastAccess(freshUser.id)
+    const text = leaving.current ? null : lostAccessText(before, freshUser, changeRefused.current)
+    const isNewHousehold = freshUser.group !== null && before?.group?.id !== freshUser.group.id
+    if (text || isNewHousehold) {
+      setLostAccess(text)
+    }
+    access.current = { role: freshUser.role, group: freshUser.group }
+    changeRefused.current = false
+    leaving.current = false
+    rememberAccess(freshUser)
+    setUser(freshUser)
+  }, [])
 
   const logout = useCallback(() => {
     loggedIn.current = false
+    access.current = null
+    setLostAccess(null)
     clearToken()
     setUser(null)
     setStatus('ready')
@@ -32,7 +61,7 @@ export function AuthProvider({ children }) {
       return
     }
     logout()
-    setNotice(LOGIN_ENDED)
+    setNotice(passwordUnsure.current ? PASSWORD_UNSURE : LOGIN_ENDED)
   }, [logout])
 
   // Reads the user behind the stored token. The status is 'loading' before
@@ -40,7 +69,7 @@ export function AuthProvider({ children }) {
   const loadUser = useCallback(async () => {
     try {
       const data = await apiRequest('/auth/me')
-      setUser(data.user)
+      showUser(data.user)
       setStatus('ready')
     } catch (error) {
       // 401: the token is bad or old. 404: the account is gone.
@@ -50,12 +79,13 @@ export function AuthProvider({ children }) {
       }
       setStatus('error')
     }
-  }, [endLogin])
+  }, [endLogin, showUser])
 
   async function startSession(token) {
     saveToken(token)
     rememberLogin()
     loggedIn.current = true
+    passwordUnsure.current = false
     setNotice(null)
     setStatus('loading')
     await loadUser()
@@ -82,7 +112,7 @@ export function AuthProvider({ children }) {
       if (getToken() !== token) {
         return
       }
-      setUser(data.user)
+      showUser(data.user)
       return data.user
     } catch (error) {
       if (getToken() !== token) {
@@ -92,7 +122,15 @@ export function AuthProvider({ children }) {
         endLogin()
       }
     }
-  }, [endLogin])
+  }, [endLogin, showUser])
+
+  const handleForbidden = useCallback(
+    ({ isChange }) => {
+      changeRefused.current ||= isChange
+      refreshUser()
+    },
+    [refreshUser],
+  )
 
   useEffect(() => {
     if (getToken()) {
@@ -105,8 +143,8 @@ export function AuthProvider({ children }) {
   }, [loadUser])
 
   useEffect(() => {
-    setAuthHandlers({ onUnauthorized: endLogin, onForbidden: refreshUser })
-  }, [endLogin, refreshUser])
+    setAuthHandlers({ onUnauthorized: endLogin, onForbidden: handleForbidden })
+  }, [endLogin, handleForbidden])
 
   // Another tab changed what is stored. A new token comes right after the old
   // one is removed, so this looks at what is stored now.
@@ -147,6 +185,43 @@ export function AuthProvider({ children }) {
     await startSession(data.token)
   }
 
-  const value = { user, status, notice, login, register, logout, retry, refreshUser }
+  // The server logs out every other phone. This one gets a new token.
+  async function changePassword(currentPassword, newPassword) {
+    try {
+      const data = await apiRequest('/auth/password', {
+        method: 'PATCH',
+        body: { currentPassword, newPassword },
+      })
+      saveToken(data.token)
+      passwordUnsure.current = false
+    } catch (error) {
+      if (error.status === 0 || error.status >= 500) {
+        passwordUnsure.current = true
+      }
+      throw error
+    }
+  }
+
+  // After it, the user has no household, and the guards open the start page.
+  async function leaveHousehold() {
+    leaving.current = true
+    await apiRequest('/group/leave', { method: 'POST' })
+    await refreshUser()
+  }
+
+  const value = {
+    user,
+    status,
+    notice,
+    lostAccess,
+    closeLostAccess: () => setLostAccess(null),
+    login,
+    register,
+    logout,
+    retry,
+    refreshUser,
+    changePassword,
+    leaveHousehold,
+  }
   return <AuthContext value={value}>{children}</AuthContext>
 }

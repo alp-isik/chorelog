@@ -382,8 +382,44 @@ describe('your usual', () => {
   })
 })
 
+describe('your usual during one visit', () => {
+  it('moves no row when a log gets older than 30 days while the page is open', async () => {
+    const now = new Date()
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+    const dust = { ...dishes, id: 16, name: 'Dust' }
+    const MONTH_HOURS = 30 * 24
+    // Dust has 3 logs, and 2 of them are almost 30 days old. Dishes has 2.
+    const monthLogs = [
+      usualLog(1, dishes, alpInFlat),
+      usualLog(2, dishes, alpInFlat),
+      usualLog(3, dust, alpInFlat),
+      ...[4, 5].map((id) => ({
+        ...makeLog(id, alpInFlat, MONTH_HOURS - 1),
+        task: { id: 16, name: 'Dust' },
+      })),
+      usualLog(6, fixSomething, alpInFlat),
+      usualLog(7, fixSomething, alpInFlat),
+    ]
+    const { fetchMock, routes } = setUp({ tasks: [dishes, dust, fixSomething], monthLogs })
+    const usual = async () =>
+      within((await screen.findByRole('heading', { name: 'Your usual' })).closest('section'))
+        .getAllByRole('button', { name: /^Log / })
+        .map((check) => check.getAttribute('aria-label'))
+    const before = await usual()
+    expect(before[0]).toBe('Log Dust')
+
+    vi.setSystemTime(new Date(now.getTime() + 2 * HOUR_MS))
+    routes['GET /api/tasks'] = { body: { tasks: [dishes, dust, { ...fixSomething }] } }
+    act(() => void window.dispatchEvent(new Event('focus')))
+    await waitFor(() => expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2))
+    await act(async () => {})
+
+    expect(await usual()).toEqual(before)
+  })
+})
+
 describe('not done in a while', () => {
-  it('is there for a member: never done first, then the oldest, and a log moves no row', async () => {
+  it('is there for a member: the oldest first, never logged at the end, and a log moves no row', async () => {
     const tasks = [
       { ...dishes, lastLoggedAt: '2026-12-10T10:00:00.000Z' },
       { ...fixSomething, lastLoggedAt: null },
@@ -394,7 +430,10 @@ describe('not done in a while', () => {
       screen.getAllByRole('button', { name: /^Log / }).map((row) => row.getAttribute('aria-label'))
 
     await user.selectOptions(await showList(), 'Not done in a while')
-    expect(order()).toEqual(['Log Fix something', 'Log Gym', 'Log Dishes'])
+    expect(order()).toEqual(['Log Gym', 'Log Dishes', 'Log Fix something'])
+    const heading = screen.getByRole('heading', { name: 'Never logged' })
+    expect(heading.nextElementSibling).toHaveTextContent('Fix something')
+    expect(heading.nextElementSibling).not.toHaveTextContent('Dishes')
     expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveAccessibleDescription(
       'Never logged',
     )
@@ -409,7 +448,7 @@ describe('not done in a while', () => {
         /Last done today/,
       ),
     )
-    expect(order()).toEqual(['Log Fix something', 'Log Gym', 'Log Dishes'])
+    expect(order()).toEqual(['Log Gym', 'Log Dishes', 'Log Fix something'])
   })
 })
 
@@ -1317,7 +1356,7 @@ describe('Undo after a log', () => {
 
     await user.click(await logChore(user, 'Dishes'))
 
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', /^Removed Dishes, -4 pts$/)).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
     expect(pointsLoadCount(fetchMock)).toBe(3)
     expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
@@ -1342,7 +1381,7 @@ describe('Undo after a log', () => {
     expect(sentBodies(fetchMock, 'POST', '/api/tasks/13/complete')).toHaveLength(1)
 
     await user.click(undoDishes)
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Undo Sweep' })).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(0)
   })
@@ -1374,7 +1413,7 @@ describe('Undo after a log', () => {
     expect(logRow('Gym')).toContainElement(undo)
     await user.click(undo)
 
-    expect(await findMessage('status', 'Undo: Gym')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Gym')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveFocus()
   })
@@ -1443,7 +1482,7 @@ describe('Undo after a log', () => {
 
     routes['DELETE /api/completions/99'] = deleted
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(2)
     expect(error).toBeEmptyDOMElement()
   })
@@ -1466,7 +1505,7 @@ describe('Undo after a log', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Undo Dishes' }))
-    expect(await findMessage('status', 'Undo: Dishes')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/100')).toHaveLength(1)
   })
 })

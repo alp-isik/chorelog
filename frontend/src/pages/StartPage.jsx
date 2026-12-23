@@ -7,7 +7,7 @@
 // RequireNoHousehold lets the owner stay when their user loads again (they
 // come back from the app they shared the code in).
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
@@ -20,7 +20,8 @@ import JoinForm from '../start/JoinForm'
 import StartForm from '../start/StartForm'
 
 export default function StartPage() {
-  const { refreshUser } = useAuth()
+  const { refreshUser, lostAccess } = useAuth()
+  const lostAccessId = useId()
   const navigate = useNavigate()
   const heading = usePageTitle('Join or start')
   const { search, state } = useLocation()
@@ -58,11 +59,18 @@ export default function StartPage() {
   return (
     <main className="mx-auto w-full max-w-md px-5 pt-3 pb-12">
       <AppHeader withLogout />
+      {/* Someone removed them. The focus goes to the h1, so a screen reader reads it with that. */}
+      {lostAccess && !newHousehold && (
+        <p id={lostAccessId} className="mt-4 text-lg font-bold break-words">
+          {lostAccess}
+        </p>
+      )}
       {/* With large text, the picture goes under the heading. */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1
           ref={heading}
           tabIndex={-1}
+          aria-describedby={lostAccess ? lostAccessId : undefined}
           className="min-w-0 flex-1 basis-40 font-marker text-3xl font-bold break-words min-[360px]:text-4xl"
         >
           {newHousehold ? `${newHousehold.name} is ready` : 'Your household'}

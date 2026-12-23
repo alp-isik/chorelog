@@ -31,11 +31,12 @@ import { FoldIcon } from '../components/icons'
 import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
-import { loggedText, undoneText } from '../logbook/logMessages'
+import { loggedText, removedText } from '../logbook/logMessages'
 import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
 import PointsBar from '../points/PointsBar'
 import { FIRST_POINTS_PERIOD, NOTE_PERIODS, POINTS_PERIOD } from '../points/pointsPeriod'
+import { useFirstLogTip } from '../points/useFirstLogTip'
 
 // The category that "Show" picked, as text for the add form, or '' for none.
 function pickedCategoryId(tasks, view) {
@@ -55,6 +56,7 @@ export default function ChoresPage() {
   })
   const points = useFetch(`/group/points?period=${pointsPeriod}`)
   const usual = useUsualChores(tasks.data?.tasks, user.id)
+  const tip = useFirstLogTip(points, usual, user.id)
   const { showBriefly } = useMessages()
   // found: the search before the last log. Its chores stay until the person
   // types again or taps "Show all chores".
@@ -75,7 +77,7 @@ export default function ChoresPage() {
   const searchField = useRef(null)
   // The list waits for "Your usual" and the points bar above it, so no row
   // moves under a finger after it shows.
-  const loading = tasks.loading || usual.loading || points.loading
+  const loading = tasks.loading || usual.loading || points.loading || tip.loading
   useKeptScroll(!loading)
 
   // The address /admin opens edit mode once: the browser would keep the state, and
@@ -100,6 +102,7 @@ export default function ChoresPage() {
 
   function handleLogged(answer) {
     showBriefly(loggedText(answer, user))
+    tip.handleLogged()
     reloadList()
     // Only the search of this log: the person may have typed the next one.
     if (search.text.trim() !== '') {
@@ -110,7 +113,7 @@ export default function ChoresPage() {
   }
 
   function handleUndone(completion) {
-    showBriefly(undoneText(completion))
+    showBriefly(removedText(completion))
     reloadList()
   }
 
@@ -179,7 +182,7 @@ export default function ChoresPage() {
     if (points.error) {
       return <LoadFailed error={points.error} onRetry={points.reload} />
     }
-    if (points.loading) {
+    if (points.loading || usual.loading || tip.loading) {
       return null
     }
     return (
@@ -190,7 +193,7 @@ export default function ChoresPage() {
             userId={user.id}
             period={pointsPeriod}
             onPeriodChange={pickPointsPeriod}
-            canLog={tasks.data?.tasks.length > 0 && !editing}
+            showTip={tip.isShown && tasks.data?.tasks.length > 0 && !editing}
           />
         </Reloading>
       </div>

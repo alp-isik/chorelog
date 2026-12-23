@@ -79,12 +79,13 @@ export default function ChoreStatsPage() {
   const back = state?.back ?? (pathname.startsWith('/chores/') ? '/' : '/stats')
 
   function content() {
-    // A chore that is gone for good: to try again can't help.
-    if (stats.error?.status === 404) {
+    // A chore that is gone for good, or an address with no valid id (400, /chores/abc): to try
+    // again can't help.
+    if (stats.error?.status === 404 || stats.error?.status === 400) {
       return (
         <div className="mt-4">
           <p role="alert" className="font-bold text-danger">
-            {stats.error.message}
+            {stats.error.status === 400 ? 'This chore was not found.' : stats.error.message}
           </p>
           <PageLink to={back} className="mt-1">
             {backLabel(back)}

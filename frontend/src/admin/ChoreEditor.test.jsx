@@ -335,7 +335,7 @@ describe('"Show" in edit mode', () => {
     expect(screen.queryByRole('button', { name: 'Edit Dishes' })).not.toBeInTheDocument()
   })
 
-  it('"Not done in a while" puts never logged first, then the oldest last log', async () => {
+  it('"Not done in a while" puts the oldest last log first, and never logged at the end', async () => {
     const { user } = setUp({ tasks: [dishes, vacuum, walk] })
     await startEditing(user)
 
@@ -343,11 +343,14 @@ describe('"Show" in edit mode', () => {
 
     const editButtons = screen.getAllByRole('button', { name: /^Edit (?!list)/ })
     expect(editButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Edit Walk',
       'Edit Dishes',
       'Edit Vacuum',
+      'Edit Walk',
     ])
-    expect(screen.getByText('Never logged')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'Never logged' })
+    const isBeforeWalk = heading.compareDocumentPosition(editButtons[2])
+    expect(isBeforeWalk).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(heading.compareDocumentPosition(editButtons[1])).toBe(Node.DOCUMENT_POSITION_PRECEDING)
   })
 })
 

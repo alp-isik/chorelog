@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router'
+import { useActionError } from '../api/useActionError'
 import PageArt from '../art/PageArt'
-import { checkEmail, MIN_PASSWORD } from '../auth/accountChecks'
+import { accountProblem, checkEmail, MIN_PASSWORD } from '../auth/accountChecks'
 import AuthLayout from '../auth/AuthLayout'
 import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
@@ -32,7 +33,7 @@ export default function RegisterPage() {
   // Kept by RequireGuest.
   const [{ username, email }, setNewAccount] = useOutletContext()
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
 
   async function handleSubmit() {
@@ -49,7 +50,7 @@ export default function RegisterPage() {
     try {
       await register(username.trim(), email, password)
     } catch (registerError) {
-      setError({ text: registerError.message })
+      setError(accountProblem(registerError, ['email', 'password']))
       setSending(false)
     }
   }

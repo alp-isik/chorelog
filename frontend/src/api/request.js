@@ -1,6 +1,8 @@
 // Every call to the ChoreLog API goes through apiRequest. It adds the
 // token, reads the JSON answer and turns every failure into an ApiError.
 
+import { tellChangeWorked } from './useActionError'
+
 const TOKEN_KEY = 'chorelog.token'
 
 // Longer than a slow answer on a bad connection. Then the person gets to try
@@ -107,6 +109,9 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   }
 
   if (response.ok) {
+    if (method !== 'GET') {
+      tellChangeWorked()
+    }
     return data
   }
 
@@ -117,7 +122,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     authHandlers.onUnauthorized()
   }
   if (response.status === 403) {
-    authHandlers.onForbidden()
+    authHandlers.onForbidden({ isChange: method !== 'GET' })
   }
 
   const message = data?.error ?? 'ChoreLog is not answering. Try again later.'

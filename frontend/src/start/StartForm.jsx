@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
 import CheckboxField from '../components/CheckboxField'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
@@ -13,7 +14,7 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
   const [name, setName] = useState('')
   const [starterChores, setStarterChores] = useState(true)
   const [petChores, setPetChores] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
   const choresHelpId = useId()
   const petHelpId = useId()
@@ -43,7 +44,7 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
       if (createError.status === 400) {
         await onRefused()
       }
-      setError({ text: createError.message })
+      setError(actionError(createError))
       setSending(false)
     }
   }

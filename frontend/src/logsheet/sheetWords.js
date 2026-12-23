@@ -1,4 +1,4 @@
-// The words of the log sheet: the line under its title and its last button.
+// The words of the log sheet: the line under its title, the closed fields and its last button.
 
 import { earnedLabel, pointsFor, pointsText } from '../chores/chorePoints'
 
@@ -20,6 +20,19 @@ export function pickText(task, usualPoints, quantity, dayText) {
   }
   const worth = pointsFor(task, { points: usualPoints }, quantity)
   return `${worthText(worth, quantity)}. ${pick}`
+}
+
+export const DETAILS_NAME = 'How many, when, note'
+
+// What the closed fields hold: "For yesterday", or "2×, for yesterday, with a note". Their
+// names when nothing in them changed.
+export function detailsText({ quantity, note }, dayText) {
+  const parts = [quantity > 1 && `${quantity}×`, dayText.trim(), note.trim() && 'with a note']
+  const words = parts.filter(Boolean).join(', ')
+  if (!words) {
+    return DETAILS_NAME
+  }
+  return words[0].toUpperCase() + words.slice(1)
 }
 
 // "Pasta" in a sentence: "pasta". "BBQ" stays.

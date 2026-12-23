@@ -5,6 +5,8 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
+import { actionError, useActionError } from '../api/useActionError'
+import { isAdmin } from '../auth/roles'
 import { FoldIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useMessages, useTellIfGone } from '../messages/messages'
@@ -46,8 +48,8 @@ export default function LogBook({
 }) {
   const { logs, hasMore } = pages
   const { timeZone } = user.group
-  const [error, setError] = useState(null)
-  const [moreError, setMoreError] = useState(null)
+  const [error, setError] = useActionError()
+  const [moreError, setMoreError] = useActionError()
   const [loadingMore, setLoadingMore] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
@@ -82,7 +84,7 @@ export default function LogBook({
       if (deleteError.status === 404) {
         takeOut(log, deleteError.message)
       } else {
-        setError({ logId: log.id, text: deleteError.message })
+        setError({ logId: log.id, ...actionError(deleteError) })
         tellIfGone(`Could not remove ${log.task.name}.`, deleteError)
       }
     }
@@ -119,19 +121,31 @@ export default function LogBook({
     try {
       focusLog(await pages.loadMore())
     } catch (loadError) {
-      setMoreError(loadError.message)
+      setMoreError(actionError(loadError))
     }
     setLoadingMore(false)
+  }
+
+  // A member in edit mode, between logs without a trash can.
+  function ownLogsHint() {
+    if (!editing || isAdmin(user) || logs.every((log) => log.user.id === user.id)) {
+      return null
+    }
+    if (logs.some((log) => canRemove(log, user))) {
+      // In the room over the first day, so no log moves when edit mode starts.
+      return <p className="-mb-6 pt-1 text-sm/5 text-muted">You can remove only your own logs.</p>
+    }
+    return (
+      <p className="mt-4 text-muted">
+        You can remove only your own logs. "Show more" has the older ones.
+      </p>
+    )
   }
 
   return (
     <>
       {logs.length === 0 && !hasMore && empty}
-      {editing && !logs.some((log) => canRemove(log, user)) && (
-        <p className="mt-4 text-muted">
-          You can remove only your own logs. "Show more" has the older ones.
-        </p>
-      )}
+      {ownLogsHint()}
       {groupByDay(logs, timeZone).map((group) => (
         <section key={group.day} className="mt-6">
           <DayHeading className="font-marker text-xl font-bold">
@@ -163,7 +177,7 @@ export default function LogBook({
       ))}
 
       <div className="relative">
-        <ErrorMessage text={moreError} className="mt-4" />
+        <ErrorMessage text={moreError?.text} className="mt-4" />
       </div>
       {hasMore && (
         <button

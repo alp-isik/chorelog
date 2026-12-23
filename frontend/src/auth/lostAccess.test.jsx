@@ -1,0 +1,101 @@
+// A person who lost their place in the household or the admin role reads it where they land.
+// Through the whole app with a fake API.
+
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { saveToken } from '../api/request'
+import { alp, alpInFlat, findMessage, mockApi, renderApp } from '../test/helpers'
+
+const LAST_ACCESS = 'chorelog.lastAccess'
+const admin = { ...alpInFlat, role: 'admin' }
+const refused = (error) => ({ status: 403, body: { error } })
+
+const dishes = {
+  id: 10,
+  name: 'Dishes',
+  basePoints: 2,
+  priority: 'medium',
+  hasOptions: false,
+  requiresComment: false,
+  category: null,
+  options: [],
+}
+
+function setUp(user, extra = {}) {
+  saveToken('tok')
+  const routes = {
+    'GET /api/auth/me': { body: { user } },
+    'GET /api/tasks': { body: { tasks: [dishes] } },
+    'GET /api/categories': { body: { categories: [] } },
+    ...extra,
+  }
+  mockApi(routes)
+  renderApp('/')
+  return { routes, user: userEvent.setup() }
+}
+
+describe('someone who was removed', () => {
+  it('reads it on the start page, and that the log was not saved', async () => {
+    const { routes, user } = setUp(alpInFlat, {
+      'POST /api/tasks/10/complete': refused('Create or join a household first.'),
+    })
+    const check = await screen.findByRole('button', { name: 'Log Dishes' })
+    routes['GET /api/auth/me'] = { body: { user: alp } }
+
+    await user.click(check)
+
+    const words = 'You are not in Flat 4B any more, so that was not saved.'
+    expect(await screen.findByText(words)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(words)
+  })
+
+  it('reads it when the app opens a day later', async () => {
+    localStorage.setItem(
+      LAST_ACCESS,
+      JSON.stringify({ 1: { role: 'member', group: alpInFlat.group } }),
+    )
+    setUp(alp)
+
+    expect(await screen.findByText('You are not in Flat 4B any more.')).toBeInTheDocument()
+  })
+
+  it('does not read it again on the next visit, or without a household before', async () => {
+    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role: null, group: null } }))
+    setUp(alp)
+
+    await screen.findByRole('heading', { name: 'Your household' })
+    expect(screen.queryByText(/any more/)).not.toBeInTheDocument()
+  })
+})
+
+describe('someone who is not an admin any more', () => {
+  it('reads it at the top when an edit is refused, and closes it', async () => {
+    const { routes, user } = setUp(admin, {
+      'PATCH /api/tasks/10': refused('Only an admin can do this.'),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Edit list' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit Dishes' }))
+    const sheet = screen.getByRole('dialog')
+    await user.type(within(sheet).getByLabelText('Name'), ' and pans')
+    routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+
+    const words = 'You are not an admin any more, so that was not saved.'
+    expect(await findMessage('alert', words)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop editing' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close the message' }))
+    await waitFor(() => expect(screen.queryByText(words)).not.toBeInTheDocument())
+  })
+
+  it('reads it when the app opens again', async () => {
+    localStorage.setItem(
+      LAST_ACCESS,
+      JSON.stringify({ 1: { role: 'admin', group: alpInFlat.group } }),
+    )
+    setUp(alpInFlat)
+
+    expect(await findMessage('alert', 'You are not an admin any more.')).toBeInTheDocument()
+  })
+})

@@ -3,6 +3,7 @@
 // same one as on the Points page (pointsPeriod.js). A tap anywhere else on
 // the note opens that page: its link covers the whole note.
 
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
 import WordSelect from '../components/WordSelect'
@@ -11,10 +12,16 @@ import ShareBar from '../people/ShareBar'
 import './points-note.css'
 import { NOTE_PERIODS } from './pointsPeriod'
 
-// canLog: there is a chore to log. Before the first points, the note says how.
-export default function PointsBar({ members, userId, period, onPeriodChange, canLog }) {
+// showTip: this person never logged, and there is a chore to log (useFirstLogTip.js).
+export default function PointsBar({ members, userId, period, onPeriodChange, showTip }) {
   const scorers = members.filter((member) => member.points > 0)
   const shares = scorers.map((member) => ({ person: member, amount: member.points }))
+  // The tip stood under the names of the others. It keeps its room after the first log, so
+  // no chore moves under the finger.
+  const [hadTipLine, setHadTipLine] = useState(false)
+  if (showTip && scorers.length > 0 && !hadTipLine) {
+    setHadTipLine(true)
+  }
 
   return (
     <section
@@ -23,13 +30,14 @@ export default function PointsBar({ members, userId, period, onPeriodChange, can
     >
       <span aria-hidden="true" className="note-pins" />
       <div className="flex items-center justify-between gap-3 px-2">
-        {/* z-1: over the link that covers the note. */}
+        {/* z-1: over the link that covers the note. The focus outline is on the light paper
+            also at night. */}
         <WordSelect
           label="Points of which period"
           choices={Object.entries(NOTE_PERIODS)}
           value={period}
           onPick={onPeriodChange}
-          className="z-1"
+          className="z-1 [--color-marker:var(--note-marker)]"
         >
           {NOTE_PERIODS[period]}
         </WordSelect>
@@ -45,25 +53,7 @@ export default function PointsBar({ members, userId, period, onPeriodChange, can
       <ShareBar shares={shares} members={members} />
 
       {/* One line, like the names that come after the first log, so nothing jumps. */}
-      {scorers.length === 0 && (
-        <p className="mt-2">
-          {canLog ? (
-            <>
-              Tap{' '}
-              <span className="inline-block align-[-2px]">
-                <TickIcon />
-              </span>
-              <span className="sr-only">the check</span> to log a chore,{' '}
-              <span className="inline-block align-middle">
-                <MoreIcon />
-              </span>
-              <span className="sr-only">the three dots</span> for yesterday.
-            </>
-          ) : (
-            'No points yet.'
-          )}
-        </p>
-      )}
+      {scorers.length === 0 && <p className="mt-2">{showTip ? <LogTip /> : 'No points yet.'}</p>}
       {scorers.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member) => (
@@ -76,6 +66,27 @@ export default function PointsBar({ members, userId, period, onPeriodChange, can
           ))}
         </p>
       )}
+      {scorers.length > 0 && hadTipLine && (
+        <p className={`mt-1 ${showTip ? '' : 'invisible'}`}>
+          <LogTip />
+        </p>
+      )}
     </section>
+  )
+}
+
+function LogTip() {
+  return (
+    <>
+      Tap{' '}
+      <span className="inline-block align-[-2px]">
+        <TickIcon />
+      </span>
+      <span className="sr-only">the check</span> to log a chore,{' '}
+      <span className="inline-block align-middle">
+        <MoreIcon />
+      </span>
+      <span className="sr-only">the three dots</span> for yesterday.
+    </>
   )
 }

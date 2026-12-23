@@ -108,9 +108,12 @@ export function lastLoggedTime(item) {
   return new Date(item.lastLoggedAt).getTime()
 }
 
-// Never logged first, then the oldest last log. Same times keep the list's order.
+// "Not done in a while": { logged, neverLogged }. The oldest last log first, and the chores
+// that nobody ever logged apart, in the order of the list.
 export function byLastLog(tasks) {
-  return [...tasks].sort((a, b) => lastLoggedTime(a) - lastLoggedTime(b))
+  const logged = tasks.filter((task) => task.lastLoggedAt)
+  logged.sort((a, b) => lastLoggedTime(a) - lastLoggedTime(b))
+  return { logged, neverLogged: tasks.filter((task) => !task.lastLoggedAt) }
 }
 
 // "today", "yesterday" or "12 days ago", by the days on the calendar.

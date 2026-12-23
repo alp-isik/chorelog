@@ -276,7 +276,7 @@ step('a log adds its points, and Undo takes them back', async () => {
   await ownerPage.getByRole('button', { name: `Undo ${CHORE}` }).click()
   await ownerPage
     .getByRole('status')
-    .filter({ hasText: `Undo: ${CHORE}` })
+    .filter({ hasText: `Removed ${CHORE}` })
     .waitFor()
   assert.equal(await shownPoints(ownerPage, OWNER), CHORE_POINTS)
 
@@ -464,7 +464,7 @@ step('a wrong log is removed on Stats, and the question opens over the tab bar',
   await memberPage.getByRole('button', { name: 'Remove', exact: true }).click()
   await memberPage
     .getByRole('status')
-    .filter({ hasText: 'Removed: Make dinner: Falafel wraps' })
+    .filter({ hasText: 'Removed Make dinner: Falafel wraps' })
     .waitFor()
   await memberPage.setViewportSize({ width: 390, height: 844 })
 })

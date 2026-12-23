@@ -8,7 +8,7 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
-import { checkCurrentPassword } from '../auth/accountChecks'
+import { accountProblem, checkCurrentPassword } from '../auth/accountChecks'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import Form from '../components/Form'
@@ -25,7 +25,6 @@ export default function DeleteAccountSection({ members }) {
   const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
   const warningId = useId()
-  const errorId = useId()
 
   // The form goes away: the focus goes back to the button that opened it.
   function close() {
@@ -37,23 +36,27 @@ export default function DeleteAccountSection({ members }) {
     openButton.current.focus()
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     const problem = checkCurrentPassword(current)
     if (problem) {
       setError(problem)
       return
     }
-    save(async () => {
-      await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
-      logout()
-    }, 'Could not delete your account.')
+    return save(
+      async () => {
+        await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
+        logout()
+      },
+      'Could not delete your account.',
+      (deleteError) => accountProblem(deleteError, ['current']),
+    )
   }
 
   if (mustHandOver(user, members)) {
     return (
       <section className="card mt-4">
         <h3 className="font-marker text-xl font-bold">Delete account</h3>
-        <p className="mt-1 text-muted">
+        <p className="mt-1 break-words text-muted">
           You own {user.group.name}. To delete your account, make someone else the owner first.
         </p>
         <PageLink to="/people">Go to People</PageLink>
@@ -112,11 +115,12 @@ export default function DeleteAccountSection({ members }) {
           // warning, so the field points to it, and a screen reader reads it with the field.
           autoFocus
           describedBy={warningId}
-          errorId={error ? errorId : undefined}
+          field="current"
+          error={error}
           value={current}
           onChange={(event) => setCurrent(event.target.value)}
         />
-        <ErrorMessage id={errorId} text={error?.text} />
+        <ErrorMessage text={error?.field ? null : error?.text} />
         <div className="flex flex-wrap gap-2">
           <button type="submit" aria-disabled={saving} className="button-danger">
             {saving ? 'Deleting…' : 'Delete my account'}

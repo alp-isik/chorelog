@@ -11,6 +11,7 @@ import { useFetch } from '../api/useFetch'
 import CategoryHeading from '../categories/CategoryHeading'
 import { groupByCategory } from '../categories/groupByCategory'
 import { isJustCounted, pointsLabel } from '../chores/chorePoints'
+import NeverLoggedHeading from '../chores/NeverLoggedHeading'
 import { matchesSearch } from '../chores/search'
 import { PlusIcon } from '../components/icons'
 import { byLastLog, lastDoneText } from '../time/time'
@@ -211,13 +212,21 @@ export default function ChoreEditor({
       return <ArchivedChores search={search} isOwner={isOwner} save={save} />
     }
     if (view === 'stale') {
-      const shownTasks = byLastLog(tasks.filter((task) => matchesSearch(task, search)))
+      const shownTasks = tasks.filter((task) => matchesSearch(task, search))
       if (shownTasks.length === 0) {
         return <p className="mt-4 text-lg text-muted">No chores match.</p>
       }
+      const { logged, neverLogged } = byLastLog(shownTasks)
+      const lastDone = (task) => lastDoneText(task.lastLoggedAt, timeZone)
       return (
         <div className="mt-4">
-          {rowsOf(shownTasks, (task) => lastDoneText(task.lastLoggedAt, timeZone))}
+          {logged.length > 0 && rowsOf(logged, lastDone)}
+          {neverLogged.length > 0 && (
+            <>
+              <NeverLoggedHeading />
+              {rowsOf(neverLogged, lastDone)}
+            </>
+          )}
         </div>
       )
     }

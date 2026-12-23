@@ -4,15 +4,16 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest, saveToken } from '../api/request'
 import { useSave } from '../api/useSave'
-import { checkCurrentPassword, MIN_PASSWORD } from '../auth/accountChecks'
+import { accountProblem, checkCurrentPassword, MIN_PASSWORD } from '../auth/accountChecks'
+import { useAuth } from '../auth/useAuth'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { ForwardIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 
 export default function PasswordForm({ onSaved }) {
+  const { changePassword } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -40,7 +41,7 @@ export default function PasswordForm({ onSaved }) {
     }
     if (newPassword.length < MIN_PASSWORD) {
       return {
-        field: 'new',
+        field: 'password',
         text: `The new password needs at least ${MIN_PASSWORD} characters.`,
       }
     }
@@ -57,14 +58,11 @@ export default function PasswordForm({ onSaved }) {
       return
     }
 
-    const saved = await save(async () => {
-      // The server logs out every other phone. This one gets a new token.
-      const data = await apiRequest('/auth/password', {
-        method: 'PATCH',
-        body: { currentPassword: current, newPassword },
-      })
-      saveToken(data.token)
-    }, 'Could not change the password.')
+    const saved = await save(
+      () => changePassword(current, newPassword),
+      'Could not change the password.',
+      (saveError) => accountProblem(saveError, ['current', 'password']),
+    )
     if (saved) {
       close()
       onSaved()
@@ -92,7 +90,7 @@ export default function PasswordForm({ onSaved }) {
             type="password"
             autoComplete="new-password"
             required
-            field="new"
+            field="password"
             error={error}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}

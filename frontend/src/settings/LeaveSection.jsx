@@ -3,7 +3,6 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
@@ -14,20 +13,15 @@ import ErrorMessage from '../messages/ErrorMessage'
 
 // members: everyone in the household, or undefined while they load.
 export default function LeaveSection({ members }) {
-  const { user, refreshUser } = useAuth()
+  const { user, leaveHousehold } = useAuth()
   const { name } = user.group
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
   const isLastOne = members?.length === 1
 
-  // After the leave, the user has no household, and the guards send them
-  // to the start page.
   function handleLeave() {
-    return save(async () => {
-      await apiRequest('/group/leave', { method: 'POST' })
-      await refreshUser()
-    }, `Could not leave ${name}.`)
+    return save(leaveHousehold, `Could not leave ${name}.`)
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.

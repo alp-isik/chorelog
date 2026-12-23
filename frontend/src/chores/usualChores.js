@@ -64,15 +64,15 @@ export function keepPlaces(usual, lastIds) {
 // The group on top for one person: { ids, isYours }, all of its chores in their order. Your
 // own come first. isYours: false while the household's chores fill it up.
 // logs: of the whole household. taskIds: the chores on the list now, so one that was archived
-// takes no place. lastIds: the order of the last visit.
-export function usualForPerson(logs, taskIds, userId, lastIds) {
+// takes no place. lastIds: the order of the last visit. now: the start of the visit.
+export function usualForPerson(logs, taskIds, userId, lastIds, now) {
   const isOnList = (chore) => taskIds.includes(chore.id)
   const myLogs = logs.filter((log) => log.user.id === userId)
-  const own = keepPlaces(usualChores(myLogs).filter(isOnList), lastIds).map(({ id }) => id)
+  const own = keepPlaces(usualChores(myLogs, now).filter(isOnList), lastIds).map(({ id }) => id)
   if (own.length >= ENOUGH_OWN) {
     return { ids: own, isYours: true }
   }
-  const others = usualChores(logs, new Date(), 1).filter(
+  const others = usualChores(logs, now, 1).filter(
     (chore) => isOnList(chore) && !own.includes(chore.id),
   )
   return { ids: [...own, ...keepPlaces(others, lastIds).map(({ id }) => id)], isYours: false }

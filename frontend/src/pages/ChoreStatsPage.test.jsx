@@ -149,6 +149,23 @@ describe('the top of a chore page', () => {
   })
 })
 
+describe('an address with no valid id', () => {
+  it('says that the chore was not found, with the way back and no "Try again"', async () => {
+    const badId = { status: 400, body: { error: 'Invalid id.' } }
+    saveToken('tok')
+    mockApi({
+      'GET /api/auth/me': { body: { user: alpInFlat } },
+      'GET /api/stats/chores/abc?period=all': badId,
+      'GET /api/tasks/abc/completions': badId,
+    })
+    renderApp('/chores/abc')
+
+    expect(await findMessage('alert', 'This chore was not found.')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Back to Chores' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+})
+
 describe('your own log of today', () => {
   const alp = { id: 1, username: 'Alp' }
   const now = () => new Date().toISOString()
@@ -163,7 +180,7 @@ describe('your own log of today', () => {
     expect(screen.getByText(/^You logged Tacos 2× at \d/)).toBeInTheDocument()
     await user.click(button)
 
-    expect(await findMessage('status', 'Undo: Make dinner: Tacos')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Make dinner: Tacos')).toBeInTheDocument()
     expect(screen.queryByText(/^You logged/)).not.toBeInTheDocument()
     expect(within(await sectionOf('Logs')).queryByRole('listitem')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Make dinner' })).toHaveFocus()
@@ -212,7 +229,7 @@ describe('your own log of today', () => {
 
     routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
     await user.click(await undo())
-    expect(await findMessage('status', 'Undo: Make dinner: Tacos')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Make dinner: Tacos')).toBeInTheDocument()
   })
 })
 

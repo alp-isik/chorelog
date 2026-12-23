@@ -568,6 +568,63 @@ describe('a chore with one level', () => {
   })
 })
 
+describe('the fields', () => {
+  const fold = /^(How many, when, note|For yesterday|2×, for yesterday, with a note)$/
+
+  it('close to one line in a kind that says what they hold, so its dishes show', async () => {
+    const { user } = setUp()
+    const sheet = await openSheet(user, dinner)
+    await user.click(button('How many, when, note'))
+    await user.click(within(sheet).getByRole('radio', { name: 'Yesterday' }))
+
+    await user.click(button('Pasta, open'))
+
+    expect(button(fold)).toHaveTextContent('For yesterday')
+    expect(button(fold)).toHaveAttribute('aria-expanded', 'false')
+    expect(within(sheet).getByLabelText('Note (optional)')).not.toBeVisible()
+
+    await user.click(button('For yesterday'))
+    await user.click(button('One more'))
+    await user.type(within(sheet).getByLabelText('Note (optional)'), 'With salad')
+    await user.click(button('How many, when, note'))
+    expect(button(fold)).toHaveTextContent('2×, for yesterday, with a note')
+  })
+
+  it('Enter in the note logs what the blue button logs', async () => {
+    const { fetchMock, user } = setUp({ tasks: [vacuum] })
+    const sheet = await openMore(user, vacuum)
+
+    await user.type(within(sheet).getByLabelText('Note (optional)'), 'Upstairs{Enter}')
+
+    expect(await findMessage('status', 'Logged Vacuum')).toBeInTheDocument()
+    expect(logsOf(fetchMock, vacuum)).toEqual([{ quantity: 1, comment: 'Upstairs' }])
+  })
+
+  it('Enter in the note logs nothing while a pick is the next step, and goes to the names', async () => {
+    const { fetchMock, user } = setUp()
+    const sheet = await openSheet(user, dinner)
+    await user.click(button('How many, when, note'))
+
+    await user.type(within(sheet).getByLabelText('Note (optional)'), 'With salad{Enter}')
+
+    expect(logsOf(fetchMock, dinner)).toHaveLength(0)
+    expect(button('Pasta, open')).toHaveFocus()
+  })
+
+  it('the error of an empty note goes when the person types', async () => {
+    const { user } = setUp({ tasks: [{ ...vacuum, requiresComment: true }] })
+    const sheet = await openSheet(user, vacuum)
+    const note = within(sheet).getByLabelText('Note')
+    await user.type(note, '{Enter}')
+    expect(await findMessage('alert', 'This chore needs a note.')).toBeInTheDocument()
+
+    await user.type(note, 'U')
+
+    expect(screen.queryByText('This chore needs a note.')).not.toBeInTheDocument()
+    expect(note).not.toHaveAttribute('aria-invalid', 'true')
+  })
+})
+
 describe('your log of earlier today', () => {
   const at = (hour) => `2026-12-18T${hour}:16:00.000Z`
   // 18:16 in Oslo, by Alp.
@@ -596,7 +653,7 @@ describe('your log of earlier today', () => {
     routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
     await user.click(within(sheet).getByRole('button', { name: 'Undo Vacuum' }))
 
-    expect(await findMessage('status', 'Undo: Vacuum')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Vacuum')).toBeInTheDocument()
     expect(sentBodies(fetchMock, 'DELETE', '/api/completions/77')).toHaveLength(1)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(button('More for Vacuum')).toHaveFocus()
@@ -615,7 +672,10 @@ describe('your log of earlier today', () => {
     expect(screen.getByText(/^You logged Carbonara 2× at/)).toBeInTheDocument()
     await user.click(button('Undo Make dinner'))
 
-    expect(await findMessage('status', 'Undo: Make dinner: Carbonara')).toBeInTheDocument()
+    // 2 × 2 points at medium priority.
+    expect(
+      await findMessage('status', 'Removed Make dinner: Carbonara, -8 pts'),
+    ).toBeInTheDocument()
   })
 
   it('is not there for a log of someone else, or for your own after midnight', async () => {
@@ -661,7 +721,7 @@ describe('your log of earlier today', () => {
     expect(await within(sheet).findByText('Try again later.')).toBeInTheDocument()
     routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
     await user.click(button('Undo Vacuum'))
-    expect(await findMessage('status', 'Undo: Vacuum')).toBeInTheDocument()
+    expect(await findMessage('status', 'Removed Vacuum')).toBeInTheDocument()
   })
 })
 

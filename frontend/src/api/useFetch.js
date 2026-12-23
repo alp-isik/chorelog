@@ -85,6 +85,16 @@ export function useFetch(path, { refreshOnReturn = true } = {}) {
     }
   }, [refreshOnReturn, reload])
 
+  // A page that did not load without internet tries again when the phone is online.
+  const isLost = failed?.path === path && failed.error.status === 0
+  useEffect(() => {
+    if (!isLost) {
+      return
+    }
+    window.addEventListener('online', reload)
+    return () => window.removeEventListener('online', reload)
+  }, [isLost, reload])
+
   const hasData = loaded.path === path
   const error = failed?.path === path ? failed.error : null
   // 404 is an answer, not a failed load: what the page shows is gone.

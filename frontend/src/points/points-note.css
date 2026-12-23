@@ -3,6 +3,7 @@
 :root {
   --note-paper: #ffefd0;
   --note-ink: #192440;
+  --note-marker: #1d4ccc;
   --pin-red: #f46c55;
   --pin-gold: #ffbd22;
 }
@@ -43,7 +44,7 @@
   --color-ink: var(--note-ink);
   --color-muted: #4a4764;
   --color-paper: #ffffff;
-  --color-marker: #1d4ccc;
+  --color-marker: var(--note-marker);
   --color-on-marker: #ffffff;
   --color-sticky: #ffe066;
   --color-on-sticky: #1b2430;

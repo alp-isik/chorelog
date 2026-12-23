@@ -138,6 +138,35 @@ describe('you', () => {
 
     expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
     expect(getToken()).toBe('tok')
+    const field = screen.getByLabelText('Current password')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Your current password is wrong.')
+    await waitFor(() => expect(field).toHaveFocus())
+  })
+
+  it('says that the new password may work when the answer to the change got lost', async () => {
+    const { routes, user } = setUp({
+      routes: {
+        'PATCH /api/auth/password': () => {
+          throw new TypeError('Failed to fetch')
+        },
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Change password' }))
+    await user.type(screen.getByLabelText('Current password'), 'my-pass-12')
+    await user.type(screen.getByLabelText(/^New password \(/), 'new-pass-99')
+    await user.type(screen.getByLabelText('New password again'), 'new-pass-99')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    await screen.findByText(/^Can't reach ChoreLog/)
+
+    // It was saved, so the token of this phone is old.
+    const ended = { status: 401, body: { error: 'Log in again.' } }
+    routes['PATCH /api/auth/password'] = ended
+    routes['GET /api/auth/me'] = ended
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.getByText(/Your new password may be saved already/)).toBeInTheDocument()
   })
 
   it('changes the email and loads the user again', async () => {
@@ -157,6 +186,35 @@ describe('you', () => {
       { email: 'new@test.com', currentPassword: 'my-pass-12' },
     ])
     expect(screen.queryByLabelText('New email')).not.toBeInTheDocument()
+  })
+
+  it('shows a taken email and a wrong password each at their own field', async () => {
+    const { routes, user } = setUp({
+      routes: {
+        'PATCH /api/auth/email': {
+          status: 409,
+          body: { error: 'That email is already registered.' },
+        },
+      },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Change email' }))
+    const email = screen.getByLabelText('New email')
+    const password = screen.getByLabelText('Current password')
+    await user.type(email, 'mia@test.com')
+    await user.type(password, 'my-pass-12')
+    await user.click(screen.getByRole('button', { name: 'Save email' }))
+
+    await waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'))
+    expect(email).toHaveAccessibleDescription('That email is already registered.')
+    expect(password).not.toHaveAttribute('aria-invalid', 'true')
+
+    routes['PATCH /api/auth/email'] = {
+      status: 400,
+      body: { error: 'Your current password is wrong.' },
+    }
+    await user.click(screen.getByRole('button', { name: 'Save email' }))
+    await waitFor(() => expect(password).toHaveAttribute('aria-invalid', 'true'))
+    expect(email).not.toHaveAttribute('aria-invalid', 'true')
   })
 
   it('logs out', async () => {
@@ -422,5 +480,7 @@ describe('leaving the household', () => {
     await user.click(confirm)
 
     expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+    // They know it: they did it themselves.
+    expect(screen.queryByText(/any more/)).not.toBeInTheDocument()
   })
 })

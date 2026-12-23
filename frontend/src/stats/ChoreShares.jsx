@@ -10,7 +10,7 @@ import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
 import { periodText } from '../period/period'
 import CountText from './CountText'
-import { EMPTY_TEXTS, percentText, timesText } from './words'
+import { EMPTY_TEXTS, percentTexts, timesText } from './words'
 
 const FIRST_OPTIONS = 5
 
@@ -34,6 +34,7 @@ export default function ChoreShares({ stats, members, userId }) {
   const people = stats.people
     .filter((person) => person.times > 0)
     .sort((a, b) => b.times - a.times || a.username.localeCompare(b.username))
+  const percents = percentTexts(people.map((person) => person.times))
   const allOptions = whatItWas(stats)
   const options = showAll ? allOptions : allOptions.slice(0, FIRST_OPTIONS)
 
@@ -47,7 +48,7 @@ export default function ChoreShares({ stats, members, userId }) {
         members={members}
       />
       <ul aria-label="Who did it" className="mt-1 divide-y-2 divide-ink/15">
-        {people.map((person) => (
+        {people.map((person, index) => (
           // With large text, the numbers go on a line of their own.
           <li key={person.id} className="flex flex-wrap items-center gap-x-3 py-2.5">
             <PersonMark person={person} members={members} />
@@ -56,8 +57,7 @@ export default function ChoreShares({ stats, members, userId }) {
               {person.id === userId && <span className="font-normal text-muted"> (you)</span>}
             </span>
             <span className="ml-auto">
-              <CountText times={person.times} className="font-bold" />,{' '}
-              {percentText(person.times, stats.times)}
+              <CountText times={person.times} className="font-bold" />, {percents[index]}
             </span>
           </li>
         ))}

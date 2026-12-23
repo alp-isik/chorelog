@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { actionError, useActionError } from '../api/useActionError'
 import PageArt from '../art/PageArt'
 import { checkEmail } from '../auth/accountChecks'
 import AuthLayout from '../auth/AuthLayout'
@@ -20,7 +21,7 @@ export default function LoginPage() {
   const { search } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useActionError()
   const [sending, setSending] = useState(false)
   const noticeId = useId()
 
@@ -39,7 +40,7 @@ export default function LoginPage() {
       await login(email, password)
     } catch (loginError) {
       const isWrong = loginError.status === 401
-      setError({ text: isWrong ? 'Wrong email or password.' : loginError.message })
+      setError(isWrong ? { text: 'Wrong email or password.' } : actionError(loginError))
       setSending(false)
     }
   }
