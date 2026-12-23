@@ -10,7 +10,7 @@ import PersonMark from '../people/PersonMark'
 import ShareBar from '../people/ShareBar'
 import { periodText } from '../period/period'
 import CountText from './CountText'
-import { EMPTY_TEXTS, percentTexts, timesText } from './words'
+import { percentTexts, timesText } from './words'
 
 const FIRST_OPTIONS = 5
 
@@ -27,8 +27,9 @@ function whatItWas(stats) {
 export default function ChoreShares({ stats, members, userId }) {
   const [showAll, setShowAll] = useState(false)
 
+  // The logs under it say it.
   if (stats.times === 0) {
-    return <p className="mt-2 text-lg text-muted">{EMPTY_TEXTS[stats.period]}</p>
+    return null
   }
 
   const people = stats.people

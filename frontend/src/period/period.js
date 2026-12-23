@@ -132,6 +132,12 @@ export function usePeriod(timeZone, { rememberAs, userId, start = 'all' } = {}) 
   }
 }
 
+// since and until: of a period, as the API sends them. null: no limit on that side.
+export function isInPeriod(time, { since, until }) {
+  const at = new Date(time)
+  return (!since || at >= new Date(since)) && (!until || at < new Date(until))
+}
+
 // "Since Monday 7 Dec", "On Monday 7 Dec" for today or one day, or "From Monday
 // 7 Dec to Wednesday 9 Dec", read in the household's time zone, with the year when it is
 // not this one. until is the start of the day after the range. All time needs no words:

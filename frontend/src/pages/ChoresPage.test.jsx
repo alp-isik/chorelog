@@ -934,7 +934,8 @@ describe('the name of a chore', () => {
     const { fetchMock, user } = setUp({
       routes: {
         'GET /api/stats/chores/11?period=all': { body: stats },
-        'GET /api/tasks/11/completions': { body: { completions: [], next: null } },
+        'GET /api/tasks/11/completions?period=all': { body: { completions: [], next: null } },
+        'GET /api/tasks/11/completions?period=day': { body: { completions: [], next: null } },
       },
     })
     await user.type(await openSearch(user), 'gym')

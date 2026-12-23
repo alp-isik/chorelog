@@ -1,6 +1,6 @@
 // The page of one chore, opened from Chores or How often: your log of today with Undo, who
 // did it last and the last 10 days, how often it was done in a period, by whom and with which
-// option, and all its logs, with the same pencil as on Stats to remove one. Also for
+// option, and its logs of that period, with the same pencil as on Stats to remove one. Also for
 // an archived chore. The tab it was opened from stays open: /chores/:id from Chores,
 // /stats/chores/:id from How often.
 
@@ -22,10 +22,11 @@ import UndoMyLog from '../logbook/UndoMyLog'
 import { useLogPages } from '../logbook/useLogPages'
 import LoadFailed from '../messages/LoadFailed'
 import StatusMessage from '../messages/StatusMessage'
-import { usePeriod } from '../period/period'
+import { isInPeriod, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import ChoreLastDone from '../stats/ChoreLastDone'
 import ChoreShares from '../stats/ChoreShares'
+import { EMPTY_TEXTS } from '../stats/words'
 import { dayKey } from '../time/time'
 import { useToday } from '../time/useToday'
 
@@ -37,7 +38,9 @@ export default function ChoreStatsPage() {
   const { state, pathname } = useLocation()
   const period = usePeriod(timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
-  const logs = useLogPages(`/tasks/${id}/completions`)
+  const logs = useLogPages(`/tasks/${id}/completions?${period.query}`)
+  // For your own log, which stays at the top in each period.
+  const logsToday = useLogPages(`/tasks/${id}/completions?period=day`)
   const logsHeading = useRef(null)
   const [editOn, setEditOn] = useState(false)
   const canEdit = canRemoveSome(logs, user)
@@ -45,33 +48,46 @@ export default function ChoreStatsPage() {
   const name = stats.data?.chore.name ?? state?.choreName ?? 'Chore'
   const heading = usePageTitle(name)
   // Newest first, so this is your last one.
-  const myLog = logs.logs.find(
+  const myLog = logsToday.logs.find(
     (log) => log.user.id === user.id && dayKey(new Date(log.completedAt), timeZone) === todayKey,
   )
 
+  // After a remove in the list, or a new log.
+  function handleLogsChanged() {
+    stats.reload()
+    logsToday.reload()
+  }
+
   function handleMyLogGone() {
+    logsToday.remove(myLog)
     logs.remove(myLog)
     stats.reload()
     // No heading when the person went to another page before the answer.
     heading.current?.focus({ preventScroll: true })
   }
 
-  function logsContent(members) {
+  function logsContent(members, everLogged) {
     if (logs.error) {
       return <LoadFailed error={logs.error} onRetry={logs.reload} />
     }
+    const emptyText = EMPTY_TEXTS[everLogged ? stats.data.period : 'all']
     return (
-      <LogBook
-        pages={logs}
-        user={user}
-        members={members}
-        heading={logsHeading}
-        DayHeading="h3"
-        canEdit={canEdit}
-        editing={editing}
-        empty={<p className="mt-4 text-lg text-muted">Nothing logged yet.</p>}
-        onChanged={stats.reload}
-      />
+      <Reloading on={logs.changing}>
+        <LogBook
+          // The logs of another period start without an error or an open question.
+          key={period.query}
+          pages={logs}
+          holds={(log) => isInPeriod(log.completedAt, stats.data)}
+          user={user}
+          members={members}
+          heading={logsHeading}
+          DayHeading="h3"
+          canEdit={canEdit}
+          editing={editing}
+          empty={<p className="mt-4 text-lg text-muted">{emptyText}</p>}
+          onChanged={handleLogsChanged}
+        />
+      </Reloading>
     )
   }
 
@@ -96,8 +112,8 @@ export default function ChoreStatsPage() {
     if (stats.error) {
       return <LoadFailed error={stats.error} onRetry={stats.reload} />
     }
-    // Both at once: a late list of logs would push the page down.
-    if (stats.loading || logs.loading) {
+    // All at once: a late one would push the page down.
+    if (stats.loading || logs.loading || logsToday.loading) {
       return <p className="mt-6 text-muted">Loading…</p>
     }
     const { chore, people } = stats.data
@@ -137,7 +153,7 @@ export default function ChoreStatsPage() {
             )}
           </EditBar>
           <StatusMessage text={editing ? 'Edit mode is on.' : null} className="sr-only" />
-          {logsContent(members)}
+          {logsContent(members, everLogged)}
         </section>
       </>
     )

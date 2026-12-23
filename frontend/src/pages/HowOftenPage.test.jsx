@@ -339,7 +339,9 @@ describe('the page of a chore', () => {
   const choreRoutes = {
     'GET /api/stats/chores/10?period=month': { body: dishesStats },
     'GET /api/stats/chores/10?period=week': { body: { ...dishesStats, period: 'week' } },
-    'GET /api/tasks/10/completions': { body: { completions: [], next: null } },
+    'GET /api/tasks/10/completions?period=month': { body: { completions: [], next: null } },
+    'GET /api/tasks/10/completions?period=week': { body: { completions: [], next: null } },
+    'GET /api/tasks/10/completions?period=day': { body: { completions: [], next: null } },
   }
 
   it('a row opens the page of the chore with the picked period, and back keeps it and the person', async () => {

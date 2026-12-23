@@ -77,12 +77,16 @@ function makeLog(id, user, changes = {}) {
   }
 }
 
+// logs: the ones of this week. The API gives the ones of today for your own log.
 function setUp({ stats = dinnerStats(), logs = [], routes: extra = {} } = {}) {
   saveToken('tok')
+  const todayKey = lastDayKeys(1)[0]
+  const ofToday = logs.filter((log) => dayKey(new Date(log.completedAt), OSLO) === todayKey)
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     [`GET ${STATS}`]: { body: stats },
-    [`GET ${LOGS}`]: { body: { completions: logs, next: null } },
+    [`GET ${LOGS}?period=week`]: { body: { completions: logs, next: null } },
+    [`GET ${LOGS}?period=day`]: { body: { completions: ofToday, next: null } },
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -156,7 +160,8 @@ describe('an address with no valid id', () => {
     mockApi({
       'GET /api/auth/me': { body: { user: alpInFlat } },
       'GET /api/stats/chores/abc?period=all': badId,
-      'GET /api/tasks/abc/completions': badId,
+      'GET /api/tasks/abc/completions?period=all': badId,
+      'GET /api/tasks/abc/completions?period=day': badId,
     })
     renderApp('/chores/abc')
 
@@ -352,7 +357,21 @@ describe('how often', () => {
       options: [],
       days: lastDayKeys(10).map((day) => ({ day, people: [] })),
     })
-    const { user } = setUp({ routes: { 'GET /api/stats/chores/18?period=all': { body: all } } })
+    const mine = { id: 1, username: 'Alp' }
+    const { user } = setUp({
+      logs: [makeLog(2, mine, { completedAt: new Date().toISOString() })],
+      routes: {
+        'GET /api/stats/chores/18?period=all': { body: all },
+        [`GET ${LOGS}?period=all`]: {
+          body: {
+            completions: [
+              makeLog(1, mine, { completedAt: daysAgo(41), option: { id: 40, label: 'Pasta' } }),
+            ],
+            next: null,
+          },
+        },
+      },
+    })
 
     const period = await screen.findByRole('combobox', { name: 'Show stats for' })
     expect(period).toHaveDisplayValue('This week')
@@ -367,6 +386,11 @@ describe('how often', () => {
     expect(await screen.findByText('Done 1 time.')).toBeInTheDocument()
     expect(shown(screen.getByRole('list', { name: 'Who did it' }))).toEqual(['AAlp (you)1×, 100%'])
     expect(screen.queryByRole('heading', { name: 'What it was' })).not.toBeInTheDocument()
+
+    // The logs under it are of the same period, and your log of today stays at the top.
+    const section = await sectionOf('Logs')
+    await waitFor(() => expect(within(section).getByRole('listitem')).toHaveTextContent('Pasta'))
+    expect(screen.getByText(/^You logged Tacos at/)).toBeInTheDocument()
   })
 
   // lastLoggedAt: Alp's last time, or null when nobody ever did it.
@@ -380,11 +404,11 @@ describe('how often', () => {
   }
 
   it('says so when nothing was logged in the period', async () => {
-    const mine = makeLog(1, { id: 1, username: 'Alp' }, { completedAt: daysAgo(40) })
-    setUp({ stats: emptyWeek(daysAgo(40)), logs: [mine] })
+    setUp({ stats: emptyWeek(daysAgo(40)) })
 
-    expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
-    expect(screen.queryByText('Nothing logged yet.')).not.toBeInTheDocument()
+    const section = await sectionOf('Logs')
+    expect(within(section).getByText('Nothing logged yet this week.')).toBeInTheDocument()
+    expect(screen.getAllByText(/^Nothing logged/)).toHaveLength(1)
   })
 
   it('says once that a chore was never logged, with no period to pick', async () => {
@@ -436,7 +460,7 @@ describe('the logs of the chore', () => {
     await user.click(screen.getByRole('button', { name: /^Remove Make dinner.* by Alp/ }))
     await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing logged yet this week.')).toBeInTheDocument()
     await waitFor(() => expect(sentBodies(fetchMock, 'GET', STATS)).toHaveLength(2))
     expect(screen.getByRole('heading', { name: 'Logs' })).toHaveFocus()
   })

@@ -29,7 +29,7 @@ import PersonPicker from '../people/PersonPicker'
 import { usePerson } from '../people/usePerson'
 import { monthText } from '../points/words'
 import { emptyMonthText, EMPTY_TEXTS, personEmptyText } from '../stats/words'
-import { today } from '../time/time'
+import { dayKey, today } from '../time/time'
 
 const ALL_MONTHS = 'All months'
 
@@ -111,7 +111,9 @@ export default function StatsPage() {
             <LogBook
               // Another list starts without an error or an open question.
               key={`${person} ${month}`}
-              month={month}
+              holds={(log) =>
+                dayKey(new Date(log.completedAt), user.group.timeZone).startsWith(month ?? '')
+              }
               onChanged={months.reload}
               pages={logs}
               user={user}

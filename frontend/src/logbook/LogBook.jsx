@@ -37,7 +37,8 @@ function groupByDay(logs, timeZone) {
 // list. DayHeading: 'h2' or 'h3', one level under that heading. empty: what
 // shows when there are no logs. canEdit: this person may remove some of them.
 // editing: edit mode is on, and those show their trash can. onChanged runs after
-// a remove and after a new log. month: "2026-11" for a list of only that month.
+// a remove and after a new log. holds(log): false for a new log of a day that this list does
+// not show.
 export default function LogBook({
   pages,
   user,
@@ -49,7 +50,7 @@ export default function LogBook({
   canEdit,
   editing,
   onChanged,
-  month = null,
+  holds = () => true,
 }) {
   const { logs, hasMore } = pages
   const { timeZone } = user.group
@@ -132,7 +133,7 @@ export default function LogBook({
   function handleLoggedAgain(log) {
     flushSync(() => {
       setRemovedLog(null)
-      if (dayKey(new Date(log.completedAt), timeZone).startsWith(month ?? '')) {
+      if (holds(log)) {
         pages.add(log)
       }
     })
