@@ -86,21 +86,15 @@ function StaleChores({ tasks, rowProps }) {
       lastLoggedAt: loggedAtStart.has(id) ? loggedAtStart.get(id) : lastLoggedAt,
     })),
   )
-  const rowsOf = (order) => (
-    <ChoreRows
-      tasks={order.map(({ id }) => tasks.find((task) => task.id === id))}
-      rowProps={rowProps}
-      showLastDone
-    />
-  )
+  const tasksOf = (order) => order.map(({ id }) => tasks.find((task) => task.id === id))
   return (
     <section>
       <h2 className="font-marker text-xl font-bold">Not done in a while</h2>
-      {logged.length > 0 && rowsOf(logged)}
+      {logged.length > 0 && <ChoreRows tasks={tasksOf(logged)} rowProps={rowProps} showLastDone />}
       {neverLogged.length > 0 && (
         <>
           <NeverLoggedHeading />
-          {rowsOf(neverLogged)}
+          <ChoreRows tasks={tasksOf(neverLogged)} rowProps={rowProps} />
         </>
       )}
     </section>

@@ -434,8 +434,8 @@ describe('not done in a while', () => {
     const heading = screen.getByRole('heading', { name: 'Never logged' })
     expect(heading.nextElementSibling).toHaveTextContent('Fix something')
     expect(heading.nextElementSibling).not.toHaveTextContent('Dishes')
-    expect(screen.getByRole('button', { name: 'Log Fix something' })).toHaveAccessibleDescription(
-      'Never logged',
+    expect(screen.getByRole('button', { name: 'Log Gym' })).toHaveAccessibleDescription(
+      /^Last done/,
     )
 
     const loggedGym = { ...tasks[2], lastLoggedAt: new Date().toISOString() }

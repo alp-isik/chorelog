@@ -285,9 +285,10 @@ export default function ChoresPage() {
           )
         }
       />
-      {/* 44 px high for a finger, with the words where a line of text would be. */}
+      {/* 44 px high for a finger, with the words where a line of text would be. The room in the
+          span keeps a name of two lines off the heading. */}
       <PageLink to="/people" className="-mb-2">
-        {user.group.name}
+        <span className="block py-1.5">{user.group.name}</span>
       </PageLink>
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
         Chores

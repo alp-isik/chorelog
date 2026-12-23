@@ -217,14 +217,13 @@ export default function ChoreEditor({
         return <p className="mt-4 text-lg text-muted">No chores match.</p>
       }
       const { logged, neverLogged } = byLastLog(shownTasks)
-      const lastDone = (task) => lastDoneText(task.lastLoggedAt, timeZone)
       return (
         <div className="mt-4">
-          {logged.length > 0 && rowsOf(logged, lastDone)}
+          {logged.length > 0 && rowsOf(logged, (task) => lastDoneText(task.lastLoggedAt, timeZone))}
           {neverLogged.length > 0 && (
             <>
               <NeverLoggedHeading />
-              {rowsOf(neverLogged, lastDone)}
+              {rowsOf(neverLogged, pointsLabel)}
             </>
           )}
         </div>
