@@ -2,8 +2,9 @@
 // visitor and join with the new code. Log a chore, Undo, see the streak, and take back a log of earlier
 // in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
-// log on Stats, look at high contrast, compare two headings, look for 4 chores on the first
-// screen, and delete both accounts.
+// log on Stats, look at high contrast, compare two headings, look for 3 chores on the first
+// screen, pick a category far in the row, make the member an admin and back, and delete both
+// accounts.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
@@ -475,7 +476,7 @@ step('a wrong log is removed on Stats, and the question opens over the tab bar',
   await memberPage.setViewportSize({ width: 390, height: 844 })
 })
 
-step('the open tab and the picked person show in high contrast', async () => {
+step('the open tab, the picked person and the picked chores show in high contrast', async () => {
   await memberPage.emulateMedia({ forcedColors: 'active' })
   const icon = memberPage.getByRole('link', { name: 'Stats', exact: true }).locator('.tab-icon')
   const everyone = memberPage.locator('.person-choice').filter({ hasText: 'Everyone' })
@@ -486,6 +487,10 @@ step('the open tab and the picked person show in high contrast', async () => {
   assert.ok(!pickedPerson.equals(await everyone.screenshot()), 'a pick looks like no pick')
   await openTab(memberPage, 'Chores')
   assert.ok(!openIcon.equals(await icon.screenshot()), 'the open tab looks like the others')
+  const all = memberPage.locator('.choice').filter({ hasText: /^All$/ })
+  const pickedChoice = await all.screenshot()
+  await memberPage.locator('.choice').filter({ hasText: 'Not done in a while' }).click()
+  assert.ok(!pickedChoice.equals(await all.screenshot()), 'picked chores look like no pick')
   await memberPage.emulateMedia({ forcedColors: 'none' })
 })
 
@@ -498,7 +503,8 @@ step('the headings of Stats and People start at the same height', async () => {
   assert.equal(await headingTop('Stats'), await headingTop('People'))
 })
 
-step('4 chores show on Chores without a scroll, also with the bars of the browser', async () => {
+// 3, not 4: the choices and the bar over the full note have a line of their own (docs/decisions.md).
+step('3 chores show on Chores without a scroll, also with the bars of the browser', async () => {
   await ownerPage.setViewportSize({ width: 390, height: 664 })
   await openTab(ownerPage, 'Points')
   await openTab(ownerPage, 'Chores')
@@ -507,9 +513,52 @@ step('4 chores show on Chores without a scroll, also with the bars of the browse
   const first = await ownerPage.locator('main li').first().boundingBox()
   const bar = await ownerPage.getByRole('navigation', { name: 'Main' }).boundingBox()
   // The tab bar may cover the empty edge of the last row.
-  const covered = first.y + 4 * height - bar.y
-  assert.ok(covered <= 8, `the tab bar covers ${covered} px of the 4th chore`)
+  const covered = first.y + 3 * height - bar.y
+  assert.ok(covered <= 8, `the tab bar covers ${covered} px of the 3rd chore`)
   await ownerPage.setViewportSize({ width: 390, height: 844 })
+})
+
+// True when the row of choices shows the whole choice.
+async function showsWhole(page, choice) {
+  const { x, width } = await choice.boundingBox()
+  return x >= 0 && x + width <= page.viewportSize().width
+}
+
+step('a category far in the row is one tap, and comes into view after Back', async () => {
+  const last = ownerPage.locator('.choice').filter({ hasText: /^Other$/ })
+  assert.ok(!(await showsWhole(ownerPage, last)), 'the row has nothing to swipe to')
+  await last.click()
+  const chore = ownerPage.getByRole('link', { name: /^Fix something/ })
+  await chore.waitFor()
+  assert.equal(await ownerPage.getByRole('button', { name: `Log ${CHORE}` }).count(), 0)
+
+  await waitOutSecondTap(ownerPage)
+  await chore.click()
+  await ownerPage.getByRole('heading', { level: 1, name: 'Fix something' }).waitFor()
+  await ownerPage.goBack()
+  await last.waitFor()
+  assert.ok(await showsWhole(ownerPage, last), 'the picked category is out of view')
+  assert.ok(await last.getByRole('radio').isChecked())
+})
+
+step('the owner makes the member an admin and back, under their name', async () => {
+  await openPeople(ownerPage)
+  const person = ownerPage
+    .getByRole('list', { name: 'At home' })
+    .getByRole('listitem')
+    .filter({ hasText: MEMBER.name })
+  for (const [action, role] of [
+    ['Make admin', 'Admin'],
+    ['Make member', 'Member'],
+  ]) {
+    await person.getByRole('button', { name: `Manage ${MEMBER.name}` }).click()
+    await person.getByRole('button', { name: action }).click()
+    // The same words on the question, on about the same spot.
+    await waitOutSecondTap(ownerPage)
+    await person.getByRole('button', { name: action }).click()
+    await person.getByText(role, { exact: true }).waitFor()
+    await waitOutSecondTap(ownerPage)
+  }
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

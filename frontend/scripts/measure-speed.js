@@ -1,6 +1,7 @@
 // Measures the built app the way a phone sees it: a 390 x 844 screen and a processor 4 times slower.
 // It prints the load (and with --slow-network, the load on Chrome's "Slow 4G"), and the slowest
-// frames on a scroll of the chores, the tab changes and a log. Over 17 ms is under 60 frames a second.
+// frames on a scroll of the chores, a swipe of the choices over them, the tab changes and a log.
+// Over 17 ms is under 60 frames a second.
 //
 // Run it with the API on (npm start in backend/) after npm run build: npm run speed [-- --slow-network]
 // It logs in as speed-check@test.com in the database of backend/.env, and makes that account and its
@@ -158,6 +159,22 @@ async function measureLoad(page) {
   })
 }
 
+// A finger that swipes, with the scroll that goes on after it.
+async function swipeSideways(page, devTools, { from, to, y }) {
+  const steps = 12
+  await devTools.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: from, y }],
+  })
+  for (let step = 1; step <= steps; step++) {
+    const x = from + ((to - from) * step) / steps
+    await devTools.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+    await page.waitForTimeout(16)
+  }
+  await devTools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForTimeout(700)
+}
+
 async function main() {
   const { server, baseURL } = await startPreview(4173)
   let browser = null
@@ -200,6 +217,20 @@ async function measureAll(browser, baseURL) {
     })
     console.log('Scroll the chores:', JSON.stringify(scroll))
     await page.evaluate(() => window.scrollTo(0, 0))
+
+    const row = page.locator('.choice-row')
+    const rowBox = await row.boundingBox()
+    const rowY = rowBox.y + rowBox.height / 2
+    let mostLeft = 0
+    const swipe = await measureFrames(page, async () => {
+      await swipeSideways(page, devTools, { from: 340, to: 50, y: rowY })
+      mostLeft = await row.evaluate((element) => element.scrollLeft)
+      await swipeSideways(page, devTools, { from: 50, to: 340, y: rowY })
+    })
+    if (mostLeft === 0) {
+      throw new Error('The swipe did not move the choices, so its frames say nothing.')
+    }
+    console.log('Swipe the choices:', JSON.stringify(swipe))
 
     for (const tab of ['Points', 'People', 'Chores']) {
       const tabLink = page.getByRole('link', { name: tab, exact: true })
