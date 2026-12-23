@@ -173,8 +173,9 @@ describe('chore list', () => {
 
     await user.selectOptions(show, 'Bathroom')
     expect(show).toHaveDisplayValue('Bathroom')
-    // The pick is the heading of the page.
-    expect(screen.getByText('Bathroom', { selector: 'span' })).toBeInTheDocument()
+    // The heading of the page says what shows, and the button is filled.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Bathroom$/)
+    expect(show.parentElement).toHaveClass('button-icon-on')
     expect(screen.getByRole('button', { name: 'Log Clean the shower' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Kitchen' })).not.toBeInTheDocument()
@@ -184,6 +185,8 @@ describe('chore list', () => {
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
 
     await user.selectOptions(show, 'All')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Chores$/)
+    expect(show.parentElement).not.toHaveClass('button-icon-on')
     expect(screen.getByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Gym' })).toBeInTheDocument()
   })
@@ -1016,7 +1019,7 @@ describe('search', () => {
 
     const search = await openSearch(user)
     expect(search).toHaveFocus()
-    // The field takes the place of "Show".
+    // A search looks in all chores, so "Show" is away.
     expect(screen.queryByRole('combobox', { name: 'Show chores' })).not.toBeInTheDocument()
     await user.type(search, 'dish')
     expect(screen.queryByRole('button', { name: 'Log Gym' })).not.toBeInTheDocument()

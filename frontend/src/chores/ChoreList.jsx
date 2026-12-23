@@ -57,7 +57,6 @@ export default function ChoreList({
       {!isStale &&
         shownGroups.map((group) => (
           <section key={group.id}>
-            {pickedGroup && <h2 className="sr-only">{group.name}</h2>}
             {hasCategories && !pickedGroup && (
               <CategoryHeading name={group.name} picture={group.picture} />
             )}
@@ -92,8 +91,6 @@ function StaleChores({ tasks, rowProps }) {
   const tasksOf = (order) => order.map(({ id }) => tasks.find((task) => task.id === id))
   return (
     <section>
-      {/* On screen, the pick at the top of the page says it. */}
-      <h2 className="sr-only">Not done in a while</h2>
       {logged.length > 0 && <ChoreRows tasks={tasksOf(logged)} rowProps={rowProps} showLastDone />}
       {neverLogged.length > 0 && (
         <>

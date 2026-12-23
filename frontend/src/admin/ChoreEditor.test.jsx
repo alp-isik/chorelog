@@ -73,8 +73,8 @@ async function startEditing(user) {
   await user.click(await screen.findByRole('button', { name: 'Edit list' }))
 }
 
-// "Show": the phone's own list.
-const showList = () => screen.findByRole('combobox', { name: 'Show chores' })
+// "Show": the phone's own list. In edit mode its name says that.
+const showList = () => screen.findByRole('combobox', { name: /^Show chores( to edit)?$/ })
 
 // The search is behind its icon: a tap opens the field.
 async function openSearch(user) {
@@ -301,7 +301,9 @@ describe('"Show" in edit mode', () => {
     const { user } = setUp({ tasks: [] })
     await startEditing(user)
 
-    const options = within(await showList()).getAllByRole('option')
+    const show = await showList()
+    expect(show).toHaveAccessibleName('Show chores to edit')
+    const options = within(show).getAllByRole('option')
     expect(options.map((option) => option.textContent)).toEqual([
       'All',
       'Archived',

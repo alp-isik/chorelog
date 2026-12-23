@@ -19,7 +19,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
   - **A place to go to:** its name and an arrow (`PageLink`), or a whole row with an arrow at its end.
   - **More of the page:** words and the arrow down (`.button-text`).
   - **A list of things to do:** rows with an icon at the end (`.button-row`), the dangerous one in red.
-- **Open and filled** mean the same on every switch: open is "to do", filled is "on" or "just logged".
+- **Open and filled** mean the same on every switch: open is "to do", filled is "on" (also the funnel, while only a part of the chores shows) or "just logged".
 - **Icons** (`src/components/icons.jsx`) are one set: a line of 2 px, one icon per meaning. The weight of the icon stands in the middle of its button: measure it after a change.
 - **Cards** (`.card`) are for pages of small facts, like People. A page with one long list stays open.
 - **The header is 80 px high on every page**, so the logo and the button never move. The tabs have a word under each icon.

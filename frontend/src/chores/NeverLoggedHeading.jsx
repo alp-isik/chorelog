@@ -2,5 +2,5 @@
 // same in the list and in edit mode.
 
 export default function NeverLoggedHeading() {
-  return <h3 className="mt-5 font-marker text-lg font-bold">Never logged</h3>
+  return <h2 className="mt-5 font-marker text-lg font-bold">Never logged</h2>
 }

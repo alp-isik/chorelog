@@ -104,6 +104,15 @@ export function CloseIcon() {
   )
 }
 
+// A funnel: only a part of the list shows.
+export function FilterIcon() {
+  return (
+    <LineIcon>
+      <path d="M4 5.5h16l-6.2 7.3v5l-3.6 2.4v-7.4z" />
+    </LineIcon>
+  )
+}
+
 // A round glass with its handle to the bottom right.
 export function SearchIcon() {
   return (
