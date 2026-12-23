@@ -171,7 +171,9 @@ describe('the People page', () => {
     const sheet = await openActions(user, 'Sam')
     expect(buttonNames(sheet)).toEqual(['Close', 'Remove'])
     await user.click(sheet.getByRole('button', { name: 'Remove' }))
-    expect(sheet.getByText(/Remove Sam from the household\?/)).toBeInTheDocument()
+    expect(
+      sheet.getByText(/Remove Sam from the household\?.*The old invite link stops working\./),
+    ).toBeInTheDocument()
     const groupLoads = loads(fetchMock, '/api/group')
     await user.click(sheet.getByRole('button', { name: 'Remove' }))
 

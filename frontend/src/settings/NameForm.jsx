@@ -3,6 +3,7 @@
 
 import { useId, useState } from 'react'
 import { useSave } from '../api/useSave'
+import { accountProblem } from '../auth/accountChecks'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -20,7 +21,11 @@ export default function NameForm({ label, name: savedName, maxLength, emptyText,
       setError({ field: 'name', text: emptyText })
       return
     }
-    save(() => onSave(trimmed), `Could not save ${trimmed}.`)
+    save(
+      () => onSave(trimmed),
+      `Could not save ${trimmed}.`,
+      (saveError) => accountProblem(saveError, ['name']),
+    )
   }
 
   return (

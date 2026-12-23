@@ -18,7 +18,12 @@ export function checkEmail(email) {
 
 // The API sends only a text with an error, and no field. These are the words it uses for each
 // field. The current password first: its words hold those of the new one.
-const FIELD_WORDS = { current: 'current password', email: 'email', password: 'password' }
+const FIELD_WORDS = {
+  current: 'current password',
+  email: 'email',
+  password: 'password',
+  name: 'name',
+}
 
 // What the API refused, at its field: { field, text }. fields: the ones that the form has. A
 // text about no one of them, like a lost connection, has no field.

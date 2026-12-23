@@ -188,6 +188,19 @@ describe('you', () => {
     expect(screen.queryByLabelText('New email')).not.toBeInTheDocument()
   })
 
+  it('marks the field of a name that the API refuses', async () => {
+    const text = 'Username needs a character that people can see.'
+    const { user } = setUp({
+      routes: { 'PATCH /api/auth/me': { status: 400, body: { error: text } } },
+    })
+    const name = await screen.findByLabelText('Your name')
+    await user.clear(name)
+    await user.type(name, '\u2800{Enter}')
+
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'))
+    expect(name).toHaveAccessibleDescription(text)
+  })
+
   it('shows a taken email and a wrong password each at their own field', async () => {
     const { routes, user } = setUp({
       routes: {

@@ -36,7 +36,7 @@ export const ACTIONS = {
     label: 'Remove',
     danger: true,
     question: (name) =>
-      `Remove ${name} from the household? Their logs stay, but they leave the points list.`,
+      `Remove ${name} from the household? Their logs stay, but they leave the points list. The old invite link stops working.`,
     done: (name) => `Removed ${name} from the household.`,
     failed: (name) => `Could not remove ${name}.`,
     request: (id) => apiRequest(`/group/members/${id}`, { method: 'DELETE' }),

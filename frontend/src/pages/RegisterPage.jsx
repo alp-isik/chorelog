@@ -50,7 +50,7 @@ export default function RegisterPage() {
     try {
       await register(username.trim(), email, password)
     } catch (registerError) {
-      setError(accountProblem(registerError, ['email', 'password']))
+      setError(accountProblem(registerError, ['name', 'email', 'password']))
       setSending(false)
     }
   }

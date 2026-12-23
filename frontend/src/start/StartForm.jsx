@@ -2,7 +2,8 @@
 
 import { useId, useState } from 'react'
 import { apiRequest } from '../api/request'
-import { actionError, useActionError } from '../api/useActionError'
+import { useActionError } from '../api/useActionError'
+import { accountProblem } from '../auth/accountChecks'
 import CheckboxField from '../components/CheckboxField'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
@@ -44,7 +45,7 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
       if (createError.status === 400) {
         await onRefused()
       }
-      setError(actionError(createError))
+      setError(accountProblem(createError, ['name']))
       setSending(false)
     }
   }
