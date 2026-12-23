@@ -23,7 +23,7 @@ A family whiteboard on the fridge: marker ink on a pale board. In dark mode, the
 - **Icons** (`src/components/icons.jsx`) are one set: a line of 2 px, one icon per meaning. The weight of the icon stands in the middle of its button: measure it after a change.
 - **Cards** (`.card`) are for pages of small facts, like People. A page with one long list stays open.
 - **The header is 80 px high on every page**, so the logo and the button never move. The tabs have a word under each icon.
-- **The headings of Stats and People start level.** Chores has the name of the household over its heading and Points the podium beside it, so those two start lower.
+- **The headings of Stats and People start level.** Points has the podium beside it, so it starts lower. Chores starts right under the header: 4 usual chores must show on a phone of 390 x 844, also with the bars of its browser (about 660 px left).
 
 ## Pictures
 

@@ -14,7 +14,8 @@ export default function AppHeader({ withLogout = false, art = null }) {
   const { logout } = useAuth()
 
   return (
-    <header className="@container">
+    // z-20: in edit mode on Chores, the picture ends over the row under it.
+    <header className="@container relative z-20">
       <div className="flex min-h-[80px] flex-wrap items-center justify-between gap-2">
         {/* The name is in px, like the logo: with large text it would push the
           picture and the toggle onto another line. */}

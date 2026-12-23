@@ -173,7 +173,8 @@ describe('chore list', () => {
 
     await user.selectOptions(show, 'Bathroom')
     expect(show).toHaveDisplayValue('Bathroom')
-    expect(screen.getByText('Show: Bathroom')).toBeInTheDocument()
+    // The pick is the heading of the page.
+    expect(screen.getByText('Bathroom', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log Clean the shower' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Log Dishes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Kitchen' })).not.toBeInTheDocument()

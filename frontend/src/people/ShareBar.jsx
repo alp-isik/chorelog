@@ -5,13 +5,13 @@
 import { markOf } from './markOf'
 
 // shares: [{ person, amount }].
-export default function ShareBar({ shares, members }) {
+export default function ShareBar({ shares, members, className = 'mt-2' }) {
   const total = shares.reduce((sum, share) => sum + share.amount, 0)
 
   return (
     <span
       aria-hidden="true"
-      className="mt-2 flex h-4 divide-x-2 divide-current overflow-hidden rounded-full border-2 border-current"
+      className={`flex h-4 divide-x-2 divide-current overflow-hidden rounded-full border-2 border-current ${className}`}
     >
       {shares.map(({ person, amount }) => (
         <span

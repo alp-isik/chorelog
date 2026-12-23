@@ -76,10 +76,8 @@ function pointsRow(page, person) {
     .filter({ hasText: person.name })
 }
 
-// People is a tab, and the household's name on Chores opens it too.
 async function openPeople(page) {
-  await openTab(page, 'Chores')
-  await page.getByRole('link', { name: HOUSEHOLD_NAME }).click()
+  await openTab(page, 'People')
   await page.getByRole('heading', { level: 1, name: 'People' }).waitFor()
 }
 

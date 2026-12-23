@@ -83,10 +83,10 @@ async function openInvite(user) {
 }
 
 describe('the way to People', () => {
-  it('is its tab, and the household name on Chores', async () => {
+  it('is its tab', async () => {
     const { user } = setUp({ members: [mia, sam], path: '/' })
 
-    await user.click(await screen.findByRole('link', { name: 'Flat 4B' }))
+    await user.click(await screen.findByRole('link', { name: 'People' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'People' })).toHaveFocus()
     expect(document.title).toBe('People - ChoreLog')

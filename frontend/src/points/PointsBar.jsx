@@ -1,6 +1,6 @@
-// The points on the Chores page: one bar, split into each person's share, with
-// the names and points under it. The heading is a choice of the period, the
-// same one as on the Points page (pointsPeriod.js). A tap anywhere else on
+// The points on the Chores page: a choice of the period, the same one as on the Points page
+// (pointsPeriod.js), one bar next to it, split into each person's share, and the names and
+// points under it. A tap anywhere else on
 // the note opens that page: its link covers the whole note.
 
 import { useState } from 'react'
@@ -34,10 +34,11 @@ export default function PointsBar({
   return (
     <section
       aria-label="Points of everyone"
-      className="points-note rounded-lg px-4 pt-1 pb-3 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-marker"
+      className="points-note rounded-lg @container px-4 pt-1 pb-2 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-marker"
     >
       <span aria-hidden="true" className="note-pins" />
-      <div className="flex items-center justify-between gap-3 px-2">
+      {/* With large text, the bar goes onto its own line. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 pl-2">
         {/* z-1: over the link that covers the note. The focus outline is on the light paper
             also at night. */}
         <WordSelect
@@ -49,21 +50,24 @@ export default function PointsBar({
         >
           {NOTE_PERIODS[period]}
         </WordSelect>
+        <ShareBar
+          shares={shares}
+          members={members}
+          className="order-last basis-full @min-[15rem]:order-none @min-[15rem]:flex-1 @min-[15rem]:basis-0"
+        />
         <Link
           to="/points"
           aria-label="See all points"
-          className="after:absolute after:inset-0 focus-visible:outline-none"
+          className="ml-auto after:absolute after:inset-0 focus-visible:outline-none"
         >
           <ForwardIcon />
         </Link>
       </div>
 
-      <ShareBar shares={shares} members={members} />
-
       {/* One line, like the names that come after the first log, so nothing jumps. */}
-      {scorers.length === 0 && <p className="mt-2">{showTip ? <LogTip /> : 'No points yet.'}</p>}
+      {scorers.length === 0 && <p className="mt-1">{showTip ? <LogTip /> : 'No points yet.'}</p>}
       {scorers.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {scorers.map((member) => (
             <span key={member.id} className="flex max-w-full min-w-0 items-center gap-1.5">
               <PersonDot person={member} members={members} />

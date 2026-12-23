@@ -43,7 +43,7 @@ export default function ChoreList({
   const hasCategories = groups.length > 1 || groups[0].id !== 'none'
 
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mt-1 space-y-3">
       {showUsual && (
         <section>
           <CategoryHeading
@@ -57,7 +57,10 @@ export default function ChoreList({
       {!isStale &&
         shownGroups.map((group) => (
           <section key={group.id}>
-            {hasCategories && <CategoryHeading name={group.name} picture={group.picture} />}
+            {pickedGroup && <h2 className="sr-only">{group.name}</h2>}
+            {hasCategories && !pickedGroup && (
+              <CategoryHeading name={group.name} picture={group.picture} />
+            )}
             {!hasCategories && showUsual && <CategoryHeading name="All chores" />}
             <ChoreRows tasks={group.tasks} rowProps={rowProps} />
           </section>
@@ -89,7 +92,8 @@ function StaleChores({ tasks, rowProps }) {
   const tasksOf = (order) => order.map(({ id }) => tasks.find((task) => task.id === id))
   return (
     <section>
-      <h2 className="font-marker text-xl font-bold">Not done in a while</h2>
+      {/* On screen, the pick at the top of the page says it. */}
+      <h2 className="sr-only">Not done in a while</h2>
       {logged.length > 0 && <ChoreRows tasks={tasksOf(logged)} rowProps={rowProps} showLastDone />}
       {neverLogged.length > 0 && (
         <>

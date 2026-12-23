@@ -9,14 +9,17 @@ import { PencilIcon, PencilOffIcon } from './icons'
 // stays at the top of the screen, so the switch is never far. It takes the same height
 // in both modes, so nothing under it moves. With large text it wraps, and then it does not
 // stay: it would cover half of a small screen. The page around it is the @container.
-export function EditBar({ editing, children }) {
+// close: right under the header, with less room around it.
+export function EditBar({ editing, close = false, children }) {
+  const still = close ? 'mt-1 min-h-11' : 'mt-4 min-h-12'
+  const sticky = close ? 'mt-0 -mb-1 min-h-13 py-1' : 'mt-2 -mb-2 min-h-16 py-2'
   return (
     <div
-      className={
+      className={`flex flex-wrap items-center gap-2 ${
         editing
-          ? 'edit-tools sticky @max-[14rem]:static top-[env(safe-area-inset-top)] z-10 -mx-5 mt-2 -mb-2 flex min-h-16 flex-wrap items-center gap-2 bg-board bg-(image:--grain) px-5 py-2'
-          : 'mt-4 flex min-h-12 flex-wrap items-center gap-2'
-      }
+          ? `edit-tools sticky @max-[14rem]:static top-[env(safe-area-inset-top)] z-10 -mx-5 bg-board bg-(image:--grain) px-5 ${sticky}`
+          : still
+      }`}
     >
       {children}
     </div>

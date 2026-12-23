@@ -28,7 +28,6 @@ import { NoChoreMatches, NoChoresYet } from '../chores/NoChores'
 import { matchesSearch } from '../chores/search'
 import { useUsualChores } from '../chores/useUsualChores'
 import { FoldIcon } from '../components/icons'
-import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import { loggedText, removedText } from '../logbook/logMessages'
@@ -201,7 +200,7 @@ export default function ChoresPage() {
       return null
     }
     return (
-      <div className="mt-5">
+      <div className="mt-3">
         <Reloading on={points.changing}>
           <PointsBar
             members={points.data.members}
@@ -301,16 +300,8 @@ export default function ChoresPage() {
           )
         }
       />
-      {/* 44 px high for a finger, with the words where a line of text would be. The room in the
-          span keeps a name of two lines off the heading. */}
-      <PageLink to="/people" className="-mb-2">
-        <span className="block py-1.5">{user.group.name}</span>
-      </PageLink>
-      <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">
-        Chores
-      </h1>
-      {pointsContent()}
       <ListTools
+        heading={heading}
         tasks={tasks.data?.tasks ?? []}
         view={editing ? editView : view}
         onPickView={editing ? setEditView : setView}
@@ -323,6 +314,7 @@ export default function ChoresPage() {
         }}
         editMode={canEdit ? { isOn: editing, onToggle: toggleEditing, button: editSwitch } : null}
       />
+      {pointsContent()}
       {choresContent()}
     </main>
   )

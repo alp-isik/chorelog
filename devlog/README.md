@@ -6,7 +6,7 @@ What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
 - A wrong log is fixed in place: after a Remove, "Log it again" opens the sheet with the day and the dish filled in. A log goes at most 30 days back, so nobody changes a month that is long over.
 - Chores says who did what today ("3× today: Linn 2, Jonas 1"), and who won last month in the first 3 days of a new one. A dish says when it was last made.
-- Stats shows one month at a time, and a tap on the open Chores tab loads the list again.
+- Stats shows one month at a time, and a tap on the open Chores tab loads the list again. The top of Chores is smaller, so 4 usual chores show without a scroll.
 
 ![The dishes with their last day, a removed log and its sheet by day, one month on Stats by night](images/2026-12-23-log-again.webp)
 

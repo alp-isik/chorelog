@@ -19,7 +19,7 @@
   {
     "name": "Edit list",
     "path": "/admin",
-    "note": "Admins edit the chores and the points on the Chores page. \"Show\" has the archived ones. Members do not see it."
+    "note": "Admins edit the chores and the points on the Chores page. The heading picks the archived ones. Members do not see it."
   },
   {
     "name": "People",
