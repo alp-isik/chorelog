@@ -76,7 +76,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 
 | Method | Route | Who | What it does |
 | --- | --- | --- | --- |
-| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment` (at most 500 characters), `completedAt` (a moment with a time zone, at most 30 days back in the days of the household, not sent for now). `sameDay` in the answer is another log of that day, or `null`. With a random `requestId` (8 to 64 letters, digits, - or _), the same log sent again is one log, and the answer is the first one |
+| POST | `/api/tasks/:taskId/complete` | member | Log a chore: `selectedOptionId`, `quantity` (1 to 10), `comment` (at most 500 characters), `completedAt` (a moment with a time zone, at most 30 days back in the days of the household, not sent for now), or `secondsAgo` (a second try: how long ago the first tap was). `sameDay` in the answer is another log of that day, or `null`. With a random `requestId` (8 to 64 letters, digits, - or _), the same log sent again is one log, and the answer is the first one |
 | GET | `/api/tasks/:taskId/complete/:requestId` | member | Was my log saved? Your own log of the chore that was sent with this `requestId`, in the same answer. `completion` is `null` when there is none |
 | GET | `/api/completions?days=7` | member | The logs typed in during the last days (1 to 366). Without `days`: the newest 30 |
 | GET | `/api/completions/page` | member | The logs, page by page. `userId=2`: of one person. `period=month`, or only `from` and `to`: of those days |

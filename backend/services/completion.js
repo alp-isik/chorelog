@@ -96,11 +96,27 @@ function firstLogTime(timeZone) {
   return today.minus({ days: LOG_DAYS_BACK }).toJSDate()
 }
 
+const TOO_FAR_BACK = `You can log a chore at most ${LOG_DAYS_BACK} days back.`
+
+// The time of a log that was sent for now. secondsAgo: a second try says how long ago the first
+// tap was. Not a time: the clock of the phone can be wrong.
+function pickTapTime(secondsAgo, timeZone) {
+  const seconds = toWholeNumber(secondsAgo ?? 0)
+  if (seconds === null || seconds < 0) {
+    throw new AppError(400, 'The seconds since the tap must be a whole number, 0 or more.')
+  }
+  const date = new Date(Date.now() - seconds * 1000)
+  if (isNaN(date) || date < firstLogTime(timeZone)) {
+    throw new AppError(400, TOO_FAR_BACK)
+  }
+  return date
+}
+
 // Optional: set the time for a chore that is being logged late.
 // Not sent means now. An empty text or false is refused below.
-function pickCompletedAt(completedAt, timeZone) {
+function pickCompletedAt({ completedAt, secondsAgo }, timeZone) {
   if (completedAt === undefined || completedAt === null) {
-    return new Date()
+    return pickTapTime(secondsAgo, timeZone)
   }
 
   // The app always sends this shape, so only other API clients see it.
@@ -119,7 +135,7 @@ function pickCompletedAt(completedAt, timeZone) {
 
   const now = new Date()
   if (date < firstLogTime(timeZone)) {
-    throw new AppError(400, `You can log a chore at most ${LOG_DAYS_BACK} days back.`)
+    throw new AppError(400, TOO_FAR_BACK)
   }
   // The app sends no time for today, so this is a client whose clock runs more than 2 minutes
   // fast, or a day that has not started yet.
@@ -236,7 +252,7 @@ async function saveLog(currentUser, taskId, input) {
     selectedOptionId: pickOption(task, input.selectedOptionId)?.id ?? null,
     comment: pickComment(task, input.comment),
     quantity: pickQuantity(input.quantity),
-    completedAt: pickCompletedAt(input.completedAt, task.group.timeZone),
+    completedAt: pickCompletedAt(input, task.group.timeZone),
     requestId,
   })
 

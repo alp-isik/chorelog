@@ -146,6 +146,25 @@ describe('logging a completion', () => {
     expect(tenMinutesAhead.status).toBe(400)
   })
 
+  test('can say how long ago the tap was, for a second try', async () => {
+    const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
+    const before = Date.now()
+
+    const twoMinutes = await complete(admin, task, { secondsAgo: 120 })
+    const tooLong = await complete(admin, task, { secondsAgo: 40 * 24 * 60 * 60 })
+
+    expect(twoMinutes.status).toBe(201)
+    const stored = new Date(twoMinutes.body.completion.completedAt).getTime()
+    // MySQL keeps whole seconds.
+    expect(stored).toBeGreaterThanOrEqual(before - 121 * 1000)
+    expect(stored).toBeLessThanOrEqual(Date.now() - 120 * 1000)
+    expect(tooLong.body.error).toBe('You can log a chore at most 30 days back.')
+    for (const secondsAgo of [-60, 1.5, 'long', 1e300]) {
+      const res = await complete(admin, task, { secondsAgo })
+      expect(res.status).toBe(400)
+    }
+  })
+
   test('the time must be ISO text with a time zone, on a real day', async () => {
     const task = await createTask(admin, { name: 'Dates', basePoints: 1 })
 
