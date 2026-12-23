@@ -23,7 +23,8 @@ export default function PointsBar({
 }) {
   const scorers = members.filter((member) => member.points > 0)
   const isScorerOrYou = (member) => member.points > 0 || member.id === userId
-  const shares = scorers.map((member) => ({ person: member, amount: member.points }))
+  // Empty while the tip stands in the place of the names: a color with no name says nothing.
+  const shares = showTip ? [] : scorers.map((member) => ({ person: member, amount: member.points }))
 
   return (
     <section

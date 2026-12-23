@@ -57,6 +57,8 @@ function setUp({ mine = 0, mias = 0, longest = 0, logs = [] }) {
 }
 
 const findNote = () => screen.findByRole('region', { name: 'Points of everyone' })
+// The parts of the bar on the note: the only things there with a width of their own.
+const barParts = (note) => note.querySelectorAll('[style*="width"]')
 
 it('shows for an invited person in the place of the names, until the first log', async () => {
   const { user } = setUp({ mias: 24 })
@@ -71,6 +73,17 @@ it('shows for an invited person in the place of the names, until the first log',
   // Not in the page any more: a hidden tip would leave an empty line.
   expect(screen.queryByText(/to log a chore/)).not.toBeInTheDocument()
   expect(screen.getByText('You 4').closest('[aria-hidden="true"]')).toBeNull()
+})
+
+it('has an empty bar until the names of its parts are there', async () => {
+  const { user } = setUp({ mias: 24 })
+
+  const note = await findNote()
+  expect(barParts(note)).toHaveLength(0)
+
+  await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
+  await waitFor(() => expect(note).toHaveTextContent('Mia 24'))
+  expect(barParts(note)).toHaveLength(2)
 })
 
 it('gives its place to the names after the first log of the household', async () => {
