@@ -149,4 +149,4 @@ What changed and why, newest first. Open work is in the [plan](../PLAN.md).
 
 ---
 
-The long version, session by session, is in the git history: `git show f9e595c:devlog/README.md`.
+The long version, session by session, is in the git history: `git show e01034a:devlog/README.md`.
