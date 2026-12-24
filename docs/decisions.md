@@ -36,6 +36,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 ## Lists and dinner
 
 - **A list is for "pick one"**, like Push, Pull or Legs. Things that happen together are separate chores in one category.
+- **A chore with a list has one button too, and the names are in a sheet.** Buttons for each name on the row were tried: with 45 dishes that is a mess.
 - **Everyone adds names, admins change them.** A member never sets points. A chore with an open list can be logged without a name: who does not want to name the dish must still be able to log. A list that an admin made fixed needs a pick, because the pick is the point of it.
 - **A name follows the points of its kind or its chore until an admin gives it its own.** Else a change of the chore would leave the old points on every dish.
 - **The first name gives a chore a list. When the only name goes and nobody logged it, the list goes too:** the name was a mistake, and the chore logs with one tap again.
@@ -86,6 +87,7 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 
 - **React, plain JavaScript and `fetch`.** No TypeScript, axios or React Query: the app is small enough without them.
 - **MySQL, not SQLite:** the app locks single rows when two people change the same thing.
+- **MySQL counts the streaks, not the phone.** The phone needed every log ever made for it: 16 MB for two busy years, now 1 KB.
 - **Every moment is stored in UTC, and a day is the household's day.** So everyone sees the same scoreboard, also a member who travels.
 - **`uuid` stays at 11** (an npm override). From 12 on it is ES modules only, and Jest 30 can't load that through Sequelize.
 - **`sync({ alter: true })` is for development only.** A real deploy needs migrations ([plan](../PLAN.md)).
