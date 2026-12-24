@@ -24,7 +24,7 @@ The separate page to manage chores went away: admins now set them up in the list
 
 ## Fewer taps (December 22)
 
-This part came from trying the app with only a task card: start a home, join it, and log three things late at night. Twenty buttons that all said "Log" made the page loud, so a round check took their place. To fix a wrong log an hour later took 4 taps, and now 2.
+A test went through the app as somebody new would: start a home, join it, and log three things late at night. Twenty buttons that all said "Log" made the page loud, so a round check took their place. To fix a wrong log an hour later took 4 taps, and now 2.
 
 Dinner was the hardest list. After 8 dishes it was too long, so it now shows kinds first, such as Pasta and Pizza, with the dishes one tap deeper. Points became a race with a podium, streaks and prizes.
 
