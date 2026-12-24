@@ -52,7 +52,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | GET | `/api/group/streaks` | member | For each person: `streak` now, the `longest` ever, and the last 7 `days` |
 | GET | `/api/group/winners` | member | Who had the most points in each month that is over, newest first |
 | GET | `/api/stats?period=week` | member | How often each chore was done and by whom. `previous` has the total of the period before, up to the same moment, or is `null` with no older logs |
-| GET | `/api/stats/chores/:taskId?period=week` | member | One chore: how often each person did it and when last, the names that were picked, and the last 10 days |
+| GET | `/api/stats/chores/:taskId?period=week` | member | One chore: how often each person did it and when last, the names that were picked with how often each person picked them, and the last 10 days |
 
 ## Chores
 

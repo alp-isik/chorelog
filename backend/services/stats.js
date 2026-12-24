@@ -36,6 +36,12 @@ function sumTimes(rows, matches = () => true) {
   return rows.filter(matches).reduce((total, row) => total + row.times, 0)
 }
 
+// Who did the rows, and how often: [{ id, times }].
+function timesPerPerson(rows) {
+  const userIds = [...new Set(rows.map((row) => row.userId))].sort((a, b) => a - b)
+  return userIds.map((id) => ({ id, times: sumTimes(rows, (row) => row.userId === id) }))
+}
+
 function byTimesThenName(nameOf) {
   return (a, b) => b.times - a.times || nameOf(a).localeCompare(nameOf(b))
 }
@@ -73,9 +79,7 @@ async function statsForGroup(groupId, period = 'week', from = null, to = null) {
 
   const chores = tasks.map(({ id, name }) => {
     const rowsOfChore = rows.filter((row) => row.taskId === id)
-    const people = rowsOfChore.map((row) => ({ id: row.userId, times: row.times }))
-    people.sort((a, b) => a.id - b.id)
-    return { id, name, times: sumTimes(rowsOfChore), people }
+    return { id, name, times: sumTimes(rowsOfChore), people: timesPerPerson(rowsOfChore) }
   })
   chores.sort(byTimesThenName((chore) => chore.name))
 
@@ -107,12 +111,7 @@ async function lastDays(groupId, taskId, timeZone) {
     const rowsOfDay = rows.filter(
       (row) => DateTime.fromJSDate(row.completedAt, { zone: timeZone }).toISODate() === day,
     )
-    const userIds = [...new Set(rowsOfDay.map((row) => row.userId))].sort((a, b) => a - b)
-    const people = userIds.map((id) => ({
-      id,
-      times: sumTimes(rowsOfDay, (row) => row.userId === id),
-    }))
-    days.push({ day, people })
+    days.push({ day, people: timesPerPerson(rowsOfDay) })
   }
   return days
 }
@@ -129,17 +128,20 @@ async function lastLogs(groupId, taskId) {
   return new Map(rows.map((row) => [row.userId, new Date(row.lastLoggedAt)]))
 }
 
-// How often each option was picked, most first: [{ id, label, times }]. A kind counts
-// its dishes too, and has them as names in the same shape.
+// How often each option was picked and by whom, most first: [{ id, label, times, people }].
+// A kind counts its dishes too, and has them as names in the same shape.
 function optionTimes(options, rows) {
   const byParent = Map.groupBy(options, (option) => option.parentId)
+  const rowsByOption = Map.groupBy(rows, (row) => row.selectedOptionId)
   function countUnder(parentId) {
     return (byParent.get(parentId) ?? [])
       .map(({ id, label }) => {
+        const dishIds = (byParent.get(id) ?? []).map((dish) => dish.id)
+        const optionRows = [id, ...dishIds].flatMap((optionId) => rowsByOption.get(optionId) ?? [])
+        const people = timesPerPerson(optionRows)
+        const count = { id, label, times: sumTimes(optionRows), people }
         const names = countUnder(id)
-        const own = sumTimes(rows, (row) => row.selectedOptionId === id)
-        const times = own + sumTimes(names)
-        return names.length > 0 ? { id, label, times, names } : { id, label, times }
+        return names.length > 0 ? { ...count, names } : count
       })
       .filter((option) => option.times > 0)
       .sort(byTimesThenName((option) => option.label))

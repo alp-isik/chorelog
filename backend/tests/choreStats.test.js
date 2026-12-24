@@ -80,8 +80,16 @@ describe('the numbers of one chore', () => {
       },
     ])
     expect(res.body.options).toEqual([
-      { id: tacos.id, label: 'Tacos', times: 5 },
-      { id: pasta.id, label: 'Pasta', times: 3 },
+      {
+        id: tacos.id,
+        label: 'Tacos',
+        times: 5,
+        people: [
+          { id: owner.id, times: 1 },
+          { id: member.id, times: 4 },
+        ],
+      },
+      { id: pasta.id, label: 'Pasta', times: 3, people: [{ id: owner.id, times: 3 }] },
     ])
   })
 
@@ -170,6 +178,41 @@ describe('the numbers of one chore', () => {
       [member.id, 'Ada', true, 'orange', 0],
       [leaver.id, 'Leo', false, null, 1],
       [deleted.id, 'Deleted member', false, null, 2],
+    ])
+  })
+
+  test('says who picked a name, also someone who left, and leaves out a log without one', async () => {
+    const owner = await newUser('Mia')
+    const leaver = await newMemberOf(owner, 'Leo')
+    const gym = await createTask(owner, {
+      name: 'Gym',
+      hasOptions: true,
+      membersAddOptions: true,
+      options: [{ label: 'Push', points: 0 }],
+    })
+    const [push] = gym.options
+    await complete(owner, gym, { selectedOptionId: push.id })
+    await complete(leaver, gym, { selectedOptionId: push.id, quantity: 2 })
+    await complete(leaver, gym, {})
+    await as(leaver).post('/api/group/leave')
+
+    const res = await as(owner).get(`/api/stats/chores/${gym.id}?period=all`)
+
+    expect(res.body.times).toBe(4)
+    expect(res.body.people.map(({ id, times }) => ({ id, times }))).toEqual([
+      { id: owner.id, times: 1 },
+      { id: leaver.id, times: 3 },
+    ])
+    expect(res.body.options).toEqual([
+      {
+        id: push.id,
+        label: 'Push',
+        times: 3,
+        people: [
+          { id: owner.id, times: 1 },
+          { id: leaver.id, times: 2 },
+        ],
+      },
     ])
   })
 

@@ -437,35 +437,53 @@ describe('the numbers', () => {
     expect(listed.lastLoggedAt).toBe('2026-12-01T17:00:00.000Z')
   })
 
-  test('the page of the chore adds the dishes up per kind', async () => {
+  test('the page of the chore adds the dishes up per kind, and says who made them', async () => {
     const pasta = await named('Pasta')
     const carbonara = await addDish('Carbonara', 'Pasta')
     const lasagne = await addDish('Lasagne', 'Pasta')
     await addDish('Gnocchi', 'Pasta') // never made
     const pizza = await named('Pizza')
-    for (const [option, quantity] of [
-      [pasta, 2],
-      [carbonara, 1],
-      [lasagne, 3],
-      [pizza, 1],
+    for (const [user, option, quantity] of [
+      [member, pasta, 2],
+      [member, carbonara, 1],
+      [owner, lasagne, 3],
+      [member, lasagne, 1],
+      [member, pizza, 1],
     ]) {
-      await complete(member, dinner, { selectedOptionId: option.id, quantity })
+      await complete(user, dinner, { selectedOptionId: option.id, quantity })
     }
 
     const res = await as(owner).get(`/api/stats/chores/${dinner.id}?period=all`)
 
-    expect(res.body.times).toBe(7)
+    expect(res.body.times).toBe(8)
     expect(res.body.options).toEqual([
       {
         id: pasta.id,
         label: 'Pasta',
-        times: 6,
+        times: 7,
+        people: [
+          { id: owner.id, times: 3 },
+          { id: member.id, times: 4 },
+        ],
         names: [
-          { id: lasagne.id, label: 'Lasagne', times: 3 },
-          { id: carbonara.id, label: 'Carbonara', times: 1 },
+          {
+            id: lasagne.id,
+            label: 'Lasagne',
+            times: 4,
+            people: [
+              { id: owner.id, times: 3 },
+              { id: member.id, times: 1 },
+            ],
+          },
+          {
+            id: carbonara.id,
+            label: 'Carbonara',
+            times: 1,
+            people: [{ id: member.id, times: 1 }],
+          },
         ],
       },
-      { id: pizza.id, label: 'Pizza', times: 1 },
+      { id: pizza.id, label: 'Pizza', times: 1, people: [{ id: member.id, times: 1 }] },
     ])
   })
 })
