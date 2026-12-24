@@ -65,7 +65,7 @@ What every page uses, in `src/`:
 | `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a new chore that is never there twice (`postOnce.js`). |
 | `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, a tap on the open tab, the second tap. |
 | `auth/` | Who is logged in, the route guards, the roles, the checks for an email and a password. |
-| `people/` | A person's color and letters, the bar with each person's share, the buttons that pick a person. |
+| `people/` | A person's color and letters, the bar with each person's share, the line with each person's number, the buttons that pick a person. |
 | `period/` | The choice of a period. |
 | `time/` | Days and times in the household's time zone, also in words. |
 | `art/`, `assets/` | Drawings in code, and the painted pictures ([look.md](look.md)). |

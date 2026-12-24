@@ -30,7 +30,7 @@ Every feature, with its small rules. The short version is in the [README](../REA
 
 - **Every log, day by day**, of everyone or of one person, and of all months or one of them, in a row that swipes sideways. The pencil turns on edit mode: then the logs that you may remove show a trash can, which asks first. A wrong one of your own: remove it, tap "Log it again", and only change what was wrong. On the same day it keeps its time.
 - **See how often** each chore was done, with bars in the colors of the people. One line compares the total with the period before, up to the same moment.
-- **A page for each chore**, also from its name on Chores: your log of today with Undo, who did it last, the last 10 days, and for the period you pick: each person's share, what it was, and the logs.
+- **A page for each chore**, also from its name on Chores: your log of today with Undo, who did it last, the last 10 days, and for the period you pick: each person's share, what it was and who did it, and the logs. "Pasta 8×" has "Nora 5, Elias 3" under it, also for each dish, for Push, Pull and Legs, and for the logs with no name. When one person did it all, that line is not there.
 
 A period is always one of the same six: all time, this year, month or week, today, or any range of days.
 

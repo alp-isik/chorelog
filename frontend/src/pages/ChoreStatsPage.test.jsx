@@ -30,6 +30,11 @@ function person(id, username, isMember, lastLoggedAt, times) {
   return { id, username, isMember, lastLoggedAt, times }
 }
 
+// Who picked a name, as the API says it. by({ 1: 2 }): the person with id 1, 2 times.
+function by(timesOfPeople) {
+  return Object.entries(timesOfPeople).map(([id, times]) => ({ id: Number(id), times }))
+}
+
 // This week: Mia 3, Alp 1, Sam 1, Leo never. Yesterday both Alp and Mia. Sam
 // left the household: he did it 5 days ago. Ada left too, with no day here.
 function dinnerStats(changes = {}) {
@@ -54,8 +59,8 @@ function dinnerStats(changes = {}) {
       person(8, 'Ada', false, daysAgo(60), 0),
     ],
     options: [
-      { id: 41, label: 'Tacos', times: 4 },
-      { id: 40, label: 'Pasta', times: 1 },
+      { id: 41, label: 'Tacos', times: 4, people: by({ 1: 1, 2: 3 }) },
+      { id: 40, label: 'Pasta', times: 1, people: by({ 7: 1 }) },
     ],
     days,
     ...changes,
@@ -275,7 +280,7 @@ describe('last done', () => {
 })
 
 describe('how often', () => {
-  it('shows the share of each person and the options, most first', async () => {
+  it('shows the share of each person, and what it was with who did it, most first', async () => {
     setUp()
 
     const section = await sectionOf('How often')
@@ -292,48 +297,84 @@ describe('how often', () => {
       '1 time',
     ])
     expect(shown(within(section).getByRole('list', { name: 'What it was' }))).toEqual([
-      'Tacos4×',
-      'Pasta1×',
+      // Sam did all of the pasta: his name says it, with no second number.
+      'Tacos4×Mia 3You 1',
+      'Pasta1×Sam',
     ])
     expect(within(section).queryByText(/\d times,/)).not.toBeInTheDocument()
     expect(within(section).queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
   })
 
   it('counts the logs without a pick as "Not named", after the named ones', async () => {
-    // 7 logs, 5 of them with a name.
-    setUp({ stats: dinnerStats({ times: 7 }) })
+    // 8 logs, 5 of them with a name: of the other 3, 2 are of Alp and 1 is of Sam.
+    const people = [
+      person(1, 'Alp', true, daysAgo(1), 3),
+      person(2, 'Mia', true, daysAgo(1), 3),
+      person(7, 'Sam', false, daysAgo(5), 2),
+    ]
+    setUp({ stats: dinnerStats({ times: 8, people }) })
+
+    expect(shown(await screen.findByRole('list', { name: 'What it was' }))).toEqual([
+      'Tacos4×Mia 3You 1',
+      'Pasta1×Sam',
+      'Not named3×You 2Sam 1',
+    ])
+  })
+
+  it('does not say who did each name when one person did it all', async () => {
+    const people = [
+      person(1, 'Alp', true, daysAgo(1), 5),
+      person(2, 'Mia', true, daysAgo(60), 0),
+      person(7, 'Sam', false, daysAgo(60), 0),
+    ]
+    const options = [{ id: 41, label: 'Tacos', times: 4, people: by({ 1: 4 }) }]
+    setUp({ stats: dinnerStats({ people, options }) })
 
     expect(shown(await screen.findByRole('list', { name: 'What it was' }))).toEqual([
       'Tacos4×',
-      'Pasta1×',
-      'Not named2×',
+      'Not named1×',
     ])
   })
 
   it('shows a kind as one line, and a tap shows its dishes', async () => {
     const names = [
-      { id: 50, label: 'Carbonara', times: 2 },
-      { id: 51, label: 'Lasagne', times: 1 },
+      { id: 50, label: 'Carbonara', times: 2, people: by({ 1: 1, 2: 1 }) },
+      { id: 51, label: 'Lasagne', times: 1, people: by({ 2: 1 }) },
     ]
     const options = [
-      { id: 40, label: 'Pasta', times: 4, names },
-      { id: 41, label: 'Takeaway', times: 1 },
+      { id: 40, label: 'Pasta', times: 4, people: by({ 1: 1, 2: 3 }), names },
+      { id: 41, label: 'Takeaway', times: 1, people: by({ 7: 1 }) },
     ]
     const { user } = setUp({ stats: dinnerStats({ options }) })
 
     const list = await screen.findByRole('list', { name: 'What it was' })
     expect(within(list).queryByText('Carbonara')).not.toBeVisible()
     expect(within(list).queryByRole('button', { name: /Takeaway/ })).not.toBeInTheDocument()
-    await user.click(within(list).getByRole('button', { name: 'Pasta 4 times' }))
+    const pasta = within(list).getByRole('button', { name: /^Pasta 4 times: ?Mia 3, ?You 1$/ })
+    await user.click(pasta)
 
-    // 4 logs: 2 and 1 with a dish, so 1 without.
+    // 4 logs: 2 and 1 with a dish, so 1 without. As often: by name, Alp before Mia.
+    expect(shown(within(list).getByRole('list', { name: 'Pasta' }))).toEqual([
+      'Carbonara2×You 1Mia 1',
+      'Lasagne1×Mia',
+      'No dish named1×Mia',
+    ])
+    await user.click(pasta)
+    expect(within(list).queryByText('Carbonara')).not.toBeVisible()
+  })
+
+  it('says it once for a kind that one person made', async () => {
+    const names = [{ id: 50, label: 'Carbonara', times: 2, people: by({ 2: 2 }) }]
+    const options = [{ id: 40, label: 'Pasta', times: 3, people: by({ 2: 3 }), names }]
+    const { user } = setUp({ stats: dinnerStats({ options }) })
+
+    const list = await screen.findByRole('list', { name: 'What it was' })
+    await user.click(within(list).getByRole('button', { name: /^Pasta 3 times: ?Mia$/ }))
+
     expect(shown(within(list).getByRole('list', { name: 'Pasta' }))).toEqual([
       'Carbonara2×',
-      'Lasagne1×',
       'No dish named1×',
     ])
-    await user.click(within(list).getByRole('button', { name: 'Pasta 4 times' }))
-    expect(within(list).queryByText('Carbonara')).not.toBeVisible()
   })
 
   it('shows 5 of 45 options first, then all', async () => {
@@ -341,6 +382,7 @@ describe('how often', () => {
       id: index + 1,
       label: `Dish ${index + 1}`,
       times: 45 - index,
+      people: by({ 2: 45 - index }),
     }))
     // Each log has a name: 45 + 44 + ... + 1 = 1035.
     const { user } = setUp({ stats: dinnerStats({ options, times: 1035 }) })

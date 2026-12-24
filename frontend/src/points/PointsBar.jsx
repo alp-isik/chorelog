@@ -5,7 +5,7 @@
 import { Link } from 'react-router'
 import { ForwardIcon, MoreIcon, TickIcon } from '../components/icons'
 import WordSelect from '../components/WordSelect'
-import PersonDot from '../people/PersonDot'
+import PeopleNumbers from '../people/PeopleNumbers'
 import ShareBar from '../people/ShareBar'
 import './points-note.css'
 import { NOTE_PERIODS } from './pointsPeriod'
@@ -22,8 +22,9 @@ export default function PointsBar({
 }) {
   const scorers = members.filter((member) => member.points > 0)
   const isScorerOrYou = (member) => member.points > 0 || member.id === userId
+  const numbersOf = (people) => people.map((person) => ({ person, amount: person.points }))
   // Empty while the tip stands in the place of the names: a color with no name says nothing.
-  const shares = showTip ? [] : scorers.map((member) => ({ person: member, amount: member.points }))
+  const shares = showTip ? [] : numbersOf(scorers)
 
   return (
     <section
@@ -63,35 +64,26 @@ export default function PointsBar({
             <LogTip />
           </p>
           <div aria-hidden="true" className="invisible [grid-area:1/1]">
-            <Names people={members.filter(isScorerOrYou)} members={members} userId={userId} />
+            <PeopleNumbers
+              numbers={numbersOf(members.filter(isScorerOrYou))}
+              members={members}
+              userId={userId}
+            />
           </div>
         </div>
       )}
       {!showTip && scorers.length === 0 && <p className="mt-1">No points yet.</p>}
       {!showTip && scorers.length > 0 && (
-        <div className="mt-1">
-          <Names people={scorers} members={members} userId={userId} />
-        </div>
+        <PeopleNumbers
+          numbers={numbersOf(scorers)}
+          members={members}
+          userId={userId}
+          className="mt-1"
+        />
       )}
       {/* The link that covers the note opens Points, with all past winners. */}
       {winnerText && <p className="mt-1 font-bold break-words">{winnerText}</p>}
     </section>
-  )
-}
-
-// "Linn 8  You 2", each with their color.
-function Names({ people, members, userId }) {
-  return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1">
-      {people.map((person) => (
-        <span key={person.id} className="flex max-w-full min-w-0 items-center gap-1.5">
-          <PersonDot person={person} members={members} />
-          <span className="min-w-0 break-words">
-            {person.id === userId ? 'You' : person.username} {person.points}
-          </span>
-        </span>
-      ))}
-    </p>
   )
 }
 
