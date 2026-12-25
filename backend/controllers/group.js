@@ -71,7 +71,7 @@ async function pickColor(req, res) {
 
 // POST /api/group/leave
 async function leaveGroup(req, res) {
-  await memberService.leaveGroup(req.user)
+  await memberService.leaveGroup(req.user, req.body)
 
   res.json({ message: 'You have left the household.' })
 }

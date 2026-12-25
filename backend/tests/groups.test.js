@@ -10,7 +10,7 @@ const {
   completeLongAgo,
   fakeClock,
 } = require('./helpers')
-const { sequelize, User, Group, TaskCompletion } = require('../models')
+const { sequelize, User, Group, Category, Task, TaskOption, TaskCompletion } = require('../models')
 
 async function me(user) {
   return (await as(user).get('/api/auth/me')).body.user
@@ -18,6 +18,11 @@ async function me(user) {
 
 function join(user, inviteCode) {
   return as(user).post('/api/group/join').send({ inviteCode })
+}
+
+// The last one says that they know it deletes the household.
+function leaveForGood(user) {
+  return as(user).post('/api/group/leave').send({ deletesHousehold: true })
 }
 
 function setRole(owner, member, role) {
@@ -290,7 +295,7 @@ describe('joining a household', () => {
     const nameBehind = (code) => request(app).get(`/api/group/invite/${encodeURIComponent(code)}`)
 
     expect((await nameBehind(newCode)).status).toBe(200)
-    await as(owner).post('/api/group/leave')
+    await leaveForGood(owner)
 
     for (const code of [oldCode, newCode, 'ZZZZZZZZ', '%', 'null', '<img src=x>']) {
       const res = await nameBehind(code)
@@ -370,22 +375,161 @@ describe('leaving a household', () => {
     const owner = await newUser()
     await newMemberOf(owner)
 
-    const res = await as(owner).post('/api/group/leave')
+    const res = await leaveForGood(owner)
 
     expect(res.status).toBe(400)
     expect((await me(owner)).role).toBe('owner')
   })
 
-  test('the last one out closes it: the old code stops working', async () => {
-    const owner = await newUser()
-    const stranger = await newAccount()
+  // How much of a household the database still holds.
+  async function rowsOf(groupId, taskIds) {
+    return {
+      households: await Group.count({ where: { id: groupId } }),
+      categories: await Category.count({ where: { groupId } }),
+      chores: await Task.count({ where: { id: taskIds } }),
+      names: await TaskOption.count({ where: { taskId: taskIds } }),
+      logs: await TaskCompletion.count({ where: { taskId: taskIds } }),
+    }
+  }
+  const NOTHING = { households: 0, categories: 0, chores: 0, names: 0, logs: 0 }
 
-    const res = await as(owner).post('/api/group/leave')
-    const joinClosed = await join(stranger, owner.inviteCode)
+  test('the last one out deletes it, with its chores, lists, logs and notes, also those of who left before', async () => {
+    const owner = await newAccount()
+    const created = await as(owner)
+      .post('/api/group')
+      .send({ name: 'Home', timeZone: 'Europe/Oslo', starterChores: true })
+    owner.groupId = created.body.group.id
+    owner.inviteCode = created.body.group.inviteCode
+    const member = await newMemberOf(owner)
+    const { tasks } = (await as(owner).get('/api/tasks')).body
+    const dinner = tasks.find((task) => task.name === 'Make dinner')
+    await as(member).post(`/api/tasks/${dinner.id}/options`).send({ label: 'Köfte' })
+    await complete(owner, dinner, { comment: 'With rice' })
+    await complete(member, dinner)
+    const taskIds = tasks.map((task) => task.id)
+    await as(member).post('/api/group/leave')
+
+    // Someone is still in it: nothing goes.
+    expect(await rowsOf(owner.groupId, taskIds)).toMatchObject({ households: 1, logs: 2 })
+
+    const stranger = await newAccount()
+    const res = await leaveForGood(owner)
 
     expect(res.status).toBe(200)
-    expect(joinClosed.status).toBe(404)
+    expect(await rowsOf(owner.groupId, taskIds)).toEqual(NOTHING)
+    expect((await join(stranger, owner.inviteCode)).status).toBe(404)
+    // Both people keep their account.
+    expect(await me(owner)).toMatchObject({ groupId: null, role: null, group: null })
+    expect((await me(member)).id).toBe(member.id)
   })
+
+  test('it takes nothing of another household, also not the logs of the same person there', async () => {
+    const owner = await newUser()
+    const mover = await newMemberOf(owner)
+    const oldTask = await createTask(owner, { name: 'Dishes', basePoints: 1 })
+    await complete(mover, oldTask)
+    await as(mover).post('/api/group/leave')
+    const created = await as(mover).post('/api/group').send({ name: 'New', starterChores: true })
+
+    expect((await leaveForGood(mover)).status).toBe(200)
+
+    expect(await Group.count({ where: { id: created.body.group.id } })).toBe(0)
+    expect(await rowsOf(owner.groupId, [oldTask.id])).toMatchObject({ households: 1, logs: 1 })
+  })
+
+  test('someone who is the last one only since a moment is told first, and nothing goes', async () => {
+    const owner = await newUser()
+    const member = await newMemberOf(owner)
+    await as(owner).post(`/api/group/members/${member.id}/make-owner`)
+    await as(owner).post('/api/group/leave')
+
+    const leave = await as(member).post('/api/group/leave')
+    const deleted = await as(member)
+      .delete('/api/auth/me')
+      .send({ currentPassword: member.password })
+
+    for (const res of [leave, deleted]) {
+      expect(res.status).toBe(409)
+      expect(res.body.error).toBe(
+        "You are the last one in tester's home now. Nothing is deleted yet.",
+      )
+    }
+    expect(await me(member)).toMatchObject({ groupId: owner.groupId, role: 'owner' })
+    expect((await leaveForGood(member)).status).toBe(200)
+  })
+
+  test('two people who leave at the same moment: the owner waits for the member, and nothing stays halfway', async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const owner = await newUser()
+      const member = await newMemberOf(owner)
+      const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
+      await complete(member, task)
+
+      const [ownerLeft, memberLeft] = await Promise.all([
+        leaveForGood(owner),
+        as(member).post('/api/group/leave'),
+      ])
+
+      expect(memberLeft.status).toBe(200)
+      expect([200, 400]).toContain(ownerLeft.status)
+      const left = await rowsOf(owner.groupId, [task.id])
+      if (ownerLeft.status === 200) {
+        expect(left).toEqual(NOTHING)
+      } else {
+        expect(left).toMatchObject({ households: 1, logs: 1 })
+        expect((await me(owner)).role).toBe('owner')
+      }
+    }
+  })
+
+  test('at the moment of anything else in another tab, it works, and no answer is an error of the server', async () => {
+    const others = {
+      leave: (owner) => leaveForGood(owner),
+      log: (owner, task) => complete(owner, task),
+      'a new chore': (owner) => as(owner).post('/api/tasks').send({ name: 'Late', basePoints: 1 }),
+      'an edit': (owner, task) => as(owner).patch(`/api/tasks/${task.id}`).send({ basePoints: 2 }),
+      'a new category': (owner) => as(owner).post('/api/categories').send({ name: 'Late' }),
+      'a category that goes': (owner, task, category) =>
+        as(owner).delete(`/api/categories/${category.id}`),
+      'a new color': (owner) => as(owner).patch('/api/group/my-color').send({ color: 'pink' }),
+      'a new name': (owner) => as(owner).patch('/api/auth/me').send({ username: 'Işık' }),
+      household: (owner) => as(owner).get('/api/group'),
+      points: (owner) => as(owner).get('/api/group/points'),
+      streaks: (owner) => as(owner).get('/api/group/streaks'),
+      winners: (owner) => as(owner).get('/api/group/winners'),
+      stats: (owner) => as(owner).get('/api/stats'),
+      logs: (owner) => as(owner).get('/api/completions/page'),
+    }
+    for (const [name, other] of Object.entries(others)) {
+      for (let round = 0; round < 6; round += 1) {
+        const owner = await newUser()
+        const { category } = (await as(owner).post('/api/categories').send({ name: 'Kitchen' }))
+          .body
+        const task = await createTask(owner, {
+          name: 'Dishes',
+          basePoints: 1,
+          categoryId: category.id,
+        })
+        await complete(owner, task)
+
+        const [left, ...answers] = await Promise.all([
+          leaveForGood(owner),
+          other(owner, task, category),
+          other(owner, task, category),
+          other(owner, task, category),
+        ])
+
+        // A second leave can come first: then this one finds nothing to leave.
+        const leaves =
+          name === 'leave' ? [left, ...answers].map((res) => res.status) : [left.status]
+        expect({ name, leaves }).toEqual({ name, leaves: expect.arrayContaining([200]) })
+        for (const { status, body } of answers) {
+          expect({ name, status: status < 500, body }).toEqual({ name, status: true, body })
+        }
+        expect(await rowsOf(owner.groupId, [task.id])).toEqual(NOTHING)
+      }
+    }
+  }, 60_000)
 
   test('an owner who leaves alone while someone joins never leaves a household without an owner', async () => {
     for (let round = 0; round < 10; round += 1) {
@@ -393,13 +537,13 @@ describe('leaving a household', () => {
       const joiner = await newAccount()
 
       const [leave, joined] = await Promise.all([
-        as(owner).post('/api/group/leave'),
+        leaveForGood(owner),
         join(joiner, owner.inviteCode),
       ])
       const members = await User.findAll({ where: { groupId: owner.groupId } })
 
       // Either the join came first (the owner can't leave), or the leave
-      // came first (the household is closed). Never an error.
+      // came first (the household is gone). Never an error.
       expect([200, 400]).toContain(leave.status)
       expect([200, 404]).toContain(joined.status)
       const owners = members.filter((m) => m.role === 'owner')
@@ -408,12 +552,12 @@ describe('leaving a household', () => {
   })
 })
 
-test('a closed household never gets a working code again, even with a new code at the same moment', async () => {
+test('a deleted household never comes back, even with a new code at the same moment', async () => {
   for (let round = 0; round < 10; round += 1) {
     const owner = await newUser()
 
     const [leave, renew] = await Promise.all([
-      as(owner).post('/api/group/leave'),
+      leaveForGood(owner),
       as(owner).post('/api/group/invite-code'),
     ])
     const stranger = await newAccount()
@@ -652,7 +796,7 @@ describe('roles', () => {
     const member = await newMemberOf(owner)
 
     const res = await as(owner).post(`/api/group/members/${member.id}/make-owner`)
-    const leave = await as(owner).post('/api/group/leave')
+    const leave = await leaveForGood(owner)
 
     expect(res.status).toBe(200)
     expect((await me(member)).role).toBe('owner')

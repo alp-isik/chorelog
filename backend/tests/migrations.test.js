@@ -2,6 +2,9 @@ const mysql = require('mysql2/promise')
 const mysqlAuthOptions = require('../config/mysqlAuth')
 
 const FIRST = '2026-12-25-first-tables.js'
+const REMOVE_EMPTY = '2026-12-25-remove-empty-households.js'
+const TRIALS = '2026-12-25-trial-households.js'
+const ALL = [FIRST, REMOVE_EMPTY, TRIALS]
 // Each test has its own database. The names are only used here.
 const PREFIX = 'chorelog_test_tables_'
 const databases = []
@@ -90,7 +93,7 @@ test('the migrations make the tables that the models describe', async () => {
 test('a second start runs nothing again', async () => {
   const database = await newDatabase('twice')
 
-  expect(await startOn(database).migrate()).toEqual([FIRST])
+  expect(await startOn(database).migrate()).toEqual(ALL)
   expect(await startOn(database).migrate()).toEqual([])
 })
 
@@ -98,16 +101,55 @@ test('a database from before the migrations keeps its rows, and the first one co
   const database = await newDatabase('old')
   const { sequelize, migrate, Group, User } = startOn(database)
   await sequelize.sync({ alter: true })
-  const group = await Group.create({ name: 'Old home', timeZone: 'Europe/Oslo' })
+  const now = await structureOf(database)
+  // A later migration adds it.
+  await server.query(`ALTER TABLE ${database}.\`groups\` DROP COLUMN trialEndsAt`)
+  const fields = ['name', 'inviteCode', 'timeZone']
+  const home = (name, inviteCode = null) =>
+    Group.create({ name, inviteCode, timeZone: 'Europe/Oslo' }, { fields })
+  const group = await home('Old home')
   const person = { username: 'Nora', email: 'nora@test.com', passwordHash: 'x', groupId: group.id }
   await User.create(person)
-  const before = await structureOf(database)
 
-  expect(await migrate()).toEqual([FIRST])
+  expect(await migrate()).toEqual(ALL)
 
-  expect(await structureOf(database)).toEqual(before)
+  expect(await structureOf(database)).toEqual(now)
   expect(await User.count({ where: { username: 'Nora', groupId: group.id } })).toBe(1)
   expect(await migrate()).toEqual([])
+})
+
+test('only the households that nobody is in and nobody can join go away, with their chores and logs', async () => {
+  const database = await newDatabase('empty')
+  const { migrate, Group, User, Task, TaskCompletion } = startOn(database)
+  await migrate()
+  const home = (name, inviteCode = null) => Group.create({ name, inviteCode })
+  const person = (name, groupId, isActive = true) =>
+    User.create({ username: name, email: `${name}@test.com`, passwordHash: 'x', groupId, isActive })
+  const [empty, withPerson, withDeleted, withCode] = [
+    await home('Empty'),
+    await home('With a person'),
+    await home('With a deleted person'),
+    await home('With a code', 'BCDFGHJK'),
+  ]
+  const nora = await person('nora', withPerson.id)
+  await person('elias', withDeleted.id, false)
+  for (const { id } of [empty, withPerson, withDeleted, withCode]) {
+    const task = await Task.create({ name: 'Dishes', basePoints: 1, groupId: id })
+    await TaskCompletion.create({ taskId: task.id, userId: nora.id, comment: 'A note' })
+  }
+
+  await server.query(`DELETE FROM ${database}.migrations WHERE name = ?`, [REMOVE_EMPTY])
+  expect(await migrate()).toEqual([REMOVE_EMPTY])
+
+  const left = await Group.findAll({ order: ['id'] })
+  expect(left.map(({ name }) => name)).toEqual([
+    'With a person',
+    'With a deleted person',
+    'With a code',
+  ])
+  expect(await Task.count()).toBe(3)
+  expect(await TaskCompletion.count()).toBe(3)
+  expect(await User.count()).toBe(2)
 })
 
 test('two starts at the same moment run each migration once', async () => {
@@ -115,7 +157,7 @@ test('two starts at the same moment run each migration once', async () => {
 
   const ran = await Promise.all([startOn(database).migrate(), startOn(database).migrate()])
 
-  expect(ran.flat()).toEqual([FIRST])
+  expect(ran.flat()).toEqual(ALL)
 })
 
 test('a migration that fails halfway says which one, and runs again at the next start', async () => {
@@ -126,7 +168,7 @@ test('a migration that fails halfway says which one, and runs again at the next 
   await expect(startOn(database).migrate()).rejects.toThrow(`Migration ${FIRST} (up) failed`)
 
   await server.query(`DROP TABLE ${database}.\`groups\``)
-  expect(await startOn(database).migrate()).toEqual([FIRST])
+  expect(await startOn(database).migrate()).toEqual(ALL)
 })
 
 test('a table without a column of its model stops the start', async () => {

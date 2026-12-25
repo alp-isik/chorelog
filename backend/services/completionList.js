@@ -2,11 +2,12 @@
 // and the pages of a household, a person or a chore.
 
 const { Op } = require('sequelize')
-const { Group, Task, TaskCompletion, User } = require('../models')
+const { Task, TaskCompletion, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
 const { countTimes } = require('./countTimes')
+const { findGroup } = require('./findGroup')
 const { householdDay } = require('./householdDays')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { optionWithKind, withPoints } = require('./points')
@@ -92,7 +93,7 @@ async function inPeriod(groupId, { period, from, to }) {
   if (asked === 'all') {
     return {}
   }
-  const { timeZone } = await Group.findByPk(groupId, { attributes: ['timeZone'] })
+  const { timeZone } = await findGroup(groupId, { attributes: ['timeZone'] })
   return completedAtWhere(readPeriod(asked, from, to, timeZone))
 }
 
@@ -127,7 +128,7 @@ async function pageForGroup(groupId, query) {
 
 // The months that have logs, newest first, for the pick on Stats: ["2026-12", "2026-11"].
 async function monthsWithLogs(groupId) {
-  const { timeZone } = await Group.findByPk(groupId, { attributes: ['timeZone'] })
+  const { timeZone } = await findGroup(groupId, { attributes: ['timeZone'] })
   const rows = await countTimes(groupId, {}, [await householdDay(groupId, timeZone, 'month')])
   return rows.map((row) => row.month).sort((a, b) => b.localeCompare(a))
 }

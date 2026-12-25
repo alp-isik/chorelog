@@ -4,9 +4,10 @@
 
 const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskOption, TaskCompletion, Category, User, Group } = require('../models')
+const { Task, TaskOption, TaskCompletion, Category, User } = require('../models')
 const { shownPerson } = require('../utils/shownPerson')
 const { countTimes } = require('./countTimes')
+const { findGroup } = require('./findGroup')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { findInGroup } = require('./task')
 
@@ -63,7 +64,7 @@ async function hasLogsBefore(groupId, since) {
 async function statsForGroup(groupId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to)
 
-  const group = await Group.findByPk(groupId)
+  const group = await findGroup(groupId)
   const current = readPeriod(period, from, to, group.timeZone)
   const canCompare = current.since !== null && (await hasLogsBefore(groupId, current.since))
   const previous = canCompare ? previousPeriod(period, current, new Date(), group.timeZone) : null
@@ -157,7 +158,7 @@ async function statsForTask(groupId, taskId, period = 'week', from = null, to = 
   checkPeriod(period, from, to)
 
   const [group, task] = await Promise.all([
-    Group.findByPk(groupId),
+    findGroup(groupId),
     findInGroup(taskId, groupId, {
       include: [
         { model: TaskOption, as: 'options' },

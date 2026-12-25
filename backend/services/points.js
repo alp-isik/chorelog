@@ -1,12 +1,13 @@
 // The points of a log, the points of each person in a period, and the chores that gave a
 // person the most.
 
-const { Task, TaskOption, User, Group } = require('../models')
+const { Task, TaskOption, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { logPoints } = require('../utils/logPoints')
 const { NOT_IN_HOUSEHOLD } = require('../utils/roles')
 const { parseId } = require('../utils/wholeNumber')
 const { countTimes } = require('./countTimes')
+const { findGroup } = require('./findGroup')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 
 const TOP_CHORES = 3
@@ -106,7 +107,7 @@ async function pointsPerMember(groupId, period = 'week', from = null, to = null)
   checkPeriod(period, from, to)
 
   const [group, members] = await Promise.all([
-    Group.findByPk(groupId),
+    findGroup(groupId),
     User.findAll({
       where: { groupId, isActive: true },
       attributes: ['id', 'username', 'role', 'color'],
@@ -142,7 +143,7 @@ async function topChores(groupId, userId, period = 'week', from = null, to = nul
   checkPeriod(period, from, to)
 
   const [group, member] = await Promise.all([
-    Group.findByPk(groupId),
+    findGroup(groupId),
     User.findOne({ where: { id: parseId(userId), groupId, isActive: true }, attributes: ['id'] }),
   ])
   if (!member) {

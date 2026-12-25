@@ -1,5 +1,5 @@
-// The delete warning in the settings: what stays in the household
-// when the account is gone. The delete itself is in
+// The delete warning in the settings: what stays in the household when the account is gone, or
+// that the household goes too. The delete itself is in
 // src/pages/SettingsPage.test.jsx.
 
 import { screen } from '@testing-library/react'
@@ -8,7 +8,8 @@ import { expect, it } from 'vitest'
 import { markLogin } from '../api/request'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
-it('says that the logs keep their points and show "Deleted member"', async () => {
+// members: everyone in the household. Opens the form.
+async function openDelete(members) {
   markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
@@ -19,17 +20,29 @@ it('says that the logs keep their points and show "Deleted member"', async () =>
           name: 'Flat 4B',
           timeZone: 'Europe/Oslo',
           inviteCode: null,
-          members: [{ id: 1, username: 'Alp', role: 'member' }],
+          members,
         },
       },
     },
   })
   renderApp('/people/settings')
-  const user = userEvent.setup()
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }))
+}
 
-  await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+const alp = { id: 1, username: 'Alp', role: 'member' }
+
+it('says that the logs keep their points and show "Deleted member"', async () => {
+  await openDelete([alp, { id: 2, username: 'Mia', role: 'owner' }])
 
   expect(screen.getByLabelText('Current password')).toHaveAccessibleDescription(
     /Your logs and their points stay there, under the name "Deleted member"\./,
   )
+})
+
+it('tells the last one that the household is deleted for good', async () => {
+  await openDelete([alp])
+
+  const field = screen.getByLabelText('Current password')
+  expect(field).toHaveAccessibleDescription(/Flat 4B is deleted for good, with all its chores/)
+  expect(field).not.toHaveAccessibleDescription(/Deleted member/)
 })

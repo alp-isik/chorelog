@@ -9,6 +9,7 @@ const { newInviteCode } = require('../utils/inviteCode')
 const { isAdminRole } = require('../utils/roles')
 const { addChoreList } = require('./choreList')
 const { takenColors } = require('./colors')
+const { findGroup } = require('./findGroup')
 const { lockAsAdmin, lockGroup, lockSelf } = require('./groupLocks')
 
 function requireText(value, label) {
@@ -19,7 +20,7 @@ function requireText(value, label) {
 
 async function getGroup(currentUser) {
   const [group, members] = await Promise.all([
-    Group.findByPk(currentUser.groupId),
+    findGroup(currentUser.groupId),
     User.findAll({
       where: { groupId: currentUser.groupId, isActive: true },
       attributes: ['id', 'username', 'role', 'color'],
@@ -115,13 +116,13 @@ async function joinGroup(currentUser, inviteCode) {
   requireText(inviteCode, 'The invite code')
   // Find the id first, then lock by id like every other change does.
   // Locking through the invite code index instead deadlocked with a leave
-  // that closes the household at the same moment.
+  // of the last person at the same moment.
   const found = await findByInviteCode(inviteCode)
 
   return sequelize.transaction(async (t) => {
     const group = await lockGroup(found.id, t)
-    // Read again under the lock: the code may have changed or been closed.
-    if (group.inviteCode !== found.inviteCode) {
+    // Read again under the lock: the code may have changed, or the household is gone.
+    if (group?.inviteCode !== found.inviteCode) {
       throw new AppError(404, NO_SUCH_CODE)
     }
 

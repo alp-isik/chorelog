@@ -4,7 +4,7 @@ const { Op } = require('sequelize')
 const { sequelize, User } = require('../models')
 const { PERSON_COLORS } = require('../data/personColors')
 const AppError = require('../utils/AppError')
-const { lockGroup, lockActor } = require('./groupLocks')
+const { lockOwnGroup, lockActor } = require('./groupLocks')
 
 // Read it after lockGroup, so no one else comes in or picks a color meanwhile.
 async function takenColors(groupId, transaction) {
@@ -24,7 +24,7 @@ async function pickColor(currentUser, color) {
   }
 
   return sequelize.transaction(async (t) => {
-    const group = await lockGroup(currentUser.groupId, t)
+    const group = await lockOwnGroup(currentUser, t)
     const user = await lockActor(currentUser, group.id, t)
     // Nothing changes: the pick was sent twice, or this person shares the color in a
     // household of more than 8.

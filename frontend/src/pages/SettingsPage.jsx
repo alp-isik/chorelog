@@ -39,6 +39,12 @@ export default function SettingsPage() {
     showBriefly(message)
   }
 
+  // A leave or a delete that was refused: the people or the role can be others by now.
+  async function reloadPeople() {
+    household.reload()
+    await refreshUser()
+  }
+
   async function saveUsername(username) {
     await apiRequest('/auth/me', { method: 'PATCH', body: { username } })
     tellSaved(youHeading, `Saved ${username}.`)
@@ -83,7 +89,7 @@ export default function SettingsPage() {
         <LogOutButtons />
         {!household.error && (
           <div className={members ? undefined : 'invisible'}>
-            <DeleteAccountSection members={members} />
+            <DeleteAccountSection members={members} onRefused={reloadPeople} />
           </div>
         )}
       </section>
@@ -100,7 +106,7 @@ export default function SettingsPage() {
           <LoadFailed error={household.error} onRetry={household.reload} />
         ) : (
           <div className={members ? undefined : 'invisible'}>
-            <LeaveSection members={members} />
+            <LeaveSection members={members} onRefused={reloadPeople} />
           </div>
         )}
       </section>

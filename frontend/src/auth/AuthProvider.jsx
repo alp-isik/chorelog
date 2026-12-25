@@ -218,10 +218,11 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // After it, the user has no household, and the guards open the start page.
-  async function leaveHousehold() {
+  // After it, the user has no household, and the guards open the start page. deletesHousehold: the
+  // last one has read that it is deleted.
+  async function leaveHousehold(deletesHousehold) {
     leaving.current = true
-    await apiRequest('/group/leave', { method: 'POST' })
+    await apiRequest('/group/leave', { method: 'POST', body: { deletesHousehold } })
     await refreshUser()
   }
 

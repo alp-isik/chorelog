@@ -484,7 +484,7 @@ describe('delete account, in no household', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(getLogin()).toBeNull()
     expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
-      { currentPassword: 'my-pass-123' },
+      { currentPassword: 'my-pass-123', deletesHousehold: false },
     ])
   })
 

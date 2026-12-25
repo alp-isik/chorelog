@@ -1,15 +1,15 @@
 // Delete your account, with the current password: a row in the settings, and a
 // quiet link on /start for someone in no household. It leaves the household
 // first. An owner with others must hand it over first, on People:
-// then this section says so. The logs stay in the household. After it, the app
-// logs out.
+// then this section says so. The logs stay in the household, or go with it when this is the last
+// person in it. After it, the app logs out.
 
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { accountProblem, checkCurrentPassword } from '../auth/accountChecks'
-import { mustHandOver } from '../auth/roles'
+import { deletedText, isLastOne, mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
@@ -17,8 +17,9 @@ import { TrashIcon } from '../components/icons'
 import PageLink from '../components/PageLink'
 import ErrorMessage from '../messages/ErrorMessage'
 
-// members: everyone in the household, or undefined while they load. Not used without one.
-export default function DeleteAccountSection({ members }) {
+// members: everyone in the household, or undefined while they load. onRefused loads them again, as in
+// LeaveSection. Both are not used without a household.
+export default function DeleteAccountSection({ members, onRefused }) {
   const { user, endSession } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
@@ -39,14 +40,20 @@ export default function DeleteAccountSection({ members }) {
   const check = () => checkCurrentPassword(current)
 
   async function handleSubmit() {
-    return save(
+    const deleted = await save(
       async () => {
-        await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
+        await apiRequest('/auth/me', {
+          method: 'DELETE',
+          body: { currentPassword: current, deletesHousehold: isLastOne(members) },
+        })
         endSession()
       },
       'Could not delete your account.',
       (deleteError) => accountProblem(deleteError, ['current']),
     )
+    if (!deleted) {
+      await onRefused?.()
+    }
   }
 
   if (mustHandOver(user, members)) {
@@ -93,6 +100,15 @@ export default function DeleteAccountSection({ members }) {
   // In the settings, it is a part of "You".
   const Heading = user.group ? 'h3' : 'h2'
 
+  let warning =
+    'Your account closes for good. Your logs in a household you left stay there, under the name "Deleted member".'
+  if (user.group) {
+    warning = `Your account closes for good, and you leave ${user.group.name}. Your logs and their points stay there, under the name "Deleted member".`
+  }
+  if (isLastOne(members)) {
+    warning = `Your account closes for good. ${deletedText(user.group.name)}`
+  }
+
   return (
     <section className={`card ${user.group ? 'mt-4' : 'mt-8'}`}>
       <Heading className="font-marker text-xl font-bold">Delete account</Heading>
@@ -104,10 +120,7 @@ export default function DeleteAccountSection({ members }) {
         className="mt-3 space-y-4"
       >
         <p id={warningId} className="break-words">
-          {user.group
-            ? `Your account closes for good, and you leave ${user.group.name}. Your logs and their points stay there, under the name "Deleted member".`
-            : 'Your account closes for good. Your logs in a household you left stay there, under the name "Deleted member".'}{' '}
-          Your email is removed, so you can sign up with it again.
+          {warning} Your email is removed, so you can sign up with it again.
         </p>
         <FormField
           label="Current password"

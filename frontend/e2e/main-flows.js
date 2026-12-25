@@ -11,7 +11,7 @@
 // It opens the app from the API, as on the live site, so the security headers count too. For
 // another address than http://localhost:3000, set APP_URL.
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
-// The app archives a deleted account, so each run leaves 2 archived accounts and a closed household.
+// The app archives a deleted account, so each run leaves 2 archived accounts, and no household.
 // The API allows 10 new accounts per address in 15 minutes, so run it at most 5 times in that time.
 
 import assert from 'node:assert/strict'
@@ -105,10 +105,12 @@ function logButton(page) {
   return page.getByRole('button', { name: `Log ${CHORE}` }).first()
 }
 
-async function deleteAccount(page) {
+// warning: a part of what the person reads before the press.
+async function deleteAccount(page, warning) {
   await openTab(page, 'People')
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Delete account' }).click()
+  await page.getByText(warning).waitFor()
   await page.getByLabel('Current password').fill(PASSWORD)
   await waitOutSecondTap(page)
   await page.getByRole('button', { name: 'Delete my account' }).click()
@@ -133,7 +135,7 @@ async function deleteLeftAccount(person) {
   const deleted = await fetch(baseURL + '/api/auth/me', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json', Cookie: cookieOf(login) },
-    body: JSON.stringify({ currentPassword: PASSWORD }),
+    body: JSON.stringify({ currentPassword: PASSWORD, deletesHousehold: true }),
   })
   if (!deleted.ok) {
     console.warn(`Could not delete ${person.email}: ${deleted.status}`)
@@ -592,9 +594,9 @@ step('no script can read the login, and Log out ends it at the API too', async (
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {
-  // The owner is the last to go, so the household closes with them.
-  await deleteAccount(memberPage)
-  await deleteAccount(ownerPage)
+  // The owner is the last to go, so the household is deleted with them.
+  await deleteAccount(memberPage, `you leave ${HOUSEHOLD_NAME}`)
+  await deleteAccount(ownerPage, `${HOUSEHOLD_NAME} is deleted for good`)
 
   await sendLogIn(ownerPage, OWNER)
   await ownerPage.getByRole('alert').filter({ hasText: 'Wrong email or password.' }).waitFor()

@@ -2,12 +2,13 @@
 
 const { Op, ForeignKeyConstraintError, UniqueConstraintError } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskOption, TaskCompletion, Group } = require('../models')
+const { Task, TaskOption, TaskCompletion } = require('../models')
 const AppError = require('../utils/AppError')
 const { MAX_QUANTITY } = require('../utils/logPoints')
 const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { completionIncludes, toResponse } = require('./completionList')
+const { findGroup } = require('./findGroup')
 const { isRealDay, readPeriod, completedAtWhere } = require('./period')
 const { groupInclude } = require('./task')
 
@@ -197,7 +198,7 @@ async function writeLog(fields) {
 // zone, or null: the app says "Mia did it too, at 18:20". The last one by
 // someone else, else the person's own last one.
 async function findSameDayLog(groupId, completion) {
-  const group = await Group.findByPk(groupId)
+  const group = await findGroup(groupId)
   const day = DateTime.fromJSDate(completion.completedAt, { zone: group.timeZone }).toISODate()
   const others = await TaskCompletion.findAll({
     where: {

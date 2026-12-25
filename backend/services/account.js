@@ -85,7 +85,7 @@ async function login({ email, password }) {
 async function getAccount(userId) {
   return User.findByPk(userId, {
     attributes: ['id', 'username', 'email', 'role', 'color', 'groupId'],
-    include: [{ model: Group, as: 'group', attributes: ['id', 'name', 'timeZone'] }],
+    include: [{ model: Group, as: 'group', attributes: ['id', 'name', 'timeZone', 'trialEndsAt'] }],
   })
 }
 
@@ -113,7 +113,7 @@ async function lockWithPassword(userId, currentPassword, transaction) {
 
   const user = await User.scope('withPassword').findByPk(userId, { lock: true, transaction })
   // Deleted after the token check, by a request at the same moment.
-  if (!user.isActive) {
+  if (!user?.isActive) {
     throw new AppError(401, 'Invalid or expired token.')
   }
   const matches = await bcrypt.compare(currentPassword, user.passwordHash)
@@ -176,13 +176,13 @@ function deletedAccountEmail(userId) {
 // household, under the name "Deleted member", and the token stops working.
 // It leaves the household first, by the rules of a leave, so an owner with
 // others must hand it over first.
-async function deleteAccount(currentUser, currentPassword) {
+async function deleteAccount(currentUser, { currentPassword, deletesHousehold }) {
   // The leave, the password check and the archive together: all happen, or
   // none, so a wrong password undoes the leave. The password is checked
   // after the household lock, in the lock order of every household change.
   await sequelize.transaction(async (transaction) => {
     if (currentUser.groupId) {
-      await leaveInTransaction(currentUser, transaction)
+      await leaveInTransaction(currentUser, deletesHousehold, transaction)
     } else {
       // A create or join may have put the user in a household since
       // verifyToken. Under the lock, that shows.

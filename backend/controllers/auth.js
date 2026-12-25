@@ -72,7 +72,7 @@ async function changeEmail(req, res) {
 
 // DELETE /api/auth/me
 async function deleteMe(req, res) {
-  await accountService.deleteAccount(req.user, req.body.currentPassword)
+  await accountService.deleteAccount(req.user, req.body)
 
   clearLoginCookie(req, res)
   res.status(204).end()

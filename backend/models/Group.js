@@ -9,8 +9,10 @@ const Group = sequelize.define(
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: nameField('name', 'Household name', 50),
-    // null when the household is closed: the last person has left.
+    // null in a trial: nobody can join it.
     inviteCode: { type: DataTypes.STRING(8), allowNull: true },
+    // Only for a trial (services/trial.js): when it is deleted. null for a real household.
+    trialEndsAt: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
     // Decides when "today" and "this week" start for the household,
     // so everyone sees the same scoreboard, also when one of them travels.
     timeZone: {

@@ -3,8 +3,9 @@
 // logs on each read, so a removed log takes its day back.
 
 const { DateTime } = require('luxon')
-const { Group, User } = require('../models')
+const { User } = require('../models')
 const { countTimes } = require('./countTimes')
+const { findGroup } = require('./findGroup')
 const { householdDay } = require('./householdDays')
 
 const LAST_DAYS = 7
@@ -54,7 +55,7 @@ function lastDays(today, days) {
 // Only the logs in this household count, so a new household is a fresh start.
 async function streaksPerMember(groupId) {
   const [group, members] = await Promise.all([
-    Group.findByPk(groupId),
+    findGroup(groupId),
     User.findAll({
       where: { groupId, isActive: true },
       attributes: ['id'],

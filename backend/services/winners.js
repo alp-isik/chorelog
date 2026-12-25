@@ -2,8 +2,9 @@
 // has more than one winner. The points are the ones the logs are worth now, as everywhere.
 
 const { Op } = require('sequelize')
-const { User, Group } = require('../models')
+const { User } = require('../models')
 const { shownPerson } = require('../utils/shownPerson')
+const { findGroup } = require('./findGroup')
 const { householdDay } = require('./householdDays')
 const { readPeriod } = require('./period')
 const { countPoints } = require('./points')
@@ -19,7 +20,7 @@ function bestOf(month, pointsOfPeople) {
 // The newest month first. A month in which nobody got points has no winner and is left out.
 // Someone who left the household still counts.
 async function winnersPerMonth(groupId) {
-  const { timeZone } = await Group.findByPk(groupId)
+  const { timeZone } = await findGroup(groupId)
   const thisMonth = readPeriod('month', null, null, timeZone)
   const rows = await countPoints(groupId, { completedAt: { [Op.lt]: thisMonth.since } }, [
     'userId',

@@ -11,7 +11,7 @@ export function isAdmin(user) {
 // leave or delete their account. The last one out may go. While the members load
 // (undefined), an owner counts as one with others.
 export function mustHandOver(user, members) {
-  if (user.role === 'owner' && members?.length !== 1) {
+  if (user.role === 'owner' && !isLastOne(members)) {
     return true
   }
   return false
@@ -25,6 +25,17 @@ export function adminNames(members = []) {
     return 'an admin'
   }
   return new Intl.ListFormat('en', { type: 'disjunction' }).format(names)
+}
+
+// The last one in the household takes it along: it is deleted when they leave or delete their
+// account. False while the members load.
+export function isLastOne(members) {
+  return members?.length === 1
+}
+
+// What goes with the last one, for the question before it.
+export function deletedText(householdName) {
+  return `You are the last one here, so ${householdName} is deleted for good, with all its chores, logs and notes. Nobody can bring it back.`
 }
 
 export const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', member: 'Member' }

@@ -27,7 +27,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | PATCH | `/api/auth/email` | logged in | `email` and `currentPassword` |
 | POST | `/api/auth/logout` | anyone | Log out this phone: takes the cookie away |
 | POST | `/api/auth/logout-everywhere` | logged in | Every login of the account stops working |
-| DELETE | `/api/auth/me` | logged in | Delete my account: `currentPassword`. The logs stay, under "Deleted member" |
+| DELETE | `/api/auth/me` | logged in | Delete my account: `currentPassword`. The logs stay, under "Deleted member". For the last one in a household, the same as a leave: `deletesHousehold: true` |
 
 ## Household
 
@@ -40,7 +40,7 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | PATCH | `/api/group` | admin | Change the `name` or the `timeZone` |
 | POST | `/api/group/invite-code` | admin | Make a new code. The old one stops working |
 | PATCH | `/api/group/my-color` | member | Pick my `color`: `blue`, `green`, `yellow`, `orange`, `pink`, `purple`, `teal` or `brown`. 409 when someone has it |
-| POST | `/api/group/leave` | member | Leave. An owner with others hands over first |
+| POST | `/api/group/leave` | member | Leave. An owner with others hands over first. The last one deletes the household with it, and sends `deletesHousehold: true`: else 409, and nothing changes |
 | DELETE | `/api/group/members/:id` | admin | Remove a member. Only the owner removes an admin. The invite code changes too: `GET /api/group` has the new one |
 | PATCH | `/api/group/members/:id/role` | owner | `role`: `admin` or `member` |
 | POST | `/api/group/members/:id/make-owner` | owner | Hand over the household |

@@ -34,7 +34,7 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 The services by topic:
 
 - **The account:** `account.js`.
-- **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`).
+- **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`), and reading its row, which can be gone (`findGroup.js`).
 - **Chores:** `task.js`, the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
 - **Logs:** saving and removing one (`completion.js`), the lists of them (`completionList.js`), the last log of each chore (`lastLogs.js`).
 - **Numbers:** points (`points.js`), streaks (`streaks.js`), past winners (`winners.js`), how often (`stats.js`). MySQL adds up the amounts (`countTimes.js`), so years of logs never leave the database. A year becomes a few thousand sums.

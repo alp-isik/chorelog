@@ -302,7 +302,7 @@ describe('you', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(getLogin()).toBeNull()
     expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
-      { currentPassword: 'my-pass-123' },
+      { currentPassword: 'my-pass-123', deletesHousehold: false },
     ])
   })
 
@@ -456,15 +456,44 @@ describe('leaving the household', () => {
     expect(screen.queryByRole('button', { name: 'Leave household' })).not.toBeInTheDocument()
   })
 
-  it('warns the last one that the household closes', async () => {
-    const { user } = setUp({
+  it('tells the last one that the household is deleted for good, and then deletes it', async () => {
+    const { routes, fetchMock, user } = setUp({
       role: 'owner',
       members: [{ id: 1, username: 'Alp', role: 'owner' }],
+      routes: { 'POST /api/group/leave': { body: { message: 'You have left the household.' } } },
     })
 
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
 
-    expect(screen.getByText(/You are the last one here/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /^Leave Flat 4B\? You are the last one here, so Flat 4B is deleted for good, with all its chores, logs and notes/,
+      ),
+    ).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([])
+    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, groupId: null, group: null } } }
+    await user.click(screen.getByRole('button', { name: 'Leave and delete it' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([{ deletesHousehold: true }])
+  })
+
+  it('a member who just became the last one reads the other question before anything is deleted', async () => {
+    const { routes, fetchMock, user } = setUp({ members: [mia, alp] })
+    await user.click(await screen.findByRole('button', { name: 'Leave household' }))
+    const last = { ...alp, role: 'owner' }
+    routes['POST /api/group/leave'] = {
+      status: 409,
+      body: { error: 'You are the last one in Flat 4B now. Nothing is deleted yet.' },
+    }
+    routes['GET /api/group'] = { body: { group: { ...alpInFlat.group, members: [last] } } }
+    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'owner' } } }
+
+    await user.click(screen.getByRole('button', { name: 'Leave household' }))
+
+    expect(await findMessage('alert', 'Nothing is deleted yet.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Leave and delete it' })).toBeInTheDocument()
+    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([{ deletesHousehold: false }])
   })
 
   it('clears the error of a failed leave on "Cancel"', async () => {

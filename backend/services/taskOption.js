@@ -13,7 +13,7 @@ const { isAdminRole } = require('../utils/roles')
 const { toWholeNumber } = require('../utils/wholeNumber')
 const { checkListLength, checkRoomForNames } = require('./choreLimits')
 const { findOther, hasKinds, isKind, kindForLabel, kindOf, moveUnder } = require('./dinnerKinds')
-const { lockActor, lockAsAdmin, lockGroup } = require('./groupLocks')
+const { lockActor, lockAsAdmin, lockOwnGroup } = require('./groupLocks')
 const { optionPoints, pointsFields, toOptionResponse } = require('./points')
 const { findInGroup } = require('./task')
 
@@ -124,7 +124,7 @@ function bringBack(user, task, option, kind, points, options) {
 async function addOption(currentUser, taskId, input) {
   const { points, parentId } = input
   return sequelize.transaction(async (t) => {
-    const group = await lockGroup(currentUser.groupId, t)
+    const group = await lockOwnGroup(currentUser, t)
     const actor = await lockActor(currentUser, group.id, t, t.LOCK.SHARE)
     const task = await findInGroup(taskId, group.id, { transaction: t })
     // A phone can still show a chore that an admin archived a moment ago.

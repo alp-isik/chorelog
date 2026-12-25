@@ -1,27 +1,30 @@
 // Leave the household, in the settings. An owner with others in the household must hand
-// it over first, on People. The last one out closes it.
+// it over first, on People. The last one out deletes it, and reads that first.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useSave } from '../api/useSave'
-import { mustHandOver } from '../auth/roles'
+import { deletedText, isLastOne, mustHandOver } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
 import { ForwardIcon } from '../components/icons'
 import PageLink from '../components/PageLink'
 import ErrorMessage from '../messages/ErrorMessage'
 
-// members: everyone in the household, or undefined while they load.
-export default function LeaveSection({ members }) {
+// members: everyone in the household, or undefined while they load. onRefused loads them again: the
+// API refuses a leave that would delete the household when the question did not say so.
+export default function LeaveSection({ members, onRefused }) {
   const { user, leaveHousehold } = useAuth()
   const { name } = user.group
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const leaveButton = useRef(null)
-  const isLastOne = members?.length === 1
 
-  function handleLeave() {
-    return save(leaveHousehold, `Could not leave ${name}.`)
+  async function handleLeave() {
+    const left = await save(() => leaveHousehold(isLastOne(members)), `Could not leave ${name}.`)
+    if (!left) {
+      await onRefused()
+    }
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.
@@ -46,15 +49,17 @@ export default function LeaveSection({ members }) {
   }
 
   let question = `Leave ${name}? Your logs stay, but you leave the points list.`
-  if (isLastOne) {
-    question = `You are the last one here. Leave, and ${name} closes: nobody can join it again.`
+  let confirmLabel = 'Leave household'
+  if (isLastOne(members)) {
+    question = `Leave ${name}? ${deletedText(name)}`
+    confirmLabel = 'Leave and delete it'
   }
 
   return (
     <section className={`card mt-4 pt-[4px] ${confirming ? '' : 'pb-[4px]'}`}>
       {confirming ? (
         <ConfirmStep
-          confirmLabel="Leave household"
+          confirmLabel={confirmLabel}
           danger
           onConfirm={handleLeave}
           onCancel={cancelLeave}

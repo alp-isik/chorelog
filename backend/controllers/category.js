@@ -1,9 +1,10 @@
-const { Category } = require('../models')
+const { sequelize, Category } = require('../models')
+const { lockAsAdmin } = require('../services/groupLocks')
 const AppError = require('../utils/AppError')
 
 // Throws a 404 when the category is not there, or is in another group.
-async function findInGroup(id, groupId) {
-  const category = await Category.findOne({ where: { id, groupId } })
+async function findInGroup(id, groupId, transaction) {
+  const category = await Category.findOne({ where: { id, groupId }, transaction })
   if (!category) {
     throw new AppError(404, 'This category is gone already.')
   }
@@ -50,11 +51,15 @@ async function updateCategory(req, res) {
 }
 
 // DELETE /api/categories/:id
-// Admin only. Tasks in the category become uncategorized.
+// Admin only. Tasks in the category become uncategorized: under the household lock, or it deadlocks
+// with the last person who leaves and takes both along.
 async function deleteCategory(req, res) {
-  const category = await findInGroup(req.params.id, req.user.groupId)
-
-  await category.destroy()
+  const category = await sequelize.transaction(async (transaction) => {
+    const { group } = await lockAsAdmin(req.user, transaction)
+    const category = await findInGroup(req.params.id, group.id, transaction)
+    await category.destroy({ transaction })
+    return category
+  })
 
   res.json({ message: `"${category.name}" has been deleted.` })
 }

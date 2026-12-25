@@ -39,7 +39,7 @@ A period is always one of the same six: all time, this year, month or week, toda
 - **You on top**, with one of 8 colors. It is yours in the points, the bars and the logs.
 - **Everyone at home with their role.** A tap on a person opens what you can do, right under the name. The owner makes admins and hands the household over. Admins remove members, and then the invite code changes by itself.
 - **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
-- **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. Without a household, the account can be deleted on the page to start or join one.
+- **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. When the last person goes, the household is deleted with all its logs, and the app says so before. Without a household, the account can be deleted on the page to start or join one.
 
 ## Setting up the chores (admins)
 

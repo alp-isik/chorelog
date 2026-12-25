@@ -3,7 +3,13 @@
 
 const { User, Group } = require('../models')
 const AppError = require('../utils/AppError')
-const { isAdminRole, ADMIN_ONLY, OWNER_ONLY, NOT_IN_HOUSEHOLD } = require('../utils/roles')
+const {
+  isAdminRole,
+  ADMIN_ONLY,
+  OWNER_ONLY,
+  NOT_IN_HOUSEHOLD,
+  NOT_ANY_MORE,
+} = require('../utils/roles')
 
 // Every change to who is in a household, or to their role, starts by
 // locking the household's row (SELECT ... FOR UPDATE). Two changes to the
@@ -12,8 +18,18 @@ const { isAdminRole, ADMIN_ONLY, OWNER_ONLY, NOT_IN_HOUSEHOLD } = require('../ut
 // moment someone joins, and the household would be left without an owner.
 // A change to a chore or to its options does too (services/task.js and
 // services/taskOption.js).
+// null when the household is gone: the last person just left it.
 async function lockGroup(groupId, transaction) {
   return Group.findByPk(groupId, { lock: true, transaction })
+}
+
+// The household of the user who sends the request.
+async function lockOwnGroup(currentUser, transaction) {
+  const group = await lockGroup(currentUser.groupId, transaction)
+  if (!group) {
+    throw new AppError(403, NOT_ANY_MORE)
+  }
+  return group
 }
 
 // The user who sends the request, read again under the lock: another
@@ -27,28 +43,27 @@ async function lockActor(currentUser, groupId, transaction, lock = transaction.L
     transaction,
   })
   if (!actor) {
-    throw new AppError(403, 'You are no longer in this household.')
+    throw new AppError(403, NOT_ANY_MORE)
   }
   return actor
 }
 
 // The user who sends the request, read again under a lock, for a change that
 // needs no household: a create, a join, a new name. A delete of the account at
-// the same moment may have closed it since verifyToken.
+// the same moment may have closed it since verifyToken. No row: the account of a trial that is over.
 async function lockSelf(currentUser, transaction) {
   const user = await User.findByPk(currentUser.id, { lock: true, transaction })
-  if (!user.isActive) {
+  if (!user?.isActive) {
     throw new AppError(401, 'Invalid or expired token.')
   }
   return user
 }
 
 // Locks the household and checks that the user is still an admin of it.
-// If a leave closed it a moment ago, the user is gone and gets 403, so a
-// closed household never gets a working code again. The lock on the user is shared
+// The lock on the user is shared
 // (lockActor), so a change that writes the admin's own row can't start here.
 async function lockAsAdmin(currentUser, transaction) {
-  const group = await lockGroup(currentUser.groupId, transaction)
+  const group = await lockOwnGroup(currentUser, transaction)
   const actor = await lockActor(currentUser, group.id, transaction, transaction.LOCK.SHARE)
   if (!isAdminRole(actor.role)) {
     throw new AppError(403, ADMIN_ONLY)
@@ -57,7 +72,7 @@ async function lockAsAdmin(currentUser, transaction) {
 }
 
 async function lockAsOwner(currentUser, transaction) {
-  const group = await lockGroup(currentUser.groupId, transaction)
+  const group = await lockOwnGroup(currentUser, transaction)
   const actor = await lockActor(currentUser, group.id, transaction)
   if (actor.role !== 'owner') {
     throw new AppError(403, OWNER_ONLY)
@@ -77,4 +92,12 @@ async function lockMember(targetId, groupId, transaction) {
   return member
 }
 
-module.exports = { lockGroup, lockActor, lockSelf, lockAsAdmin, lockAsOwner, lockMember }
+module.exports = {
+  lockGroup,
+  lockOwnGroup,
+  lockActor,
+  lockSelf,
+  lockAsAdmin,
+  lockAsOwner,
+  lockMember,
+}

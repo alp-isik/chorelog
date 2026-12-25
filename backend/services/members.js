@@ -4,7 +4,7 @@ const { sequelize, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { newInviteCode } = require('../utils/inviteCode')
 const { parseId } = require('../utils/wholeNumber')
-const { lockGroup, lockActor, lockAsAdmin, lockAsOwner, lockMember } = require('./groupLocks')
+const { lockOwnGroup, lockActor, lockAsAdmin, lockAsOwner, lockMember } = require('./groupLocks')
 
 function takeOutOfGroup(user, transaction) {
   user.groupId = null
@@ -13,15 +13,17 @@ function takeOutOfGroup(user, transaction) {
 }
 
 // The owner must hand the household to someone first, unless they are
-// the last one in it. The last one out closes it: the invite code stops
-// working, so nobody can join an empty household. Its history is kept.
-async function leaveGroup(currentUser) {
-  return sequelize.transaction((t) => leaveInTransaction(currentUser, t))
+// the last one in it. The last one out deletes it, with everything in it:
+// nobody could open it any more.
+async function leaveGroup(currentUser, { deletesHousehold }) {
+  return sequelize.transaction((t) => leaveInTransaction(currentUser, deletesHousehold, t))
 }
 
-// The steps of a leave, in a transaction the caller runs.
-async function leaveInTransaction(currentUser, t) {
-  const group = await lockGroup(currentUser.groupId, t)
+// The steps of a leave, in a transaction the caller runs. deletesHousehold: true says that the
+// person knows it. A member who looks at "Your logs stay" can be the last one a second later: the
+// owner made them the owner and left.
+async function leaveInTransaction(currentUser, deletesHousehold, t) {
+  const group = await lockOwnGroup(currentUser, t)
   const user = await lockActor(currentUser, group.id, t)
 
   const memberCount = await User.count({
@@ -34,8 +36,11 @@ async function leaveInTransaction(currentUser, t) {
   }
 
   if (memberCount === 1) {
-    group.inviteCode = null
-    await group.save({ transaction: t })
+    if (deletesHousehold !== true) {
+      throw new AppError(409, `You are the last one in ${group.name} now. Nothing is deleted yet.`)
+    }
+    // The database takes the rest along: categories, chores, lists, logs and notes (models/index.js).
+    await group.destroy({ transaction: t })
   }
 
   await takeOutOfGroup(user, t)
@@ -62,8 +67,11 @@ async function removeMember(currentUser, targetUserId) {
     }
 
     await takeOutOfGroup(member, t)
-    group.inviteCode = newInviteCode()
-    await group.save({ transaction: t })
+    // A trial never has a code (trial.js).
+    if (group.trialEndsAt === null) {
+      group.inviteCode = newInviteCode()
+      await group.save({ transaction: t })
+    }
     return member
   })
 }

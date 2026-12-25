@@ -10,7 +10,7 @@ const {
   complete,
 } = require('./helpers')
 const groupService = require('../services/group')
-const { User } = require('../models')
+const { User, Group, TaskCompletion } = require('../models')
 
 describe('register', () => {
   test('creates an account that is in no household yet', async () => {
@@ -532,7 +532,7 @@ describe('changing the email', () => {
 
 describe('deleting the account', () => {
   function deleteAccount(user, currentPassword) {
-    return as(user).delete('/api/auth/me').send({ currentPassword })
+    return as(user).delete('/api/auth/me').send({ currentPassword, deletesHousehold: true })
   }
 
   test("a member's account is gone: no login, off the points list, the logs stay", async () => {
@@ -626,15 +626,24 @@ describe('deleting the account', () => {
     expect(again.body.user.id).not.toBe(user.id)
   })
 
-  test('the last one in a household closes it, like a leave', async () => {
+  test('the last one in a household deletes it too, like a leave', async () => {
     const owner = await newUser()
+    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
+    await complete(owner, task, { comment: 'A note' })
     const stranger = await newAccount()
 
+    const wrong = await deleteAccount(owner, 'nope-nope')
+    const logsAfterWrong = await TaskCompletion.count({ where: { taskId: task.id } })
     const res = await deleteAccount(owner, owner.password)
     const join = await as(stranger).post('/api/group/join').send({ inviteCode: owner.inviteCode })
 
+    // The password is checked after the leave, and a wrong one takes the delete back.
+    expect(wrong.status).toBe(400)
+    expect(logsAfterWrong).toBe(1)
     expect(res.status).toBe(204)
     expect(join.status).toBe(404)
+    expect(await Group.count({ where: { id: owner.groupId } })).toBe(0)
+    expect(await TaskCompletion.count({ where: { taskId: task.id } })).toBe(0)
   })
 
   test('an owner with others must hand the household over first', async () => {
