@@ -26,7 +26,11 @@ services:
 
   api:
     # The Dockerfile is in the root of the repo: it needs both folders.
-    build: ..
+    build:
+      context: ..
+      args:
+        # Only for a PC: the privacy page may still have gaps.
+        DRAFT: 'yes'
     restart: unless-stopped
     env_file: .env
     environment:

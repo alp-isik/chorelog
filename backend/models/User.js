@@ -34,16 +34,23 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: 0,
     },
+    // The link for a forgotten password (services/passwordReset.js): the hash of its token, and when
+    // it ends. null: no link.
+    resetTokenHash: { type: DataTypes.STRING(64), allowNull: true, defaultValue: null },
+    resetEndsAt: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
   },
   {
     tableName: 'users',
     timestamps: true,
-    // The password hash is left out of every query unless it is asked
+    // The two hashes are left out of every query unless they are asked
     // for with User.scope("withPassword").
-    defaultScope: { attributes: { exclude: ['passwordHash'] } },
+    defaultScope: { attributes: { exclude: ['passwordHash', 'resetTokenHash'] } },
     scopes: { withPassword: {} },
     // A named index, like every unique column, so it has the same name in each database.
-    indexes: [{ name: 'users_email', unique: true, fields: ['email'] }],
+    indexes: [
+      { name: 'users_email', unique: true, fields: ['email'] },
+      { name: 'users_reset_token', unique: true, fields: ['resetTokenHash'] },
+    ],
   },
 )
 

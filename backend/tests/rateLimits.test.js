@@ -140,6 +140,61 @@ describe('rate limits', () => {
     expect(blocked.body.error).toBe('Too many new accounts. Wait 15 minutes and try again.')
   })
 
+  describe('links for a forgotten password', () => {
+    const askLink = (email, address = '127.0.0.1') =>
+      request(app).post('/api/auth/forgot-password').set('X-Forwarded-For', address).send({ email })
+    const made = () => {
+      counter += 1
+      return `reset-${process.pid}-${counter}@test.com`
+    }
+
+    // So a test can come from more than one address.
+    beforeAll(() => app.set('trust proxy', 1))
+    afterAll(() => app.set('trust proxy', 0))
+
+    test('3 in an hour for one email, from any address, with an account or not', async () => {
+      const { email: withAccount } = await userInDatabase()
+      const withNone = made()
+
+      for (const [i, email] of [withAccount, withNone].entries()) {
+        for (let n = 1; n <= 3; n++) {
+          expect((await askLink(email, `10.0.${i}.${n}`)).status).toBe(202)
+        }
+        const blocked = await askLink(` ${email.toUpperCase()}`, `10.0.${i}.4`)
+        expect(blocked.status).toBe(429)
+        expect(blocked.body.error).toMatch(/^Three links were asked for this email already\./)
+      }
+    })
+
+    test('10 in an hour from one address, and over it, it uses up no mail of someone else', async () => {
+      const victim = made()
+      for (let n = 0; n < 10; n++) {
+        expect((await askLink(made(), '10.1.0.1')).status).toBe(202)
+      }
+
+      for (let n = 0; n < 3; n++) {
+        const blocked = await askLink(victim, '10.1.0.1')
+        expect(blocked.status).toBe(429)
+        expect(blocked.body.error).toBe('You asked for too many links. Wait an hour and try again.')
+      }
+      expect((await askLink(victim, '10.1.0.2')).status).toBe(202)
+    })
+
+    test('after 10 wrong links, one address gets 429', async () => {
+      const tryLink = (path) =>
+        request(app)
+          .post(`/api/auth/${path}`)
+          .set('X-Forwarded-For', '10.2.0.1')
+          .send({ token: 'wrong', newPassword: 'new-pass-123' })
+
+      for (let n = 0; n < 5; n++) {
+        expect((await tryLink('reset-link')).status).toBe(410)
+        expect((await tryLink('reset-password')).status).toBe(410)
+      }
+      expect((await tryLink('reset-password')).body.error).toBe(TOO_MANY)
+    })
+  })
+
   // Last in the file: it uses up the general limit, so later requests get 429.
   test('any route gets 429 after 300 requests in a minute', async () => {
     let status = 200

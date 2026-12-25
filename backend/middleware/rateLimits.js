@@ -5,7 +5,8 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit')
 
 const ONE_MINUTE = 60 * 1000
 const FIFTEEN_MINUTES = 15 * ONE_MINUTE
-const ONE_DAY = 24 * 60 * ONE_MINUTE
+const ONE_HOUR = 60 * ONE_MINUTE
+const ONE_DAY = 24 * ONE_HOUR
 
 // Only the tests turn the limits off (tests/setup/testEnv.js): they register
 // hundreds of users from one address.
@@ -26,11 +27,15 @@ function guessLimit(keyGenerator, limit = 10) {
   })
 }
 
-// Login has no user yet: count per address and email. The email is in lower
-// case because MySQL finds the account in any case.
-function perAddressAndEmail(req) {
+// In lower case because MySQL finds the account in any case.
+function perEmail(req) {
   const email = typeof req.body.email === 'string' ? req.body.email : ''
-  return `${ipKeyGenerator(req.ip)}:${email.trim().toLowerCase()}`
+  return email.trim().toLowerCase()
+}
+
+// Login has no user yet: count per address and email.
+function perAddressAndEmail(req) {
+  return `${ipKeyGenerator(req.ip)}:${perEmail(req)}`
 }
 
 // The guess routes that need a login count per user.
@@ -54,6 +59,30 @@ const inviteLimit = guessLimit(perAddress)
 const passwordLimit = guessLimit(perUser)
 const emailLimit = guessLimit(perUser)
 const deleteLimit = guessLimit(perUser)
+
+// Tries of a link from a mail.
+const resetLinkLimit = guessLimit(perAddress)
+
+// Mails for a forgotten password: nobody can fill the mailbox of someone else, from one address or
+// from many. The limit per email counts for an email with no account too, so it tells nothing.
+const resetMailAddressLimit = rateLimit({
+  windowMs: ONE_HOUR,
+  limit: 10,
+  skipFailedRequests: true,
+  skip,
+  message: { error: 'You asked for too many links. Wait an hour and try again.' },
+})
+const resetMailLimit = rateLimit({
+  windowMs: ONE_HOUR,
+  limit: 3,
+  skipFailedRequests: true,
+  skip,
+  keyGenerator: perEmail,
+  message: {
+    error:
+      'Three links were asked for this email already. Look in the inbox and in the spam, or wait an hour.',
+  },
+})
 
 // Stops one address from making accounts in bulk.
 const signupLimit = rateLimit({
@@ -90,6 +119,9 @@ module.exports = {
   passwordLimit,
   emailLimit,
   deleteLimit,
+  resetLinkLimit,
+  resetMailAddressLimit,
+  resetMailLimit,
   signupLimit,
   trialLimit,
   apiLimit,

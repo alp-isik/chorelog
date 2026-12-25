@@ -8,3 +8,14 @@ process.env.DB_NAME = 'chorelog_test'
 process.env.RATE_LIMITS = 'off'
 // Some tests move the clock by hours: their logins must last longer than that.
 process.env.JWT_EXPIRES_IN = '7d'
+// Never a real mail, whatever .env has.
+for (const name of [
+  'SMTP_HOST',
+  'SMTP_PORT',
+  'SMTP_USER',
+  'SMTP_PASSWORD',
+  'MAIL_FROM',
+  'APP_URL',
+]) {
+  process.env[name] = ''
+}

@@ -2,9 +2,10 @@ const mysql = require('mysql2/promise')
 const mysqlAuthOptions = require('../config/mysqlAuth')
 
 const FIRST = '2026-12-25-first-tables.js'
+const RESET = '2026-12-25-password-reset.js'
 const REMOVE_EMPTY = '2026-12-25-remove-empty-households.js'
 const TRIALS = '2026-12-25-trial-households.js'
-const ALL = [FIRST, REMOVE_EMPTY, TRIALS]
+const ALL = [FIRST, RESET, REMOVE_EMPTY, TRIALS]
 // Each test has its own database. The names are only used here.
 const PREFIX = 'chorelog_test_tables_'
 const databases = []
@@ -110,6 +111,10 @@ test('a database from before the migrations keeps its rows, and the first one co
   const group = await home('Old home')
   const person = { username: 'Nora', email: 'nora@test.com', passwordHash: 'x', groupId: group.id }
   await User.create(person)
+  // These too.
+  await server.query(
+    `ALTER TABLE ${database}.users DROP COLUMN resetTokenHash, DROP COLUMN resetEndsAt`,
+  )
 
   expect(await migrate()).toEqual(ALL)
 

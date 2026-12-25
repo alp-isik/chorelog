@@ -1,4 +1,5 @@
 const accountService = require('../services/account')
+const passwordReset = require('../services/passwordReset')
 const trialService = require('../services/trial')
 const { setLoginCookie, clearLoginCookie } = require('../utils/loginCookie')
 
@@ -64,6 +65,38 @@ async function changePassword(req, res) {
   res.json({ message: 'Password changed.' })
 }
 
+// POST /api/auth/forgot-password
+// Answers before it looks for the account. So neither the words nor the time say if there is one.
+function forgotPassword(req, res) {
+  const { email } = req.body
+  passwordReset.checkRequest(email)
+
+  res.status(202).json({ message: 'If this email has an account, a link is on its way.' })
+
+  passwordReset.sendResetLink(email).catch((error) => {
+    // Not the text of the error: the one of a mail server can hold the email.
+    console.error('Could not send a link for a new password:', error.code ?? error.name)
+  })
+}
+
+// POST /api/auth/reset-link
+// Does this link still work? The app asks before the person types a password. A POST, as the
+// address of a GET lands in logs.
+async function checkResetLink(req, res) {
+  await passwordReset.findByLink(req.body.token)
+
+  res.status(204).end()
+}
+
+// POST /api/auth/reset-password
+// Logs out every phone. This one gets a new cookie.
+async function resetPassword(req, res) {
+  const { token, user } = await passwordReset.resetPassword(req.body)
+
+  setLoginCookie(req, res, token)
+  res.json({ user: userSummary(user) })
+}
+
 // POST /api/auth/logout-everywhere
 // Logs out this phone too, so it gets no new cookie.
 async function logoutEverywhere(req, res) {
@@ -96,6 +129,9 @@ module.exports = {
   getMe,
   updateMe,
   changePassword,
+  forgotPassword,
+  checkResetLink,
+  resetPassword,
   logoutEverywhere,
   changeEmail,
   deleteMe,

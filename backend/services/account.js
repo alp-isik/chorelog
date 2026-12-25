@@ -19,6 +19,10 @@ const HASH_COST = 10
 // emails have an account.
 const NO_ACCOUNT_HASH = bcrypt.hashSync('no account', HASH_COST)
 
+// Every new password, new email and delete takes away the link that was mailed for a forgotten
+// password (passwordReset.js): it is of no use any more, or in the mailbox of an old address.
+const NO_RESET_LINK = { resetTokenHash: null, resetEndsAt: null }
+
 const MIN_PASSWORD = 8
 // bcrypt reads only the first 72 bytes. A longer password would match
 // every password that starts with the same 72 bytes.
@@ -32,6 +36,8 @@ function checkNewPassword(password) {
     throw new AppError(400, 'The password is too long. The limit is 72 bytes, about 72 letters.')
   }
 }
+
+const hashPassword = (password) => bcrypt.hash(password, HASH_COST)
 
 // Text only. An array or an object as email would let one login try the password on
 // several accounts.
@@ -49,7 +55,7 @@ async function register({ username, email, password }) {
   checkAreText(email, password)
   checkNewPassword(password)
 
-  const passwordHash = await bcrypt.hash(password, HASH_COST)
+  const passwordHash = await hashPassword(password)
   const user = await User.create({ username, email, passwordHash })
 
   return { token: generateToken(user), user }
@@ -61,6 +67,12 @@ function isSameEmail(a, b) {
   return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
+// The user with the password hash, or null when no account has this email.
+async function findByEmail(email) {
+  const user = await User.scope('withPassword').findOne({ where: { email } })
+  return user?.isActive && isSameEmail(user.email, email) ? user : null
+}
+
 // Returns { token, user }.
 async function login({ email, password }) {
   if (!email || !password) {
@@ -68,14 +80,12 @@ async function login({ email, password }) {
   }
   checkAreText(email, password)
 
-  const user = await User.scope('withPassword').findOne({ where: { email } })
-  const hasAccount = Boolean(user && user.isActive && isSameEmail(user.email, email))
+  const user = await findByEmail(email)
 
   // The password is checked also when the email has no account (see
   // NO_ACCOUNT_HASH). That check never lets anyone in.
-  const passwordHash = hasAccount ? user.passwordHash : NO_ACCOUNT_HASH
-  const passwordMatches = await bcrypt.compare(password, passwordHash)
-  if (!hasAccount || !passwordMatches) {
+  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? NO_ACCOUNT_HASH)
+  if (!user || !passwordMatches) {
     throw new AppError(401, 'Invalid credentials.')
   }
 
@@ -132,7 +142,7 @@ async function changePassword(currentUser, { currentPassword, newPassword }) {
   // waits, then finds that its current password is no longer the right one.
   const user = await sequelize.transaction(async (transaction) => {
     const user = await lockWithPassword(currentUser.id, currentPassword, transaction)
-    user.passwordHash = await bcrypt.hash(newPassword, HASH_COST)
+    user.set({ ...NO_RESET_LINK, passwordHash: await hashPassword(newPassword) })
     user.tokenVersion += 1
     return user.save({ transaction })
   })
@@ -156,7 +166,7 @@ async function changeEmail(currentUser, { email, currentPassword }) {
   // the error handler answers 409 when another account has it.
   const user = await sequelize.transaction(async (transaction) => {
     const user = await lockWithPassword(currentUser.id, currentPassword, transaction)
-    user.email = email.trim()
+    user.set({ ...NO_RESET_LINK, email: email.trim() })
     return user.save({ transaction })
   })
 
@@ -193,13 +203,15 @@ async function deleteAccount(currentUser, { currentPassword, deletesHousehold })
     }
 
     await lockWithPassword(currentUser.id, currentPassword, transaction)
-    // The email and the name are replaced, so they are no longer stored,
-    // and the person can register again with the email.
+    // The email, the name and the password are replaced, so they are no longer
+    // stored, and the person can register again with the email.
     await User.update(
       {
         isActive: false,
         email: deletedAccountEmail(currentUser.id),
         username: DELETED_MEMBER,
+        passwordHash: 'deleted', // no password matches it
+        ...NO_RESET_LINK,
       },
       { where: { id: currentUser.id }, transaction },
     )
@@ -207,6 +219,10 @@ async function deleteAccount(currentUser, { currentPassword, deletesHousehold })
 }
 
 module.exports = {
+  NO_RESET_LINK,
+  checkNewPassword,
+  hashPassword,
+  findByEmail,
   register,
   login,
   getAccount,

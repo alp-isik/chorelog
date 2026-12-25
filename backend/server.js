@@ -2,6 +2,7 @@ const app = require('./app')
 const { sequelize } = require('./models')
 const migrate = require('./config/migrate')
 const { keepDeletingOldTrials } = require('./services/trial')
+const { canSendMail } = require('./utils/mail')
 
 const PORT = process.env.PORT || 3000
 
@@ -13,6 +14,11 @@ if (Buffer.byteLength(process.env.JWT_SECRET) < MIN_SECRET_BYTES) {
   console.error(`JWT_SECRET in .env is too short: it needs ${MIN_SECRET_BYTES} characters or more.`)
   console.error('.env.example has a command that makes one.')
   process.exit(1)
+}
+
+if (!canSendMail) {
+  console.warn('No mail settings: a person who forgot their password gets no link.')
+  console.warn('.env.example has the SMTP_ values that it needs.')
 }
 
 async function startServer() {

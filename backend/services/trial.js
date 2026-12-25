@@ -22,7 +22,11 @@ const CLEAN_EVERY_MS = 10 * 60 * 1000
 
 // In the place of a password hash. No password ever matches it, and it finds the people of a trial
 // again, also one who was removed from the household.
-const trialMark = (groupId) => `trial ${groupId}`
+const TRIAL_MARK = 'trial '
+const trialMark = (groupId) => TRIAL_MARK + groupId
+
+// user: with the password hash.
+const isTrialPerson = (user) => user.passwordHash.startsWith(TRIAL_MARK)
 
 // "Make dinner" starts with the dishes on its list.
 function withDishes(chore) {
@@ -139,4 +143,4 @@ function keepDeletingOldTrials() {
   setInterval(clean, CLEAN_EVERY_MS)
 }
 
-module.exports = { MAX_TRIALS, createTrial, deleteOldTrials, keepDeletingOldTrials }
+module.exports = { MAX_TRIALS, isTrialPerson, createTrial, deleteOldTrials, keepDeletingOldTrials }

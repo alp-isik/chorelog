@@ -72,6 +72,23 @@ Content-Type: application/json
   "username": "abcdefghijklmnopqrstuvwxyz12345"
 }
 
+### Forgot password - a mail with a link; without mail settings it is in the terminal of the API (202)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### A link that does not work: set token to the part after the # in the mail (expect 410)
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "not-a-token",
+  "newPassword": "{{password}}"
+}
+
 # The next three send a wrong current password, so they change nothing and the account from SETUP keeps working.
 # With the right one, they change the password (and log out the other phones), the email, or delete the account.
 
