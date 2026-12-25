@@ -17,6 +17,11 @@ const { apiLimit } = require('./middleware/rateLimits')
 // the tests load this file directly so no port is opened.
 const app = express()
 
+// How many proxies of the host stand in front of the API. Each one adds the address it got the
+// request from to X-Forwarded-For, so with the right number req.ip is the visitor. With 0 the
+// header is ignored: anybody can send one with a made-up address.
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 0))
+
 // helmet sets security headers, for example one that stops other sites
 // from showing the app in a frame.
 app.use(helmet())

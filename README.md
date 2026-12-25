@@ -40,7 +40,7 @@ It is not online yet: [the plan](PLAN.md) has the steps to get there. Until then
 
 You need Node.js 24.15 or newer and a running MySQL server with an empty database, for example `chorelog_dev`.
 
-1. Copy `backend/.env.example` to `backend/.env`, and fill in the MySQL login and a `JWT_SECRET`.
+1. Copy `backend/.env.example` to `backend/.env`, and fill in the MySQL login and a `JWT_SECRET` of 32 characters or more.
 2. Start the API:
 
    ```

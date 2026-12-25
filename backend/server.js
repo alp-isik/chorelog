@@ -4,6 +4,16 @@ const { giveMissingColors } = require('./services/colors')
 
 const PORT = process.env.PORT || 3000
 
+// The secret signs the logins. A short one can be guessed, and who has it can log in as anybody.
+// 32 bytes is as long as the signature itself (HS256).
+const MIN_SECRET_BYTES = 32
+
+if (Buffer.byteLength(process.env.JWT_SECRET) < MIN_SECRET_BYTES) {
+  console.error(`JWT_SECRET in .env is too short: it needs ${MIN_SECRET_BYTES} characters or more.`)
+  console.error('.env.example has a command that makes one.')
+  process.exit(1)
+}
+
 async function startServer() {
   try {
     await sequelize.authenticate()

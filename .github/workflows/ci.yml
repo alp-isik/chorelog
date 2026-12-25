@@ -41,7 +41,7 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_USER: root
       DB_PASSWORD: ci-only-password
-      JWT_SECRET: ci-only-secret
+      JWT_SECRET: ci-only-secret-of-32-bytes-or-more
       JWT_EXPIRES_IN: 7d
     steps:
       - uses: actions/checkout@v7
@@ -78,8 +78,8 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # The main flows in Chrome (frontend/e2e/main-flows.js): the built app with the
-  # API on its own throwaway database. The runner has Chrome already.
+  # The main flows in Chrome (frontend/e2e/main-flows.js): the API serves the built
+  # app, on its own throwaway database. The runner has Chrome already.
   flows:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -101,7 +101,7 @@ jobs:
       DB_USER: root
       DB_PASSWORD: ci-only-password
       DB_NAME: chorelog_flows
-      JWT_SECRET: ci-only-secret
+      JWT_SECRET: ci-only-secret-of-32-bytes-or-more
       JWT_EXPIRES_IN: 7d
     steps:
       - uses: actions/checkout@v7
@@ -115,15 +115,16 @@ jobs:
       # The API only runs here, so it needs no test tools.
       - run: npm ci --omit=dev
         working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      # After the build: the API looks for the app when it starts.
       - name: Start the API
         working-directory: backend
         run: |
           node server.js > api.log 2>&1 &
           curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health > /dev/null
-      - run: npm ci
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
       - run: npm run test:flows
         working-directory: frontend
       - name: Show the API log
