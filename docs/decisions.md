@@ -92,6 +92,6 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **Every moment is stored in UTC, and a day is the household's day.** So everyone sees the same scoreboard, also a member who travels.
 - **`uuid` stays at 11** (an npm override). From 12 on it is ES modules only, and Jest 30 can't load that through Sequelize.
 - **`sync({ alter: true })` is for development only.** A real deploy needs migrations ([plan](../PLAN.md)).
-- **60 frames a second is the floor**, also for the scroll, a change of page and a log on a slow phone. `npm run speed` measures it.
+- **60 frames a second is the floor**, also for the scroll, a change of page and a log on a slow phone. `npm run speed` measures it. One known exception: the first open of Points has one frame of 50 to 80 ms on a slow phone, the first layout of all its text, and no cheap fix was found.
 - **No time limit on database queries.**
 - **No license, on purpose.** People can read the code, but not reuse it.

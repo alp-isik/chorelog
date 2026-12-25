@@ -1,6 +1,8 @@
 # ChoreLog
 
-A phone app for the chores of a household. Log a chore with one tap, earn points for it, and see who did what. A React app on a REST API with Express and MySQL.
+A phone app for the chores of any household: a family, a couple or a shared flat. Log a chore with one tap, earn points for it, and see who did what. A React app on a REST API with Express and MySQL.
+
+It is not online yet: [the plan](PLAN.md) has the steps to get there. Until then, you can [run it](#run-it) on your own computer.
 
 <p align="center">
   <img src="docs/screenshot.webp" width="400" alt="The Chores page on a phone, by day and by night: the points of this month in the color of each person, and a round check on each chore to log it, with who did it today">&nbsp;
@@ -19,8 +21,6 @@ A phone app for the chores of a household. Log a chore with one tap, earn points
   <img src="docs/stats.webp" width="400" alt="How often each chore was done, with bars in the colors of the people, and the page of one chore: who did it last, the last 10 days and the share of each person">
 </p>
 
-ChoreLog is built for our own home. It is a rebuild of an older PHP chore app from our household.
-
 ## Interesting in the code
 
 - **Nothing twice, nothing lost.** Each new log carries a random id, so a second try after a lost answer gives back the first log, also when both arrive at the same moment.
@@ -28,7 +28,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 - **Points are never stored.** The API works them out on each read. When a chore gets more points, its old logs get them too.
 - **One scoreboard.** A week starts on Monday in the household's time zone, also for a member who travels.
 - **Hard to guess.** Wrong logins and invite codes are limited, and a login with an unknown email takes as long as one with a wrong password.
-- **Tested at three levels.** The API against a real MySQL, the pages with Testing Library, and the main flows in Chrome, all on GitHub Actions.
+- **Tested at three levels.** The API against a real MySQL, the pages with Testing Library, and the main flows in Chrome. GitHub Actions can run them all.
 
 ## Tech stack
 
@@ -38,7 +38,7 @@ ChoreLog is built for our own home. It is a rebuild of an older PHP chore app fr
 
 ## Run it
 
-You need Node.js 22.22 or newer and a running MySQL server with an empty database, for example `chorelog_dev`.
+You need Node.js 24.15 or newer and a running MySQL server with an empty database, for example `chorelog_dev`.
 
 1. Copy `backend/.env.example` to `backend/.env`, and fill in the MySQL login and a `JWT_SECRET`.
 2. Start the API:
@@ -65,7 +65,7 @@ You need Node.js 22.22 or newer and a running MySQL server with an empty databas
 - [The API](docs/api.md), every endpoint
 - [Where things are](docs/structure.md) in the code
 - [Decisions](docs/decisions.md), and [the look](docs/look.md)
-- [The plan](PLAN.md) and [the devlog](devlog/README.md)
+- [The devlog](devlog/README.md): the road from an older PHP app to this one
 
 ## License
 

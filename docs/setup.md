@@ -2,7 +2,7 @@
 
 The long version of "Run it" in the [README](../README.md).
 
-You need Node.js 22.22 or newer and a running MySQL server. The checks in the browser and the README pictures also need Chrome.
+You need Node.js 24.15 or newer and a running MySQL server. The checks in the browser and the README pictures also need Chrome.
 
 ## The API
 
