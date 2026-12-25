@@ -17,7 +17,13 @@ const {
   getWinners,
   getTopChores,
 } = require('../controllers/group')
-const { verifyToken, requireGroup, requireAdmin, requireOwner } = require('../middleware/auth')
+const {
+  verifyToken,
+  requireGroup,
+  requireAdmin,
+  requireOwner,
+  refuseTrial,
+} = require('../middleware/auth')
 const checkId = require('../middleware/checkId')
 const { inviteLimit, joinLimit } = require('../middleware/rateLimits')
 
@@ -40,8 +46,8 @@ router.get('/points', getPoints)
 router.get('/streaks', getStreaks)
 router.get('/winners', getWinners)
 router.patch('/my-color', pickColor)
-router.post('/leave', leaveGroup)
-router.post('/invite-code', requireAdmin, renewInviteCode)
+router.post('/leave', refuseTrial, leaveGroup)
+router.post('/invite-code', requireAdmin, refuseTrial, renewInviteCode)
 
 router.get('/members/:id/top-chores', getTopChores)
 router.delete('/members/:id', requireAdmin, removeMember)

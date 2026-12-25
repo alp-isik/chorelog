@@ -1,6 +1,7 @@
 const app = require('./app')
 const { sequelize } = require('./models')
 const migrate = require('./config/migrate')
+const { keepDeletingOldTrials } = require('./services/trial')
 
 const PORT = process.env.PORT || 3000
 
@@ -21,6 +22,8 @@ async function startServer() {
 
     const migrations = await migrate()
     console.log(`Tables up to date. New migrations: ${migrations.join(', ') || 'none'}.`)
+
+    keepDeletingOldTrials()
 
     // Express 5 passes a failed listen, like a port in use, to this callback.
     app.listen(PORT, (error) => {

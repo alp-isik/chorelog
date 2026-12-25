@@ -1,4 +1,5 @@
 const accountService = require('../services/account')
+const trialService = require('../services/trial')
 const { setLoginCookie, clearLoginCookie } = require('../utils/loginCookie')
 
 function userSummary(user) {
@@ -10,6 +11,15 @@ function userSummary(user) {
 // (POST /api/group/join).
 async function register(req, res) {
   const { token, user } = await accountService.register(req.body)
+
+  setLoginCookie(req, res, token)
+  res.status(201).json({ user: userSummary(user) })
+}
+
+// POST /api/auth/trial
+// A household with invented people for one visitor, and the login of one of them.
+async function startTrial(req, res) {
+  const { token, user } = await trialService.createTrial(req.body)
 
   setLoginCookie(req, res, token)
   res.status(201).json({ user: userSummary(user) })
@@ -80,6 +90,7 @@ async function deleteMe(req, res) {
 
 module.exports = {
   register,
+  startTrial,
   login,
   logout,
   getMe,

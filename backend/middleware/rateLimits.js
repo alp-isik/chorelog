@@ -5,6 +5,7 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit')
 
 const ONE_MINUTE = 60 * 1000
 const FIFTEEN_MINUTES = 15 * ONE_MINUTE
+const ONE_DAY = 24 * 60 * ONE_MINUTE
 
 // Only the tests turn the limits off (tests/setup/testEnv.js): they register
 // hundreds of users from one address.
@@ -62,6 +63,16 @@ const signupLimit = rateLimit({
   message: { error: 'Too many new accounts. Wait 15 minutes and try again.' },
 })
 
+// A trial stays a day, so this is also the most that one address has at the same time. One that
+// could not start does not count.
+const trialLimit = rateLimit({
+  windowMs: ONE_DAY,
+  limit: 10,
+  skipFailedRequests: true,
+  skip,
+  message: { error: 'You opened 10 trials today. Make an account, or come back tomorrow.' },
+})
+
 // Everything else. A tap on "Log" sends about 4 requests, so 300 a minute
 // is far above what a household does.
 const apiLimit = rateLimit({
@@ -80,5 +91,6 @@ module.exports = {
   emailLimit,
   deleteLimit,
   signupLimit,
+  trialLimit,
   apiLimit,
 }

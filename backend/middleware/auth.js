@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken')
-const { User } = require('../models')
+const { User, Group } = require('../models')
 const { readLoginCookie } = require('../utils/loginCookie')
 const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
 
@@ -51,4 +51,14 @@ function requireOwner(req, res, next) {
   next()
 }
 
-module.exports = { verifyToken, requireGroup, requireAdmin, requireOwner }
+// The account of a trial (services/trial.js) has no email and no password, and it ends with its
+// household: it may not get into another one, or let anybody in.
+async function refuseTrial(req, res, next) {
+  const group = await Group.findByPk(req.user.groupId, { attributes: ['trialEndsAt'] })
+  if (group?.trialEndsAt) {
+    return res.status(403).json({ error: 'Not in a trial. Make an account for that.' })
+  }
+  next()
+}
+
+module.exports = { verifyToken, requireGroup, requireAdmin, requireOwner, refuseTrial }
