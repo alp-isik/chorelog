@@ -3,7 +3,6 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useNavigate } from 'react-router'
 import { useSave } from '../api/useSave'
 import { useAuth } from '../auth/useAuth'
 import ConfirmStep from '../components/ConfirmStep'
@@ -14,17 +13,14 @@ import { trialEndText } from './trialEnd'
 
 export default function TrialNote() {
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
   const todayKey = useToday(user.group.timeZone)
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const accountButton = useRef(null)
 
-  async function handleEnd() {
-    const ended = await save(logout, 'Could not end the trial.')
-    if (ended) {
-      navigate('/register')
-    }
+  // After it, the guards open "Make an account" (RequireLogin).
+  function handleEnd() {
+    return save(logout, 'Could not end the trial.')
   }
 
   // The confirm step goes away: the focus goes back to the button that opened it.

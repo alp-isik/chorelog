@@ -105,7 +105,8 @@ describe('in a trial', () => {
     }
   })
 
-  it('"Make an account" ends it after a question, and "Cancel" goes back', async () => {
+  it('"Make an account" ends it after a question, also on a phone that had a login, and "Cancel" goes back', async () => {
+    localStorage.setItem('chorelog.hadLogin', 'yes')
     const { fetchMock, user } = openTrial('/points')
     const note = within(await screen.findByRole('complementary', { name: 'Trial' }))
 

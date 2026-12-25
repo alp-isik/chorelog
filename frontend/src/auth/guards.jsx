@@ -9,13 +9,14 @@ import { isAdmin } from './roles'
 import { useAuth } from './useAuth'
 
 // Someone who comes by a join link is most often new, and so is everyone on a phone where
-// nobody logged in before: they start at "Make an account". The code stays in the address.
+// nobody logged in before, or after a trial that the person ended: they start at
+// "Make an account". The code stays in the address.
 // After a login that ended, the login page says why (notice).
 export function RequireLogin() {
-  const { user, notice } = useAuth()
+  const { user, notice, leftTrial } = useAuth()
   const { search } = useLocation()
   if (!user) {
-    const isNew = notice === null && !hadLogin()
+    const isNew = notice === null && (leftTrial || !hadLogin())
     const page = codeInSearch(search) || isNew ? '/register' : '/login'
     return <Navigate to={keepCode(page, search)} replace />
   }

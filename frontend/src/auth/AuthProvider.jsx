@@ -29,6 +29,8 @@ export function AuthProvider({ children }) {
   // 'loading' while the user is read, 'error' when the API could not answer.
   const [status, setStatus] = useState(getLogin() ? 'loading' : 'ready')
   const [notice, setNotice] = useState(null)
+  // The person ended a trial to make an account.
+  const [leftTrial, setLeftTrial] = useState(false)
   const loggedIn = useRef(status === 'loading')
   // What someone else took away (lostAccess.js), in words, until the person has read it.
   const [lostAccess, setLostAccess] = useState(null)
@@ -117,6 +119,7 @@ export function AuthProvider({ children }) {
     untried.current = true
     passwordUnsure.current = false
     setNotice(null)
+    setLeftTrial(false)
     setStatus('loading')
     await loadUser()
   }
@@ -224,6 +227,7 @@ export function AuthProvider({ children }) {
   // person stays logged in: a login page over a login that still works would be a lie.
   async function logout() {
     await apiRequest('/auth/logout', { method: 'POST' })
+    setLeftTrial(isTrial.current)
     endSession()
   }
 
@@ -256,6 +260,7 @@ export function AuthProvider({ children }) {
     user,
     status,
     notice,
+    leftTrial,
     lostAccess,
     closeLostAccess: () => setLostAccess(null),
     login,
