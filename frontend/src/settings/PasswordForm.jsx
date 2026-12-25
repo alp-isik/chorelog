@@ -5,19 +5,22 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useSave } from '../api/useSave'
-import { accountProblem, checkCurrentPassword, MIN_PASSWORD } from '../auth/accountChecks'
+import { accountProblem, checkCurrentPassword, checkNewPassword } from '../auth/accountChecks'
+import NewPasswordFields from '../auth/NewPasswordFields'
 import { useAuth } from '../auth/useAuth'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import { ForwardIcon } from '../components/icons'
+import PageLink from '../components/PageLink'
 import ErrorMessage from '../messages/ErrorMessage'
 
+const NOTHING_TYPED = { password: '', again: '' }
+
 export default function PasswordForm({ onSaved }) {
-  const { changePassword } = useAuth()
+  const { user, changePassword } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [again, setAgain] = useState('')
+  const [newPassword, setNewPassword] = useState(NOTHING_TYPED)
   const { error, setError, saving, save } = useSave()
   const openButton = useRef(null)
 
@@ -26,34 +29,18 @@ export default function PasswordForm({ onSaved }) {
     flushSync(() => {
       setOpen(false)
       setCurrent('')
-      setNewPassword('')
-      setAgain('')
+      setNewPassword(NOTHING_TYPED)
       setError(null)
     })
     openButton.current?.focus()
   }
 
   // The first problem as { field, text }, or null.
-  function check() {
-    const problem = checkCurrentPassword(current)
-    if (problem) {
-      return problem
-    }
-    if (newPassword.length < MIN_PASSWORD) {
-      return {
-        field: 'password',
-        text: `The new password needs at least ${MIN_PASSWORD} characters.`,
-      }
-    }
-    if (newPassword !== again) {
-      return { field: 'again', text: "The new passwords don't match." }
-    }
-    return null
-  }
+  const check = () => checkCurrentPassword(current) ?? checkNewPassword(newPassword)
 
   async function handleSubmit() {
     const saved = await save(
-      () => changePassword(current, newPassword),
+      () => changePassword(current, newPassword.password),
       'Could not change the password.',
       (saveError) => accountProblem(saveError, ['current', 'password']),
     )
@@ -85,26 +72,10 @@ export default function PasswordForm({ onSaved }) {
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
           />
-          <FormField
-            label={`New password (at least ${MIN_PASSWORD} characters)`}
-            type="password"
-            autoComplete="new-password"
-            required
-            field="password"
-            error={error}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-          />
-          <FormField
-            label="New password again"
-            type="password"
-            autoComplete="new-password"
-            required
-            field="again"
-            error={error}
-            value={again}
-            onChange={(event) => setAgain(event.target.value)}
-          />
+          <PageLink to="/forgot-password" state={{ email: user.email, back: '/people/settings' }}>
+            Forgot it?
+          </PageLink>
+          <NewPasswordFields newPassword={newPassword} onChange={setNewPassword} error={error} />
           <ErrorMessage text={error?.field ? null : error?.text} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" aria-disabled={saving} className="button-primary w-auto grow">

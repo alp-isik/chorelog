@@ -41,6 +41,11 @@ A period is always one of the same six: all time, this year, month or week, toda
 - **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
 - **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. When the last person goes, the household is deleted with all its logs, and the app says so before. Without a household, the account can be deleted on the page to start or join one.
 
+## Your account and your data
+
+- **"Forgot your password?"** on the page to log in, and in the settings: a mail with a link to pick a new one. It works once, for 30 minutes, and logs out your other phones.
+- **"What ChoreLog stores about you"**, on the page to make an account and in the settings: what is stored, who sees it, for how long, and how to see, fix and delete it.
+
 ## A trial, without an account
 
 - **"Try it without an account"**, on the pages to make an account and to log in, opens a household with three invented people and 5 weeks of logs. You are Nora, its owner, and can change everything in it. Each visitor gets their own.

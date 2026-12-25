@@ -28,12 +28,12 @@ It is not online yet: [the plan](PLAN.md) has the steps to get there. Until then
 - **Safe at the same moment.** Joins, leaves and role changes lock the household's row, so it never ends up without an owner.
 - **Points are never stored.** The API works them out on each read. When a chore gets more points, its old logs get them too.
 - **One scoreboard.** A week starts on Monday in the household's time zone, also for a member who travels.
-- **Hard to guess.** Wrong logins and invite codes are limited, and a login with an unknown email takes as long as one with a wrong password.
+- **Hard to guess.** Wrong logins and invite codes are limited, and a login with an unknown email takes as long as one with a wrong password. A link for a forgotten password works once, and the database has only its hash.
 - **Tested at three levels.** The API against a real MySQL, the pages with Testing Library, and the main flows in Chrome. GitHub Actions can run them all.
 
 ## Tech stack
 
-- **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT, Luxon, Jest and Supertest.
+- **Backend:** Node.js, Express 5, MySQL with Sequelize 6, JWT, Luxon, Nodemailer, Jest and Supertest.
 - **Frontend:** React 19 with Vite, React Router, Tailwind CSS 4, Vitest, Testing Library and Playwright.
 - **Build and test:** Docker Compose, GitHub Actions, oxlint and Prettier.
 

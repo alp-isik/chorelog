@@ -26,14 +26,14 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 | `services/` | The rules and their queries, see below. |
 | `models/` | The tables, how they link (`index.js`), and the column rules they share (`fields.js`). |
 | `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the words of the chores that the app has ideas for, the 8 colors, the names of the category pictures, the invented household of a trial and of the README pictures. |
-| `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes, the login cookie and `AppError`, an error with an HTTP status. |
+| `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes, the login cookie, the mails (`mail.js`) and `AppError`, an error with an HTTP status. |
 | `scripts/` | Load a chore list into a household, empty a throwaway database, and the API for the README pictures. |
 | `requests/` | Requests to try by hand in VS Code. |
 | `tests/` | One file per feature, `helpers.js` to make users and chores, and a tiny build of the app (`builtApp/`). |
 
 The services by topic:
 
-- **The account:** `account.js`.
+- **The account:** `account.js`, and the link for a forgotten password (`passwordReset.js`).
 - **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`), and reading its row, which can be gone (`findGroup.js`).
 - **A trial:** opening one and deleting the old ones (`trial.js`), with the people and logs of `data/exampleHousehold.js`.
 - **Chores:** `task.js`, the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
@@ -54,6 +54,8 @@ The services by topic:
 | `/people/settings` | `SettingsPage` | `settings/` |
 | `/start` | `StartPage` | `start/`, `invite/`, the account delete in `settings/` |
 | `/login`, `/register` | `LoginPage`, `RegisterPage` | `auth/`, the trial button in `trial/` |
+| `/forgot-password`, `/new-password#<token>` | `ForgotPasswordPage`, `NewPasswordPage` | `auth/` |
+| `/privacy` | `PrivacyPage` | what the owner of the site fills in: `privacy/` |
 
 `/admin` opens Chores in edit mode. `/household` and `/profile` are old addresses that go to People.
 
@@ -74,13 +76,13 @@ What every page uses, in `src/`:
 | `art/`, `assets/` | Drawings in code, and the painted pictures ([look.md](look.md)). |
 | `test/` | Test setup, the fake API and the test users. |
 
-`index.css` has the colors, the fonts and the shared classes. Next to `src/`: `e2e/` has the main flows in Chrome, `scripts/` the speed check and the scripts that make the pictures and icons, `public/` the app icons and the manifest for the Home Screen.
+`index.css` has the colors, the fonts and the shared classes. Next to `src/`: `e2e/` has the main flows in Chrome, `scripts/` the speed check, the check for gaps in the privacy page, and the scripts that make the pictures and icons, `public/` the app icons and the manifest for the Home Screen.
 
 ## Login
 
 - The login is a token in an httpOnly cookie, for `/api` only (`utils/loginCookie.js`). The browser sends it, and no script can read it. So the app keeps a mark in `localStorage` that there is a login, another one for each login (`src/api/request.js`). The one of a trial starts with `trial-`, so its end has its own words.
 - The app never keeps the user. It always comes from `GET /auth/me`, because login and the household routes return a smaller user, or none.
-- The token holds the user id and `tokenVersion`. The role and the household are read from the database on each request. A password change and "Log out everywhere" raise `tokenVersion`, so every older token gets 401.
+- The token holds the user id and `tokenVersion`. The role and the household are read from the database on each request. A password change, a link for a forgotten password and "Log out everywhere" raise `tokenVersion`, so every older token gets 401.
 - **On a 403**, the app loads `/auth/me` again and the guards redirect: the person was removed, or has another role. The app compares it with the household and the role from before, and says what is gone (`src/auth/lostAccess.js`).
 - **On a 401**, the login ends only if the mark is still the one from when the request was sent. A request from before a password change comes back with a 401 too, and the new login is good.
 - When another tab logs out, this one does too, and the login page says why.

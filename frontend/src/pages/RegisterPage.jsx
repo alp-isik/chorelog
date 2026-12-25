@@ -118,6 +118,10 @@ export default function RegisterPage() {
           {sending ? 'Making your account…' : 'Make an account'}
         </button>
       </Form>
+      {/* In a new tab, so nothing typed here is lost. */}
+      <PageLink to="/privacy" target="_blank" className="mt-3">
+        What ChoreLog stores about you
+      </PageLink>
     </AuthLayout>
   )
 }

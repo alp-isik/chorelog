@@ -1,5 +1,5 @@
 [
-  { "name": "Log in", "path": "/login" },
+  { "name": "Log in", "path": "/login", "note": "\"Forgot your password?\" sends a mail with a link to a new one." },
   { "name": "Chores", "path": "/", "note": "Tap the round check to log a chore. The three dots are for another day, an amount or a note, and to take back your own log of today, and the name opens the page of the chore." },
   {
     "name": "Points",
@@ -31,5 +31,6 @@
     "path": "/people/settings",
     "note": "The gear on People: your account, the household's name and time zone, leaving and log out."
   },
-  { "name": "Sign up", "path": "/register", "note": "The first page on a phone where nobody logged in before. \"Log in\" is at the top, and under it \"Try it without an account\": a household with invented people for one day." }
+  { "name": "Sign up", "path": "/register", "note": "The first page on a phone where nobody logged in before. \"Log in\" is at the top, and under it \"Try it without an account\": a household with invented people for one day." },
+  { "name": "Privacy", "path": "/privacy", "note": "What is stored, who sees it, for how long, and how to see, fix and delete it. From \"Make an account\" and the settings." }
 ]

@@ -4,11 +4,11 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 
 ## For every route
 
-- **Login.** Register, login and a password change set the cookie `chorelog_login`, and a browser sends it back by itself. Every route needs it, except register, a new trial, login, log out, the name behind an invite code, and health. A script reads it from `Set-Cookie`. "Member" below means anyone in a household, "admin" also the owner. Without a household: 403.
+- **Login.** Register, login and a password change set the cookie `chorelog_login`, and a browser sends it back by itself. Every route needs it, except register, a new trial, login, log out, the three for a forgotten password, the name behind an invite code, and health. A script reads it from `Set-Cookie`. "Member" below means anyone in a household, "admin" also the owner. Without a household: 403.
 - **Only from our own site.** A POST, PATCH or DELETE that a browser sends from another site gets 403 (`Sec-Fetch-Site`, or else `Origin`). A script that sends neither is let through.
 - **Scope.** Every query is limited to the household of the user.
-- **Errors** are JSON: `{ "error": "..." }`, with a text the app can show as it is. 400 for bad input, 401 for no login or one that ended, 403 for no right to do it, 404 for something that is gone, 409 for a duplicate, 413 for a body over 100 KB, 429 for too many tries, 503 when the database is down, 500 for the rest.
-- **Limits.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, 10 wrong invite codes or passwords for one user, 10 wrong invite codes from one address without a login, and 10 new accounts from one address. In a day: 10 trials from one address. At most 200 trials exist at the same time: over it, 503. Right tries don't count toward the limits on guessing. And 300 requests a minute from one address.
+- **Errors** are JSON: `{ "error": "..." }`, with a text the app can show as it is. 400 for bad input, 401 for no login or one that ended, 403 for no right to do it, 404 for something that is gone, 409 for a duplicate, 410 for an old link, 413 for a body over 100 KB, 429 for too many tries, 503 when the database is down, 500 for the rest.
+- **Limits.** In 15 minutes: 10 wrong logins for one email from one address, 50 from one address, 10 wrong invite codes or passwords for one user, 10 wrong invite codes from one address without a login, and 10 new accounts from one address. 10 wrong links for a new password from one address. In an hour: 3 mails to one email, and 10 asked for from one address. In a day: 10 trials from one address. At most 200 trials exist at the same time: over it, 503. Right tries don't count toward the limits on guessing. And 300 requests a minute from one address.
 - **Names and notes.** A name (of a person, a household, a chore, a category, or on a list) needs a character that people can see. It is saved without control characters, direction marks and spaces with no width. Letters of every language, emoji and flags stay. A note has at most 500 characters.
 - **Sizes.** A household has at most 300 chores that are not archived, a list at most 200 names that are not removed, and all lists together at most 2000 names, with the removed ones and those of archived chores. Over it: 400.
 - **Periods.** `period` is `day` (today), `week` (from Monday, the default), `month`, `year`, `all`, or `range` with `from` and `to` (`2026-12-01`, both days included, in the years 2000 to 2999). The days are those of the household's time zone.
@@ -27,6 +27,9 @@ A REST API in Express 5 on MySQL. How to start it: [setup.md](setup.md). Why it 
 | PATCH | `/api/auth/me` | logged in | Change my `username` |
 | PATCH | `/api/auth/password` | logged in | `currentPassword` and `newPassword`. Logs out the other phones |
 | PATCH | `/api/auth/email` | logged in | `email` and `currentPassword` |
+| POST | `/api/auth/forgot-password` | anyone | Ask for a mail with a link: `email`. The same 202 for every email, before the API looks for the account. 503 when it has no mail settings |
+| POST | `/api/auth/reset-link` | anyone | Does the link still work? Its `token`: 204, or 410 |
+| POST | `/api/auth/reset-password` | anyone | `token` and `newPassword`. Logs out every phone, and logs in this one. 410 for a link that was used, is over 30 minutes old, or has a newer one |
 | POST | `/api/auth/logout` | anyone | Log out this phone: takes the cookie away |
 | POST | `/api/auth/logout-everywhere` | logged in | Every login of the account stops working |
 | DELETE | `/api/auth/me` | logged in | Delete my account: `currentPassword`. The logs stay, under "Deleted member". For the last one in a household, the same as a leave: `deletesHousehold: true` |

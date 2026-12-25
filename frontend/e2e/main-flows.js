@@ -4,7 +4,8 @@
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
 // log on Stats, look at high contrast, compare two headings, look for 3 chores on the first
 // screen, pick a category far in the row, make the member an admin and back, log out and in, and
-// delete both accounts. At the end, a visitor opens a trial, logs in it and ends it.
+// delete both accounts. At the end, a visitor opens a trial, logs in it and ends it, and opens an old
+// link for a new password and the privacy page.
 //
 // Run it after npm run build, with the API started after that build (npm start in backend/):
 // npm run test:flows
@@ -630,6 +631,24 @@ step('a visitor tries it without an account, and ends the trial', async () => {
   await page.waitForURL(isAt('/register'))
   await page.getByRole('heading', { name: 'Make an account' }).waitFor()
 })
+
+step(
+  'an old link for a new password gives the way to a new one, and the privacy page opens',
+  async () => {
+    const page = await newPhonePage()
+    await page.goto('/new-password#an-old-token')
+    await page.getByRole('heading', { name: 'This link does not work any more' }).waitFor()
+    await page.getByRole('link', { name: 'Send me a new link' }).click()
+    await page.getByRole('heading', { name: 'Forgot your password?' }).waitFor()
+
+    await page.goto('/register')
+    const [privacy] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.getByRole('link', { name: 'What ChoreLog stores about you' }).click(),
+    ])
+    await privacy.getByRole('heading', { name: 'For how long' }).waitFor()
+  },
+)
 
 step('the security policy of the API blocked nothing of the app', () => {
   assert.deepEqual(blockedByPolicy, [])

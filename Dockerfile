@@ -9,6 +9,9 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend ./
+# A gap in the privacy page stops the image. DRAFT lets it through, for a PC (docker-compose.yml).
+ARG DRAFT
+RUN test -n "$DRAFT" || node scripts/check-privacy.js
 RUN npm run build
 
 FROM node:24-alpine

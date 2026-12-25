@@ -11,10 +11,13 @@ import HouseholdLayout from './layout/HouseholdLayout'
 import StatusScreen from './layout/StatusScreen'
 import ChoresPage from './pages/ChoresPage'
 import ChoreStatsPage from './pages/ChoreStatsPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HowOftenPage from './pages/HowOftenPage'
 import LoginPage from './pages/LoginPage'
+import NewPasswordPage from './pages/NewPasswordPage'
 import PeoplePage from './pages/PeoplePage'
 import PointsPage from './pages/PointsPage'
+import PrivacyPage from './pages/PrivacyPage'
 import RegisterPage from './pages/RegisterPage'
 import SettingsPage from './pages/SettingsPage'
 import StartPage from './pages/StartPage'
@@ -47,6 +50,10 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+      {/* For everyone, with a login or not. */}
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/new-password" element={<NewPasswordPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route element={<RequireLogin />}>
         <Route element={<RequireNoHousehold />}>
           <Route path="/start" element={<StartPage />} />

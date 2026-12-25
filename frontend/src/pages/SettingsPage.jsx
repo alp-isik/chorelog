@@ -9,6 +9,7 @@ import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
+import PageLink from '../components/PageLink'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
 import LoadFailed from '../messages/LoadFailed'
@@ -96,6 +97,9 @@ export default function SettingsPage() {
             <DeleteAccountSection members={members} onRefused={reloadPeople} />
           </div>
         )}
+        <PageLink to="/privacy" state={{ back: '/people/settings' }} className="mt-2">
+          What ChoreLog stores about you
+        </PageLink>
       </section>
 
       <section aria-labelledby="settings-household" className="mt-8">

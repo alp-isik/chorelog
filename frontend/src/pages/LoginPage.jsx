@@ -8,6 +8,7 @@ import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
+import PageLink from '../components/PageLink'
 import { codeInSearch, keepCode } from '../invite/joinLink'
 import ErrorMessage from '../messages/ErrorMessage'
 import TryIt from '../trial/TryIt'
@@ -91,6 +92,9 @@ export default function LoginPage() {
           {sending ? 'Logging in…' : 'Log in'}
         </button>
       </Form>
+      <PageLink to={keepCode('/forgot-password', search)} state={{ email }} className="mt-3">
+        Forgot your password?
+      </PageLink>
       <div className="mt-8">
         <p className="text-center text-muted">New here?</p>
         <Link

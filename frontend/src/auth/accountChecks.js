@@ -37,6 +37,20 @@ export function accountProblem(error, fields) {
   return actionError(error)
 }
 
+// The new password, typed twice (NewPasswordFields).
+export function checkNewPassword({ password, again }) {
+  if (password.length < MIN_PASSWORD) {
+    return {
+      field: 'password',
+      text: `The new password needs at least ${MIN_PASSWORD} characters.`,
+    }
+  }
+  if (password !== again) {
+    return { field: 'again', text: "The new passwords don't match." }
+  }
+  return null
+}
+
 export function checkCurrentPassword(password) {
   if (!password) {
     return { field: 'current', text: 'Type your current password.' }

@@ -248,6 +248,13 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // With the link of a mail. The API logs out every phone, and this one gets a new login. It does not
+  // wait for the user, so the caller can leave the page of the link behind the loading screen.
+  async function resetPassword(token, newPassword) {
+    await apiRequest('/auth/reset-password', { method: 'POST', body: { token, newPassword } })
+    startSession()
+  }
+
   // After it, the user has no household, and the guards open the start page. deletesHousehold: the
   // last one has read that it is deleted.
   async function leaveHousehold(deletesHousehold) {
@@ -271,6 +278,7 @@ export function AuthProvider({ children }) {
     retry,
     refreshUser,
     changePassword,
+    resetPassword,
     leaveHousehold,
   }
   return <AuthContext value={value}>{children}</AuthContext>

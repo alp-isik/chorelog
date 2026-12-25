@@ -16,6 +16,8 @@ You need Node.js 24.15 or newer and a running MySQL server. The checks in the br
    | `JWT_SECRET` | A random text that signs the logins, of 32 characters or more. `.env.example` has a command that makes one. With a new one, everybody logs in again. |
    | `JWT_EXPIRES_IN` | How long a login lasts, for example `7d`. |
    | `DB_PRIVATE_NETWORK` | `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | The mail service that sends the link for a forgotten password. All of them or none, and `SMTP_PORT` may be empty: then 587. None on a PC: the mail is written in the terminal of the API. |
+   | `APP_URL` | The address of the app, for the link in the mail. Empty on a PC: `http://localhost:5173`. |
    | `TRUST_PROXY` | Only on a host: how many proxies stand in front of the API, so the limits count the real address of a visitor. Empty on a PC: else anybody can fake their address. |
 
 3. Start it. It makes the tables by itself, and stops with a clear message when a value is missing or wrong.
@@ -100,4 +102,6 @@ With Docker Desktop, ChoreLog and its own MySQL run in containers, from `backend
 docker compose up --build
 ```
 
-It reads `.env` for the database name, the password and the JWT values. Open http://localhost:3000: one container has the app and the API. Stop `npm run dev` first, as it uses the same port. The database has no port on your PC, and keeps its data in the volume `db_data`.
+It reads `.env` for the database name, the password and the JWT values. Open http://localhost:3000: one container has the app and the API. Stop `npm run dev` first, as it uses the same port. It runs as on a host, so without the `SMTP_` values nobody gets a link for a forgotten password. The database has no port on your PC, and keeps its data in the volume `db_data`.
+
+A host builds the same image, but not with a gap in the privacy page: fill in `frontend/src/privacy/privacyFacts.js` first. For a test before that, set the build argument `DRAFT`, as `docker-compose.yml` does.
