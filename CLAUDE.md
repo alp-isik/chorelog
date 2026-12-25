@@ -31,9 +31,11 @@ Controllers read the request, call a service and answer. The rules live in the s
 
 - The login is only in its cookie: never put the token in an answer or a log. A GET never changes anything, as `ownSite.js` checks only the other methods.
 - Every query is limited to the user's group (`req.user.groupId`). Routes check access with `requireGroup`, `requireAdmin` (owner or admin) and `requireOwner`.
+- No real person may get into a trial, or its delete takes their account (`services/trial.js`). A new route that changes a login, or who is in a household, gets `refuseTrial`.
 - `passwordHash` is left out of every query. Only `User.scope("withPassword")` has it. Login checks a password also for an unknown email (`NO_ACCOUNT_HASH`), so both answers take the same time.
 - **Locks.** Every change to who is in a household, to a role or a color, and every edit of a chore or its options runs in a transaction that first locks the household row by its id (`services/groupLocks.js`), then reads the acting user again under the lock. Where the change does not write that user's row, this second lock is shared: a full one deadlocks with a log by the same person. By id only: locking through the invite code index deadlocked with a leave.
 - Inside such a transaction, take every lock before the first plain read. That read fixes what the transaction sees, so it would miss a row that was saved while it waited for a later lock (`deleteOption` in `services/taskOption.js`).
+- A household can be gone since the login check: the last person left it, or a trial ended. Read its row with `findGroup`, never `Group.findByPk`.
 - Give every query in a transaction the `transaction`. Without it, the query waits for a second connection, and a few changes at once freeze the API.
 - Count a period in days of the household's zone with Luxon, never in milliseconds: a day with a clock change has 23 or 25 hours.
 - A change of a model that touches its table needs a migration in the same commit ([how](docs/setup.md#the-tables)). `tests/migrations.test.js` fails without it.
@@ -68,7 +70,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 **Buttons and screen readers**
 
 - No part needs its own pause for a double tap: `src/browser/secondTap.js` ignores a second tap on what just changed. Only the check of a row waits 1 second after a log.
-- Show admin and owner buttons from `user.role`.
+- Show admin and owner buttons from `user.role`. Hide what needs an account when `user.group.trialEndsAt` is set.
 - An alert or status line is always on the page, and only its text changes (`ErrorMessage`, `StatusMessage`). Empty, it is `absolute` so it takes no room; never `hidden`, which takes it out of the accessibility tree.
 - A busy button uses `aria-disabled` and ignores taps, not `disabled`, which drops the focus. When a focused button goes away, move the focus on.
 - A field that failed a check in the browser gets `aria-invalid` and `aria-describedby` (`FormField` does it).

@@ -80,7 +80,7 @@ module.exports = { up }
 | --- | --- | --- |
 | `backend/` | `npm test` | Jest and Supertest. Needs MySQL, not the running API. It makes and empties its own database, `chorelog_test`. |
 | `frontend/` | `npm test` | Vitest, with a fake API. |
-| `frontend/` | `npm run test:flows` | The main flows in Chrome, on http://localhost:3000: run `npm run build`, then start the API. For another address, set `APP_URL`. Each run makes 2 accounts and deletes them, so the limit on new accounts allows 5 runs in 15 minutes. |
+| `frontend/` | `npm run test:flows` | The main flows in Chrome, on http://localhost:3000: run `npm run build`, then start the API. For another address, set `APP_URL`. Each run makes 2 accounts and deletes them, so the limit on new accounts allows 5 runs in 15 minutes. It opens a trial too, and the limit on those allows 10 runs in a day, or until the API starts again. |
 | `frontend/` | `npm run speed` | The load and the slowest frames on a slow phone, after `npm run build` and with the API on. Add `-- --slow-network` for Slow 4G. |
 | both | `npm run lint`, `npm run format` | oxlint and Prettier. |
 

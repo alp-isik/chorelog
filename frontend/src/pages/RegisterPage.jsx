@@ -9,8 +9,9 @@ import { usePageTitle } from '../browser/usePageTitle'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
 import PageLink from '../components/PageLink'
-import { keepCode } from '../invite/joinLink'
+import { codeInSearch, keepCode } from '../invite/joinLink'
 import ErrorMessage from '../messages/ErrorMessage'
+import TryIt from '../trial/TryIt'
 
 function checkName(name) {
   return name.trim() ? null : { field: 'name', text: 'Your name needs at least one letter.' }
@@ -30,6 +31,8 @@ export default function RegisterPage() {
   const { register } = useAuth()
   const heading = usePageTitle('Make an account')
   const { search } = useLocation()
+  // They came to join a real household.
+  const isInvited = Boolean(codeInSearch(search))
   // Kept by RequireGuest.
   const [{ username, email }, setNewAccount] = useOutletContext()
   const [password, setPassword] = useState('')
@@ -57,10 +60,13 @@ export default function RegisterPage() {
       art={<PageArt name="pages/register-key" className="mx-auto" />}
       underLine={
         // At the top: under the form, someone with a new phone would not see it.
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 text-lg">
-          Have an account?
-          <PageLink to={keepCode('/login', search)}>Log in</PageLink>
-        </p>
+        <>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-lg">
+            Have an account?
+            <PageLink to={keepCode('/login', search)}>Log in</PageLink>
+          </p>
+          {!isInvited && <TryIt />}
+        </>
       }
     >
       <h1 ref={heading} tabIndex={-1} className="font-marker text-4xl font-bold">

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest, markLogin, setAuthHandlers } from './request'
+import { ApiError, apiRequest, getLogin, markLogin, setAuthHandlers } from './request'
 
 function mockFetchAnswer(status, body) {
   const fetchMock = vi.fn(async () => ({
@@ -174,4 +174,15 @@ describe('the time limit', () => {
 
     expect(failed.mock.calls[0][0].message).toBe('ChoreLog did not answer in time. Try again.')
   })
+})
+
+it('a new login never leaves the phone without a mark, or another tab would log out', () => {
+  markLogin()
+  const removed = vi.spyOn(Storage.prototype, 'removeItem')
+  const before = getLogin()
+
+  markLogin()
+
+  expect(getLogin()).not.toBe(before)
+  expect(removed).not.toHaveBeenCalled()
 })

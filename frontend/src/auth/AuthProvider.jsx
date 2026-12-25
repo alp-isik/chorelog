@@ -4,12 +4,21 @@
 // tap on "Log out" leaves a notice for the login page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiRequest, clearLogin, getLogin, markLogin, setAuthHandlers } from '../api/request'
+import {
+  apiRequest,
+  clearLogin,
+  getLogin,
+  isTrialLogin,
+  markLogin,
+  setAuthHandlers,
+} from '../api/request'
 import { rememberLogin } from '../browser/phoneMemory'
 import { lastAccess, lostAccessText, rememberAccess } from './lostAccess'
 import { AuthContext } from './useAuth'
 
 const LOGIN_ENDED = 'You were logged out. Log in again.'
+const TRIAL_ENDED =
+  'Your trial is over. Make an account to start your own household, or open a new trial.'
 const NO_COOKIES =
   'Your browser did not keep the login. Allow cookies for ChoreLog, then log in again.'
 const PASSWORD_UNSURE =
@@ -23,7 +32,7 @@ export function AuthProvider({ children }) {
   const loggedIn = useRef(status === 'loading')
   // What someone else took away (lostAccess.js), in words, until the person has read it.
   const [lostAccess, setLostAccess] = useState(null)
-  // The { role, group } that the app showed last, or null before the first user.
+  // The { id, role, group } that the app showed last, or null before the first user.
   const access = useRef(null)
   // The API refused a change since the user was read last.
   const changeRefused = useRef(false)
@@ -33,19 +42,26 @@ export function AuthProvider({ children }) {
   const passwordUnsure = useRef(false)
   // Someone just logged in, and nothing worked with that login yet.
   const untried = useRef(false)
+  // The login is one of a trial. Kept here too: another tab can take the mark away.
+  const isTrial = useRef(isTrialLogin())
 
   const showUser = useCallback((freshUser) => {
-    const before = access.current ?? lastAccess(freshUser.id)
+    // Another tab can log in as someone else.
+    const isSamePerson = access.current?.id === freshUser.id
+    const before = isSamePerson ? access.current : lastAccess(freshUser.id)
     const text = leaving.current ? null : lostAccessText(before, freshUser, changeRefused.current)
     const isNewHousehold = freshUser.group !== null && before?.group?.id !== freshUser.group.id
     if (text || isNewHousehold) {
       setLostAccess(text)
     }
-    access.current = { role: freshUser.role, group: freshUser.group }
+    access.current = { id: freshUser.id, role: freshUser.role, group: freshUser.group }
     changeRefused.current = false
     leaving.current = false
     rememberAccess(freshUser)
-    rememberLogin()
+    // After a trial, the phone still opens on "Make an account".
+    if (!freshUser.group?.trialEndsAt) {
+      rememberLogin()
+    }
     setUser(freshUser)
   }, [])
 
@@ -69,6 +85,8 @@ export function AuthProvider({ children }) {
     endSession()
     if (untried.current) {
       setNotice(NO_COOKIES)
+    } else if (isTrial.current) {
+      setNotice(TRIAL_ENDED)
     } else {
       setNotice(passwordUnsure.current ? PASSWORD_UNSURE : LOGIN_ENDED)
     }
@@ -92,8 +110,9 @@ export function AuthProvider({ children }) {
     }
   }, [endLogin, showUser])
 
-  async function startSession() {
-    markLogin()
+  async function startSession(kind = { isTrial: false }) {
+    markLogin(kind)
+    isTrial.current = kind.isTrial
     loggedIn.current = true
     untried.current = true
     passwordUnsure.current = false
@@ -155,8 +174,8 @@ export function AuthProvider({ children }) {
     setAuthHandlers({ onUnauthorized: endLogin, onForbidden: handleForbidden })
   }, [endLogin, handleForbidden])
 
-  // Another tab changed what is stored. A new mark comes right after the old
-  // one is removed, so this looks at what is stored now.
+  // Another tab changed what is stored. A new login there is fine: the user is read again when this
+  // tab comes back into view.
   useEffect(() => {
     function handleStorage() {
       if (!getLogin()) {
@@ -192,6 +211,13 @@ export function AuthProvider({ children }) {
       body: { username, email, password },
     })
     await startSession()
+  }
+
+  // A household with invented people. Its days start in the time zone of the phone.
+  async function startTrial() {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+    await apiRequest('/auth/trial', { method: 'POST', body: { timeZone } })
+    await startSession({ isTrial: true })
   }
 
   // Only the API can take the cookie away. When it does not answer, this throws, and the
@@ -234,6 +260,7 @@ export function AuthProvider({ children }) {
     closeLostAccess: () => setLostAccess(null),
     login,
     register,
+    startTrial,
     logout,
     endSession,
     retry,

@@ -25,7 +25,7 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 | `controllers/` | Read the request, call a service, send the answer. |
 | `services/` | The rules and their queries, see below. |
 | `models/` | The tables, how they link (`index.js`), and the column rules they share (`fields.js`). |
-| `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the words of the chores that the app has ideas for, the 8 colors, the names of the category pictures. |
+| `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the words of the chores that the app has ideas for, the 8 colors, the names of the category pictures, the invented household of a trial and of the README pictures. |
 | `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes, the login cookie and `AppError`, an error with an HTTP status. |
 | `scripts/` | Load a chore list into a household, empty a throwaway database, and the API for the README pictures. |
 | `requests/` | Requests to try by hand in VS Code. |
@@ -35,6 +35,7 @@ The services by topic:
 
 - **The account:** `account.js`.
 - **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`), and reading its row, which can be gone (`findGroup.js`).
+- **A trial:** opening one and deleting the old ones (`trial.js`), with the people and logs of `data/exampleHousehold.js`.
 - **Chores:** `task.js`, the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
 - **Logs:** saving and removing one (`completion.js`), the lists of them (`completionList.js`), the last log of each chore (`lastLogs.js`).
 - **Numbers:** points (`points.js`), streaks (`streaks.js`), past winners (`winners.js`), how often (`stats.js`). MySQL adds up the amounts (`countTimes.js`), so years of logs never leave the database. A year becomes a few thousand sums.
@@ -52,7 +53,7 @@ The services by topic:
 | `/people` (tab 4) | `PeoplePage` | `household/`, `invite/` |
 | `/people/settings` | `SettingsPage` | `settings/` |
 | `/start` | `StartPage` | `start/`, `invite/`, the account delete in `settings/` |
-| `/login`, `/register` | `LoginPage`, `RegisterPage` | `auth/` |
+| `/login`, `/register` | `LoginPage`, `RegisterPage` | `auth/`, the trial button in `trial/` |
 
 `/admin` opens Chores in edit mode. `/household` and `/profile` are old addresses that go to People.
 
@@ -66,6 +67,7 @@ What every page uses, in `src/`:
 | `api/` | The calls to the API: every request (`request.js`), loading a page (`useFetch.js`), one save (`useSave.js`), a new chore that is never there twice (`postOnce.js`). |
 | `browser/` | The page title and focus, light or dark, what the phone remembers, the place in a list after Back, a tap on the open tab, the second tap. |
 | `auth/` | Who is logged in, the route guards, the roles, the checks for an email and a password. |
+| `trial/` | "Try it without an account", and the note over every page of a trial. |
 | `people/` | A person's color and letters, the bar with each person's share, the line with each person's number, the buttons that pick a person. |
 | `period/` | The choice of a period. |
 | `time/` | Days and times in the household's time zone, also in words. |
@@ -76,7 +78,7 @@ What every page uses, in `src/`:
 
 ## Login
 
-- The login is a token in an httpOnly cookie, for `/api` only (`utils/loginCookie.js`). The browser sends it, and no script can read it. So the app keeps a mark in `localStorage` that there is a login, another one for each login (`src/api/request.js`).
+- The login is a token in an httpOnly cookie, for `/api` only (`utils/loginCookie.js`). The browser sends it, and no script can read it. So the app keeps a mark in `localStorage` that there is a login, another one for each login (`src/api/request.js`). The one of a trial starts with `trial-`, so its end has its own words.
 - The app never keeps the user. It always comes from `GET /auth/me`, because login and the household routes return a smaller user, or none.
 - The token holds the user id and `tokenVersion`. The role and the household are read from the database on each request. A password change and "Log out everywhere" raise `tokenVersion`, so every older token gets 401.
 - **On a 403**, the app loads `/auth/me` again and the guards redirect: the person was removed, or has another role. The app compares it with the household and the role from before, and says what is gone (`src/auth/lostAccess.js`).

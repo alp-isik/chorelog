@@ -4,7 +4,7 @@
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
 // log on Stats, look at high contrast, compare two headings, look for 3 chores on the first
 // screen, pick a category far in the row, make the member an admin and back, log out and in, and
-// delete both accounts.
+// delete both accounts. At the end, a visitor opens a trial, logs in it and ends it.
 //
 // Run it after npm run build, with the API started after that build (npm start in backend/):
 // npm run test:flows
@@ -12,7 +12,9 @@
 // another address than http://localhost:3000, set APP_URL.
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
 // The app archives a deleted account, so each run leaves 2 archived accounts, and no household.
+// It also leaves a trial, which the API deletes a day later.
 // The API allows 10 new accounts per address in 15 minutes, so run it at most 5 times in that time.
+// And 10 trials in a day: start the API again after 10 runs.
 
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
@@ -600,6 +602,33 @@ step('both delete their accounts, and the owner can no longer log in', async () 
 
   await sendLogIn(ownerPage, OWNER)
   await ownerPage.getByRole('alert').filter({ hasText: 'Wrong email or password.' }).waitFor()
+})
+
+step('a visitor tries it without an account, and ends the trial', async () => {
+  const page = await newPhonePage()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Try it without an account' }).click()
+  const note = page.getByRole('complementary', { name: 'Trial' })
+  await note.getByText(/The people are invented, and all of it is deleted tomorrow at/).waitFor()
+
+  await logButton(page).click()
+  await page
+    .getByRole('status')
+    .filter({ hasText: `Logged ${CHORE}, +${CHORE_POINTS}` })
+    .waitFor()
+  await openPeople(page)
+  await page.getByRole('listitem').filter({ hasText: 'Elias' }).waitFor()
+  await page.getByText("In a trial you can't invite anyone.").waitFor()
+
+  // Back stays in the trial: the first page is only for someone with no login.
+  await page.goto('/register')
+  await page.waitForURL(isAt('/'))
+
+  await note.getByRole('button', { name: 'Make an account' }).click()
+  await waitOutSecondTap(page)
+  await note.getByRole('button', { name: 'End the trial' }).click()
+  await page.waitForURL(isAt('/register'))
+  await page.getByRole('heading', { name: 'Make an account' }).waitFor()
 })
 
 step('the security policy of the API blocked nothing of the app', () => {

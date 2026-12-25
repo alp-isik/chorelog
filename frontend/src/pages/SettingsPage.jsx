@@ -1,6 +1,7 @@
 // The settings, opened by the gear on People, in two groups. "You": your name, email and
 // password, log out and delete the account. "The household": its name and time zone (admins
-// change them), and leaving it. The arrow goes back to People.
+// change them), and leaving it. The arrow goes back to People. In a trial there is no email, no
+// password and nothing to leave: its end is in the note over the page (TrialNote).
 
 import { useRef } from 'react'
 import { apiRequest } from '../api/request'
@@ -24,6 +25,7 @@ const MAX_USERNAME = 30
 
 export default function SettingsPage() {
   const { user, refreshUser } = useAuth()
+  const isTrial = Boolean(user.group.trialEndsAt)
   const heading = usePageTitle('Settings')
   const youHeading = useRef(null)
   const householdHeading = useRef(null)
@@ -79,15 +81,17 @@ export default function SettingsPage() {
             emptyText="Your name needs at least one letter."
             onSave={saveUsername}
           />
-          <div className="mt-2 -mb-[12px] divide-y-2 divide-ink/15">
-            <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
-            <PasswordForm
-              onSaved={() => showBriefly('Password changed. Other phones are logged out.')}
-            />
-          </div>
+          {!isTrial && (
+            <div className="mt-2 -mb-[12px] divide-y-2 divide-ink/15">
+              <EmailForm onSaved={(email) => showBriefly(`Saved ${email}.`)} />
+              <PasswordForm
+                onSaved={() => showBriefly('Password changed. Other phones are logged out.')}
+              />
+            </div>
+          )}
         </section>
-        <LogOutButtons />
-        {!household.error && (
+        {!isTrial && <LogOutButtons />}
+        {!isTrial && !household.error && (
           <div className={members ? undefined : 'invisible'}>
             <DeleteAccountSection members={members} onRefused={reloadPeople} />
           </div>
@@ -102,9 +106,8 @@ export default function SettingsPage() {
           members={members}
           onSaved={(message) => tellSaved(householdHeading, message)}
         />
-        {household.error ? (
-          <LoadFailed error={household.error} onRetry={household.reload} />
-        ) : (
+        {household.error && <LoadFailed error={household.error} onRetry={household.reload} />}
+        {!isTrial && !household.error && (
           <div className={members ? undefined : 'invisible'}>
             <LeaveSection members={members} onRefused={reloadPeople} />
           </div>

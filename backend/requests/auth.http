@@ -23,6 +23,15 @@ Content-Type: application/json
 }
 
 
+### Open a trial: a household with invented people, deleted after a day (429 after 10 in a day)
+POST {{baseUrl}}/auth/trial
+Content-Type: application/json
+
+{
+  "timeZone": "Europe/Oslo"
+}
+
+
 ###############################################
 # AUTH
 ###############################################

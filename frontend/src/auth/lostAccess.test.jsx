@@ -35,6 +35,11 @@ function setUp(user, extra = {}) {
   return { routes, user: userEvent.setup() }
 }
 
+// The household that the phone remembers for a person.
+function lastHousehold(userId) {
+  return JSON.parse(localStorage.getItem(LAST_ACCESS))[userId]?.group.name
+}
+
 describe('someone who was removed', () => {
   it('reads it on the start page, and that the log was not saved', async () => {
     const { routes, user } = setUp(alpInFlat, {
@@ -58,6 +63,21 @@ describe('someone who was removed', () => {
     setUp(alp)
 
     expect(await screen.findByText('You are not in Flat 4B any more.')).toBeInTheDocument()
+  })
+
+  it('does not read it when another tab logged in as someone else', async () => {
+    const { routes } = setUp(alpInFlat)
+    await screen.findByRole('button', { name: 'Log Dishes' })
+    const home = { id: 4, name: 'Home', timeZone: 'Europe/Oslo' }
+    routes['GET /api/auth/me'] = {
+      body: { user: { ...alpInFlat, id: 2, username: 'Mia', groupId: 4, group: home } },
+    }
+
+    markLogin()
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    await waitFor(() => expect(lastHousehold(2)).toBe('Home'))
+    expect(screen.queryByText(/any more/)).not.toBeInTheDocument()
   })
 
   it('does not read it again on the next visit, or without a household before', async () => {

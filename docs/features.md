@@ -41,6 +41,12 @@ A period is always one of the same six: all time, this year, month or week, toda
 - **Invite someone (admins)** with a link or an 8-character code. Who opens the link sees whose household it is, makes an account or logs in, and taps **Join household**. A new code stops the old one.
 - **Settings, behind the gear:** your name, email and password, log out here or everywhere, delete your account. The household's name and time zone, and leaving it. When the last person goes, the household is deleted with all its logs, and the app says so before. Without a household, the account can be deleted on the page to start or join one.
 
+## A trial, without an account
+
+- **"Try it without an account"**, on the pages to make an account and to log in, opens a household with three invented people and 5 weeks of logs. You are Nora, its owner, and can change everything in it. Each visitor gets their own.
+- **It is deleted after a day**, with everything in it. A note over every page says when, and has the way to an account of your own, which starts empty.
+- **What needs an account is not there:** an email, a password and an invite.
+
 ## Setting up the chores (admins)
 
 - **Start with 22 common chores**, and with "Feed the pet" and "Walk the dog" for a pet. "Add a chore" is at the end of the list.

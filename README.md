@@ -14,6 +14,7 @@ It is not online yet: [the plan](PLAN.md) has the steps to get there. Until then
 - **Dinner asks what it was:** first the kind, then the dish. A new dish finds its kind by its name.
 - **A race with a podium:** points, streaks, prizes, and a winner for every month. Everyone has their own color.
 - **People join with a code or a link.** Admins set up the chores, members log them.
+- **Try it without an account:** a button opens a household with invented people, only for you, and it is deleted a day later.
 - **Made for a phone:** light and dark mode, large text, and its own icon on the Home Screen.
 
 <p align="center">

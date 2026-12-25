@@ -16,6 +16,10 @@ export const TIME_LIMIT_MS = 15 * 1000
 // and the login lasts until the page closes.
 let loginInMemory = null
 
+// How the mark of a trial starts: a trial that is over reads other words than a login that ended,
+// also on a page that was just opened.
+const TRIAL = 'trial-'
+
 export function getLogin() {
   if (loginInMemory) {
     return loginInMemory
@@ -27,13 +31,19 @@ export function getLogin() {
   }
 }
 
-export function markLogin() {
-  const mark = `${Date.now()}-${Math.random()}`
-  // Clear first, so an old mark is never left behind if the save fails.
-  clearLogin()
+export function isTrialLogin() {
+  return getLogin()?.startsWith(TRIAL) ?? false
+}
+
+export function markLogin({ isTrial = false } = {}) {
+  const mark = `${isTrial ? TRIAL : ''}${Date.now()}-${Math.random()}`
+  // Over the old one, not after a clear: another tab would see no mark for a moment, and log out.
+  loginInMemory = null
   try {
     localStorage.setItem(LOGIN_KEY, mark)
   } catch {
+    // The old one may still be there.
+    clearLogin()
     loginInMemory = mark
   }
 }

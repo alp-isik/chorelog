@@ -4,7 +4,7 @@ What comes next. Why things are as they are: [docs/decisions.md](docs/decisions.
 
 ## Now
 
-The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 8: step 5 waits for a mail service, and step 6 describes what step 8 changes.
+The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 6: step 5 waits for a mail service.
 
 ## Before it goes live
 
@@ -13,8 +13,7 @@ In this order. The numbers do not change when a step is done, so some are missin
 | | Step | Why | Size | Who |
 | --- | --- | --- | --- | --- |
 | 5 | **Forgot password, by mail:** a link that works once and for a short time. The answer never says if the email has an account. | Without it, a forgotten password is a lost account. | medium | code; Alp: the mail service |
-| 6 | **A privacy page**, linked from "Make an account" and the settings: what is stored, who sees it, which companies hold it, for how long, from what age, and how to see or delete it. | The law (GDPR) asks for it as soon as other people make accounts. | small | code; Alp reads it |
-| 8 | **Try it without an account:** a button that opens a household with invented people, a new one for each visitor, deleted after a day. The one of the README pictures can fill it. | A visitor who only wants to look will not make an account, and a new household is empty. | medium | code |
+| 6 | **A privacy page**, linked from "Make an account" and the settings: what is stored, who sees it, which companies hold it, for how long, from what age, and how to see or delete it. Also that a household goes with its last person, and a trial after a day. | The law (GDPR) asks for it as soon as other people make accounts. | small | code; Alp reads it |
 | 9 | **The host:** a Railway account with a limit on the cost, its data agreement (DPA) signed, and the address. | The agreement must be there before the data of real people. | small | Alp |
 | 10 | **The first deploy**, with test data only: MySQL in EU West on the private network, with a user that has rights on this one database, a new `JWT_SECRET`, and `/api/health` as the health check. | It shows what only the real host can show, such as how many proxies `TRUST_PROXY` must count, and if the host sends the files compressed: Express does not, and the script is 450 KB in place of 140. And that the login cookie is `Secure`: it is only when `TRUST_PROXY` is right. | small | code |
 | 11 | **Backups** each day and each week, and one put back as a test. | A backup that nobody tried is a hope. | small | code |

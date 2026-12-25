@@ -8,8 +8,9 @@ import { useAuth } from '../auth/useAuth'
 import { usePageTitle } from '../browser/usePageTitle'
 import Form from '../components/Form'
 import FormField from '../components/FormField'
-import { keepCode } from '../invite/joinLink'
+import { codeInSearch, keepCode } from '../invite/joinLink'
 import ErrorMessage from '../messages/ErrorMessage'
+import TryIt from '../trial/TryIt'
 
 function checkPassword(password) {
   return password ? null : { field: 'password', text: 'Type your password.' }
@@ -98,6 +99,8 @@ export default function LoginPage() {
         >
           Make an account
         </Link>
+        {/* Not for someone with an invite: they came to join a real household. */}
+        {!codeInSearch(search) && <TryIt />}
       </div>
     </AuthLayout>
   )
