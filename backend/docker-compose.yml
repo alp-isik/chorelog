@@ -1,4 +1,5 @@
-# The API and its MySQL database in containers: docker compose up --build
+# ChoreLog and its MySQL database in containers: docker compose up --build
+# The API serves the app too: http://localhost:3000
 # Reads .env for the database name, the password and the JWT values.
 name: chorelog
 
@@ -24,7 +25,8 @@ services:
       start_period: 30s
 
   api:
-    build: .
+    # The Dockerfile is in the root of the repo: it needs both folders.
+    build: ..
     restart: unless-stopped
     env_file: .env
     environment:

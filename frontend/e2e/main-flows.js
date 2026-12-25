@@ -6,7 +6,10 @@
 // screen, pick a category far in the row, make the member an admin and back, and delete both
 // accounts.
 //
-// Run it with the API on (npm start in backend/) after npm run build: npm run test:flows
+// Run it after npm run build, with the API started after that build (npm start in backend/):
+// npm run test:flows
+// It opens the app from the API, as on the live site, so the security headers count too. For
+// another address than http://localhost:3000, set APP_URL.
 // Each run makes 2 new accounts (flow-owner-<time> and flow-member-<time>) and deletes them at the end.
 // The app archives a deleted account, so each run leaves 2 archived accounts and a closed household.
 // The API allows 10 new accounts per address in 15 minutes, so run it at most 5 times in that time.
@@ -20,10 +23,10 @@ import {
   register,
   sendLogIn,
   startHousehold,
-  startPreview,
   waitOutSecondTap,
 } from './app-steps.js'
 
+const baseURL = process.env.APP_URL ?? 'http://localhost:3000'
 const RUN = Date.now()
 const PASSWORD = 'flow-check-1234'
 const OWNER = {
@@ -47,16 +50,22 @@ const DINNER_POINTS = 6
 const INVITE_CODE = /^[A-Z0-9]{8}$/
 
 // The tests run in order and share these: each one goes on from where the one before stopped.
-let server
-let baseURL
 let browser
 let ownerPage
 let memberPage
 let inviteCode
+// What the security policy of the API (backend/app.js) blocked, in the words of Chrome.
+const blockedByPolicy = []
 
 async function newPhonePage() {
   const context = await browser.newContext(phoneContext(baseURL))
-  return context.newPage()
+  const page = await context.newPage()
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      blockedByPolicy.push(message.text())
+    }
+  })
+  return page
 }
 
 function isAt(path) {
@@ -151,9 +160,12 @@ function step(name, run) {
 }
 
 before(async () => {
-  const started = await startPreview(4174)
-  server = started.server
-  baseURL = started.baseURL
+  const answer = await fetch(baseURL).catch(() => null)
+  if (answer === null || !answer.ok) {
+    throw new Error(
+      `No app at ${baseURL}. Run npm run build, then start the API: npm start in backend/.`,
+    )
+  }
   browser = await chromium.launch({ channel: 'chrome' })
   ownerPage = await newPhonePage()
   memberPage = await newPhonePage()
@@ -161,14 +173,13 @@ before(async () => {
 
 after(async () => {
   try {
-    if (server) {
+    if (browser) {
       // The member goes first: an owner with others in the household cannot delete the account.
       await deleteLeftAccount(MEMBER)
       await deleteLeftAccount(OWNER)
     }
   } finally {
     await browser?.close()
-    await server?.close()
   }
 })
 
@@ -568,4 +579,8 @@ step('both delete their accounts, and the owner can no longer log in', async () 
 
   await sendLogIn(ownerPage, OWNER)
   await ownerPage.getByRole('alert').filter({ hasText: 'Wrong email or password.' }).waitFor()
+})
+
+step('the security policy of the API blocked nothing of the app', () => {
+  assert.deepEqual(blockedByPolicy, [])
 })

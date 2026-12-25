@@ -1,0 +1,18 @@
+# Only the two folders go to Docker, without what the image does not need.
+*
+!backend
+!frontend
+
+**/node_modules
+**/.env
+**/*.local
+**/*.local.md
+**/*.log
+
+backend/tests
+backend/requests
+backend/docker-compose.yml
+frontend/dist
+frontend/art-source
+frontend/e2e
+frontend/scripts
