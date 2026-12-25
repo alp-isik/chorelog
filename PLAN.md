@@ -4,28 +4,24 @@ What comes next. Why things are as they are: [docs/decisions.md](docs/decisions.
 
 ## Now
 
-The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 1.
+The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 2.
 
 ## Before it goes live
 
-In this order. Size: small is a few lines, medium a few files, large many files with their tests.
+In this order. The numbers do not change when a step is done, so some are missing. Size: small is a few lines, medium a few files, large many files with their tests.
 
 | | Step | Why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 1 | **One server for the app and the API.** Express serves the built app, also for an address like `/points`, from one Docker image. Now the image holds only the API. | One address: no CORS, and the login cookie of step 3 stays on one site. | medium | code |
 | 2 | **Migrations** in place of `sync({ alter: true })` in `server.js`. The live database starts empty, so the first one only makes the tables, and `giveMissingColors` can go. | `alter` changes tables by itself at each start, and can lose data. | medium | code |
 | 3 | **The token in an httpOnly cookie**, not in `localStorage`, with a log out route that clears it, and a check of the `Origin` on every change. | A bad script on the page can't read the login, and another site can't use it. | large | code |
-| 4 | **Settings of the host:** `trust proxy`, and a start that stops when `JWT_SECRET` is shorter than 32 bytes. | Without the first, all visitors count as one address and share one limit, also the one on new accounts. A short secret can be guessed. | small | code |
 | 5 | **Forgot password, by mail:** a link that works once and for a short time. The answer never says if the email has an account. | Without it, a forgotten password is a lost account. | medium | code; Alp: the mail service |
 | 6 | **A privacy page**, linked from "Make an account" and the settings: what is stored, who sees it, which companies hold it, for how long, from what age, and how to see or delete it. | The law (GDPR) asks for it as soon as other people make accounts. | small | code; Alp reads it |
 | 7 | **Delete a household when the last person leaves**, with its chores, logs and notes. Now it stays for good, and nobody can open or delete it. This changes a [decision](docs/decisions.md#people-and-households). | Data of people may not stay without a reason. | medium | code; Alp decides |
 | 8 | **Try it without an account:** a button that opens a household with invented people, a new one for each visitor, deleted after a day. The one of the README pictures can fill it. | A visitor who only wants to look will not make an account, and a new household is empty. | medium | code |
 | 9 | **The host:** a Railway account with a limit on the cost, its data agreement (DPA) signed, and the address. | The agreement must be there before the data of real people. | small | Alp |
-| 10 | **The first deploy**, with test data only: MySQL in EU West on the private network, with a user that has rights on this one database, a new `JWT_SECRET`, and `/api/health` as the health check. | It shows what only the real host can show, such as how many proxies `trust proxy` must count. | small | code |
+| 10 | **The first deploy**, with test data only: MySQL in EU West on the private network, with a user that has rights on this one database, a new `JWT_SECRET`, and `/api/health` as the health check. | It shows what only the real host can show, such as how many proxies `TRUST_PROXY` must count, and if the host sends the files compressed: Express does not, and the script is 450 KB in place of 140. | small | code |
 | 11 | **Backups** each day and each week, and one put back as a test. | A backup that nobody tried is a hope. | small | code |
 | 12 | **The last check on the live address:** the main flows, the limits from two networks, a reset mail, an invite from one account to another. Then empty the test data, and put the link in the README. | After this, real people can come. | small | code |
-
-Traps for step 1: `helmet` blocks the script in `index.html` that sets light or dark before the page draws, so it needs its hash in the policy or a file of its own. And an unknown `/api` address must still answer in JSON, not with the app.
 
 Good already: a person can change their name and email and delete their account, there is a limit on new accounts, `/api/health` checks the database too, and the API logs no requests and no values of a query.
 

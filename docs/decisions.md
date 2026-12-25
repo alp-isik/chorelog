@@ -93,5 +93,10 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **`uuid` stays at 11** (an npm override). From 12 on it is ES modules only, and Jest 30 can't load that through Sequelize.
 - **`sync({ alter: true })` is for development only.** A real deploy needs migrations ([plan](../PLAN.md)).
 - **60 frames a second is the floor**, also for the scroll, a change of page and a log on a slow phone. `npm run speed` measures it. One known exception: the first open of Points has one frame of 50 to 80 ms on a slow phone, the first layout of all its text, and no cheap fix was found.
+- **One server for the app and the API.** Express serves the built app, from one Docker image. One address needs no CORS, and a login cookie stays on one site. In development the app still comes from Vite, which shows each change at once.
+- **An unknown address gives the app, but one under `/api` or with a dot in it gives a 404.** The app must get JSON from the API, and a page in place of an old script fails with an error that nobody understands.
+- **The script for light and dark stays in `index.html`**, and the security policy knows it by its hash. In a file of its own it would be one more request before the page can draw. The API works the hash out from the build when it starts, so nobody has to copy it.
+- **`TRUST_PROXY` is a number, and off until it is set.** The limits count per address. Without a proxy, anybody can send a made-up address in a header, and get new tries with each one. With a number too high, the same.
+- **The API does not start with a `JWT_SECRET` under 32 bytes.** Who guesses it can log in as anybody. 32 bytes is as long as the signature.
 - **No time limit on database queries.**
 - **No license, on purpose.** People can read the code, but not reuse it.

@@ -1,6 +1,6 @@
 # Where things are
 
-`backend/` is the REST API, `frontend/` the React app, `docs/` the docs and the README pictures. The head of each file says what it does. A test in the app sits next to the file it tests.
+`backend/` is the REST API, `frontend/` the React app, `docs/` the docs and the README pictures. The `Dockerfile` puts the first two in one image. The head of each file says what it does. A test in the app sits next to the file it tests.
 
 The app and the API have other words for the same thing:
 
@@ -14,13 +14,13 @@ The app and the API have other words for the same thing:
 
 ## Backend
 
-A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers/` > `services/` > `models/`. `app.js` builds the app without opening a port, so the tests can load it.
+A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers/` > `services/` > `models/`. `app.js` builds the app without opening a port, so the tests can load it. An address outside `/api` gets the built app from `frontend/dist`, when there is one (`middleware/builtApp.js`).
 
 | Folder | What it holds |
 | --- | --- |
-| `config/` | Reads `.env`, and connects to MySQL. |
+| `config/` | Reads `.env`, connects to MySQL, and says where the built app is. |
 | `routes/` | The endpoints, with who may use each one. |
-| `middleware/` | The login and role checks, the id check, the rate limits, the error handler. |
+| `middleware/` | The login and role checks, the id check, the rate limits, the error handler, and the files of the built app. |
 | `controllers/` | Read the request, call a service, send the answer. |
 | `services/` | The rules and their queries, see below. |
 | `models/` | The tables, how they link (`index.js`), and the column rules they share (`fields.js`). |
@@ -28,7 +28,7 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 | `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes and `AppError`, an error with an HTTP status. |
 | `scripts/` | Load a chore list into a household, empty a throwaway database, and the API for the README pictures. |
 | `requests/` | Requests to try by hand in VS Code. |
-| `tests/` | One file per feature, and `helpers.js` to make users and chores. |
+| `tests/` | One file per feature, `helpers.js` to make users and chores, and a tiny build of the app (`builtApp/`). |
 
 The services by topic:
 
