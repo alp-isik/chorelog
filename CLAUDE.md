@@ -29,6 +29,7 @@ What comes next: [PLAN.md](PLAN.md). What was done: [devlog/README.md](devlog/RE
 
 Controllers read the request, call a service and answer. The rules live in the services, which throw `AppError`. Only `category` and `health`, which have no rules of their own, talk to the models from the controller. Errors go to `errorHandler.js` by themselves, so there is no `try/catch` for them.
 
+- The login is only in its cookie: never put the token in an answer or a log. A GET never changes anything, as `ownSite.js` checks only the other methods.
 - Every query is limited to the user's group (`req.user.groupId`). Routes check access with `requireGroup`, `requireAdmin` (owner or admin) and `requireOwner`.
 - `passwordHash` is left out of every query. Only `User.scope("withPassword")` has it. Login checks a password also for an unknown email (`NO_ACCOUNT_HASH`), so both answers take the same time.
 - **Locks.** Every change to who is in a household, to a role or a color, and every edit of a chore or its options runs in a transaction that first locks the household row by its id (`services/groupLocks.js`), then reads the acting user again under the lock. Where the change does not write that user's row, this second lock is shared: a full one deadlocks with a log by the same person. By id only: locking through the invite code index deadlocked with a leave.

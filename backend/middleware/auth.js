@@ -1,15 +1,13 @@
 const jwt = require('jsonwebtoken')
 const { User } = require('../models')
+const { readLoginCookie } = require('../utils/loginCookie')
 const { isAdminRole, ADMIN_ONLY, OWNER_ONLY } = require('../utils/roles')
 
 async function verifyToken(req, res, next) {
-  const authHeader = req.headers.authorization
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided.' })
+  const token = readLoginCookie(req)
+  if (token === null) {
+    return res.status(401).json({ error: 'You are not logged in.' })
   }
-
-  const token = authHeader.split(' ')[1]
 
   // Only a bad token gives 401. The database call is kept out of this
   // try/catch: a database error goes to the error handler (503 if it is down).

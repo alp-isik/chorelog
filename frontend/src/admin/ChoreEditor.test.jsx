@@ -5,7 +5,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import App from '../App'
 import { AuthProvider } from '../auth/AuthProvider'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
@@ -57,7 +57,7 @@ const oldChore = {
 }
 
 function setUp({ user = admin, path = '/', tasks = [dishes], archived = [oldChore] } = {}) {
-  saveToken('tok')
+  markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': { body: { tasks } },
@@ -167,7 +167,7 @@ describe('a reload after the address of the edit list', () => {
   }
 
   it('opens edit mode only once', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: admin } },
       'GET /api/tasks': { body: { tasks: [dishes] } },

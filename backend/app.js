@@ -1,6 +1,5 @@
 const fs = require('node:fs')
 const express = require('express')
-const cors = require('cors')
 const helmet = require('helmet')
 require('./config/env')
 const APP_FOLDER = require('./config/appFolder')
@@ -14,6 +13,7 @@ const statsRoutes = require('./routes/stats')
 const { health } = require('./controllers/health')
 const errorHandler = require('./middleware/errorHandler')
 const { apiLimit } = require('./middleware/rateLimits')
+const ownSiteOnly = require('./middleware/ownSite')
 const { builtApp, inlineScriptHashes } = require('./middleware/builtApp')
 
 // The app itself, without starting it. server.js starts it for real use;
@@ -45,13 +45,7 @@ app.use(
     },
   }),
 )
-// CORS_ORIGIN is the frontend's address, for a deploy where it runs on
-// another host. Not set: no other site may call the API from a browser.
-// The dev server needs none: its proxy makes the API the same address.
-if (process.env.CORS_ORIGIN) {
-  app.use(cors({ origin: process.env.CORS_ORIGIN }))
-}
-app.use('/api', apiLimit)
+app.use('/api', apiLimit, ownSiteOnly)
 app.use(express.json())
 // Express 5 leaves req.body undefined when no JSON was sent; controllers expect an object.
 app.use((req, res, next) => {

@@ -5,11 +5,11 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
 it('says that the logs keep their points and show "Deleted member"', async () => {
-  saveToken('tok')
+  markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group': {

@@ -1,9 +1,9 @@
 @baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
 # A made-up password for the made-up account below
 @password = example-password-1
 
 # Filled in automatically from the named request below
-@token = {{register.response.body.$.token}}
 @email = {{register.request.body.$.email}}
 
 
@@ -38,11 +38,9 @@ Content-Type: application/json
 
 ### Get me
 GET {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 
 ### Change username
 PATCH {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -51,7 +49,6 @@ Content-Type: application/json
 
 ### Change username - only spaces (expect 400)
 PATCH {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -60,7 +57,6 @@ Content-Type: application/json
 
 ### Change username - 31 characters (expect 400)
 PATCH {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -72,7 +68,6 @@ Content-Type: application/json
 
 ### Change password - wrong current password (expect 400)
 PATCH {{baseUrl}}/auth/password
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -82,7 +77,6 @@ Content-Type: application/json
 
 ### Change email - wrong current password (expect 400)
 PATCH {{baseUrl}}/auth/email
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -92,16 +86,14 @@ Content-Type: application/json
 
 ### Delete account - wrong current password (expect 400)
 DELETE {{baseUrl}}/auth/me
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "currentPassword": "wrong-password"
 }
 
-# The last one works: it logs out every phone of the account, so {{token}} gets 401 after it.
+# The last one works: it logs out every phone of the account, so the others get 401 after it.
 # Run SETUP again to go on with a new account.
 
 ### Log out everywhere (expect 204, then "Get me" gives 401)
 POST {{baseUrl}}/auth/logout-everywhere
-Authorization: Bearer {{token}}

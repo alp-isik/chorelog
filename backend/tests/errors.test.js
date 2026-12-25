@@ -10,7 +10,7 @@ describe('errors that come before a route', () => {
     const unknown = await request(app).get('/api/nope')
     const wrongMethod = await request(app)
       .put('/api/tasks/1')
-      .set('Authorization', `Bearer ${user.token}`)
+      .set('Cookie', `chorelog_login=${user.token}`)
 
     for (const res of [unknown, wrongMethod]) {
       expect(res.status).toBe(404)
@@ -105,7 +105,7 @@ describe('when the database is down', () => {
   test('a bad token still answers 401', async () => {
     takeDatabaseDown()
 
-    const res = await request(app).get('/api/tasks').set('Authorization', 'Bearer not-a-real-token')
+    const res = await as({ token: 'not-a-real-token' }).get('/api/tasks')
 
     expect(res.status).toBe(401)
   })

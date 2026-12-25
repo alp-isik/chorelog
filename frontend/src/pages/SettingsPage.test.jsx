@@ -5,7 +5,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { getToken, saveToken } from '../api/request'
+import { getLogin, markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const mia = { id: 2, username: 'Mia', role: 'owner' }
@@ -14,7 +14,7 @@ const sam = { id: 3, username: 'Sam', role: 'member' }
 
 // role: Alp's role.
 function setUp({ role = 'member', timeZone = 'Europe/Oslo', members, routes: extra = {} } = {}) {
-  saveToken('tok')
+  markLogin()
   const group = { ...alpInFlat.group, timeZone }
   const routes = {
     'GET /api/auth/me': { body: { user: { ...alpInFlat, role, group } } },
@@ -86,11 +86,12 @@ describe('you', () => {
   it('changes the password after checking the new one twice in the browser', async () => {
     const { fetchMock, user } = setUp({
       routes: {
-        'PATCH /api/auth/password': { body: { message: 'Password changed.', token: 'new-tok' } },
+        'PATCH /api/auth/password': { body: { message: 'Password changed.' } },
       },
     })
 
     await user.click(await screen.findByRole('button', { name: 'Change password' }))
+    const before = getLogin()
     // The button that opened the form is gone: the focus is in its first field.
     expect(screen.getByLabelText('Current password')).toHaveFocus()
     await user.type(screen.getByLabelText('Current password'), 'old-pass-1')
@@ -116,8 +117,9 @@ describe('you', () => {
     ])
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change password' })).toHaveFocus()
-    // The old token stops working on the server, so this phone keeps the new one.
-    expect(getToken()).toBe('new-tok')
+    // A new login: an answer to the old one must not log out.
+    expect(getLogin()).not.toBeNull()
+    expect(getLogin()).not.toBe(before)
   })
 
   it('shows a wrong current password, and stays logged in', async () => {
@@ -137,7 +139,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Save password' }))
 
     expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
     const field = screen.getByLabelText('Current password')
     expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(field).toHaveAccessibleDescription('Your current password is wrong.')
@@ -159,7 +161,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Save password' }))
     await screen.findByText(/^Can't reach ChoreLog/)
 
-    // It was saved, so the token of this phone is old.
+    // It was saved, so the login of this phone is old.
     const ended = { status: 401, body: { error: 'Log in again.' } }
     routes['PATCH /api/auth/password'] = ended
     routes['GET /api/auth/me'] = ended
@@ -231,12 +233,13 @@ describe('you', () => {
   })
 
   it('logs out', async () => {
-    const { user } = setUp()
+    const { user, fetchMock } = setUp()
 
     await user.click(await screen.findByRole('button', { name: 'Log out' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
+    expect(sentBodies(fetchMock, 'POST', '/api/auth/logout')).toHaveLength(1)
   })
 
   it('logs out everywhere after a confirm step, this phone too', async () => {
@@ -252,7 +255,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Log out everywhere' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
     expect(sent()).toHaveLength(1)
   })
 
@@ -265,7 +268,7 @@ describe('you', () => {
     expect(screen.queryByText(/^Log out on every phone/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log out everywhere' })).toHaveFocus()
     expect(sentBodies(fetchMock, 'POST', '/api/auth/logout-everywhere')).toHaveLength(0)
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
   })
 
   it('shows the error when "Log out everywhere" fails, and stays logged in', async () => {
@@ -282,7 +285,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Log out everywhere' }))
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 
@@ -297,7 +300,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Delete my account' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
     expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
       { currentPassword: 'my-pass-123' },
     ])
@@ -328,7 +331,7 @@ describe('you', () => {
     await user.click(screen.getByRole('button', { name: 'Delete my account' }))
 
     expect(await findMessage('alert', 'Your current password is wrong.')).toBeInTheDocument()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
     // The field points to the warning and to the error.
     const field = screen.getByLabelText('Current password')
     expect(field).toHaveAttribute('aria-invalid', 'true')

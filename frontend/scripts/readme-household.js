@@ -1,6 +1,8 @@
 // The household in the README pictures: 3 invented people, and who did what in the last 5 weeks.
 // fillHousehold sends it all to the API, the way the app does.
 
+import { cookieOf } from '../e2e/app-steps.js'
+
 // The moment of the pictures, for the API and for the browser. A fixed one, so the pictures look the
 // same until the app changes. Every day below counts back from it.
 export const NOW = '2026-12-17T19:30:00+01:00'
@@ -60,24 +62,27 @@ const HABITS = [
   { chore: 'Change the bed sheets', every: 14, at: '10:30', turns: ['nora', 'elias'] },
 ]
 
-async function send(apiURL, token, method, path, body) {
+async function ask(apiURL, cookie, method, path, body) {
   const answer = await fetch(`${apiURL}/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify(body),
   })
-  const data = await answer.json()
   if (!answer.ok) {
-    throw new Error(`${method} ${path}: ${answer.status} ${data.error}`)
+    throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`)
   }
-  return data
+  return answer
+}
+
+async function send(...request) {
+  const answer = await ask(...request)
+  return answer.json()
 }
 
 async function register(apiURL, username) {
   const email = `${username.toLowerCase()}@example.com`
   const account = { username, email, password: 'readme-pictures' }
-  const { token } = await send(apiURL, null, 'POST', '/auth/register', account)
-  return token
+  return cookieOf(await ask(apiURL, '', 'POST', '/auth/register', account))
 }
 
 // The moments of a habit, oldest first, up to now. +01:00 is the winter time in Oslo.
@@ -94,49 +99,49 @@ function momentsOf({ every, at }) {
   return moments
 }
 
-async function addDishes(apiURL, token, taskId, labels) {
+async function addDishes(apiURL, cookie, taskId, labels) {
   const ids = {}
   for (const label of new Set(labels)) {
-    const { option } = await send(apiURL, token, 'POST', `/tasks/${taskId}/options`, { label })
+    const { option } = await send(apiURL, cookie, 'POST', `/tasks/${taskId}/options`, { label })
     ids[label] = option.id
   }
   return ids
 }
 
-// Returns the login of the person who holds the phone, and the ids of the chores by name.
+// Returns the login cookie of the person who holds the phone, and the ids of the chores by name.
 export async function fillHousehold(apiURL) {
-  const tokens = {}
+  const cookies = {}
   for (const [person, name] of Object.entries(NAMES)) {
-    tokens[person] = await register(apiURL, name)
+    cookies[person] = await register(apiURL, name)
   }
-  const { group } = await send(apiURL, tokens.nora, 'POST', '/group', {
+  const { group } = await send(apiURL, cookies.nora, 'POST', '/group', {
     name: 'The Treehouse',
     timeZone: TIME_ZONE,
     starterChores: true,
   })
   for (const person of ['elias', 'ida']) {
-    await send(apiURL, tokens[person], 'POST', '/group/join', { inviteCode: group.inviteCode })
+    await send(apiURL, cookies[person], 'POST', '/group/join', { inviteCode: group.inviteCode })
   }
 
-  const { category } = await send(apiURL, tokens.nora, 'POST', '/categories', { name: 'Cats' })
+  const { category } = await send(apiURL, cookies.nora, 'POST', '/categories', { name: 'Cats' })
   for (const chore of CAT_CHORES) {
-    await send(apiURL, tokens.nora, 'POST', '/tasks', { ...chore, categoryId: category.id })
+    await send(apiURL, cookies.nora, 'POST', '/tasks', { ...chore, categoryId: category.id })
   }
-  const { tasks } = await send(apiURL, tokens.nora, 'GET', '/tasks')
+  const { tasks } = await send(apiURL, cookies.nora, 'GET', '/tasks')
   const choreIds = Object.fromEntries(tasks.map((task) => [task.name, task.id]))
 
   for (const habit of HABITS) {
     const taskId = choreIds[habit.chore]
     const dishes = habit.dishes ?? []
-    const dishIds = await addDishes(apiURL, tokens.nora, taskId, dishes)
+    const dishIds = await addDishes(apiURL, cookies.nora, taskId, dishes)
     for (const [i, completedAt] of momentsOf(habit).entries()) {
       const person = habit.turns[i % habit.turns.length]
       if (person === null) {
         continue
       }
       const log = { completedAt, selectedOptionId: dishIds[dishes[i % dishes.length]] }
-      await send(apiURL, tokens[person], 'POST', `/tasks/${taskId}/complete`, log)
+      await send(apiURL, cookies[person], 'POST', `/tasks/${taskId}/complete`, log)
     }
   }
-  return { token: tokens.nora, choreIds }
+  return { cookie: cookies.nora, choreIds }
 }

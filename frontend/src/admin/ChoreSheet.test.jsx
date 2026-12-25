@@ -4,7 +4,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, sentIds } from '../test/helpers'
 
 const admin = { ...alpInFlat, role: 'admin' }
@@ -39,7 +39,7 @@ const gym = {
 }
 
 function setUp(tasks = [dishes, gym]) {
-  saveToken('tok')
+  markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: admin } },
     'GET /api/tasks': { body: { tasks } },

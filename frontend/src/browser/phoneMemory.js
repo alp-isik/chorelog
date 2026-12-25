@@ -31,6 +31,16 @@ export function keepOnPhone(name, userId, value) {
   }
 }
 
+// An older version of the app kept the login itself here, where any script could read it. It does
+// not work any more, so the person logs in once again.
+export function forgetOldLogin() {
+  try {
+    localStorage.removeItem('chorelog.token')
+  } catch {
+    // The same.
+  }
+}
+
 export function rememberLogin() {
   try {
     localStorage.setItem(HAD_LOGIN, 'yes')

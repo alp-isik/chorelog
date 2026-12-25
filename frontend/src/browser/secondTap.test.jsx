@@ -3,7 +3,7 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies, tapAt } from '../test/helpers'
 import { ignoreSecondTaps } from './secondTap'
 
@@ -63,7 +63,7 @@ beforeEach(() => {
 afterEach(() => stop())
 
 function setUp({ user = alpInFlat, path = '/', routes: extra = {} } = {}) {
-  saveToken('tok')
+  markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': { body: { tasks: [dishes, gym, vacuum] } },

@@ -1,4 +1,5 @@
 const accountService = require('../services/account')
+const { setLoginCookie, clearLoginCookie } = require('../utils/loginCookie')
 
 function userSummary(user) {
   return { id: user.id, username: user.username, role: user.role, groupId: user.groupId ?? null }
@@ -10,14 +11,24 @@ function userSummary(user) {
 async function register(req, res) {
   const { token, user } = await accountService.register(req.body)
 
-  res.status(201).json({ token, user: userSummary(user) })
+  setLoginCookie(req, res, token)
+  res.status(201).json({ user: userSummary(user) })
 }
 
 // POST /api/auth/login
 async function login(req, res) {
   const { token, user } = await accountService.login(req.body)
 
-  res.json({ token, user: userSummary(user) })
+  setLoginCookie(req, res, token)
+  res.json({ user: userSummary(user) })
+}
+
+// POST /api/auth/logout
+// Logs out this phone. Needs no login, so it also takes away a cookie that is too old.
+async function logout(req, res) {
+  clearLoginCookie(req, res)
+
+  res.status(204).end()
 }
 
 // GET /api/auth/me
@@ -35,18 +46,20 @@ async function updateMe(req, res) {
 }
 
 // PATCH /api/auth/password
-// Logs out every other phone. This one gets a new token.
+// Logs out every other phone. This one gets a new cookie.
 async function changePassword(req, res) {
   const token = await accountService.changePassword(req.user, req.body)
 
-  res.json({ message: 'Password changed.', token })
+  setLoginCookie(req, res, token)
+  res.json({ message: 'Password changed.' })
 }
 
 // POST /api/auth/logout-everywhere
-// Logs out this phone too, so no new token is sent back.
+// Logs out this phone too, so it gets no new cookie.
 async function logoutEverywhere(req, res) {
   await accountService.logoutEverywhere(req.user)
 
+  clearLoginCookie(req, res)
   res.status(204).end()
 }
 
@@ -61,12 +74,14 @@ async function changeEmail(req, res) {
 async function deleteMe(req, res) {
   await accountService.deleteAccount(req.user, req.body.currentPassword)
 
+  clearLoginCookie(req, res)
   res.status(204).end()
 }
 
 module.exports = {
   register,
   login,
+  logout,
   getMe,
   updateMe,
   changePassword,

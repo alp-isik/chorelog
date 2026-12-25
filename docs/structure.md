@@ -21,12 +21,12 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 | `config/` | Reads `.env`, connects to MySQL, runs the migrations (`migrate.js`), and says where the built app is. |
 | `migrations/` | Every change of the tables, one file each, in the order of their names. |
 | `routes/` | The endpoints, with who may use each one. |
-| `middleware/` | The login and role checks, the id check, the rate limits, the error handler, and the files of the built app. |
+| `middleware/` | The login and role checks, the id check, the rate limits, the check that a change comes from our own site (`ownSite.js`), the error handler, and the files of the built app. |
 | `controllers/` | Read the request, call a service, send the answer. |
 | `services/` | The rules and their queries, see below. |
 | `models/` | The tables, how they link (`index.js`), and the column rules they share (`fields.js`). |
 | `data/` | Fixed lists: the ready-made chores, the kinds of dinner with their words, the words of the chores that the app has ideas for, the 8 colors, the names of the category pictures. |
-| `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes and `AppError`, an error with an HTTP status. |
+| `utils/` | Small helpers, such as the points formula (`logPoints.js`), what a name can be (`names.js`), the invite codes, the login cookie and `AppError`, an error with an HTTP status. |
 | `scripts/` | Load a chore list into a household, empty a throwaway database, and the API for the README pictures. |
 | `requests/` | Requests to try by hand in VS Code. |
 | `tests/` | One file per feature, `helpers.js` to make users and chores, and a tiny build of the app (`builtApp/`). |
@@ -74,14 +74,15 @@ What every page uses, in `src/`:
 
 `index.css` has the colors, the fonts and the shared classes. Next to `src/`: `e2e/` has the main flows in Chrome, `scripts/` the speed check and the scripts that make the pictures and icons, `public/` the app icons and the manifest for the Home Screen.
 
-## Login and tokens
+## Login
 
-- The phone keeps only the token. The user always comes from `GET /auth/me`, because login and the household routes return a smaller user, or none.
+- The login is a token in an httpOnly cookie, for `/api` only (`utils/loginCookie.js`). The browser sends it, and no script can read it. So the app keeps a mark in `localStorage` that there is a login, another one for each login (`src/api/request.js`).
+- The app never keeps the user. It always comes from `GET /auth/me`, because login and the household routes return a smaller user, or none.
 - The token holds the user id and `tokenVersion`. The role and the household are read from the database on each request. A password change and "Log out everywhere" raise `tokenVersion`, so every older token gets 401.
 - **On a 403**, the app loads `/auth/me` again and the guards redirect: the person was removed, or has another role. The app compares it with the household and the role from before, and says what is gone (`src/auth/lostAccess.js`).
-- **On a 401**, the login ends only if the saved token is still the one that was sent. A request from before a password change comes back with a 401 too, and the new token is good.
+- **On a 401**, the login ends only if the mark is still the one from when the request was sent. A request from before a password change comes back with a 401 too, and the new login is good.
 - When another tab logs out, this one does too, and the login page says why.
 
 ## What the phone remembers
 
-In `localStorage`, by name: the token, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, the last household and role, and the logs that are on their way or got no answer yet (`src/browser/phoneMemory.js`). A browser that blocks site data remembers nothing, and every page still works.
+In `localStorage`, by name: that there is a login, the theme, that somebody logged in here once, and for each person the order of "Your usual", the period of the points, the one on How often, the last household and role, and the logs that are on their way or got no answer yet (`src/browser/phoneMemory.js`). A browser that blocks only this remembers nothing, and every page still works. One that blocks cookies too can't log in, and the login page says so.

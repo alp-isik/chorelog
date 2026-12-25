@@ -3,6 +3,7 @@ const router = express.Router()
 const {
   register,
   login,
+  logout,
   getMe,
   updateMe,
   changePassword,
@@ -24,6 +25,7 @@ router.post('/register', signupLimit, register)
 // The limit per email comes first: a try it blocks never reaches the
 // address limit, so one locked account does not use up the household's tries.
 router.post('/login', loginLimit, loginAddressLimit, login)
+router.post('/logout', logout)
 router.get('/me', verifyToken, getMe)
 router.patch('/me', verifyToken, updateMe)
 router.patch('/password', verifyToken, passwordLimit, changePassword)

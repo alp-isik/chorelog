@@ -3,8 +3,10 @@
 @password = example-password-1
 
 # Filled in automatically from the named requests below
-@token = {{register.response.body.$.token}}
-@memberToken = {{registerMember.response.body.$.token}}
+# Two people are logged in here, so each request says whose login cookie it sends. Without
+# @no-cookie-jar, REST Client would send the one of the last login every time.
+@ownerCookie = {{register.response.headers.Set-Cookie}}
+@memberCookie = {{registerMember.response.headers.Set-Cookie}}
 @memberId = {{registerMember.response.body.$.user.id}}
 @inviteCode = {{household.response.body.$.group.inviteCode}}
 
@@ -25,8 +27,9 @@ Content-Type: application/json
 }
 
 ### Owner creates a household
+# @no-cookie-jar
 POST {{baseUrl}}/group
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -36,8 +39,9 @@ Content-Type: application/json
 
 ### Show the household (fills in inviteCode for the requests below)
 # @name household
+# @no-cookie-jar
 GET {{baseUrl}}/group
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Register a made-up member
 # @name registerMember
@@ -59,8 +63,9 @@ Content-Type: application/json
 GET {{baseUrl}}/group/invite/{{inviteCode}}
 
 ### Member joins with the invite code
+# @no-cookie-jar
 POST {{baseUrl}}/group/join
-Authorization: Bearer {{memberToken}}
+Cookie: {{memberCookie}}
 Content-Type: application/json
 
 {
@@ -68,8 +73,9 @@ Content-Type: application/json
 }
 
 ### Owner joins their own household (expect 400)
+# @no-cookie-jar
 POST {{baseUrl}}/group/join
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -77,8 +83,9 @@ Content-Type: application/json
 }
 
 ### Wrong invite code (expect 404)
+# @no-cookie-jar
 POST {{baseUrl}}/group/join
-Authorization: Bearer {{memberToken}}
+Cookie: {{memberCookie}}
 Content-Type: application/json
 
 {
@@ -86,12 +93,14 @@ Content-Type: application/json
 }
 
 ### Member sees the household, without the invite code
+# @no-cookie-jar
 GET {{baseUrl}}/group
-Authorization: Bearer {{memberToken}}
+Cookie: {{memberCookie}}
 
 ### Owner renames the household
+# @no-cookie-jar
 PATCH {{baseUrl}}/group
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -99,32 +108,39 @@ Content-Type: application/json
 }
 
 ### Owner makes a new invite code (the old one stops working)
+# @no-cookie-jar
 POST {{baseUrl}}/group/invite-code
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Points this week (also: month, year, all)
+# @no-cookie-jar
 GET {{baseUrl}}/group/points?period=week
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Points today, since midnight in the household's time zone
+# @no-cookie-jar
 GET {{baseUrl}}/group/points?period=day
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Points in a range of days, both days included, in the household's time zone
+# @no-cookie-jar
 GET {{baseUrl}}/group/points?period=range&from=2026-12-01&to=2026-12-07
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### The streak of everyone, their longest one and their last 7 days
+# @no-cookie-jar
 GET {{baseUrl}}/group/streaks
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Who won each past month
+# @no-cookie-jar
 GET {{baseUrl}}/group/winners
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### The 3 chores that gave the member the most points this month
+# @no-cookie-jar
 GET {{baseUrl}}/group/members/{{memberId}}/top-chores?period=month
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 
 ###############################################
@@ -132,8 +148,9 @@ Authorization: Bearer {{token}}
 ###############################################
 
 ### Owner makes the member an admin
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/members/{{memberId}}/role
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -141,8 +158,9 @@ Content-Type: application/json
 }
 
 ### Owner makes them a member again
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/members/{{memberId}}/role
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -150,8 +168,9 @@ Content-Type: application/json
 }
 
 ### Role change with an id that is not a number (expect 400)
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/members/abc/role
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -159,8 +178,9 @@ Content-Type: application/json
 }
 
 ### Owner picks a color
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/my-color
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -168,8 +188,9 @@ Content-Type: application/json
 }
 
 ### The member picks the same color (expect 409)
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/my-color
-Authorization: Bearer {{memberToken}}
+Cookie: {{memberCookie}}
 Content-Type: application/json
 
 {
@@ -177,8 +198,9 @@ Content-Type: application/json
 }
 
 ### A color that is not one of the 8 (expect 400)
+# @no-cookie-jar
 PATCH {{baseUrl}}/group/my-color
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 Content-Type: application/json
 
 {
@@ -186,17 +208,21 @@ Content-Type: application/json
 }
 
 ### Owner leaves while the member is in it (expect 400)
+# @no-cookie-jar
 POST {{baseUrl}}/group/leave
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Owner removes the member (only the new code lets them back in)
+# @no-cookie-jar
 DELETE {{baseUrl}}/group/members/{{memberId}}
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}
 
 ### Member leaves (join again first)
+# @no-cookie-jar
 POST {{baseUrl}}/group/leave
-Authorization: Bearer {{memberToken}}
+Cookie: {{memberCookie}}
 
 ### Owner hands the household to the member (join again first)
+# @no-cookie-jar
 POST {{baseUrl}}/group/members/{{memberId}}/make-owner
-Authorization: Bearer {{token}}
+Cookie: {{ownerCookie}}

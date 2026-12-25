@@ -4,7 +4,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
 const MONTH_POINTS = '/api/group/points?period=month'
@@ -13,7 +13,7 @@ const MONTHS = '/api/completions/months'
 const LOGS = '/api/completions/page'
 
 async function openTab(path, name) {
-  saveToken('tok')
+  markLogin()
   const fetchMock = mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
     [`GET ${WEEK_POINTS}`]: {

@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 import { dayBefore, dayKey } from '../time/time'
 
@@ -89,7 +89,7 @@ function setUp({
   routes: extra = {},
   path = '/stats/chores/18?period=week',
 } = {}) {
-  saveToken('tok')
+  markLogin()
   const todayKey = lastDayKeys(1)[0]
   const ofToday = logs.filter((log) => dayKey(new Date(log.completedAt), OSLO) === todayKey)
   const routes = {
@@ -166,7 +166,7 @@ describe('the top of a chore page', () => {
 describe('an address with no valid id', () => {
   it('says that the chore was not found, with the way back and no "Try again"', async () => {
     const badId = { status: 400, body: { error: 'Invalid id.' } }
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alpInFlat } },
       'GET /api/stats/chores/abc?period=all': badId,

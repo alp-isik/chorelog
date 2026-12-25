@@ -5,7 +5,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import {
   alpInFlat,
   blockSiteData,
@@ -57,7 +57,7 @@ const dishes = {
 }
 
 function setUp(path, routes = {}) {
-  saveToken('tok')
+  markLogin()
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group/points?period=all': pointsAnswer('all', flatMembers, null),

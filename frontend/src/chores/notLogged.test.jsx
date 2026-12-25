@@ -5,7 +5,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp } from '../test/helpers'
 import { dayKey } from '../time/time'
 import { forgetNotLogged } from './notLogged'
@@ -138,7 +138,7 @@ function writeInOtherTab(value) {
 }
 
 beforeEach(() => {
-  saveToken('tok')
+  markLogin()
   server = makeServer()
   mockApi(server.routes)
 })

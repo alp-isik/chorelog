@@ -5,13 +5,16 @@
 // withLogout.
 
 import { Link } from 'react-router'
+import { useSave } from '../api/useSave'
 import PageArt from '../art/PageArt'
 import { useAuth } from '../auth/useAuth'
 import { LogOutIcon } from '../components/icons'
+import ErrorMessage from '../messages/ErrorMessage'
 import ThemeToggle from './ThemeToggle'
 
 export default function AppHeader({ withLogout = false, art = null }) {
   const { logout } = useAuth()
+  const { error, save } = useSave()
 
   return (
     // z-20: in edit mode on Chores, the picture ends over the row under it.
@@ -39,7 +42,7 @@ export default function AppHeader({ withLogout = false, art = null }) {
           {withLogout && (
             <button
               type="button"
-              onClick={logout}
+              onClick={() => save(logout, 'Could not log out.')}
               aria-label="Log out"
               title="Log out"
               className="button-icon size-[44px] [&_svg]:size-[24px]"
@@ -49,6 +52,7 @@ export default function AppHeader({ withLogout = false, art = null }) {
           )}
         </div>
       </div>
+      {withLogout && <ErrorMessage text={error?.text} />}
     </header>
   )
 }

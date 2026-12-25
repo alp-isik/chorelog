@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alp, alpInFlat, findMessage, mockApi, renderApp } from '../test/helpers'
 
 const LAST_ACCESS = 'chorelog.lastAccess'
@@ -23,7 +23,7 @@ const dishes = {
 }
 
 function setUp(user, extra = {}) {
-  saveToken('tok')
+  markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
     'GET /api/tasks': { body: { tasks: [dishes] } },

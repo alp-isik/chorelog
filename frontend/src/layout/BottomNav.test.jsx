@@ -3,11 +3,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
 function setUp(user, path = '/') {
-  saveToken('tok')
+  markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user } },
   })

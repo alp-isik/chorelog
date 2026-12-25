@@ -1,22 +1,24 @@
-// Holds who is logged in. Only the token is kept in localStorage, not the
+// Holds who is logged in. The phone keeps only that there is a login, not the
 // user: the user always comes fresh from GET /auth/me, because login and the
 // household routes return a smaller user, or none. A login that ends without a
 // tap on "Log out" leaves a notice for the login page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiRequest, clearToken, getToken, saveToken, setAuthHandlers } from '../api/request'
+import { apiRequest, clearLogin, getLogin, markLogin, setAuthHandlers } from '../api/request'
 import { rememberLogin } from '../browser/phoneMemory'
 import { lastAccess, lostAccessText, rememberAccess } from './lostAccess'
 import { AuthContext } from './useAuth'
 
 const LOGIN_ENDED = 'You were logged out. Log in again.'
+const NO_COOKIES =
+  'Your browser did not keep the login. Allow cookies for ChoreLog, then log in again.'
 const PASSWORD_UNSURE =
   'You were logged out. Your new password may be saved already: try it first, then the old one.'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   // 'loading' while the user is read, 'error' when the API could not answer.
-  const [status, setStatus] = useState(getToken() ? 'loading' : 'ready')
+  const [status, setStatus] = useState(getLogin() ? 'loading' : 'ready')
   const [notice, setNotice] = useState(null)
   const loggedIn = useRef(status === 'loading')
   // What someone else took away (lostAccess.js), in words, until the person has read it.
@@ -29,6 +31,8 @@ export function AuthProvider({ children }) {
   const leaving = useRef(false)
   // The answer to a password change got lost, so nobody knows which password works.
   const passwordUnsure = useRef(false)
+  // Someone just logged in, and nothing worked with that login yet.
+  const untried = useRef(false)
 
   const showUser = useCallback((freshUser) => {
     const before = access.current ?? lastAccess(freshUser.id)
@@ -41,14 +45,16 @@ export function AuthProvider({ children }) {
     changeRefused.current = false
     leaving.current = false
     rememberAccess(freshUser)
+    rememberLogin()
     setUser(freshUser)
   }, [])
 
-  const logout = useCallback(() => {
+  // The API ended the login: now the app forgets it too.
+  const endSession = useCallback(() => {
     loggedIn.current = false
     access.current = null
     setLostAccess(null)
-    clearToken()
+    clearLogin()
     setUser(null)
     setStatus('ready')
   }, [])
@@ -60,19 +66,24 @@ export function AuthProvider({ children }) {
     if (!loggedIn.current) {
       return
     }
-    logout()
-    setNotice(passwordUnsure.current ? PASSWORD_UNSURE : LOGIN_ENDED)
-  }, [logout])
+    endSession()
+    if (untried.current) {
+      setNotice(NO_COOKIES)
+    } else {
+      setNotice(passwordUnsure.current ? PASSWORD_UNSURE : LOGIN_ENDED)
+    }
+  }, [endSession])
 
-  // Reads the user behind the stored token. The status is 'loading' before
+  // Reads the user behind the login. The status is 'loading' before
   // this runs: set at the start, or by startSession.
   const loadUser = useCallback(async () => {
     try {
       const data = await apiRequest('/auth/me')
+      untried.current = false
       showUser(data.user)
       setStatus('ready')
     } catch (error) {
-      // 401: the token is bad or old. 404: the account is gone.
+      // 401: the login is bad or old. 404: the account is gone.
       if (error.status === 401 || error.status === 404) {
         endLogin()
         return
@@ -81,10 +92,10 @@ export function AuthProvider({ children }) {
     }
   }, [endLogin, showUser])
 
-  async function startSession(token) {
-    saveToken(token)
-    rememberLogin()
+  async function startSession() {
+    markLogin()
     loggedIn.current = true
+    untried.current = true
     passwordUnsure.current = false
     setNotice(null)
     setStatus('loading')
@@ -100,22 +111,22 @@ export function AuthProvider({ children }) {
   // the tab comes back into view. Returns the user, or undefined when the
   // read failed: then what is on screen stays.
   // An answer that comes after a log out, or a log in as someone else, is
-  // thrown away: the token it was asked with is gone.
+  // thrown away: the login it was asked with is gone.
   const refreshUser = useCallback(async () => {
-    const token = getToken()
-    if (!token) {
+    const login = getLogin()
+    if (!login) {
       endLogin()
       return
     }
     try {
       const data = await apiRequest('/auth/me')
-      if (getToken() !== token) {
+      if (getLogin() !== login) {
         return
       }
       showUser(data.user)
       return data.user
     } catch (error) {
-      if (getToken() !== token) {
+      if (getLogin() !== login) {
         return
       }
       if (error.status === 404) {
@@ -133,9 +144,7 @@ export function AuthProvider({ children }) {
   )
 
   useEffect(() => {
-    if (getToken()) {
-      // A login from before the phone remembered that there was one.
-      rememberLogin()
+    if (getLogin()) {
       // loadUser sets state only after the API answers, not in this render.
       // oxlint-disable-next-line react/set-state-in-effect
       loadUser()
@@ -146,11 +155,11 @@ export function AuthProvider({ children }) {
     setAuthHandlers({ onUnauthorized: endLogin, onForbidden: handleForbidden })
   }, [endLogin, handleForbidden])
 
-  // Another tab changed what is stored. A new token comes right after the old
+  // Another tab changed what is stored. A new mark comes right after the old
   // one is removed, so this looks at what is stored now.
   useEffect(() => {
     function handleStorage() {
-      if (!getToken()) {
+      if (!getLogin()) {
         endLogin()
       }
     }
@@ -170,29 +179,36 @@ export function AuthProvider({ children }) {
   }, [refreshUser])
 
   async function login(email, password) {
-    const data = await apiRequest('/auth/login', {
+    await apiRequest('/auth/login', {
       method: 'POST',
       body: { email, password },
     })
-    await startSession(data.token)
+    await startSession()
   }
 
   async function register(username, email, password) {
-    const data = await apiRequest('/auth/register', {
+    await apiRequest('/auth/register', {
       method: 'POST',
       body: { username, email, password },
     })
-    await startSession(data.token)
+    await startSession()
   }
 
-  // The server logs out every other phone. This one gets a new token.
+  // Only the API can take the cookie away. When it does not answer, this throws, and the
+  // person stays logged in: a login page over a login that still works would be a lie.
+  async function logout() {
+    await apiRequest('/auth/logout', { method: 'POST' })
+    endSession()
+  }
+
+  // The server logs out every other phone. This one gets a new login.
   async function changePassword(currentPassword, newPassword) {
     try {
-      const data = await apiRequest('/auth/password', {
+      await apiRequest('/auth/password', {
         method: 'PATCH',
         body: { currentPassword, newPassword },
       })
-      saveToken(data.token)
+      markLogin()
       passwordUnsure.current = false
     } catch (error) {
       if (error.status === 0 || error.status >= 500) {
@@ -218,6 +234,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    endSession,
     retry,
     refreshUser,
     changePassword,

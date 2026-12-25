@@ -5,7 +5,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 // This week so far, with Alp (1), Mia (2) and Leo (3) in the household: Dishes
@@ -48,7 +48,7 @@ const members = [
 ]
 
 function setUp({ path = '/stats/how-often?period=week', routes = {} } = {}) {
-  saveToken('tok')
+  markLogin()
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members } } },

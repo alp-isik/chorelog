@@ -1,9 +1,9 @@
 @baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
 # A made-up password for the made-up account below
 @password = example-password-1
 
 # Filled in automatically from the named requests below
-@token = {{register.response.body.$.token}}
 @categoryId = {{createCategory.response.body.$.category.id}}
 @taskId = {{createTask.response.body.$.task.id}}
 @optionTaskId = {{createOptionTask.response.body.$.task.id}}
@@ -27,7 +27,6 @@ Content-Type: application/json
 
 ### Create a household for the account
 POST {{baseUrl}}/group
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -38,7 +37,6 @@ Content-Type: application/json
 ### Create category for the tasks below
 # @name createCategory
 POST {{baseUrl}}/categories
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -53,7 +51,6 @@ Content-Type: application/json
 ### Create task (simple, fixed points)
 # @name createTask
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -66,7 +63,6 @@ Content-Type: application/json
 
 ### Create task with negative points (expect 400)
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -77,7 +73,6 @@ Content-Type: application/json
 ### Create task (with options)
 # @name createOptionTask
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -94,11 +89,9 @@ Content-Type: application/json
 
 ### List active tasks
 GET {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 
 ### Update task
 PATCH {{baseUrl}}/tasks/{{taskId}}
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -114,7 +107,6 @@ Content-Type: application/json
 ### Add option
 # @name addOption
 POST {{baseUrl}}/tasks/{{optionTaskId}}/options
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -124,7 +116,6 @@ Content-Type: application/json
 
 ### Update option (label, points, or both; on a dinner also parentId, to move a dish)
 PATCH {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -134,7 +125,6 @@ Content-Type: application/json
 
 ### Add option to a task without options: it gets a list that everyone may add to
 POST {{baseUrl}}/tasks/{{taskId}}/options
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -144,7 +134,6 @@ Content-Type: application/json
 
 ### Delete option (archived instead if it has been logged; 400 if it is the last active one)
 DELETE {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
-Authorization: Bearer {{token}}
 
 
 ###############################################
@@ -153,19 +142,15 @@ Authorization: Bearer {{token}}
 
 ### Archive task
 PATCH {{baseUrl}}/tasks/{{taskId}}/archive
-Authorization: Bearer {{token}}
 
 ### List archived tasks
 GET {{baseUrl}}/tasks/archived
-Authorization: Bearer {{token}}
 
 ### Reactivate task
 PATCH {{baseUrl}}/tasks/{{taskId}}/reactivate
-Authorization: Bearer {{token}}
 
 ### Delete task (must be archived first, name must match exactly)
 DELETE {{baseUrl}}/tasks/{{taskId}}
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {

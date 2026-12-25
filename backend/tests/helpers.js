@@ -2,6 +2,13 @@ const { randomUUID } = require('crypto')
 const request = require('supertest')
 const app = require('../app')
 
+// The login that an answer gives, out of its cookie: { token }, for as(). Null when it gives none.
+function loginOf(res) {
+  const cookies = res.headers['set-cookie'] ?? []
+  const token = cookies.join('\n').match(/^chorelog_login=([^;]+)/m)?.[1]
+  return token ? { token } : null
+}
+
 // Registers a brand-new account that is in no household.
 // Every test file makes its own users, so files don't affect each other.
 async function newAccount(username = 'tester') {
@@ -14,7 +21,7 @@ async function newAccount(username = 'tester') {
   return {
     id: res.body.user.id,
     groupId: null,
-    token: res.body.token,
+    ...loginOf(res),
     email,
     password,
   }
@@ -34,14 +41,14 @@ async function newUser(username = 'tester') {
 
 // A request sent as that user: as(user).post("/api/tasks").send({ ... })
 function as(user) {
-  const withToken = (method) => (path) =>
-    request(app)[method](path).set('Authorization', `Bearer ${user.token}`)
+  const withLogin = (method) => (path) =>
+    request(app)[method](path).set('Cookie', `chorelog_login=${user.token}`)
 
   return {
-    get: withToken('get'),
-    post: withToken('post'),
-    patch: withToken('patch'),
-    delete: withToken('delete'),
+    get: withLogin('get'),
+    post: withLogin('post'),
+    patch: withLogin('patch'),
+    delete: withLogin('delete'),
   }
 }
 
@@ -98,6 +105,7 @@ function fakeClock(now) {
 module.exports = {
   app,
   request,
+  loginOf,
   newAccount,
   newUser,
   newMemberOf,

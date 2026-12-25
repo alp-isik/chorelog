@@ -3,7 +3,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const TIP = 'Tap the check to log a chore, the three dots for yesterday.'
@@ -22,7 +22,7 @@ const dishes = {
 
 // mine, mias: the points of this month. longest: Alp's most days in a row ever.
 function setUp({ mine = 0, mias = 0, longest = 0, logs = [] }) {
-  saveToken('tok')
+  markLogin()
   const pointsOf = (own) => ({
     body: {
       period: 'month',

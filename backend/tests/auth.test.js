@@ -1,6 +1,7 @@
 const {
   app,
   request,
+  loginOf,
   newAccount,
   newUser,
   newMemberOf,
@@ -22,7 +23,7 @@ describe('register', () => {
       })
 
     expect(res.status).toBe(201)
-    expect(res.body.token).toEqual(expect.any(String))
+    expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
     expect(res.body.user.groupId).toBe(null)
     expect(res.body.user.role).toBe(null)
   })
@@ -133,7 +134,7 @@ describe('register', () => {
 })
 
 describe('login', () => {
-  test('returns a token for the right password', async () => {
+  test('works with the right password', async () => {
     const user = await newUser()
 
     const res = await request(app)
@@ -141,7 +142,7 @@ describe('login', () => {
       .send({ email: user.email, password: user.password })
 
     expect(res.status).toBe(200)
-    expect(res.body.token).toEqual(expect.any(String))
+    expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
     expect(res.body.user.groupId).toBe(user.groupId)
     expect(JSON.stringify(res.body)).not.toContain('passwordHash')
   })
@@ -236,9 +237,7 @@ describe('me', () => {
   })
 
   test('rejects a made-up token', async () => {
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', 'Bearer not-a-real-token')
+    const res = await as({ token: 'not-a-real-token' }).get('/api/auth/me')
 
     expect(res.status).toBe(401)
   })
@@ -335,11 +334,9 @@ describe('changing the password', () => {
     expect((await login(user.email, user.password)).status).toBe(401)
   })
 
-  test('logs out the other phones, and the new token works', async () => {
+  test('logs out the other phones, and this one stays logged in', async () => {
     const user = await newUser()
-    const otherPhone = {
-      token: (await login(user.email, user.password)).body.token,
-    }
+    const otherPhone = loginOf(await login(user.email, user.password))
 
     const res = await as(user)
       .patch('/api/auth/password')
@@ -348,14 +345,12 @@ describe('changing the password', () => {
     expect(res.status).toBe(200)
     expect((await as(user).get('/api/auth/me')).status).toBe(401)
     expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
-    expect((await as({ token: res.body.token }).get('/api/auth/me')).status).toBe(200)
+    expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
   })
 
   test('two changes at once: one works, the other finds the old password wrong', async () => {
     const user = await newUser()
-    const otherPhone = {
-      token: (await login(user.email, user.password)).body.token,
-    }
+    const otherPhone = loginOf(await login(user.email, user.password))
 
     const answers = await Promise.all([
       as(user)
@@ -371,7 +366,7 @@ describe('changing the password', () => {
     expect(done).toBeDefined()
     expect(refused.body.error).toBe('Your current password is wrong.')
     // Only the new token works, and the new password is the one that was confirmed.
-    expect((await as({ token: done.body.token }).get('/api/auth/me')).status).toBe(200)
+    expect((await as(loginOf(done)).get('/api/auth/me')).status).toBe(200)
     expect((await as(user).get('/api/auth/me')).status).toBe(401)
     expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
     const newPassword = done === answers[0] ? 'new-pass-11' : 'new-pass-22'
@@ -430,9 +425,7 @@ describe('logging out everywhere', () => {
 
   test('ends every login of the account, this phone too, and a new login works', async () => {
     const user = await newUser()
-    const otherPhone = {
-      token: (await login(user.email, user.password)).body.token,
-    }
+    const otherPhone = loginOf(await login(user.email, user.password))
 
     const res = await logOutEverywhere(user)
 
@@ -441,7 +434,7 @@ describe('logging out everywhere', () => {
     expect((await as(otherPhone).get('/api/auth/me')).status).toBe(401)
     const again = await login(user.email, user.password)
     expect(again.status).toBe(200)
-    expect((await as({ token: again.body.token }).get('/api/auth/me')).status).toBe(200)
+    expect((await as(loginOf(again)).get('/api/auth/me')).status).toBe(200)
   })
 
   test("leaves other people's logins alone", async () => {

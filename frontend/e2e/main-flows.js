@@ -3,8 +3,8 @@
 // in the log sheet. Add a category with a chore, and a chore at the end of the list. Double tap in a
 // sheet, log a dinner in two taps, one that is not on the list, and one for yesterday. Remove a wrong
 // log on Stats, look at high contrast, compare two headings, look for 3 chores on the first
-// screen, pick a category far in the row, make the member an admin and back, and delete both
-// accounts.
+// screen, pick a category far in the row, make the member an admin and back, log out and in, and
+// delete both accounts.
 //
 // Run it after npm run build, with the API started after that build (npm start in backend/):
 // npm run test:flows
@@ -18,6 +18,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import {
+  cookieOf,
   leaveInvitePage,
   phoneContext,
   register,
@@ -129,10 +130,9 @@ async function deleteLeftAccount(person) {
     console.warn(`Could not log in as ${person.email} to delete it: ${login.status}`)
     return
   }
-  const { token } = await login.json()
   const deleted = await fetch(baseURL + '/api/auth/me', {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', Cookie: cookieOf(login) },
     body: JSON.stringify({ currentPassword: PASSWORD }),
   })
   if (!deleted.ok) {
@@ -570,6 +570,25 @@ step('the owner makes the member an admin and back, under their name', async () 
     await person.getByText(role, { exact: true }).waitFor()
     await waitOutSecondTap(ownerPage)
   }
+})
+
+step('no script can read the login, and Log out ends it at the API too', async () => {
+  const context = memberPage.context()
+  const loginCookie = async () =>
+    (await context.cookies(baseURL + '/api')).find(({ name }) => name === 'chorelog_login')
+  const { value: token, httpOnly, sameSite } = await loginCookie()
+  assert.deepEqual({ httpOnly, sameSite }, { httpOnly: true, sameSite: 'Strict' })
+  const readable = await memberPage.evaluate(() => document.cookie + JSON.stringify(localStorage))
+  assert.ok(!readable.includes(token), 'a script on the page can read the login')
+
+  await openPeople(memberPage)
+  await memberPage.getByRole('link', { name: 'Settings' }).click()
+  await memberPage.getByRole('button', { name: 'Log out', exact: true }).click()
+  await memberPage.waitForURL(isAt('/login'))
+  assert.equal(await loginCookie(), undefined)
+
+  await sendLogIn(memberPage, MEMBER)
+  await memberPage.waitForURL(isAt('/'))
 })
 
 step('both delete their accounts, and the owner can no longer log in', async () => {

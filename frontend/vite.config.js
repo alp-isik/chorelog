@@ -8,10 +8,10 @@ export default defineConfig({
     // Open the dev server to the local network, to test on a phone.
     host: true,
     // The API runs on its own port. The proxy makes it look like the same
-    // address, so the browser needs no CORS and the code stays the same
-    // after a deploy.
+    // address, as after a deploy. changeOrigin off: the API gets the address that
+    // the browser has, and compares it with where a change comes from.
     proxy: {
-      '/api': 'http://localhost:3000',
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
   test: {

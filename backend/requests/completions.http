@@ -1,9 +1,9 @@
 @baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
 # A made-up password for the made-up account below
 @password = example-password-1
 
 # Filled in automatically from the named requests below
-@token = {{register.response.body.$.token}}
 @categoryId = {{createCategory.response.body.$.category.id}}
 @taskId = {{createTask.response.body.$.task.id}}
 @optionTaskId = {{createOptionTask.response.body.$.task.id}}
@@ -28,7 +28,6 @@ Content-Type: application/json
 
 ### Create a household for the account
 POST {{baseUrl}}/group
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -39,7 +38,6 @@ Content-Type: application/json
 ### Create category for the tasks below
 # @name createCategory
 POST {{baseUrl}}/categories
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -49,7 +47,6 @@ Content-Type: application/json
 ### Create task to complete (simple, fixed points)
 # @name createTask
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -63,7 +60,6 @@ Content-Type: application/json
 ### Create task to complete (with options)
 # @name createOptionTask
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -86,7 +82,6 @@ Content-Type: application/json
 ### Complete simple task
 # @name completeTask
 POST {{baseUrl}}/tasks/{{taskId}}/complete
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -95,7 +90,6 @@ Content-Type: application/json
 
 ### Complete simple task with a requestId (send it twice: one log, the same answer)
 POST {{baseUrl}}/tasks/{{taskId}}/complete
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -104,11 +98,9 @@ Content-Type: application/json
 
 ### Was my log saved? The one with this requestId, or null
 GET {{baseUrl}}/tasks/{{taskId}}/complete/example-log-0001
-Authorization: Bearer {{token}}
 
 ### Complete simple task, logged late (at most 30 days back: change the date)
 POST {{baseUrl}}/tasks/{{taskId}}/complete
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -118,7 +110,6 @@ Content-Type: application/json
 
 ### Complete with a future time (expect 400)
 POST {{baseUrl}}/tasks/{{taskId}}/complete
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -127,7 +118,6 @@ Content-Type: application/json
 
 ### Complete task with an option
 POST {{baseUrl}}/tasks/{{optionTaskId}}/complete
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -138,7 +128,6 @@ Content-Type: application/json
 ### Create a task where members add options, with none yet
 # @name createMealTask
 POST {{baseUrl}}/tasks
-Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -151,40 +140,30 @@ Content-Type: application/json
 
 ### Complete it without an option (its basePoints count)
 POST {{baseUrl}}/tasks/{{createMealTask.response.body.$.task.id}}/complete
-Authorization: Bearer {{token}}
 
 ### List completions for one task, 30 at a time ("next" is the "after" of the next page)
 GET {{baseUrl}}/tasks/{{taskId}}/completions
-Authorization: Bearer {{token}}
 
 ### List the completions of one task in some days (or period=month, like the stats)
 GET {{baseUrl}}/tasks/{{taskId}}/completions?from=2026-12-01&to=2026-12-07
-Authorization: Bearer {{token}}
 
 ### Show the stats of one task: who, which options, the last 10 days
 GET {{baseUrl}}/stats/chores/{{taskId}}?period=month
-Authorization: Bearer {{token}}
 
 ### List the newest 30 completions in group
 GET {{baseUrl}}/completions
-Authorization: Bearer {{token}}
 
 ### List the completions in group, 30 at a time (add userId=1 for one person)
 GET {{baseUrl}}/completions/page
-Authorization: Bearer {{token}}
 
 ### List the completions of one month
 GET {{baseUrl}}/completions/page?from=2026-12-01&to=2026-12-31
-Authorization: Bearer {{token}}
 
 ### The months that have completions, newest first
 GET {{baseUrl}}/completions/months
-Authorization: Bearer {{token}}
 
 ### List only the completions typed in during the last 7 days
 GET {{baseUrl}}/completions?days=7
-Authorization: Bearer {{token}}
 
 ### Delete completion
 DELETE {{baseUrl}}/completions/{{completionId}}
-Authorization: Bearer {{token}}

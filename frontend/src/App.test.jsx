@@ -3,7 +3,8 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { getToken, saveToken } from './api/request'
+import { getLogin, markLogin } from './api/request'
+import { forgetOldLogin } from './browser/phoneMemory'
 import {
   alp,
   alpInFlat,
@@ -31,7 +32,7 @@ describe('login and guards', () => {
   })
 
   it('opens on the login page on the next visit after a log out', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/')
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Log out' }))
@@ -58,9 +59,9 @@ describe('login and guards', () => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
   })
 
-  it('logs in, stores the token and shows the home page', async () => {
+  it('logs in and shows the home page', async () => {
     mockApi({
-      'POST /api/auth/login': { body: { token: 'tok', user: { id: 1, username: 'Alp' } } },
+      'POST /api/auth/login': { body: { user: { id: 1, username: 'Alp' } } },
       'GET /api/auth/me': { body: { user: alp } },
     })
     renderApp('/login')
@@ -71,7 +72,7 @@ describe('login and guards', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
   })
 
   it('shows a clear error for a wrong password and stays on login', async () => {
@@ -86,7 +87,7 @@ describe('login and guards', () => {
     expect(await findMessage('alert', 'Wrong email or password.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(screen.queryByText(/You were logged out/)).not.toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
   })
 
   it('shows the error from the API when register fails', async () => {
@@ -144,25 +145,25 @@ describe('login and guards', () => {
   })
 
   it('sends a logged-in user away from the login page', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/login')
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
   })
 
-  it('drops an expired token and shows the login page', async () => {
-    saveToken('old')
+  it('drops a login that ended and shows the login page', async () => {
+    markLogin()
     mockApi({ 'GET /api/auth/me': { status: 401, body: { error: 'Invalid or expired token.' } } })
     renderApp('/')
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(screen.getByText('You were logged out. Log in again.')).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
   })
 
   it('goes to the login page with the reason when another tab logs out', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Chores' })
@@ -176,7 +177,7 @@ describe('login and guards', () => {
   })
 
   it('goes to the login page when the login ended, on the next thing the person does', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alpInFlat } } }
     mockApi(routes)
     renderApp('/')
@@ -191,14 +192,14 @@ describe('login and guards', () => {
     expect(screen.getByText('You were logged out. Log in again.')).toBeInTheDocument()
   })
 
-  it('keeps the token when the API is down, and tries again on a click', async () => {
-    saveToken('tok')
+  it('stays logged in when the API is down, and tries again on a click', async () => {
+    markLogin()
     const routes = {}
     mockApi(routes)
     renderApp('/')
 
     expect(await screen.findByText("Can't reach ChoreLog right now.")).toBeInTheDocument()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
 
     routes['GET /api/auth/me'] = { body: { user: alp } }
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
@@ -207,22 +208,22 @@ describe('login and guards', () => {
   })
 
   it('logs out', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/')
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Log out' }))
 
-    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     // They did it themselves: no reason to give.
     expect(screen.queryByText(/You were logged out/)).not.toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
   })
 
   it('logs in and stays logged in when the browser blocks site data', async () => {
     blockSiteData()
-    const fetchMock = mockApi({
-      'POST /api/auth/login': { body: { token: 'tok', user: { id: 1, username: 'Alp' } } },
+    mockApi({
+      'POST /api/auth/login': { body: { user: { id: 1, username: 'Alp' } } },
       'GET /api/auth/me': { body: { user: alp } },
     })
     renderApp('/login')
@@ -233,12 +234,52 @@ describe('login and guards', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(await screen.findByRole('heading', { name: 'Your household' })).toBeInTheDocument()
-    const meCall = fetchMock.mock.calls.find(([url]) => url === '/api/auth/me')
-    expect(meCall[1].headers.Authorization).toBe('Bearer tok')
+    expect(getLogin()).not.toBeNull()
+  })
+
+  it('says it when the browser did not keep the login cookie', async () => {
+    mockApi({
+      'POST /api/auth/login': { body: { user: { id: 1, username: 'Alp' } } },
+      'GET /api/auth/me': { status: 401, body: { error: 'You are not logged in.' } },
+    })
+    renderApp('/login')
+    const user = userEvent.setup()
+
+    await user.type(screen.getByLabelText('Email'), 'alp@test.com')
+    await user.type(screen.getByLabelText('Password'), 'test1234')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText(/^Your browser did not keep the login\./)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('stays logged in, and says why, when the API does not get the log out', async () => {
+    markLogin()
+    mockApi({
+      'GET /api/auth/me': { body: { user: alp } },
+      'POST /api/auth/logout': () => {
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    renderApp('/')
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Log out' }))
+
+    expect(await findMessage('alert', "Can't reach ChoreLog.")).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your household' })).toBeInTheDocument()
+    expect(getLogin()).not.toBeNull()
+  })
+
+  it('forgets the login that an older version kept where scripts can read it', () => {
+    localStorage.setItem('chorelog.token', 'an-old-token')
+
+    forgetOldLogin()
+
+    expect(localStorage.getItem('chorelog.token')).toBeNull()
   })
 
   it('ignores a slow answer about the user that comes after a log out', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     mockApi(routes)
     renderApp('/start')
@@ -252,7 +293,7 @@ describe('login and guards', () => {
       })
     document.dispatchEvent(new Event('visibilitychange'))
     await user.click(screen.getByRole('button', { name: 'Log out' }))
-    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
 
     // Let the late answer arrive, and React draw what it changed, before the check.
     await act(async () => {
@@ -260,11 +301,11 @@ describe('login and guards', () => {
     })
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
   })
 
   it('reads the user again when the tab comes back into view', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     mockApi(routes)
     renderApp('/')

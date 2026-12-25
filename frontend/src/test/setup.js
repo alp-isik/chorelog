@@ -1,5 +1,5 @@
 // Runs before each test file: adds the jest-dom checks, like
-// toBeInTheDocument, and resets the page, the stored token, the first page, the
+// toBeInTheDocument, and resets the page, the login, the first page, the
 // kept places and the failed logs after each test.
 // jsdom draws no page, so it has no scrolling and no color setting: stubs that
 // do nothing.
@@ -10,7 +10,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
-import { clearToken } from '../api/request'
+import { clearLogin } from '../api/request'
 import { forgetPlaces } from '../browser/keptPlace'
 import { forgetFirstPage } from '../browser/usePageTitle'
 import { forgetNotLogged } from '../chores/notLogged'
@@ -34,7 +34,7 @@ HTMLDialogElement.prototype.close = function close() {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
-  clearToken()
+  clearLogin()
   localStorage.clear()
   vi.unstubAllGlobals()
   forgetFirstPage()

@@ -26,6 +26,7 @@ export const alpInFlat = {
 
 // Chores, Points, People and Stats load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
+  'POST /api/auth/logout': { status: 204, body: null },
   'GET /api/tasks': { body: { tasks: [] } },
   'GET /api/completions/page': { body: { completions: [], next: null } },
   'GET /api/completions/months': { body: { months: [] } },

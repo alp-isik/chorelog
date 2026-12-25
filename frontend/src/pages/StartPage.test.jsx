@@ -4,7 +4,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { getToken, saveToken } from '../api/request'
+import { getLogin, markLogin } from '../api/request'
 import { alp, alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 describe('household start page', () => {
@@ -15,7 +15,7 @@ describe('household start page', () => {
   }
 
   it('sends a user without a household from home to the start page', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/')
 
@@ -23,7 +23,7 @@ describe('household start page', () => {
   })
 
   it('sends a user in a household away from the start page', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/start')
 
@@ -31,7 +31,7 @@ describe('household start page', () => {
   })
 
   it('leads with "Start a new household", and a tap switches to the code and back', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/start')
     const user = userEvent.setup()
@@ -49,7 +49,7 @@ describe('household start page', () => {
   })
 
   it('leads with the named household for someone with a join link', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
@@ -67,7 +67,7 @@ describe('household start page', () => {
   })
 
   it('says it when the code of a join link has stopped working', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'GET /api/group/invite/ABCD2345': {
@@ -83,7 +83,7 @@ describe('household start page', () => {
   })
 
   it('joins with a code in capitals and opens the household', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     routes['POST /api/group/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
@@ -101,7 +101,7 @@ describe('household start page', () => {
   })
 
   it('shows the error for a wrong code and stays on the page', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group/join': {
@@ -124,7 +124,7 @@ describe('household start page', () => {
   })
 
   it('does not stay on "Joining…" when the join worked but the user did not load', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     routes['POST /api/group/join'] = () => {
       routes['GET /api/auth/me'] = {
@@ -153,7 +153,7 @@ describe('household start page', () => {
   ])(
     'opens the household on a second try to %s it after a lost answer',
     async (form, label, text, button, url) => {
-      saveToken('tok')
+      markLogin()
       const routes = { 'GET /api/auth/me': { body: { user: alp } } }
       mockApi(routes)
       renderApp('/start')
@@ -178,7 +178,7 @@ describe('household start page', () => {
   )
 
   it('trims a pasted code with spaces around it before it counts the 8 characters', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = {
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group/join': {
@@ -203,7 +203,7 @@ describe('household start page', () => {
   })
 
   it('fills the code from a join link, and joins only after a tap', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     routes['POST /api/group/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
@@ -223,7 +223,7 @@ describe('household start page', () => {
   })
 
   it('puts markup from a join link in the field as text, and refuses it', async () => {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp(`/start?code=${encodeURIComponent('<img src=x>')}`)
     const user = userEvent.setup()
@@ -239,7 +239,7 @@ describe('household start page', () => {
 
   it('keeps the code from a join link through a login', async () => {
     mockApi({
-      'POST /api/auth/login': { body: { token: 'tok', user: { id: 1, username: 'Alp' } } },
+      'POST /api/auth/login': { body: { user: { id: 1, username: 'Alp' } } },
       'GET /api/auth/me': { body: { user: alp } },
     })
     renderApp('/start?code=ABCD2345')
@@ -259,7 +259,7 @@ describe('household start page', () => {
     mockApi({
       'POST /api/auth/register': {
         status: 201,
-        body: { token: 'tok', user: { id: 1, username: 'Alp' } },
+        body: { user: { id: 1, username: 'Alp' } },
       },
       'GET /api/auth/me': { body: { user: alp } },
       'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
@@ -292,7 +292,7 @@ describe('household start page', () => {
   })
 
   it('shares the join link from the page of a new household', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group': {
@@ -314,7 +314,7 @@ describe('household start page', () => {
   })
 
   it('sends someone in a household who opens a join link to the home page', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({ 'GET /api/auth/me': { body: { user: alpInFlat } } })
     renderApp('/start?code=ABCD2345')
 
@@ -322,7 +322,7 @@ describe('household start page', () => {
   })
 
   it('refuses a code that is not 8 characters, and marks the field', async () => {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/start')
     const user = userEvent.setup()
@@ -337,7 +337,7 @@ describe('household start page', () => {
   })
 
   it('refuses a blank household name without calling the API', async () => {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({ 'GET /api/auth/me': { body: { user: alp } } })
     renderApp('/start')
     const user = userEvent.setup()
@@ -353,7 +353,7 @@ describe('household start page', () => {
   })
 
   it('starts a household, shows the invite code, then opens the household', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     routes['POST /api/group'] = () => {
       routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'owner' } } }
@@ -390,7 +390,7 @@ describe('household start page', () => {
   })
 
   it('keeps the invite code when the household does not load on continue', async () => {
-    saveToken('tok')
+    markLogin()
     const routes = { 'GET /api/auth/me': { body: { user: alp } } }
     routes['POST /api/group'] = () => {
       routes['GET /api/auth/me'] = () => {
@@ -414,7 +414,7 @@ describe('household start page', () => {
   })
 
   it('starts a household with chores for a pet with one more tap', async () => {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group': {
@@ -439,7 +439,7 @@ describe('household start page', () => {
   })
 
   it('starts a household with no chores when the tick box is cleared', async () => {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group': {
@@ -461,7 +461,7 @@ describe('household start page', () => {
 
 describe('delete account, in no household', () => {
   async function openDelete(deleteAnswer) {
-    saveToken('tok')
+    markLogin()
     const fetchMock = mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'DELETE /api/auth/me': deleteAnswer,
@@ -482,7 +482,7 @@ describe('delete account, in no household', () => {
     await user.click(screen.getByRole('button', { name: 'Delete my account' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
-    expect(getToken()).toBeNull()
+    expect(getLogin()).toBeNull()
     expect(sentBodies(fetchMock, 'DELETE', '/api/auth/me')).toEqual([
       { currentPassword: 'my-pass-123' },
     ])
@@ -500,11 +500,11 @@ describe('delete account, in no household', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: 'Delete account' })).toHaveFocus()
-    expect(getToken()).toBe('tok')
+    expect(getLogin()).not.toBeNull()
   })
 
   it('is not there right after a start, when the user is in a household', async () => {
-    saveToken('tok')
+    markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: alp } },
       'POST /api/group': {

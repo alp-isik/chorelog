@@ -95,10 +95,13 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **The first migration leaves tables that are there alone.** So a database from before the migrations keeps its rows, with no step by hand.
 - **A migration that fails stops the start.** The old tables with new code would give errors later, on some page. MySQL can't take back a change of a table, so each file makes one change.
 - **60 frames a second is the floor**, also for the scroll, a change of page and a log on a slow phone. `npm run speed` measures it. One known exception: the first open of Points has one frame of 50 to 80 ms on a slow phone, the first layout of all its text, and no cheap fix was found.
-- **One server for the app and the API.** Express serves the built app, from one Docker image. One address needs no CORS, and a login cookie stays on one site. In development the app still comes from Vite, which shows each change at once.
+- **One server for the app and the API.** Express serves the built app, from one Docker image. One address needs no CORS (so there is no setting for it), and the login cookie stays on one site. In development the app still comes from Vite, which shows each change at once.
 - **An unknown address gives the app, but one under `/api` or with a dot in it gives a 404.** The app must get JSON from the API, and a page in place of an old script fails with an error that nobody understands.
 - **The script for light and dark stays in `index.html`**, and the security policy knows it by its hash. In a file of its own it would be one more request before the page can draw. The API works the hash out from the build when it starts, so nobody has to copy it.
 - **`TRUST_PROXY` is a number, and off until it is set.** The limits count per address. Without a proxy, anybody can send a made-up address in a header, and get new tries with each one. With a number too high, the same.
+- **The login is a cookie that no script can read** (httpOnly), and no answer has the token in its text. In `localStorage`, one bad script on the page could take the login of a person. It is the only way in: a second one, in a header, would be a second thing to keep safe.
+- **The cookie is `SameSite=Strict`**, and still an invite link from a chat works: the page needs no login, and its requests come from our own site. The API checks the site of every change too, as an old browser may not know `SameSite`.
+- **"Log out" needs an answer from the API**, because only the API can take the cookie away. Without one, the person stays logged in and reads why. "Log out" ends the login on this phone only, not in the database: for a phone that is lost, there is "Log out everywhere".
 - **The API does not start with a `JWT_SECRET` under 32 bytes.** Who guesses it can log in as anybody. 32 bytes is as long as the signature.
 - **No time limit on database queries.**
 - **No license, on purpose.** People can read the code, but not reuse it.

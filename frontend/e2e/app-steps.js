@@ -13,7 +13,7 @@ export function phoneContext(baseURL) {
 // API: the one at apiURL, or else the one in vite.config.js. Throws when the API does not answer. It
 // prints only warnings and errors, such as a proxy error when the API stops during a run.
 export async function startPreview(port, apiURL) {
-  const proxy = apiURL ? { '/api': apiURL } : undefined
+  const proxy = apiURL ? { '/api': { target: apiURL, changeOrigin: false } } : undefined
   const server = await preview({ preview: { port, strictPort: true, proxy }, logLevel: 'warn' })
   const baseURL = server.resolvedUrls.local[0].replace(/\/$/, '')
   const health = await fetch(baseURL + '/api/health').catch(() => null)
@@ -22,6 +22,12 @@ export async function startPreview(port, apiURL) {
     throw new Error('The API does not answer. Start it first: npm start in backend/.')
   }
   return { server, baseURL }
+}
+
+// The login cookie of an answer from the API, such as "chorelog_login=abc", to send back as Cookie.
+// Node keeps no cookies by itself, as a browser does.
+export function cookieOf(answer) {
+  return answer.headers.getSetCookie()[0].split(';')[0]
 }
 
 export async function register(page, { name, email, password }) {

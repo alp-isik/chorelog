@@ -15,7 +15,6 @@ You need Node.js 24.15 or newer and a running MySQL server. The checks in the br
    | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The MySQL connection. `DB_PORT` may be empty: then 3306. |
    | `JWT_SECRET` | A random text that signs the logins, of 32 characters or more. `.env.example` has a command that makes one. With a new one, everybody logs in again. |
    | `JWT_EXPIRES_IN` | How long a login lasts, for example `7d`. |
-   | `CORS_ORIGIN` | Only for a deploy where the app has another address than the API. Empty: no other site may call the API from a browser. |
    | `DB_PRIVATE_NETWORK` | `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
    | `TRUST_PROXY` | Only on a host: how many proxies stand in front of the API, so the limits count the real address of a visitor. Empty on a PC: else anybody can fake their address. |
 

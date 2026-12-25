@@ -5,7 +5,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
-import { saveToken } from './request'
+import { markLogin } from './request'
 
 const LOST = /^Can't reach ChoreLog/
 
@@ -41,7 +41,7 @@ const dishes = makeChore(10, 'Dishes')
 const vacuum = makeChore(12, 'Vacuum')
 
 async function openChores(logDishes) {
-  saveToken('tok')
+  markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/tasks': { body: { tasks: [dishes, vacuum] } },

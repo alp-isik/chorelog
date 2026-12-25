@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest, saveToken, setAuthHandlers } from './request'
+import { ApiError, apiRequest, markLogin, setAuthHandlers } from './request'
 
 function mockFetchAnswer(status, body) {
   const fetchMock = vi.fn(async () => ({
@@ -18,8 +18,7 @@ function mockAuthHandlers() {
 }
 
 describe('apiRequest', () => {
-  it('sends the token and the body, and returns the answer', async () => {
-    saveToken('abc')
+  it('sends the body, and returns the answer', async () => {
     const fetchMock = mockFetchAnswer(201, { id: 7 })
 
     const data = await apiRequest('/categories', { method: 'POST', body: { name: 'Kitchen' } })
@@ -28,30 +27,8 @@ describe('apiRequest', () => {
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/categories')
     expect(options.method).toBe('POST')
-    expect(options.headers.Authorization).toBe('Bearer abc')
     expect(options.headers['Content-Type']).toBe('application/json')
     expect(options.body).toBe('{"name":"Kitchen"}')
-  })
-
-  it('sends the new token when the browser storage is full', async () => {
-    saveToken('old')
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('The storage is full.', 'QuotaExceededError')
-    })
-    const fetchMock = mockFetchAnswer(200, {})
-
-    saveToken('new')
-    await apiRequest('/auth/me')
-
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer new')
-  })
-
-  it('sends no Authorization header without a token', async () => {
-    const fetchMock = mockFetchAnswer(200, {})
-
-    await apiRequest('/health')
-
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
   })
 
   it("throws the API's error text with the status", async () => {
@@ -100,8 +77,8 @@ describe('apiRequest', () => {
     expect(await apiRequest('/auth/me', { method: 'DELETE' })).toBeNull()
   })
 
-  it('logs out on a 401 when a token was sent', async () => {
-    saveToken('old')
+  it('logs out on a 401 when there was a login', async () => {
+    markLogin()
     const handlers = mockAuthHandlers()
     mockFetchAnswer(401, { error: 'Invalid or expired token.' })
 
@@ -110,14 +87,14 @@ describe('apiRequest', () => {
     expect(handlers.onUnauthorized).toHaveBeenCalledOnce()
   })
 
-  it('does not log out on a 401 for a token that was replaced while the request ran', async () => {
-    saveToken('old')
+  it('does not log out on a 401 for a login that was replaced while the request ran', async () => {
+    markLogin()
     const handlers = mockAuthHandlers()
-    // A password change on this phone saves a new token before the old request answers.
+    // A password change on this phone makes a new login before the old request answers.
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
-        saveToken('new')
+        markLogin()
         return {
           ok: false,
           status: 401,
@@ -132,9 +109,9 @@ describe('apiRequest', () => {
     expect(handlers.onUnauthorized).not.toHaveBeenCalled()
   })
 
-  it('logs out on a 401 without a token: another tab logged out', async () => {
+  it('logs out on a 401 without a login: another tab logged out', async () => {
     const handlers = mockAuthHandlers()
-    mockFetchAnswer(401, { error: 'No token provided.' })
+    mockFetchAnswer(401, { error: 'You are not logged in.' })
 
     await apiRequest('/tasks').catch(() => {})
 
@@ -142,7 +119,7 @@ describe('apiRequest', () => {
   })
 
   it('asks for the user again on a 403', async () => {
-    saveToken('abc')
+    markLogin()
     const handlers = mockAuthHandlers()
     mockFetchAnswer(403, { error: 'Admin access required.' })
 

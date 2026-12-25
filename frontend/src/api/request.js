@@ -1,46 +1,49 @@
-// Every call to the ChoreLog API goes through apiRequest. It adds the
-// token, reads the JSON answer and turns every failure into an ApiError.
+// Every call to the ChoreLog API goes through apiRequest. It reads the JSON answer and
+// turns every failure into an ApiError. The browser adds the login by itself.
 
 import { tellChangeWorked } from './useActionError'
 
-const TOKEN_KEY = 'chorelog.token'
+const LOGIN_KEY = 'chorelog.login'
 
 // Longer than a slow answer on a bad connection. Then the person gets to try
 // again: nothing on the screen waits for good.
 export const TIME_LIMIT_MS = 15 * 1000
 
-// A browser can refuse to save the token: site data is blocked, or the
-// storage is full. Then the token is kept here, and the login lasts until
-// the page closes.
-let tokenInMemory = null
+// The login itself is a cookie that no script can read. So the phone keeps a mark next to it,
+// which only says that there is a login. Each new login and each new password makes another mark:
+// so an answer to an older login shows, and the other tabs notice a log out.
+// When the browser can't save it (site data is blocked, or the storage is full), it is kept here,
+// and the login lasts until the page closes.
+let loginInMemory = null
 
-export function getToken() {
-  if (tokenInMemory) {
-    return tokenInMemory
+export function getLogin() {
+  if (loginInMemory) {
+    return loginInMemory
   }
   try {
-    return localStorage.getItem(TOKEN_KEY)
+    return localStorage.getItem(LOGIN_KEY)
   } catch {
     return null
   }
 }
 
-export function saveToken(token) {
-  // Clear first, so an old token is never left behind if the save fails.
-  clearToken()
+export function markLogin() {
+  const mark = `${Date.now()}-${Math.random()}`
+  // Clear first, so an old mark is never left behind if the save fails.
+  clearLogin()
   try {
-    localStorage.setItem(TOKEN_KEY, token)
+    localStorage.setItem(LOGIN_KEY, mark)
   } catch {
-    tokenInMemory = token
+    loginInMemory = mark
   }
 }
 
-export function clearToken() {
-  tokenInMemory = null
+export function clearLogin() {
+  loginInMemory = null
   try {
-    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(LOGIN_KEY)
   } catch {
-    // Site data is blocked: the token was only in memory.
+    // Site data is blocked: the mark was only in memory.
   }
 }
 
@@ -53,7 +56,7 @@ export class ApiError extends Error {
   }
 }
 
-// The auth code sets these. 401: the token is no longer good, or gone.
+// The auth code sets these. 401: the login is no longer good, or gone.
 // 403: the role or the household changed, so the user must be loaded again.
 let authHandlers = { onUnauthorized() {}, onForbidden() {} }
 
@@ -78,11 +81,8 @@ async function readJson(response) {
 // twice: a new log goes through sendLog, a new chore through postOnce, and for the others the
 // API sees that it is done already.
 export async function apiRequest(path, { method = 'GET', body, timeLimit = TIME_LIMIT_MS } = {}) {
-  const token = getToken()
+  const login = getLogin()
   const headers = {}
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }
@@ -115,10 +115,10 @@ export async function apiRequest(path, { method = 'GET', body, timeLimit = TIME_
     return data
   }
 
-  // A token that was replaced while the request ran (a password change on this
-  // phone) is old, but the new one is still good. No token: another tab logged
+  // A login that was replaced while the request ran (a password change on this
+  // phone) is old, but the new one is still good. No login: another tab logged
   // out, or a wrong password at login, which AuthProvider leaves alone.
-  if (response.status === 401 && getToken() === token) {
+  if (response.status === 401 && getLogin() === login) {
     authHandlers.onUnauthorized()
   }
   if (response.status === 403) {

@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { saveToken } from '../api/request'
+import { markLogin } from '../api/request'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const COLORS = ['Blue', 'Green', 'Yellow', 'Orange', 'Pink', 'Purple', 'Teal', 'Brown']
@@ -17,7 +17,7 @@ function groupAnswer(members) {
 
 // A fake API that saves the picks of Alp, like the real one.
 function setUp({ members = [me, nora], routes: extra = {} } = {}) {
-  saveToken('tok')
+  markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     'GET /api/group': groupAnswer(members),

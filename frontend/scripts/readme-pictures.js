@@ -76,7 +76,7 @@ function paintingsShow() {
 }
 
 // The page as a phone shows it, as a PNG.
-async function takePhone(browser, baseURL, token, { path, heading, theme, taps = [] }) {
+async function takePhone(browser, baseURL, cookie, { path, heading, theme, taps = [] }) {
   const context = await browser.newContext({
     ...phoneContext(baseURL),
     viewport: SCREEN,
@@ -86,7 +86,10 @@ async function takePhone(browser, baseURL, token, { path, heading, theme, taps =
     locale: 'en-GB',
   })
   await context.clock.setFixedTime(NOW)
-  await context.addInitScript((value) => localStorage.setItem('chorelog.token', value), token)
+  const [name, value] = cookie.split('=')
+  await context.addCookies([{ name, value, url: `${baseURL}/api` }])
+  // The mark that this phone has a login (src/api/request.js).
+  await context.addInitScript(() => localStorage.setItem('chorelog.login', 'pictures'))
   const page = await context.newPage()
   await page.goto(path, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { level: 1, name: heading }).waitFor()
@@ -142,7 +145,7 @@ async function main() {
   try {
     const started = await startPreview(PREVIEW_PORT, apiURL)
     server = started.server
-    const { token, choreIds } = await fillHousehold(apiURL)
+    const { cookie, choreIds } = await fillHousehold(apiURL)
     browser = await chromium.launch({ channel: 'chrome' })
     const drawingPage = await browser.newPage()
 
@@ -150,7 +153,7 @@ async function main() {
       const shots = []
       for (const phone of phones) {
         const path = phone.path ?? `/stats/chores/${choreIds[phone.chore]}`
-        const png = await takePhone(browser, started.baseURL, token, { ...phone, path })
+        const png = await takePhone(browser, started.baseURL, cookie, { ...phone, path })
         shots.push(png.toString('base64'))
       }
       const webp = await drawingPage.evaluate(drawPhones, { phones: shots, ...LAYOUT })

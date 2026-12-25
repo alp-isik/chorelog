@@ -12,15 +12,19 @@ import { ForwardIcon, LogOutIcon } from '../components/icons'
 import ErrorMessage from '../messages/ErrorMessage'
 
 export default function LogOutButtons() {
-  const { logout } = useAuth()
+  const { logout, endSession } = useAuth()
   const [confirming, setConfirming] = useState(false)
   const { error, setError, save } = useSave()
   const everywhereButton = useRef(null)
 
+  function handleLogOut() {
+    return save(logout, 'Could not log out.')
+  }
+
   function handleLogOutEverywhere() {
     return save(async () => {
       await apiRequest('/auth/logout-everywhere', { method: 'POST' })
-      logout()
+      endSession()
     }, 'Could not log out everywhere.')
   }
 
@@ -36,7 +40,7 @@ export default function LogOutButtons() {
   return (
     <section aria-label="Log out" className={`card mt-4 pt-[4px] ${confirming ? '' : 'pb-[4px]'}`}>
       <div className="divide-y-2 divide-ink/15">
-        <button type="button" onClick={logout} className="button-row">
+        <button type="button" onClick={handleLogOut} className="button-row">
           Log out
           <LogOutIcon />
         </button>

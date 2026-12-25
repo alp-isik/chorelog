@@ -19,7 +19,7 @@ import ErrorMessage from '../messages/ErrorMessage'
 
 // members: everyone in the household, or undefined while they load. Not used without one.
 export default function DeleteAccountSection({ members }) {
-  const { user, logout } = useAuth()
+  const { user, endSession } = useAuth()
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const { error, setError, saving, save } = useSave()
@@ -42,7 +42,7 @@ export default function DeleteAccountSection({ members }) {
     return save(
       async () => {
         await apiRequest('/auth/me', { method: 'DELETE', body: { currentPassword: current } })
-        logout()
+        endSession()
       },
       'Could not delete your account.',
       (deleteError) => accountProblem(deleteError, ['current']),
