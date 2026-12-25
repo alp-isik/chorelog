@@ -243,7 +243,9 @@ describe('the limits', () => {
     await Group.bulkCreate(Array.from({ length: MAX_TRIALS }, () => ({ name, trialEndsAt })))
 
     const full = await startTrial()
-    await Group.destroy({ where: { name } })
+    // By id: a delete by name locks every household, and the tests in the other files deadlock.
+    const extra = await Group.findAll({ where: { name }, attributes: ['id'] })
+    await Promise.all(extra.map((group) => group.destroy()))
     const again = await startTrial()
 
     expect(full.status).toBe(503)
