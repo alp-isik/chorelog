@@ -19,7 +19,7 @@ You need Node.js 24.15 or newer and a running MySQL server. The checks in the br
    | `DB_PRIVATE_NETWORK` | `true` only when MySQL is on a private network that only the API reaches. Docker Compose sets it. |
    | `TRUST_PROXY` | Only on a host: how many proxies stand in front of the API, so the limits count the real address of a visitor. Empty on a PC: else anybody can fake their address. |
 
-3. Start it. It makes the tables on the first start, and stops with a clear message when a value is missing or wrong.
+3. Start it. It makes the tables by itself, and stops with a clear message when a value is missing or wrong.
 
    ```
    cd backend
@@ -57,6 +57,23 @@ npm start
 ```
 
 Open http://localhost:3000. The API looks for the build in `frontend/dist` when it starts, so start it after the first build. It shows the last build, not your latest change: for that, use port 5173.
+
+## The tables
+
+At each start, the API runs the files in `backend/migrations/` that this database did not have yet, and keeps their names in the table `migrations`. To change a table, change its model and add a file, such as `2027-01-15-task-color.js`:
+
+```js
+async function up({ context: sequelize }) {
+  await sequelize.query('ALTER TABLE tasks ADD COLUMN color varchar(20) DEFAULT NULL')
+}
+
+module.exports = { up }
+```
+
+- **One change in each file.** MySQL can't take back a change of a table: when a file fails halfway, its first part stays, and the next start runs the whole file again.
+- **Never change a file that ran already.** Add a new one.
+- **Two starts at the same moment** are fine: the second one waits up to a minute for the first.
+- **"The table ... has no column ...":** the model has a column that no migration makes. Or the database is from an older version of the app, from before the migrations: then empty it, or start the version of 24 December 2026 (`9808460`) on it once.
 
 ## Tests and checks
 

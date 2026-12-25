@@ -91,7 +91,9 @@ What was decided on purpose, and why. Don't "fix" one of these without asking. T
 - **MySQL counts the streaks, not the phone.** The phone needed every log ever made for it: 16 MB for two busy years, now 1 KB.
 - **Every moment is stored in UTC, and a day is the household's day.** So everyone sees the same scoreboard, also a member who travels.
 - **`uuid` stays at 11** (an npm override). From 12 on it is ES modules only, and Jest 30 can't load that through Sequelize.
-- **`sync({ alter: true })` is for development only.** A real deploy needs migrations ([plan](../PLAN.md)).
+- **The tables change only with migrations** (umzug), at the start of the API. Sequelize could change them by itself to fit the models (`sync({ alter: true })`), but it can lose data, and nobody sees what it does. A test compares the tables of the migrations with the models, so no migration is forgotten.
+- **The first migration leaves tables that are there alone.** So a database from before the migrations keeps its rows, with no step by hand.
+- **A migration that fails stops the start.** The old tables with new code would give errors later, on some page. MySQL can't take back a change of a table, so each file makes one change.
 - **60 frames a second is the floor**, also for the scroll, a change of page and a log on a slow phone. `npm run speed` measures it. One known exception: the first open of Points has one frame of 50 to 80 ms on a slow phone, the first layout of all its text, and no cheap fix was found.
 - **One server for the app and the API.** Express serves the built app, from one Docker image. One address needs no CORS, and a login cookie stays on one site. In development the app still comes from Vite, which shows each change at once.
 - **An unknown address gives the app, but one under `/api` or with a dot in it gives a 404.** The app must get JSON from the API, and a page in place of an old script fails with an error that nobody understands.

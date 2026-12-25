@@ -4,7 +4,7 @@ What comes next. Why things are as they are: [docs/decisions.md](docs/decisions.
 
 ## Now
 
-The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 2.
+The app is finished: everything on `main` works, and no new features are planned. It is not online yet. The next work is the list below, from step 3.
 
 ## Before it goes live
 
@@ -12,7 +12,6 @@ In this order. The numbers do not change when a step is done, so some are missin
 
 | | Step | Why | Size | Who |
 | --- | --- | --- | --- | --- |
-| 2 | **Migrations** in place of `sync({ alter: true })` in `server.js`. The live database starts empty, so the first one only makes the tables, and `giveMissingColors` can go. | `alter` changes tables by itself at each start, and can lose data. | medium | code |
 | 3 | **The token in an httpOnly cookie**, not in `localStorage`, with a log out route that clears it, and a check of the `Origin` on every change. | A bad script on the page can't read the login, and another site can't use it. | large | code |
 | 5 | **Forgot password, by mail:** a link that works once and for a short time. The answer never says if the email has an account. | Without it, a forgotten password is a lost account. | medium | code; Alp: the mail service |
 | 6 | **A privacy page**, linked from "Make an account" and the settings: what is stored, who sees it, which companies hold it, for how long, from what age, and how to see or delete it. | The law (GDPR) asks for it as soon as other people make accounts. | small | code; Alp reads it |

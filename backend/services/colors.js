@@ -2,7 +2,7 @@
 
 const { Op } = require('sequelize')
 const { sequelize, User } = require('../models')
-const { PERSON_COLORS, colorFor } = require('../data/personColors')
+const { PERSON_COLORS } = require('../data/personColors')
 const AppError = require('../utils/AppError')
 const { lockGroup, lockActor } = require('./groupLocks')
 
@@ -45,31 +45,4 @@ async function pickColor(currentUser, color) {
   })
 }
 
-// Gives a color to everyone in a household who has none: accounts from before
-// people had colors. In the order of the accounts, as the app showed them then.
-// server.js runs it at each start. It finds nobody when all have one.
-async function giveMissingColors() {
-  const withoutColor = { groupId: { [Op.ne]: null }, isActive: true, color: null }
-  const rows = await User.findAll({ where: withoutColor, attributes: ['groupId'] })
-  const groupIds = new Set(rows.map((row) => row.groupId))
-
-  for (const groupId of groupIds) {
-    await sequelize.transaction(async (t) => {
-      await lockGroup(groupId, t)
-      const members = await User.findAll({
-        where: { groupId, isActive: true },
-        order: [['id', 'ASC']],
-        transaction: t,
-      })
-      for (const member of members.filter((member) => member.color === null)) {
-        member.color = colorFor(
-          null,
-          members.map((other) => other.color),
-        )
-        await member.save({ transaction: t })
-      }
-    })
-  }
-}
-
-module.exports = { takenColors, pickColor, giveMissingColors }
+module.exports = { takenColors, pickColor }

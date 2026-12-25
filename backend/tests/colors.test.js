@@ -1,6 +1,4 @@
 const { newAccount, newUser, newMemberOf, as } = require('./helpers')
-const { User } = require('../models')
-const { giveMissingColors } = require('../services/colors')
 
 // In the order in which people get them.
 const COLORS = ['blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'teal', 'brown']
@@ -215,31 +213,5 @@ describe('picking a color', () => {
       expect(joined.status).toBe(200)
       expect(new Set(await colorsOf(owner)).size).toBe(2)
     }
-  })
-})
-
-describe('accounts from before people had colors', () => {
-  test('get one at the start of the server, in the order of the accounts', async () => {
-    const people = await householdOf(5)
-    const outside = await newAccount()
-    await User.update({ color: null }, { where: { groupId: people[0].groupId } })
-
-    await giveMissingColors()
-
-    expect(await colorsOf(people[0])).toEqual(['blue', 'green', 'yellow', 'orange', 'pink'])
-    expect(await myColor(outside)).toBe(null)
-  })
-
-  test('a second start changes nothing, and a color that someone has is not given out', async () => {
-    const people = await householdOf(3)
-    await pick(people[0], 'brown')
-    await pick(people[1], 'blue')
-    await User.update({ color: null }, { where: { id: people[2].id } })
-
-    await giveMissingColors()
-    await pick(people[0], 'teal')
-    await giveMissingColors()
-
-    expect(await colorsOf(people[0])).toEqual(['teal', 'blue', 'green'])
   })
 })

@@ -18,7 +18,8 @@ A request goes `server.js` > `app.js` > `routes/` > `middleware/` > `controllers
 
 | Folder | What it holds |
 | --- | --- |
-| `config/` | Reads `.env`, connects to MySQL, and says where the built app is. |
+| `config/` | Reads `.env`, connects to MySQL, runs the migrations (`migrate.js`), and says where the built app is. |
+| `migrations/` | Every change of the tables, one file each, in the order of their names. |
 | `routes/` | The endpoints, with who may use each one. |
 | `middleware/` | The login and role checks, the id check, the rate limits, the error handler, and the files of the built app. |
 | `controllers/` | Read the request, call a service, send the answer. |

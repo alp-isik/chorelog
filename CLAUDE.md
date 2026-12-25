@@ -35,7 +35,9 @@ Controllers read the request, call a service and answer. The rules live in the s
 - Inside such a transaction, take every lock before the first plain read. That read fixes what the transaction sees, so it would miss a row that was saved while it waited for a later lock (`deleteOption` in `services/taskOption.js`).
 - Give every query in a transaction the `transaction`. Without it, the query waits for a second connection, and a few changes at once freeze the API.
 - Count a period in days of the household's zone with Luxon, never in milliseconds: a day with a clock change has 23 or 25 hours.
-- Declare a unique column as a named index in the model's `indexes`, never `unique: true`. With `sync({ alter: true })`, `unique: true` adds another copy of the index on every start (MySQL allows 64 per table).
+- A change of a model that touches its table needs a migration in the same commit ([how](docs/setup.md#the-tables)). `tests/migrations.test.js` fails without it.
+- Declare a unique column as a named index in the model's `indexes`, never `unique: true`: `errorHandler.js` finds its text by that name.
+- A foreign key has another name in each database (`tasks_ibfk_1`, `tasks_ibfk_410`). A migration that drops one looks its name up by the column.
 
 ## App rules
 

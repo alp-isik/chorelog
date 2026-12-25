@@ -42,8 +42,7 @@ const User = sequelize.define(
     // for with User.scope("withPassword").
     defaultScope: { attributes: { exclude: ['passwordHash'] } },
     scopes: { withPassword: {} },
-    // Unique email as a named index. `unique: true` on the column made
-    // sync({ alter: true }) add another copy of the index on every start.
+    // A named index, like every unique column, so it has the same name in each database.
     indexes: [{ name: 'users_email', unique: true, fields: ['email'] }],
   },
 )

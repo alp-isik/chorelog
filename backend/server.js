@@ -1,6 +1,6 @@
 const app = require('./app')
 const { sequelize } = require('./models')
-const { giveMissingColors } = require('./services/colors')
+const migrate = require('./config/migrate')
 
 const PORT = process.env.PORT || 3000
 
@@ -19,10 +19,8 @@ async function startServer() {
     await sequelize.authenticate()
     console.log('Database connection established.')
 
-    await sequelize.sync({ alter: true })
-    console.log('Models synced to database.')
-
-    await giveMissingColors()
+    const migrations = await migrate()
+    console.log(`Tables up to date. New migrations: ${migrations.join(', ') || 'none'}.`)
 
     // Express 5 passes a failed listen, like a port in use, to this callback.
     app.listen(PORT, (error) => {

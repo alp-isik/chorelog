@@ -1,5 +1,5 @@
-// Makes the database in DB_NAME when it is missing, then drops and makes every
-// table again, so it is empty. The tests (tests/setup/globalSetup.js) and the
+// Drops the database in DB_NAME and makes it again with the migrations, so its
+// tables are the real ones and empty. The tests (tests/setup/globalSetup.js) and the
 // API for the README pictures (readmeApi.js) start from it. Set DB_NAME first.
 const mysql = require('mysql2/promise')
 const mysqlAuthOptions = require('../config/mysqlAuth')
@@ -22,11 +22,12 @@ async function emptyDatabase() {
     password: process.env.DB_PASSWORD,
     ...mysqlAuthOptions(),
   })
-  await connection.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\``)
+  await connection.query(`DROP DATABASE IF EXISTS \`${dbName}\``)
+  await connection.query(`CREATE DATABASE \`${dbName}\``)
   await connection.end()
 
-  const { sequelize } = require('../models')
-  await sequelize.sync({ force: true })
+  const migrate = require('../config/migrate')
+  await migrate()
 }
 
 module.exports = emptyDatabase
