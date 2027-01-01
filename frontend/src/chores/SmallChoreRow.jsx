@@ -1,0 +1,112 @@
+// A chore of the whole home under one of its rooms, in the list of all rooms (HomeChores): Vacuum
+// stands there once for each room, so it is small, two next to each other. One tap logs only this room.
+// The three dots are on the page of the room. After a log, Undo takes the place of the check until its
+// time is up.
+
+import { useId } from 'react'
+import { TickIcon } from '../components/icons'
+import { showsPoints } from '../points/pointsShown'
+import { daysAgoText, makeTimeFormat } from '../time/time'
+import { isJustCounted, pointsLabel } from './chorePoints'
+import { lastHere, nameAndTimes, peopleOfToday } from './lastHereLog'
+import LogButton, { EarnedPoints } from './LogButton'
+import RowMessages from './RowMessages'
+import RowSheet from './RowSheet'
+import UndoButton from './UndoButton'
+import { useChoreRow } from './useChoreRow'
+
+// rooms: only this room. The rest: see ChoreRow.
+export default function SmallChoreRow({ task, rooms, ...listProps }) {
+  const { user, onListChanged } = listProps
+  const row = useChoreRow({ ...listProps, task, name: task.name, hereRooms: rooms, isInAll: true })
+  const { lastLog, busy, choreName } = row
+  const detailId = useId()
+
+  return (
+    <li ref={row.row} className="@container">
+      <div className="flex min-h-13 items-start gap-1 py-1">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <span className="block font-marker text-[0.9375rem]/[1.25] font-bold break-words">
+            {task.name}
+          </span>
+          <span
+            id={detailId}
+            className="flex h-lh items-center gap-1 overflow-hidden text-sm whitespace-nowrap text-muted"
+          >
+            <Detail task={task} rooms={rooms} user={user} isOfToday={row.isOfToday} />
+          </span>
+        </div>
+        <div className="small-check relative size-11 shrink-0">
+          {lastLog ? (
+            <>
+              <UndoButton
+                ref={row.logButton}
+                choreName={choreName}
+                countdownKey={row.countdownKey}
+                undoing={row.undoing}
+                disabled={busy}
+                onUndo={row.undoOnCheck}
+                onTimeUp={row.forgetLastLog}
+              />
+              {row.checkLog && <EarnedPoints log={row.checkLog} />}
+            </>
+          ) : (
+            <LogButton
+              ref={row.logButton}
+              choreName={choreName}
+              describedBy={detailId}
+              opensSheet={row.opensSheet}
+              sending={row.isSendingHere}
+              disabled={busy}
+              log={null}
+              onTap={row.handleCheckTap}
+            />
+          )}
+        </div>
+      </div>
+      <RowMessages row={row} />
+      <RowSheet row={row} task={task} hereRooms={rooms} user={user} onListChanged={onListChanged} />
+    </li>
+  )
+}
+
+// "✓ You, 08:05", "✓ You 2×" or "✓ You, Linn" for today, else "1 pt, 3 days ago". A narrow row leaves the time out, and the
+// points when it says when.
+function Detail({ task, rooms, user, isOfToday }) {
+  const { timeZone } = user.group
+  const last = lastHere(task, rooms, isOfToday)
+  if (last?.doneToday) {
+    const people = peopleOfToday(task, last.doneToday, user)
+    const [{ completedAt }] = last.doneToday
+    return (
+      <>
+        <span className="sr-only">done here today by</span>{' '}
+        <span className="shrink-0 text-tick">
+          <TickIcon />
+        </span>
+        <span className="truncate">{people.map(nameAndTimes).join(', ')}</span>
+        {people.length === 1 && people[0].times <= 1 && (
+          <span className="-ml-1 @max-[10rem]:hidden">
+            , {makeTimeFormat(undefined, timeZone).format(new Date(completedAt))}
+          </span>
+        )}
+      </>
+    )
+  }
+  const when = last ? daysAgoText(last.lastDay[0].completedAt, timeZone) : null
+  if (!showsPoints(user) || (when && isJustCounted(task, 1))) {
+    return (
+      <span className="inline-block truncate first-letter:uppercase">{when ?? 'Never logged'}</span>
+    )
+  }
+  const points = pointsLabel(task, 1)
+  if (!when) {
+    return <span className="truncate">{points}</span>
+  }
+  return (
+    <span className="truncate">
+      <span className="@max-[10rem]:hidden">{points},</span>{' '}
+      <span className="inline-block @max-[10rem]:first-letter:uppercase">{when}</span>
+    </span>
+  )
+}

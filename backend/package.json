@@ -1,0 +1,50 @@
+{
+  "name": "chorelog-backend",
+  "version": "1.0.0",
+  "description": "Household chore tracker API: groups, tasks and completions, with JWT auth.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "test": "jest",
+    "load-chores": "node scripts/loadChores.js",
+    "lint": "oxlint",
+    "format:check": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "nodemonConfig": {
+    "env": {
+      "API_ONLY": "true"
+    }
+  },
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
+    "mysql2": "^3.22.5",
+    "sequelize": "^6.37.8",
+    "umzug": "^3.8.3"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "glob": "^15.0.3",
+    "minimatch": "^11.0.12",
+    "umzug": {
+      "semver": "^7.8.6"
+    },
+    "uuid": "^11.1.1"
+  }
+}

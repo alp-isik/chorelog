@@ -1,0 +1,66 @@
+/* A page with no menu (BoardPage.jsx) on a wide window: the name and a picture on the board, and a card
+   of paper with the page. Both start at one height and grow down, so nothing in them moves up when an
+   error or the next step comes. Not in a layer, so it wins over the classes in the pages. */
+
+.board-page {
+  display: contents;
+}
+
+@media screen and (width >= 64rem) {
+  .board-page {
+    --board-top: max(5.5rem, 14vh);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 36rem);
+    justify-content: center;
+    align-items: start;
+    gap: 4rem;
+    min-height: 100dvh;
+    padding: var(--board-top) 2rem 3rem;
+  }
+
+  /* In sight beside a long page. */
+  .board-side {
+    position: sticky;
+    top: var(--board-top);
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+  }
+
+  .board-side .app-logo {
+    gap: 14px;
+    font-size: 48px;
+    line-height: 1.1;
+  }
+
+  .board-side .app-logo img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .board-side > .page-art img {
+    width: auto;
+    height: clamp(9rem, 30vh, 16rem);
+    object-fit: contain;
+  }
+
+  .board-page > main {
+    position: static;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 1.5rem 2rem 2rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 16px;
+    background: var(--grain) var(--color-paper);
+  }
+
+  .board-page .app-header {
+    position: absolute;
+    top: 1.75rem;
+    right: 2rem;
+  }
+}

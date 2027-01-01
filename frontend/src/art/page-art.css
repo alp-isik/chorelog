@@ -1,0 +1,96 @@
+/* A painted picture on a page (PageArt.jsx), and the soft block that keeps
+   its place while it loads or if it fails. The page sets its margins. */
+.page-art {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.page-art img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* In the header, a little lower than its file (88 px). Where its place is too narrow, all of it gets
+   smaller. */
+.header-art .page-art img {
+  width: auto;
+  height: 72px;
+  object-fit: contain;
+}
+
+/* Over the note of a trial there is no room to reach out of the header. */
+.app-header:has(.trial-note) .header-art img {
+  height: 64px;
+}
+
+.page-art::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  opacity: 0;
+}
+
+.page-art:not([data-state='loaded'])::before {
+  opacity: 1;
+}
+
+/* visibility, not display: a hidden picture keeps its room. */
+.page-art:not([data-state='loaded']) img {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-art[data-state='loading']::before {
+    animation: page-art-pulse 1.4s ease-in-out infinite;
+  }
+
+  .page-art[data-state='loaded']:not(.page-art-again) img {
+    animation: page-art-show 0.25s ease-out;
+  }
+}
+
+@keyframes page-art-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes page-art-show {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The board is dark slate at night. The pictures are painted for a
+   light board, so they get a little less light and a soft shadow that sets
+   them on the board, not on top of it. */
+:root[data-theme='dark'] .page-art img {
+  filter: brightness(0.92) drop-shadow(0 2px 6px rgb(0 0 0 / 0.35));
+}
+
+/* A picture for one theme only, like the cat on Chores. */
+:root[data-theme='dark'] .page-art.day-only,
+:root:not([data-theme='dark']) .page-art.night-only {
+  display: none;
+}
+
+/* A picture in a small tile of the chooser for a category
+   (admin/CategoryPicture.jsx): it fits the tile, whatever its shape. */
+.picture-tile {
+  display: grid;
+  place-items: center;
+}
+
+.picture-tile .page-art,
+.picture-tile .page-art img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}

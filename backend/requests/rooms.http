@@ -1,0 +1,96 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
+# A made-up password for the made-up account below
+@password = example-password-1
+
+# Filled in automatically from the named requests below
+@kitchenId = {{saveRooms.response.body.$.rooms[0].id}}
+@taskId = {{createTask.response.body.$.task.id}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+### Create a household for the account
+POST {{baseUrl}}/group
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
+}
+
+
+###############################################
+# ROOMS
+###############################################
+
+### Save the whole set, with two floors
+# @name saveRooms
+PUT {{baseUrl}}/rooms
+Content-Type: application/json
+
+{
+  "floors": [
+    { "name": "Downstairs", "rooms": [{ "name": "Kitchen", "kind": "kitchen" }] },
+    { "name": "Upstairs", "rooms": [{ "name": "Porch", "picture": "outdoors" }] }
+  ]
+}
+
+### List the floors and rooms
+GET {{baseUrl}}/rooms
+
+### Add a chore for the whole home, 1 point for each room
+# @name createTask
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "name": "Vacuum",
+  "basePoints": 4,
+  "roomScope": "home",
+  "roomPoints": 1
+}
+
+### Log it for the whole home (2 points)
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Content-Type: application/json
+
+{}
+
+### Log it for the kitchen (1 point)
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Content-Type: application/json
+
+{
+  "roomIds": [{{kitchenId}}]
+}
+
+### Add a chore for one room
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "name": "Clean the oven",
+  "basePoints": 6,
+  "roomScope": "room",
+  "roomId": {{kitchenId}}
+}
+
+### The last log of each room
+GET {{baseUrl}}/rooms/stats
+
+### The numbers of the kitchen
+GET {{baseUrl}}/rooms/{{kitchenId}}/stats?period=week

@@ -1,0 +1,85 @@
+/* The note of tonight's dinner (DinnerNote.jsx), pinned under the one of the points. */
+.dinner-note {
+  padding: 1.25rem 1.125rem 1.5rem;
+}
+
+.dinner-name {
+  min-width: 0;
+  font: 700 1.0625rem / 1.25 var(--font-marker);
+  overflow-wrap: anywhere;
+
+  @media (width >= 90rem) {
+    font-size: 1.25rem;
+  }
+}
+
+/* One pin in the middle: it hangs under another note. */
+.dinner-note::after {
+  --pin: #5b8def;
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: calc(50% - 10px);
+  width: 21px;
+  height: 20px;
+  border-radius: 51% 49% 47% 53%;
+  background:
+    radial-gradient(ellipse 4px 2px at 34% 23%, #fff9df 60%, transparent),
+    linear-gradient(150deg, #ffffff55, transparent 55%, #0002), var(--pin);
+  box-shadow:
+    inset 0 0 0 1.5px #13295466,
+    0 2px 0 color-mix(in srgb, var(--pin), black 25%),
+    0 5px 4px #33140155;
+}
+
+.dinner-art {
+  flex: none;
+
+  .page-art img {
+    width: auto;
+    height: 38px;
+
+    @media (width >= 90rem) {
+      height: 46px;
+    }
+  }
+}
+
+.dinner-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 0.75rem;
+
+  .dinner-kind {
+    width: 100%;
+    height: 100%;
+    padding-inline: 8px 4px;
+    font-size: 1rem;
+
+    @media (width >= 90rem) {
+      padding-inline: 10px 6px;
+      font-size: 1.0625rem;
+    }
+  }
+
+  @media (hover: hover) {
+    .dinner-kind:not([aria-pressed='true'], [aria-disabled='true']):hover {
+      background: color-mix(in srgb, var(--color-ink) 7%, var(--color-paper));
+    }
+  }
+
+  .dinner-kind[aria-pressed='true'] {
+    border-color: var(--color-marker);
+    background: var(--color-marker);
+    color: var(--color-on-marker);
+  }
+}
+
+@media (forced-colors: active) {
+  .dinner-kinds .dinner-kind[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -1,0 +1,135 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
+# A made-up password for the made-up account below
+@password = example-password-1
+
+# Filled in automatically from the named request below
+@email = {{register.request.body.$.email}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+
+### Open a trial: a household with invented people, deleted after a day (429 after 10 in a day)
+POST {{baseUrl}}/auth/trial
+Content-Type: application/json
+
+{
+  "timeZone": "Europe/Oslo"
+}
+
+### Make an account in that trial and keep its household (403 for anyone else)
+POST {{baseUrl}}/auth/keep-trial
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+
+###############################################
+# AUTH
+###############################################
+
+### Login with the account from SETUP
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Get me
+GET {{baseUrl}}/auth/me
+
+### Change username
+PATCH {{baseUrl}}/auth/me
+Content-Type: application/json
+
+{
+  "username": "Sam renamed"
+}
+
+### Change username - only spaces (expect 400)
+PATCH {{baseUrl}}/auth/me
+Content-Type: application/json
+
+{
+  "username": "   "
+}
+
+### Change username - 31 characters (expect 400)
+PATCH {{baseUrl}}/auth/me
+Content-Type: application/json
+
+{
+  "username": "abcdefghijklmnopqrstuvwxyz12345"
+}
+
+### Forgot password - a mail with a link; without mail settings it is in the terminal of the API (202)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### A link that does not work: set token to the part after the # in the mail (expect 410)
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "not-a-token",
+  "newPassword": "{{password}}"
+}
+
+# The next three send a wrong current password, so they change nothing and the account from SETUP keeps working.
+# With the right one, they change the password (and log out the other phones), the email, or delete the account.
+
+### Change password - wrong current password (expect 400)
+PATCH {{baseUrl}}/auth/password
+Content-Type: application/json
+
+{
+  "currentPassword": "wrong-password",
+  "newPassword": "new-password-123"
+}
+
+### Change email - wrong current password (expect 400)
+PATCH {{baseUrl}}/auth/email
+Content-Type: application/json
+
+{
+  "email": "sam-new@example.com",
+  "currentPassword": "wrong-password"
+}
+
+### Delete account - wrong current password (expect 400)
+DELETE {{baseUrl}}/auth/me
+Content-Type: application/json
+
+{
+  "currentPassword": "wrong-password"
+}
+
+# The last one works: it logs out every phone of the account, so the others get 401 after it.
+# Run SETUP again to go on with a new account.
+
+### Log out everywhere (expect 204, then "Get me" gives 401)
+POST {{baseUrl}}/auth/logout-everywhere

@@ -1,0 +1,199 @@
+/* The chart on History. A line: the color of the person in a thin edge of ink. --bars: how many
+   there are. With many of them, or on a small phone, they get thinner, so they never touch. */
+.chart-row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.chart-row + .chart-row {
+  padding-top: 16px;
+}
+
+/* The grey under the mouse, the pick and the focus. It reaches over the ends of the row, so nothing
+   in it moves. */
+.chart-row::before {
+  position: absolute;
+  inset: 2px -8px -4px;
+  z-index: -1;
+  border-radius: 8px;
+  content: '';
+}
+
+.chart-row + .chart-row::before {
+  top: 8px;
+}
+
+@media (hover: hover) {
+  .chart-row:has(button:hover)::before {
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+}
+
+.chart-row[data-picked]::before {
+  background: color-mix(in srgb, var(--color-marker) 14%, transparent);
+}
+
+.chart-row:has(button:focus-visible)::before {
+  outline: 3px solid var(--color-marker);
+}
+
+.chart-floor {
+  position: relative;
+  height: 44px;
+  border-bottom: 1.5px dotted var(--color-muted);
+  container-type: inline-size;
+}
+
+.chart-floor svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-floor path {
+  --edge: min(var(--widest), 75cqw / var(--bars));
+
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-edge {
+  stroke: var(--color-ink);
+  stroke-width: var(--edge);
+}
+
+.chart-line {
+  stroke: var(--person);
+  stroke-width: calc(var(--edge) * var(--inside));
+}
+
+.chart-week {
+  --widest: 11px;
+  --inside: 0.727;
+  --dot: 8px;
+}
+
+.chart-month {
+  --widest: 6px;
+  --inside: 0.567;
+  --dot: 5px;
+}
+
+.chart-year {
+  --widest: 4.4px;
+  --inside: 0.5;
+  --dot: 4px;
+}
+
+.chart-all {
+  --widest: 9px;
+  --inside: 0.667;
+  --dot: 7px;
+}
+
+/* A day off: a dot of ink. The key under the chart says so. */
+.chart-dot {
+  position: absolute;
+  bottom: 3px;
+  width: min(var(--dot), 75cqw / var(--bars));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-ink);
+  transform: translateX(-50%);
+}
+
+.chart-joined {
+  position: absolute;
+  bottom: 2px;
+  padding-right: 8px;
+  color: var(--color-muted);
+  font-size: min(0.8125rem, 5.6cqw);
+  line-height: 18px;
+}
+
+/* On the left: the mark of a person (size-8) and the gap after it. The months to tap are 44 px high for the
+   finger, and reach over the line under them, so every period takes the same room. */
+.chart-axis {
+  position: relative;
+  height: 32px;
+  margin-left: calc(2rem + 12px);
+  color: var(--color-muted);
+  container-type: inline-size;
+}
+
+.chart-axis span {
+  font-size: min(0.875rem, 5.9cqw);
+}
+
+.chart-axis > span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+}
+
+.chart-months {
+  display: flex;
+}
+
+.chart-months button {
+  display: flex;
+  flex-basis: 0;
+  justify-content: center;
+  min-width: 0;
+  height: 44px;
+  padding-top: 4px;
+  border-radius: 8px;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.chart-months button:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.chart-months button:disabled {
+  background: none;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.chart-months button:focus-visible {
+  outline: 3px solid var(--color-marker);
+}
+
+/* Under the marks of the people, beside the days: there it needs no line of its own. */
+.chart-key {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: min(0.875rem, 3.6vw);
+}
+
+.chart-key i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+/* Windows high contrast takes the backgrounds away. */
+@media (forced-colors: active) {
+  .chart-dot,
+  .chart-key i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .chart-row[data-picked]::before {
+    border: 2px solid Highlight;
+  }
+}

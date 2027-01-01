@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Log in",
+    "path": "/login",
+    "note": "\"Forgot your password?\" sends a mail with a link to a new one."
+  },
+  {
+    "name": "Chores",
+    "path": "/",
+    "note": "Tap the round check to log a chore. The three dots are for another day, an amount or a note, and to take back your own logs of today, and the name opens the page of the chore. The pencil makes the chores, the rooms and the floors of the same list editable. On a computer the rooms stand at the side, and one click on a kind in the note \"Tonight's dinner\" logs it."
+  },
+  {
+    "name": "Points",
+    "path": "/points",
+    "note": "The race at home: points, streaks, prizes and who won the past months. Not there when an admin turned the points off in the settings. Tap a person for their prizes and top chores."
+  },
+  {
+    "name": "History",
+    "path": "/history",
+    "note": "A chart of who did how much in a week, a month, a year or all time, with a dot for a day off, and the logs of those days under it. Tap a name for only the logs of that person, and a month of the year to open it. Tap a log for the page of its chore. The pencil turns on edit mode, to move your own log to another day, remove a wrong one, or tick several and remove them together."
+  },
+  {
+    "name": "How often",
+    "path": "/history/how-often",
+    "note": "Pick a person, or another period in the heading. Tap a chore for its own page: your log of today with Undo, who did it last, the last 10 days, and what it was with who did it."
+  },
+  {
+    "name": "Rooms",
+    "path": "/history/rooms",
+    "note": "Only in a home with rooms, from \"See rooms\" on History: what was done last in each room, by floor. Tap a room for who did how much there and what was done, in any period, and a chore there for its own page."
+  },
+  {
+    "name": "Edit list",
+    "path": "/admin",
+    "note": "Admins edit the chores and the points on the Chores page. The row over the list, or the side on a computer, also shows the archived ones. Members do not see it."
+  },
+  {
+    "name": "People",
+    "path": "/people",
+    "note": "You with your color, \"Time off\" to mark your days off, and \"Log out\", then everyone at home with their role. Tap a person to change their role or remove them, right under the name. The big button invites someone, and the last two rows join another household and leave this one."
+  },
+  {
+    "name": "Settings",
+    "path": "/people/settings",
+    "note": "The gear on People: your account, log out, the household's name, time zone and points on or off for an admin, and the account delete."
+  },
+  {
+    "name": "Pick the rooms",
+    "path": "/people/settings/rooms",
+    "note": "Only for admins of a home without rooms, from the pencil on Chores. In a home with rooms it opens edit mode on Chores. The same form comes right after a new household starts or a trial is kept. Tap the rooms you have, or type a name of your own. \"More than one floor\" gives each floor a card."
+  },
+  {
+    "name": "Sign up",
+    "path": "/register",
+    "note": "The first page on a phone where nobody logged in before. Under the form are \"Have an account? Log in\" and \"Just looking? Try the app\": a household with invented people for one day."
+  },
+  {
+    "name": "Keep a trial",
+    "path": "/keep-trial",
+    "note": "Only in a trial, from the note on every page. First \"Which household?\": keep the one of the trial, start a new one, or join with a code. Then a name, an email and a password. Only a kept household has your logs and changes."
+  },
+  {
+    "name": "Privacy",
+    "path": "/privacy",
+    "note": "What is stored, who sees it, for how long, and how to see, fix and delete it. From \"Make an account\" and the settings."
+  }
+]

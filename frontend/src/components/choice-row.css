@@ -1,0 +1,59 @@
+@layer components {
+  /* A row of choices that swipes sideways (SwipeRow.jsx). It fades out at an end that has
+     more. --clear: the part at that end where nothing shows, for the arrow. scroll-padding: the
+     room that SwipeRow keeps between the picked choice and the end. relative: a choice counts its
+     place from the start of the row. */
+  .choice-row {
+    --clear: 0px;
+    --fade: 40px;
+    --clear-left: 0px;
+    --clear-right: 0px;
+    --fade-left: 0px;
+    --fade-right: 0px;
+    @apply relative overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth;
+    scroll-padding-inline: 56px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent var(--clear-left),
+      black calc(var(--clear-left) + var(--fade-left)),
+      black calc(100% - var(--clear-right) - var(--fade-right)),
+      transparent calc(100% - var(--clear-right))
+    );
+  }
+
+  .choice-row[data-more-left='true'] {
+    --clear-left: var(--clear);
+    --fade-left: var(--fade);
+  }
+
+  .choice-row[data-more-right='true'] {
+    --clear-right: var(--clear);
+    --fade-right: var(--fade);
+  }
+
+  /* It stands on the edge of the page, 20 px from the end of the row. */
+  .choice-row-arrow {
+    @apply absolute top-1/2 hidden size-[32px] -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-paper;
+    @apply hover:bg-board active:bg-board;
+    @apply aria-disabled:cursor-default aria-disabled:border-ink/30 aria-disabled:bg-paper aria-disabled:text-ink/30;
+    --arrow-left: 20px;
+
+    svg {
+      @apply size-[20px] [stroke-width:2.4];
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* The arrow ends 52 px from the end of the row. */
+    .choice-row {
+      --clear: 56px;
+      --fade: 24px;
+      scroll-padding-inline: 80px;
+    }
+
+    .choice-row-arrow {
+      @apply grid;
+    }
+  }
+}

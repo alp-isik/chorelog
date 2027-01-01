@@ -1,0 +1,27 @@
+/* People and the settings on a computer (layout/page-columns.css has the columns). */
+/* In the wide column, where it has the room of two cards of Chores. */
+@container page-main (width >= 41rem) {
+  /* You, and next to you the household. */
+  .settings-cards:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The others next to each other. */
+  .page-main .people-at-home:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    align-items: start;
+
+    /* The left one of the last row: nothing stands under it. */
+    > :nth-last-child(2):nth-child(odd) {
+      border-bottom: 0;
+    }
+  }
+}
+
+.settings-cards {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}

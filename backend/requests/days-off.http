@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along. Log in
+# first, and be in a household: the start of categories.http does both.
+
+# Filled in automatically from the named request below
+@daysOffId = {{addDaysOff.response.body.$.id}}
+
+### Mark days off for yourself (both days count; one day: the same day twice)
+# @name addDaysOff
+POST {{baseUrl}}/days-off
+Content-Type: application/json
+
+{
+  "from": "2026-12-27",
+  "to": "2026-12-30"
+}
+
+### Everyone's days off
+GET {{baseUrl}}/days-off
+
+### Change them
+PATCH {{baseUrl}}/days-off/{{daysOffId}}
+Content-Type: application/json
+
+{
+  "to": "2026-12-29"
+}
+
+### Delete them
+DELETE {{baseUrl}}/days-off/{{daysOffId}}
+
+### The chart on History (week, month, year or all; day is any day in it, today when left out)
+GET {{baseUrl}}/stats/chart?period=year&day=2026-12-30

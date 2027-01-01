@@ -1,0 +1,118 @@
+/* A sheet (Sheet.jsx). The padding is in px, so large text keeps its room. */
+@layer components {
+  .sheet-content {
+    @apply flex min-h-full flex-col px-[20px];
+    container-type: inline-size;
+  }
+
+  /* The arrow back, the title and the round buttons in one row. Two lines of the title
+     are as high as a button, so what is under it stays in its place. */
+  .sheet-head {
+    @apply grid shrink-0 items-center pt-4;
+    grid-template: 'back title tools' minmax(2.75rem, auto) / auto 1fr auto;
+  }
+
+  .sheet-back {
+    @apply mr-3 self-start;
+    grid-area: back;
+  }
+
+  .sheet-title {
+    @apply min-w-0 font-marker text-[1.375rem]/5.5 font-bold break-words;
+    grid-area: title;
+  }
+
+  .sheet-tools {
+    @apply flex gap-[8px] self-start pl-2;
+    grid-area: tools;
+  }
+
+  /* Large text: the title gets a line of its own, always with the room of two. */
+  @container (max-width: 14rem) {
+    .sheet-head {
+      grid-template:
+        'back tools' 2.75rem
+        'title title' minmax(2.75rem, auto) / 1fr auto;
+      row-gap: 0.25rem;
+    }
+
+    .sheet-back {
+      margin-right: 0;
+    }
+
+    .sheet-tools {
+      padding-left: 0;
+    }
+  }
+
+  .sheet-body {
+    @apply -mx-[20px] flex-1 px-[20px] pt-1;
+    padding-bottom: calc(2rem + var(--home-line));
+  }
+
+  .sheet-footer {
+    @apply -mx-[20px] shrink-0 border-t-2 border-ink/15 px-[20px] pt-3;
+    padding-bottom: calc(1.25rem + var(--home-line));
+  }
+
+  .sheet-full {
+    min-height: 92dvh;
+  }
+
+  /* The log sheet: one height for all its steps, in rem so it grows with the text. Here and below,
+     only its own parts (>): a small sheet on top of it is drawn inside it. */
+  .sheet-tall {
+    height: min(92dvh, 39rem);
+
+    > .sheet-content > .sheet-body {
+      @apply pb-2;
+    }
+  }
+
+  /* On a low screen, or with large text, all of it scrolls. On every other screen only
+     the part in the middle, and what goes up fades out under the title. */
+  @media (min-height: 34rem) {
+    .sheet-tall {
+      overflow: hidden;
+
+      > .sheet-content {
+        height: 100%;
+      }
+
+      > .sheet-content > .sheet-body {
+        @apply min-h-0 overflow-y-auto overscroll-contain;
+        mask-image: linear-gradient(transparent, black 0.75rem);
+      }
+    }
+  }
+
+  /* scroll-padding: so what takes the focus does not stand under the footer. In px: with large text,
+     the room goes to what scrolls. */
+  .sheet-keeps-footer {
+    scroll-padding-bottom: 7rem;
+
+    > .sheet-content > .sheet-footer,
+    > .sheet-content > .sheet-body > form > .sheet-footer {
+      @apply sticky bottom-0 bg-board bg-(image:--grain) pt-[12px];
+      padding-bottom: calc(20px + var(--home-line));
+    }
+
+    /* A form with its button in the footer fills the sheet, so the footer stands at the end of it. */
+    > .sheet-content > .sheet-body:has(> form > .sheet-footer) {
+      @apply flex flex-col pb-0;
+
+      > form {
+        @apply flex flex-1 flex-col;
+      }
+
+      /* "Delete this chore" under it: the footer has the room at the end of the sheet only for itself. */
+      > form + div {
+        padding-bottom: calc(1.25rem + var(--home-line));
+      }
+
+      > form > .sheet-footer {
+        @apply mt-auto;
+      }
+    }
+  }
+}

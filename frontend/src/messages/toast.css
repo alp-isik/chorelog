@@ -1,0 +1,11 @@
+/* The message at the top (Toast.jsx): from edge to edge, with the paper and the line of the tab
+   bar. In px, like the header: it covers that and its picture, and ends where the heading starts. */
+@layer components {
+  .message-bar {
+    @apply fixed inset-x-0 z-22 flex flex-col items-center justify-center gap-1 border-b-2 bg-paper px-5 py-2 leading-5 font-bold;
+    top: calc(var(--screen-top) - env(safe-area-inset-top));
+    min-height: calc(76px + env(safe-area-inset-top));
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
+    animation: appear 0.15s ease-out;
+  }
+}

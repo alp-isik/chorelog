@@ -1,0 +1,134 @@
+# The backend lint, format check and tests against MySQL, the frontend lint, format check, tests and build,
+# the code in docs/understand.md, and the main flows in Chrome, on a phone and on a computer.
+# Only by hand (Actions tab, "Run workflow"): the same checks run on the PC before a push.
+name: CI
+
+on:
+  workflow_dispatch:
+
+# A newer run stops the one before.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The token of a run can only read the repo: no job writes to it.
+permissions:
+  contents: read
+
+# timeout-minutes: a job that hangs ends after 10 minutes, not after GitHub's 6 hours.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    # A throwaway database that only lives for this run, so the values are
+    # not secrets. The tests pick, make and empty chorelog_test themselves.
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
+      JWT_SECRET: ci-only-secret-of-32-bytes-or-more
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # Fails when a package the app ships has a known high or critical security hole.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Fails when a package the app ships has a known high or critical security hole.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run format:check
+      # Fails when docs/understand.md shows code that has changed.
+      - run: npm run understand:check
+      - run: npm test
+      - run: npm run build
+
+  # The main flows on a phone and on a computer, and the layout by the size of the window, in Chrome
+  # (frontend/e2e/): the API serves the built app, on its own throwaway database. The runner has Chrome already.
+  flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: chorelog_flows
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
+      DB_NAME: chorelog_flows
+      JWT_SECRET: ci-only-secret-of-32-bytes-or-more
+      # Both faces run at the same time from one address, which is over the limit of 300 requests a minute.
+      RATE_LIMITS: 'off'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      # The API only runs here, so it needs no test tools.
+      - run: npm ci --omit=dev
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      # After the build: the API looks for the app when it starts.
+      - name: Start the API
+        working-directory: backend
+        run: |
+          node server.js > api.log 2>&1 &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health > /dev/null
+      - run: npm run test:flows
+        working-directory: frontend
+      - name: Show the API log
+        if: failure()
+        run: cat backend/api.log

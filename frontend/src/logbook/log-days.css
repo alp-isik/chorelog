@@ -1,0 +1,22 @@
+/* The days of a list of logs on a computer (LogBook.jsx). */
+@media screen and (width >= 64rem) {
+  /* The days of logs in one card, on the page of a chore. It has few logs in a day, so the days stand next
+     to each other, from left to right. "Show more" adds rows under them and moves none. */
+  .log-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    column-gap: 40px;
+    align-items: start;
+
+    > .mt-section {
+      margin-top: 16px;
+    }
+  }
+}
+
+/* "Wednesday, December 23" on one line, also in the narrowest of two columns. */
+@container (41rem <= width < 50rem) {
+  .day-title {
+    font-size: 1.375rem;
+  }
+}

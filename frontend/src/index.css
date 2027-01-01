@@ -1,0 +1,566 @@
+/* The colors, the fonts and the classes that more than one page uses. The drawings and the painted
+   pictures have their own files in src/art/, and what one part of the app uses stands beside it. */
+@import 'tailwindcss';
+
+/* Here and not in the JS: a file with an @layer must load after Tailwind, which sets the order of the
+   layers. */
+@import './components/choice-row.css';
+@import './chores/place-picker.css';
+@import './components/sheet.css';
+@import './logsheet/names.css';
+@import './messages/toast.css';
+@import './layout/low-phone.css';
+@import './components/animations.css';
+
+/* Light: a family whiteboard on the fridge, marker ink on a stone gray board,
+   with darker gray bands and light gray notes. No pure white: it is too
+   bright on a large screen.
+   Dark: the same fridge at night: cream on slate, bands and notes too.
+   Every text and border pair passes WCAG AA contrast in both modes. */
+@theme {
+  --color-board: #e1e4e7;
+  --color-paper: #f8f9f9;
+  --color-ink: #1b2430;
+  --color-muted: #4f5764;
+  --color-marker: #1f4fc6;
+  --color-on-marker: #ffffff;
+  --color-tick: #156645;
+  --color-sticky: #ffe066;
+  --color-on-sticky: #1b2430;
+  --color-danger: #ad2016;
+  /* A place to pick on Chores that is not picked. */
+  --color-pill: #d2d7dd;
+  /* The band behind the title of a card. */
+  --color-card-head: #cdd4dc;
+
+  /* The colors of the people (src/people/markOf.js). None is close to danger, or
+     to muted, the grey of someone who left. */
+  --color-person-blue: #1f4fc6;
+  --color-person-green: #156645;
+  --color-person-yellow: #ffe066;
+  --color-person-orange: #f3802c;
+  --color-person-pink: #fb9fc0;
+  --color-person-purple: #7a3594;
+  --color-person-teal: #239fae;
+  --color-person-brown: #69371a;
+  /* The letter on the dark ones: blue, green, purple and brown. */
+  --color-on-person: #ffffff;
+
+  --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* The empty room between the parts of a page, from small to large: mt-near, mt-part and so on.
+     The same kind of place has the same room on every page (docs/look.md). */
+  --spacing-near: 0.25rem;
+  --spacing-part: 0.75rem;
+  --spacing-group: 1rem;
+  --spacing-section: 1.5rem;
+}
+
+/* The page for a computer: a menu at the side, and room for more than one column. In rem, so a zoom or
+   a large text size gets the page of the phone. src/browser/useIsWide.js has the same size. */
+@custom-variant wide (@media screen and (width >= 64rem));
+
+/* index.html sets data-theme from the toggle or the system setting.
+   color-scheme makes native parts, like scrollbars and the open list of
+   a select, follow the mode too. */
+:root {
+  color-scheme: light;
+  /* The band behind the title of a room (categoryLibrary.js). All are as light and as strong as each
+     other, so no room stands out. */
+  --room-yellow: #f0e3ac;
+  --room-sand: #e8d6bd;
+  --room-peach: #f6d1b7;
+  --room-rose: #f8cdcb;
+  --room-green: #c9e2c1;
+  --room-teal: #b4e4e1;
+  --room-blue: #bfdff5;
+  /* The page behind an open sheet gets darker, in both modes. */
+  --backdrop: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  /* FoldIcon as a picture, in ink: a background can't take the color of the text. */
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2430' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+  /* The paper of every page: fine grain, SVG noise made in code, over the board color. The tile
+     repeats without seams (stitchTiles). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23grain)' opacity='.12' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --room-yellow: #484127;
+  --room-sand: #493f31;
+  --room-peach: #513c2d;
+  --room-rose: #523a39;
+  --room-green: #384633;
+  --room-teal: #2b4746;
+  --room-blue: #2f4452;
+  --color-board: #12161d;
+  --color-paper: #1d232d;
+  --color-ink: #f4f1ea;
+  --color-muted: #b5bdca;
+  --color-marker: #9dbcff;
+  --color-on-marker: #12161d;
+  --color-tick: #74e3ad;
+  --color-sticky: #ffd966;
+  --color-danger: #ffa3b5;
+  --color-pill: #29323f;
+  --color-card-head: #2f3947;
+  --color-person-blue: #9dbcff;
+  --color-person-green: #74e3ad;
+  --color-person-yellow: #ffd966;
+  --color-person-orange: #f3922f;
+  --color-person-pink: #ee6aa8;
+  --color-person-purple: #a468f2;
+  --color-person-teal: #22a3b8;
+  --color-person-brown: #ad7850;
+  --color-on-person: #12161d;
+  --backdrop: rgb(0 0 0 / 0.5);
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4f1ea' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+}
+
+/* Where the screen ends. What stands at an edge of it (the tab bar, a sheet, a message, the row of edit
+   mode) takes its distance from here. */
+:root {
+  --screen-top: env(safe-area-inset-top);
+  --screen-bottom: 0px;
+  --screen-height: 100dvh;
+  /* The room for the home line of an iPhone. It gives 34px, but the line takes only the lowest
+     13: with all of it, the button of a sheet stands too high. */
+  --home-line: max(0px, env(safe-area-inset-bottom) - 14px);
+  /* Under the tab bar, which floats: 4px over the home line, or 8px over the edge of the screen. */
+  --under-tabs: max(8px, env(safe-area-inset-bottom) - 17px);
+}
+
+@layer base {
+  /* The tab bar (BottomNav) is fixed at the bottom. This keeps an element
+     that gets the focus above it when the browser scrolls to it. */
+  html {
+    scroll-padding-bottom: calc(5rem + var(--under-tabs));
+    /* The paper. On html and not on body, so it also covers what is under a short page. */
+    background-image: var(--grain);
+  }
+
+  /* The search row of edit mode on Chores stays at the top of the screen. */
+  html:has(.edit-tools) {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+  }
+
+  /* The row of places on Chores stays there too. */
+  html:has(.place-picker) {
+    scroll-padding-top: calc(8rem + env(safe-area-inset-top));
+  }
+
+  /* In edit mode, both. */
+  html:has(.edit-tools):has(.place-picker) {
+    scroll-padding-top: calc(8rem + 52px + env(safe-area-inset-top));
+  }
+
+  /* Quick taps on a button, such as plus and minus, do not zoom the page. Two fingers still do. */
+  :is(a, button, input, label, select, textarea) {
+    touch-action: manipulation;
+  }
+
+  /* Headings and questions that take the focus by script show no ring. */
+  [tabindex='-1'] {
+    outline: none;
+  }
+
+  /* padding-top: an app opened from the Home Screen can start under the
+     phone's status bar. It is 0 in a browser tab. */
+  body {
+    @apply font-sans text-ink antialiased;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* The paper under that status bar: the page scrolls behind it, and not through the clock. Over the
+     header (z-20) and under a message. */
+  body::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 21;
+    height: env(safe-area-inset-top);
+    background: var(--grain) var(--color-board);
+    content: '';
+  }
+}
+
+@layer components {
+  /* The column of a page with the header. A page under the tab bar ends 2rem over it. */
+  .page {
+    @apply mx-auto w-full max-w-md px-5 pt-2 pb-12;
+  }
+
+  .page-with-tabs {
+    padding-bottom: calc(5.5rem + var(--under-tabs));
+
+    /* Next to the side (HouseholdLayout), which is there on every page under the tabs. */
+    @variant wide {
+      max-width: none;
+      margin: 0;
+      padding: 1.5rem 2rem 3rem;
+    }
+  }
+
+  /* A form with its own way back has no tab bar on a phone: the bar would cover its button. On a wide
+     window the menu stands in the side, so this does not reach it. */
+  .household:has(> .page-form) > .tab-bar {
+    display: none;
+  }
+
+  /* On a wide window, the side stands next to the page (side-menu.css). */
+  .household {
+    display: contents;
+
+    @variant wide {
+      display: grid;
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+      width: 100%;
+      max-width: 100rem;
+      margin-inline: auto;
+
+      > main {
+        grid-area: 1 / 2;
+      }
+    }
+  }
+
+  /* The page fades out under the tab bar, into the same paper with its grain. */
+  .tab-bar::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--grain) var(--color-board);
+    content: '';
+    mask-image: linear-gradient(to top, black 40%, transparent);
+  }
+
+  /* The fill of the open tab (BottomNav): as wide as one of its tabs in the bar with its 2px of padding.
+     The word takes its new color while the fill comes in under it. */
+  .tab-fill {
+    @apply absolute inset-y-[2px] left-[2px] w-[calc((100%-4px)/var(--tabs))] rounded-[22px] bg-marker;
+    @apply forced-colors:hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-fill {
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .tab {
+      transition: color 0.1s ease-out;
+    }
+  }
+
+  /* The name of a page. Its row (heading-row) starts at the same height on every page, and is as
+     high as a round button. */
+  .page-title {
+    @apply font-marker text-4xl/10 font-bold;
+  }
+
+  .heading-row {
+    @apply mt-near flex min-h-[44px] items-center;
+  }
+
+  /* aria-disabled, here and in the buttons below: a busy button that keeps the focus (a disabled
+     one drops it). break-words: with large text on a small phone, a word can be too long. */
+  .button-primary {
+    @apply w-full max-w-full rounded-lg bg-marker px-4 py-3 font-bold break-words text-on-marker;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply aria-disabled:opacity-60;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base placeholder:text-muted;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+  }
+
+  .button-outline,
+  .button-danger {
+    @apply max-w-full rounded-lg border-2 border-ink px-3 py-2 font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* For a remove, a leave or a delete. */
+  .button-danger {
+    @apply border-danger text-danger;
+  }
+
+  /* A round button or link with only an icon (icons.jsx): 44 px everywhere, for a finger. It
+     needs an aria-label, and a title as the tooltip. */
+  .button-icon {
+    @apply relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* An icon with less to say than its neighbor: no circle. */
+  .button-icon-quiet {
+    @apply border-transparent text-muted;
+  }
+
+  /* A switch that is on, like edit mode. */
+  .button-icon-on {
+    @apply border-marker bg-marker text-on-marker hover:bg-marker active:bg-marker;
+  }
+
+  /* The check that logs a chore: open and grey while there is something to do, filled in blue
+     when the log is in (LogButton.jsx). The blue of an open one is only for the finger, the mouse
+     or the keyboard on it: in a whole list it read as "done already". */
+  .button-check {
+    @apply border-muted bg-paper text-muted;
+    @apply hover:border-marker hover:bg-marker/15 hover:text-marker;
+    @apply focus-visible:border-marker focus-visible:text-marker;
+    @apply active:border-marker active:bg-marker/25 active:text-marker;
+  }
+
+  .button-check-done {
+    @apply border-marker bg-marker text-on-marker;
+    @apply hover:bg-marker hover:text-on-marker focus-visible:text-on-marker;
+    @apply active:bg-marker active:text-on-marker;
+  }
+
+  /* While a log is on its way, the same chore waits under every room (SmallChoreRow.jsx). A quick
+     answer dims none of them. */
+  .small-check .button-icon[aria-disabled='true']:not(.button-check-done) {
+    transition: opacity 0.15s 0.3s;
+  }
+
+  /* A word with an icon and no box: it opens a place, or shows more of the page. The room
+     around the words is for the finger, so the words keep the edge of the page. */
+  .button-text {
+    @apply -mx-2 flex min-h-11 w-fit max-w-[calc(100%+1rem)] items-center gap-1 rounded-lg px-2 text-left font-bold;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-marker;
+    @apply aria-disabled:opacity-60;
+  }
+
+  /* One row in a list of things to do, in a card or a sheet: the words at the left, an icon
+     at the right. */
+  .button-row {
+    @apply flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left font-bold break-words;
+    @apply focus-visible:outline-none;
+  }
+
+  /* The grey under the mouse and the ring of the focus, for a row in a card. They reach 12 px over
+     the ends of the row, so they touch no word and no icon, and what is in the row keeps the edge
+     of the card. In px, like the padding of the card. .person-row: a button covers it
+     (PeopleList.jsx). */
+  .button-row,
+  .person-row {
+    @apply relative isolate;
+
+    &::before {
+      @apply absolute inset-y-[3px] -z-1 rounded-lg content-[''];
+      inset-inline: calc(-1 * min(12px, var(--card-side, 12px)));
+    }
+  }
+
+  @media (hover: hover) {
+    .button-row:hover::before,
+    .person-row:has(button:hover)::before {
+      @apply bg-ink/5;
+    }
+  }
+
+  .button-row:active::before,
+  .person-row:has(button:active)::before {
+    @apply bg-ink/10;
+  }
+
+  .button-row:focus-visible::before,
+  .person-row:has(button:focus-visible)::before {
+    @apply outline-3 outline-marker;
+  }
+
+  /* A box of paper around a small part of a page, on Points, People and in the
+     settings, and around a form that opens in a page. The padding is in px, so large text
+     keeps its room. */
+  .card {
+    @apply rounded-xl border-2 border-ink bg-paper p-[16px];
+    background-image: var(--grain);
+    --card-top: 16px;
+    --card-side: 16px;
+    --card-round: calc(var(--radius-xl) - 2px);
+    --card-band: var(--grain) var(--color-card-head);
+    --card-line: 2px;
+    --card-head-room: 8px;
+  }
+
+  /* The card of a page: the rooms on Chores, and every card in the columns of a page (page-columns.css).
+     On a phone it reaches 12 px over the edges of the page and has 12 px inside, so its words stand under
+     the ones of the page and have the same width. In px: with large text the room goes to the words. A
+     list of rows ends close to the edge, and a card that ends with words takes a pb-3. */
+  .page-card,
+  .room-card {
+    @apply rounded-xl;
+    --card-top: 5px;
+    --card-side: 10px;
+    --card-round: calc(var(--radius-xl) - 2px);
+    --card-band: var(--grain) var(--color-card-head);
+    --card-line: 2px;
+    --card-head-room: 0.5px;
+    margin-inline: -12px;
+    padding: var(--card-top) var(--card-side) 4px;
+    border: 2px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    background: var(--grain) var(--color-paper) padding-box;
+
+    @variant wide {
+      --card-top: 6px;
+      --card-side: 18px;
+      --card-head-room: 3px;
+      margin-inline: 0;
+      padding-block: 6px;
+    }
+  }
+
+  /* As high as the band of a room with its picture, so all bands of a page are the same. */
+  .page-card .card-head {
+    min-height: 46px;
+
+    @variant wide {
+      min-height: 56px;
+    }
+  }
+
+  /* The title of a card with a list under it, and what stands beside it: a band from edge to edge at the
+     top. The card says where its edges are and how the band looks (--card-*). With no card around it, as
+     for many lists on a phone, it is only the title. High contrast takes the color away, and the line
+     stays. */
+  .card-head {
+    @apply relative flex flex-wrap items-center gap-2;
+    margin: calc(-1 * var(--card-top, 0px)) calc(-1 * var(--card-side, 0px)) 0;
+    padding: var(--card-head-room, 0px) var(--card-side, 0px);
+    border-bottom: var(--card-line, 0px) solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    border-radius: var(--card-round, 0px) var(--card-round, 0px) 0 0;
+    background: var(--card-band, none);
+  }
+
+  /* In edit mode, all of it can be the target of the pencil (EditPlaceButton.jsx). */
+  .card-head:has(> .edit-place:hover) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+
+  .card-head:has(> .edit-place:active) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+
+  /* The size has a limit, so a long word fits a small phone with large text. What stands beside it goes
+     under it before a word breaks. */
+  .card-title {
+    @apply min-w-0 flex-[1_1_min-content] font-marker text-[min(1.625rem,11vw)]/[1.15] font-bold break-words;
+  }
+
+  /* The app has its own button to show a password (PasswordInput.jsx). */
+  [type='password']::-ms-reveal {
+    @apply hidden;
+  }
+
+  /* A list that the phone opens has the arrow of the app (FoldIcon). */
+  select.field-input {
+    @apply appearance-none pr-10;
+    background-image: var(--fold-arrow);
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 24px 24px;
+  }
+
+  /* On a computer the open list has the look of the app too, where the browser can draw it. A phone, and a
+     browser that does not know base-select, keep their own list. */
+  @variant wide {
+    @supports (appearance: base-select) {
+      select,
+      select.field-input,
+      ::picker(select) {
+        appearance: base-select;
+      }
+
+      /* The arrow stands in the field, or after the words (WordSelect). */
+      select::picker-icon {
+        display: none;
+      }
+
+      ::picker(select) {
+        @apply rounded-xl border-2 border-ink bg-paper p-1.5 font-sans text-base font-normal text-ink;
+        margin-block: 6px;
+        max-height: 24rem;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+      }
+
+      option {
+        @apply flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5;
+        @apply hover:bg-ink/6 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-marker;
+        @apply checked:font-bold checked:text-marker;
+      }
+
+      option::checkmark {
+        order: 1;
+        margin-left: auto;
+      }
+    }
+  }
+
+  /* The app has its own cross beside the search field. */
+  [type='search']::-webkit-search-cancel-button {
+    @apply appearance-none;
+  }
+
+  /* A person to pick (PersonPicker.jsx): their mark with the name under it. The picked one has
+     a ring, as a picked color has. */
+  .person-choice {
+    @apply relative flex max-w-20 min-w-12 cursor-pointer flex-col items-center gap-2 rounded-lg px-1 pt-1.5 text-center text-sm/4 text-muted;
+    @apply has-checked:font-bold has-checked:text-ink;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-marker;
+
+    > .person-choice-mark {
+      @apply size-9 text-base;
+    }
+
+    &:has(:checked) > .person-choice-mark {
+      @apply outline-2 outline-offset-2 outline-ink;
+    }
+  }
+
+  /* One pick in a row of choices: a label around a hidden radio button. relative keeps the
+     radio (sr-only, absolute) inside the label, so it can't stretch a scrolling row or the
+     page. */
+  .choice {
+    @apply relative cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
+    @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
+  }
+}
+
+/* High contrast (Windows) takes the background colors away, and with them the shape of a place and
+   the sign of what is picked. A place gets an edge, and a pick the system's own color. It also draws
+   the clear line under a floor that is not picked. */
+@layer components {
+  @media (forced-colors: active) {
+    .place > span {
+      border: 1px solid ButtonBorder;
+    }
+
+    .place-word:not([aria-current='true']) > span {
+      border-color: Canvas;
+    }
+
+    /* The colors of the people say who did what. Their lines keep the color of the system. */
+    [class*='bg-person-'],
+    .bg-muted {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      --tw-ring-color: CanvasText;
+      --tw-ring-offset-color: Canvas;
+    }
+
+    .choice:has(:checked),
+    .place > :checked + span,
+    .button-icon-on,
+    [aria-current='page'] > .tab-icon {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

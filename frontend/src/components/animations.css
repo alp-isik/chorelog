@@ -1,0 +1,103 @@
+/* What moves by itself: the ring of Undo, a log that is in, and a part that loads again. */
+/* The ring on the Undo button of a logged chore empties in 8 s. The end of
+   the animation ends the Undo (UndoButton), so the ring and the time can't
+   drift apart. It also runs with reduced motion: it is the timer. */
+.countdown-ring {
+  animation: countdown-ring 8s linear forwards;
+}
+
+@keyframes countdown-ring {
+  to {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+
+/* A mouse on the button, or the keyboard focus on it, pauses the ring. */
+@media (hover: hover) {
+  .countdown:hover .countdown-ring {
+    animation-play-state: paused;
+  }
+}
+
+.countdown:focus-visible .countdown-ring {
+  animation-play-state: paused;
+}
+
+/* A chore was just logged (LogButton.jsx): the check fills with a small pop, and its points
+   rise from it. */
+.log-pop {
+  animation: log-pop 0.3s ease-out;
+}
+
+.log-points {
+  animation: log-points 1.5s ease-out both;
+}
+
+@keyframes log-pop {
+  40% {
+    scale: 1.15;
+  }
+}
+
+@keyframes log-points {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
+/* The same without the way up, for reduced motion. */
+@keyframes log-points-still {
+  from,
+  to {
+    opacity: 0;
+  }
+
+  20%,
+  70% {
+    opacity: 1;
+  }
+}
+
+/* While another period loads (Reloading). The wait at the start keeps a quick
+   answer from flashing. */
+.reloading-old {
+  animation: turn-pale 0.2s 0.2s ease-out both;
+}
+
+.reloading-sign {
+  animation: appear 0.2s 0.2s ease-out both;
+}
+
+@keyframes turn-pale {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-pop {
+    animation: none;
+  }
+
+  .log-points {
+    animation-name: log-points-still;
+  }
+}

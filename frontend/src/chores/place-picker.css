@@ -1,0 +1,124 @@
+/* Where to look on Chores (PlacePicker.jsx): the words of the floors, and a row of places under them. */
+@layer components {
+  /* The row of places over the chores (PlacePicker.jsx), at the top of the screen while the list
+     scrolls under it. Its height never changes, so nothing moves when it sticks. */
+  .place-picker {
+    @apply sticky top-(--screen-top) z-10 -mx-5;
+
+    /* The paper, 1px short: the picture beside a heading reaches up to the pills. */
+    &::before {
+      position: absolute;
+      inset: 0 0 1px;
+      z-index: -1;
+      background: var(--grain) var(--color-board);
+      content: '';
+    }
+
+    /* The browser counts the row as covered by itself (scroll-padding-top): with this, the focus on it
+       moves no page. */
+    :is(label, input, button) {
+      scroll-margin-top: -8rem;
+    }
+
+    /* Under the tools of edit mode, which stay there too, but not with large text (EditBar). */
+    @container (min-width: 14rem) {
+      html:has(.edit-tools) & {
+        top: calc(var(--screen-top) + 52px);
+      }
+    }
+
+    /* The words take a line, so the list comes closer: 3 chores show on a phone. */
+    &:has(.place-words) {
+      @apply -mb-[6px];
+    }
+
+    /* With no words over it. */
+    > fieldset:first-child {
+      @apply pt-[4px];
+    }
+  }
+
+  /* At least this high, so the list under a short place leaves the row where it was tapped. 1px: the
+     page can start at a part of a pixel. */
+  .place-list {
+    min-height: calc(var(--screen-height) - 5.5rem - var(--under-tabs) + 1px);
+  }
+
+  /* A place to pick: a soft pill that always shows, filled for the pick. The label around it is 44 px
+     high for the finger and holds half of the gap on each side, so a tap between two pills counts. */
+  .place {
+    @apply relative flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center px-[4px] font-bold whitespace-nowrap;
+
+    > span {
+      @apply flex min-h-[38px] flex-1 items-center justify-center rounded-full bg-pill px-[14px] transition-colors;
+    }
+
+    @media (hover: hover) {
+      &:hover > span {
+        background-color: color-mix(in srgb, var(--color-ink) 10%, var(--color-pill));
+      }
+    }
+
+    &:active > span {
+      background-color: color-mix(in srgb, var(--color-ink) 18%, var(--color-pill));
+    }
+
+    > :checked + span {
+      @apply bg-marker text-on-marker;
+    }
+
+    > :focus-visible + span {
+      @apply outline-3 -outline-offset-1 outline-marker;
+      box-shadow: inset 0 0 0 4px var(--color-board);
+    }
+  }
+
+  /* A line stands between two parts. */
+  .place-part {
+    @apply flex;
+
+    & + & {
+      --line: color-mix(in srgb, var(--color-ink) 30%, transparent);
+      @apply ml-[4px] pl-[6px];
+      background: linear-gradient(var(--line), var(--line)) left center / 2px 24px no-repeat;
+    }
+  }
+
+  /* The words over the row, with a line between them. Each is 44 px high for the finger, with 3 of them
+     over the empty edge of the places. A long name takes two lines, and with many floors on a small
+     phone the words take two rows, so no letter is cut. */
+  .place-words {
+    @apply relative z-1 -mb-[3px] flex flex-wrap pr-5 pl-[12px];
+    container-type: inline-size;
+  }
+
+  .place-word {
+    @apply relative flex min-h-[44px] items-end px-[8px] pb-[8px] text-left break-words text-muted;
+    flex: 1 1 min-content;
+    min-width: 44px;
+    max-width: max-content;
+    font-size: min(0.875rem, 5cqw);
+    line-height: 1.15;
+
+    &:not(:last-child)::after {
+      @apply absolute right-0 bottom-[11px] h-[14px] w-[2px] bg-ink/30;
+      content: '';
+    }
+
+    > span {
+      @apply min-w-0 border-b-2 border-transparent;
+    }
+
+    &[aria-current='true'] {
+      @apply text-ink;
+
+      > span {
+        @apply border-ink;
+      }
+    }
+
+    &:focus-visible {
+      @apply outline-3 -outline-offset-3 outline-marker;
+    }
+  }
+}

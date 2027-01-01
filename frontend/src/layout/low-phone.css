@@ -1,0 +1,91 @@
+/* A phone on its side: the top part and the tab bar take one low row each, so the list shows.
+   Not in a layer, so it wins over the classes in the pages. In px: a phone with large text is not
+   lower. */
+@media (max-height: 450px) and (500px <= width < 64rem) {
+  .header-art,
+  .podium {
+    display: none;
+  }
+
+  .page {
+    position: relative;
+  }
+
+  /* The row of places would take a quarter of what shows. */
+  .place-picker {
+    position: relative;
+    top: 0;
+  }
+
+  /* The logo and the light at the ends of the row of the heading. */
+  .page:has(.page-title):not(:has(.trial-note)) > .app-header {
+    position: absolute;
+    inset: 0.75rem 1.25rem auto;
+    pointer-events: none;
+
+    > div {
+      min-height: 44px;
+    }
+
+    a,
+    button {
+      pointer-events: auto;
+    }
+  }
+
+  .page:not(:has(.trial-note)) :is(.heading-row, .page-heading):has(.page-title) {
+    padding-inline: 44px 52px;
+
+    /* In edit mode, the row reaches 20 px over the edges of the page. */
+    &.edit-tools {
+      padding-inline: 64px 72px;
+    }
+  }
+
+  /* In a trial, its note takes the place of the logo, and the heading has a row of its own. */
+  .app-header:has(.trial-note) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    > div,
+    > div > div:not(.header-art) {
+      display: contents;
+    }
+
+    a:first-child {
+      display: none;
+    }
+
+    .button-icon {
+      order: 1;
+    }
+  }
+
+  .trial-note {
+    flex: 1;
+    margin-top: 0;
+  }
+
+  .app-name {
+    @apply sr-only;
+  }
+
+  .page-title {
+    font-size: min(1.625rem, 40px);
+  }
+
+  .tab {
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .tab-icon {
+    padding-inline: 8px;
+  }
+
+  .message-bar {
+    min-height: 60px;
+  }
+}

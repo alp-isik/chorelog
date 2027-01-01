@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["node", "jest", "oxc"],
+  "ignorePatterns": ["tests/builtApp"],
+  "env": { "node": true, "jest": true },
+  "rules": {
+    "no-undef": "error",
+    "no-var": "error",
+    "prefer-const": "error"
+  }
+}

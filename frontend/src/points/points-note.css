@@ -1,0 +1,85 @@
+/* A torn paper note with two pins, for the points: the bar on Chores
+   and the points list on Points. */
+:root {
+  --note-paper: #eff1f2;
+  --note-edge: #ffffff60;
+  --note-ink: #192440;
+  --note-muted: #4a4764;
+  --note-marker: #1d4ccc;
+  --note-tick: #17653f;
+  --pin-red: #f46c55;
+  --pin-gold: #ffbd22;
+}
+
+/* Slate paper, one step lighter than the cards. A light note glows like a lamp there. */
+:root[data-theme='dark'] {
+  --note-paper: #3a4658;
+  --note-edge: #ffffff1f;
+  --note-ink: #f4f1ea;
+  --note-muted: #c3cad6;
+  --note-marker: #b3ccff;
+  --note-tick: #74e3ad;
+}
+
+/* Only the paper has torn edges. The focus outline and pins stay whole. */
+.points-note {
+  position: relative;
+  isolation: isolate;
+  color: var(--note-ink);
+  filter: drop-shadow(0 3px 2px #281b2530);
+}
+
+.points-note::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--note-paper) var(--grain);
+  mask: url('./note.svg') center / 100% 100%;
+  box-shadow: inset 0 4px 0 var(--note-edge);
+}
+
+/* A long note: the torn edges keep about the same size as on a short one,
+   as the shape stretches with the note. */
+.note-tall::before {
+  mask-image: url('./note-tall.svg');
+}
+
+/* A note with buttons and tags on it: what stands right on the paper has colors of its own. Each pair
+   passes WCAG AA. */
+.note-colors {
+  --color-ink: var(--note-ink);
+  --color-muted: var(--note-muted);
+  --color-marker: var(--note-marker);
+  --color-tick: var(--note-tick);
+  color: var(--color-ink);
+}
+
+.note-pins::before,
+.note-pins::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  width: 21px;
+  height: 20px;
+  border-radius: 51% 49% 47% 53%;
+  background:
+    radial-gradient(ellipse 4px 2px at 34% 23%, #fff9df 60%, transparent),
+    linear-gradient(150deg, #ffffff55, transparent 55%, #0002), var(--pin);
+  box-shadow:
+    inset 0 0 0 1.5px #5429134d,
+    0 2px 0 color-mix(in srgb, var(--pin), black 25%),
+    0 5px 4px #33140155;
+}
+
+.note-pins::before {
+  --pin: var(--pin-red);
+  left: -5px;
+  transform: rotate(-22deg);
+}
+
+.note-pins::after {
+  --pin: var(--pin-gold);
+  right: -5px;
+  transform: rotate(-12deg);
+}

@@ -1,0 +1,124 @@
+/* Rows with a box to pick several: the logs in edit mode (LogRow.jsx) and the chores (EditRow.jsx). And
+   the bar under the list with what can be done with the picked ones (RemovePicked.jsx,
+   PickedChores.jsx). */
+@reference '../index.css';
+
+.pick-row {
+  --row-room: 0.75rem;
+  position: relative;
+  padding-block: var(--row-room);
+}
+
+/* Its buttons give it the height. */
+.pick-row-low {
+  --row-room: 0.5rem;
+}
+
+/* Over the whole width of the card, so the ticked ones show at a glance. */
+.row-picked::before {
+  @apply pointer-events-none absolute inset-y-0 bg-marker/10;
+  inset-inline: calc(-1 * var(--card-side, 0.5rem));
+  content: '';
+}
+
+/* The box stands in a column of its own, in one line with the first thing of the row. */
+.pick-box {
+  @apply grid size-6 shrink-0 place-items-center;
+
+  > input {
+    @apply size-6 cursor-pointer accent-marker;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+  }
+}
+
+/* A tap anywhere on the row ticks it. The buttons of the row stand over this. */
+.pick-tap {
+  @apply cursor-pointer;
+
+  &::after {
+    @apply absolute inset-x-0;
+    inset-block: calc(-1 * var(--row-room));
+    content: '';
+  }
+}
+
+.picked-bar {
+  /* Over the tab bar, which floats. In px, like the bar. */
+  --under-picked: calc(64px + var(--under-tabs));
+  position: sticky;
+  bottom: var(--under-picked);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-height: 3.75rem;
+  /* Empty beside the button: the rows behind it take the tap. */
+  pointer-events: none;
+
+  @variant wide {
+    --under-picked: 1.5rem;
+  }
+
+  > * {
+    width: 100%;
+    max-width: min(28rem, 100%);
+    margin-inline: auto;
+    pointer-events: auto;
+  }
+
+  /* What takes the focus here is in sight already, so the page stays where it is. It scrolls only when the list
+     starts so low in the window that the question reaches over the tab bar. 5rem and 9rem: the
+     scroll-padding of the page, without and with the button. */
+  * {
+    scroll-margin-bottom: calc(var(--under-picked) - 5rem - var(--under-tabs));
+  }
+
+  > button,
+  > .picked-actions {
+    width: auto;
+  }
+
+  > button,
+  > .picked-actions button {
+    scroll-margin-bottom: calc(var(--under-picked) - 9rem - var(--under-tabs));
+  }
+}
+
+/* Under the chores, whose bar has a count and more than one button. */
+.picked-bar-tall {
+  min-height: 4.5rem;
+}
+
+/* The count and the buttons. Large text stops growing at two lines, or the bar would cover half of a
+   small phone. */
+.picked-actions {
+  font-size: min(1rem, 6vw);
+  @apply flex flex-wrap items-center justify-center gap-x-2 gap-y-1;
+  @apply rounded-xl border-2 border-ink/40 bg-paper p-1.5;
+
+  > .picked-buttons {
+    @apply flex flex-wrap justify-center gap-2;
+  }
+
+  /* One line on a phone of 320 px: as wide as the cards, with less room in the buttons. */
+  @media (width < 23rem) {
+    @apply -mx-3 max-w-none gap-x-1 px-1;
+
+    > .picked-buttons {
+      @apply gap-1;
+    }
+
+    > .picked-buttons > button {
+      padding-inline: 0.5em;
+    }
+  }
+}
+
+.picked-error:not(:empty) {
+  @apply mt-2 rounded-lg border-2 border-danger bg-paper px-4 py-2;
+}
+
+/* A tick that gets the focus with the keyboard stands over the button. */
+html:has(.picked-bar > :is(button, .picked-actions)) {
+  scroll-padding-bottom: calc(9rem + var(--under-tabs));
+}

@@ -1,0 +1,72 @@
+/* The calendar of "Time off". A day that is off already has the dot of the chart on History. */
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+/* 6 weeks, also in a month with 5. */
+.calendar-days {
+  align-content: start;
+  min-height: 264px;
+}
+
+.calendar-day {
+  position: relative;
+  height: 44px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.calendar-day:disabled {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .calendar-day:hover:enabled:not([aria-pressed='true']) {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+}
+
+.calendar-day[aria-pressed='true'] {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--color-marker) 20%, transparent);
+}
+
+.calendar-day[data-end] {
+  border-radius: 8px;
+  background: var(--color-marker);
+  color: var(--color-on-marker);
+}
+
+.calendar-day[aria-current='date']:not([data-end]) {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.calendar-day:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--color-marker);
+  outline-offset: 2px;
+}
+
+.calendar-day[data-marked]::after {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentcolor;
+  transform: translateX(-50%);
+  content: '';
+}
+
+/* Windows high contrast takes the backgrounds away. */
+@media (forced-colors: active) {
+  .calendar-day[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

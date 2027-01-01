@@ -1,0 +1,195 @@
+/* Cards in two columns where the list has the room: the rooms on Chores (Cards.jsx), the days on History
+   (LogBook.jsx) and the floors on Rooms. And the words of a row in a wide card of Chores (ChoreRow,
+   EditRow). Not in a layer: this file loads before index.css, and its layer would then lose to the base
+   styles. */
+@reference '../index.css';
+
+/* The parts of the list under each other: cards, and floors with their cards. */
+.chore-parts {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-part;
+
+  @variant wide {
+    gap: 20px;
+  }
+}
+
+/* The room between two cards is under each of them, so the last one hangs out. */
+.room-cards {
+  --gap: 0.75rem;
+  display: flow-root;
+  margin-bottom: calc(-1 * var(--gap));
+
+  @variant wide {
+    --gap: 20px;
+  }
+}
+
+/* Its edge, paper and room inside are the ones of every card (.page-card in index.css). */
+.room-card {
+  margin-bottom: var(--gap);
+
+  /* The color of the room (CategoryHeading.jsx). A card with no picture stays gray. */
+  .card-head {
+    --card-band: var(--grain) var(--card-tint, var(--color-card-head));
+  }
+
+  /* A tall picture, such as the cup with its steam, stays in the band. */
+  .category-art img {
+    width: auto;
+    max-height: 3rem;
+  }
+}
+
+/* On a phone the band takes as little height as it can, so 3 chores still show without a scroll: it is
+   as high as a round button, so edit mode moves nothing. */
+.room-card:not(.room-card-alone) .category-art {
+  @media (width < 64rem) {
+    height: 2.75rem;
+
+    img {
+      max-height: 2.625rem;
+    }
+  }
+}
+
+/* On a phone, a part with nothing next to it needs no edge. */
+.room-card-alone {
+  @media (width < 64rem) {
+    --card-top: 0px;
+    --card-side: 0px;
+    --card-line: 0px;
+    --card-head-room: 0px;
+    margin-inline: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+
+    .card-head {
+      --card-band: none;
+    }
+
+    .category-art img {
+      width: revert-layer;
+      max-height: revert-layer;
+    }
+  }
+}
+
+/* Two columns, with the side from cardSides.js, where the list has room for them beside the notes. A
+   float never starts higher than the one before it, so the cards read left, right, left, right, and one
+   that grows moves only its own column. */
+@container (width >= 41rem) {
+  .room-card[data-side='left'],
+  .room-card[data-side='right'] {
+    width: calc(50% - var(--gap) / 2);
+  }
+
+  .room-card[data-side='left'] {
+    float: left;
+    clear: left;
+  }
+
+  .room-card[data-side='right'] {
+    float: right;
+    clear: right;
+  }
+
+  /* A card over both columns, such as "Your usual", has its chores in two columns too, left, right, left,
+     right. They stand on the lines of the ones in the cards under it: 30px is the half of the gap, and the
+     edge and the padding of a card. */
+  .room-card[data-side='both']:not(.room-card-alone) > .card-rows:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 60px;
+
+    /* The last row of the left column: nothing stands under it. */
+    > :nth-last-child(2) {
+      border-bottom: 0;
+    }
+  }
+}
+
+/* The small chores under a room (SmallChoreRow.jsx). The line between two columns says that a check is of the
+   name before it, and not of the one after it. */
+.small-rows-box {
+  container: small-rows / inline-size;
+}
+
+.small-rows {
+  --between: 24px;
+  display: grid;
+  column-gap: var(--between);
+
+  @variant wide {
+    --between: 28px;
+  }
+
+  > li {
+    position: relative;
+  }
+
+  > li::before {
+    position: absolute;
+    inset-block: 6px;
+    left: calc(var(--between) / -2 - 1px);
+    border-left: 2px solid color-mix(in srgb, var(--color-ink) 15%, transparent);
+  }
+}
+
+@container small-rows (17rem <= width < 44rem) {
+  .small-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > li:nth-child(even)::before {
+      content: '';
+    }
+  }
+}
+
+@container small-rows (width >= 44rem) {
+  .small-rows {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    > li:not(:nth-child(4n + 1))::before {
+      content: '';
+    }
+  }
+}
+
+/* The name, and under it the points and who did it last. In a wide row they stand in columns: the same
+   ones in the list and in edit mode, as the name takes a part of the row and not of what the buttons
+   leave. */
+@container (width >= 34rem) {
+  .row-words {
+    display: grid;
+    grid-template-columns: 44cqw minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1rem;
+    min-height: 3.5rem;
+  }
+
+  .row-points {
+    min-width: 8.5rem;
+  }
+
+  /* In a picked room it says no rooms: "2 pts". */
+  .row-points-here {
+    min-width: 3.5rem;
+    text-align: right;
+  }
+}
+
+/* Undo (ChoreRow.jsx) lies over the last 2.25rem of the words for 8 seconds: they fade out before it, as
+   in a row that swipes. With large text the buttons stand under the words, and nothing is covered. */
+@container (width >= 14rem) {
+  .row-with-undo .row-words > span {
+    mask-image: linear-gradient(to left, transparent 2.375rem, black 3.125rem);
+  }
+}
+
+/* In columns, only the last one reaches Undo. */
+@container (width >= 34rem) {
+  .row-with-undo .row-words > span:first-child {
+    mask-image: none;
+  }
+}

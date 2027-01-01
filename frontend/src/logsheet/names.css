@@ -1,0 +1,66 @@
+/* The names to tap: to log, as an idea for a new chore, or to add a room. */
+@layer components {
+  /* A name to log (NameButtons.jsx): a tile on the first screen, a chip in a kind. */
+  .name-tile,
+  .name-chip {
+    @apply relative rounded-lg border-2 border-ink bg-paper py-1.5 text-left font-marker text-lg/tight font-bold;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply active:bg-ink/10 aria-disabled:opacity-60;
+  }
+
+  /* In px: with large text the room goes to the words. */
+  .name-tile {
+    @apply flex h-full min-h-16 w-full items-center justify-between pr-[6px] pl-[12px];
+
+    /* A line of 2 px on the screen, like every icon. */
+    svg {
+      @apply size-[20px] [stroke-width:2.4];
+    }
+  }
+
+  .name-chip {
+    @apply inline-flex min-h-11 max-w-full items-center gap-1 px-[12px];
+  }
+
+  /* A name that is not on the list yet: a dashed edge. */
+  .name-new {
+    @apply min-h-11 max-w-full rounded-lg border-2 border-dashed border-ink px-[12px] py-1.5 font-marker text-lg/tight font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply hover:bg-ink/5 active:bg-ink/10 aria-disabled:opacity-60;
+  }
+
+  /* The ideas under the name of a new chore (NameIdeas.jsx): two in a row, one with large text. Each
+     row is as high as the tallest, and there is room for three rows also with fewer, so "More ideas"
+     and another place move nothing. With no ideas it is not there. */
+  .name-ideas {
+    @apply grid auto-rows-[minmax(44px,1fr)] grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] content-start gap-2;
+    min-height: calc(3 * 44px + 2 * 0.5rem);
+  }
+
+  .name-idea {
+    @apply min-w-0 rounded-lg border-2 border-dashed border-ink px-[10px] py-px text-left font-marker text-sm/tight font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+  }
+
+  .name-idea[aria-pressed='true'] {
+    @apply border-solid border-marker bg-marker text-on-marker;
+  }
+
+  /* A way to add a room, between the rooms to pick (RoomButtons.jsx): as high as those (.choice),
+     with a dashed edge. */
+  .room-new {
+    @apply max-w-full rounded-lg border-2 border-dashed border-ink px-3 py-2 text-left font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+  }
+
+  /* The pencil of edit mode, after the name. */
+  .name-pencil {
+    @apply shrink-0;
+
+    svg {
+      @apply size-[20px] [stroke-width:2.4];
+    }
+  }
+}

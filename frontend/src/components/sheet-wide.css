@@ -1,0 +1,26 @@
+/* A sheet on a wide window (Sheet.jsx) stands in the middle, with four round corners. Every sheet starts
+   where the tall one starts, which has the same room over and under it. So one that grows, or that opens
+   on another, moves nothing in it. Not in a layer, so it wins over the classes in the parts. */
+
+@media screen and (width >= 64rem) {
+  .sheet {
+    --sheet-top: max(1.5rem, (100dvh - 39rem) / 2);
+    max-width: 32rem;
+    max-height: calc(100dvh - var(--sheet-top) - 1.5rem);
+    margin-top: var(--sheet-top);
+    margin-bottom: auto;
+    border-bottom-width: 2px;
+    border-radius: 16px;
+  }
+
+  .sheet.sheet-tall,
+  .sheet.sheet-full {
+    height: min(39rem, 100dvh - 3rem);
+    min-height: 0;
+  }
+
+  .sheet.sheet-full {
+    height: auto;
+    min-height: min(39rem, 100dvh - 3rem);
+  }
+}

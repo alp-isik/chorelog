@@ -1,0 +1,101 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
+# A made-up password for the made-up account below
+@password = example-password-1
+
+# Filled in automatically from the named requests below
+@categoryId = {{createCategory.response.body.$.category.id}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+### Create a household for the account
+POST {{baseUrl}}/group
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
+}
+
+
+###############################################
+# CATEGORIES
+###############################################
+
+### Create category
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Bathroom"
+}
+
+### Create the same category again (expect 409)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Bathroom"
+}
+
+### Create category with a blank name (expect 400)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### Create a category with a picture from the library
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Dog walks",
+  "picture": "dog"
+}
+
+### List categories
+GET {{baseUrl}}/categories
+
+### Rename category
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Content-Type: application/json
+
+{
+  "name": "Main bathroom"
+}
+
+### Pick a picture for a category (null: by the name again)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Content-Type: application/json
+
+{
+  "picture": "laundry"
+}
+
+### Pick a picture that is not in the library (expect 400)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Content-Type: application/json
+
+{
+  "picture": "../logo"
+}
+
+### Delete category (its tasks become uncategorized)
+DELETE {{baseUrl}}/categories/{{categoryId}}

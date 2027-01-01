@@ -1,0 +1,200 @@
+/* The Chores page on a wide window: the rooms at the side, the top row, and the notes at the right.
+   Its two columns are the ones of every page (layout/page-columns.css). */
+
+/* On a phone, this part is not there: the page lays out what is in it. It is a @container only on a
+   wide window: here it has no width, and no rule for a width in it would count. */
+.board-main {
+  display: contents;
+}
+
+@media screen and (width >= 64rem) {
+  .board-main {
+    position: relative;
+    display: block;
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  /* The light and dark button: it stands in this part, at the far end of the notes. */
+  .board .corner {
+    top: 0.25rem;
+    right: calc(-1 * (var(--notes) + var(--gap)));
+  }
+
+  /* On the line of the logo and of the light and dark button. */
+  .board .heading-row {
+    margin-top: 0.25rem;
+  }
+
+  .board .edit-tools {
+    margin-top: 0;
+  }
+
+  .board .place-list {
+    min-height: 0;
+    padding-top: 1rem;
+  }
+
+  /* The line where the list starts to show (listSpot.js): under the row of edit mode, which sticks. */
+  .list-edge {
+    top: 0;
+  }
+
+  html:has(.edit-tools) .list-edge {
+    top: 52px;
+  }
+}
+
+/* BoardNotes.jsx measures its height. */
+.board-notes {
+  position: sticky;
+  top: min(0px, calc(100dvh - var(--notes-height, 0px)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding-block: 0.75rem 1.5rem;
+
+  .points-note {
+    rotate: 0.6deg;
+  }
+
+  .dinner-note {
+    rotate: -0.7deg;
+    margin-top: 1.75rem;
+  }
+
+  /* No points in this home: the cat stands on this note, so its pin moves aside. */
+  .board-cat + .dinner-note {
+    margin-top: 0;
+
+    &::after {
+      left: 1rem;
+    }
+  }
+}
+
+/* Its paws are on the note under it. */
+.board-cat {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-content: center;
+  height: 72px;
+  margin-bottom: -8px;
+  pointer-events: none;
+
+  .page-art img {
+    width: auto;
+    height: 72px;
+  }
+}
+
+/* The search in the top row: its icon and its cross stand in the field. */
+.wide-search {
+  position: relative;
+  flex: 0 1 15rem;
+  min-width: 9rem;
+
+  @media (width < 90rem) {
+    flex-basis: 10rem;
+  }
+
+  > svg {
+    position: absolute;
+    inset-block: 0;
+    left: 13px;
+    margin-block: auto;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  .field-input {
+    padding-inline: 2.75rem;
+  }
+
+  .button-icon {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+/* The rooms under the menu (RoomsAtSide.jsx), on the same lines as its icons and words. */
+.rooms-at-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 12px;
+}
+
+/* In a home without floors, only a gap parts the rooms from the rest. */
+.side-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0.375rem;
+}
+
+.side-place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(34px, calc((100dvh - 368px) / 15), 40px);
+  padding: 2px 14px;
+  border-radius: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:not([data-picked='true']):hover {
+      background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    }
+  }
+
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-marker);
+    outline-offset: 1px;
+  }
+}
+
+.side-floor {
+  color: var(--color-muted);
+  font-family: var(--font-marker);
+  overflow-wrap: anywhere;
+}
+
+/* The pick is a slip of paper with a blue edge: only the open page in the menu is filled. All rooms or
+   a floor, while one of its rooms is picked, has a soft edge. */
+.side-place[aria-current='true'] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+.side-place[data-picked='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-marker);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.side-art {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 24px;
+  height: 28px;
+
+  .page-art img {
+    width: auto;
+    max-width: 28px;
+    height: auto;
+    max-height: 26px;
+  }
+}
+
+@media (forced-colors: active) {
+  .side-place[data-picked='true'] {
+    outline: 2px solid Highlight;
+  }
+}

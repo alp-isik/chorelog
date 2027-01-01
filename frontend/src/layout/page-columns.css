@@ -1,0 +1,66 @@
+/* The two columns of every page on a computer, as on Chores: the wide one for what people come for
+   (page-main), the small one for the summary (page-side). Both start on one line, the one of the first
+   card on Chores. The small one may stand first in the page: on a phone it then shows on top.
+   The cards in them are a .page-card (index.css). */
+
+/* On a phone, the parts stand under each other with the room between two cards. */
+.page-columns,
+.page-main,
+.page-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--spacing-group);
+}
+
+.page-columns {
+  margin-top: var(--spacing-part);
+}
+
+/* Chores has the same widths (board.css). */
+@media screen and (width >= 64rem) {
+  .board,
+  .page-columns {
+    --notes: 15.5rem;
+    --gap: 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--notes);
+    column-gap: var(--gap);
+    align-items: start;
+  }
+
+  .page-columns {
+    margin-top: 1.25rem;
+  }
+
+  .page-main,
+  .page-side {
+    grid-row: 1;
+    gap: 20px;
+  }
+
+  .page-main {
+    grid-column: 1;
+    container: page-main / inline-size;
+  }
+
+  .page-side {
+    grid-column: 2;
+  }
+}
+
+@media screen and (width >= 90rem) {
+  .board,
+  .page-columns {
+    --notes: 18.75rem;
+    --gap: 2rem;
+  }
+}
+
+@media screen and (width >= 100rem) {
+  .board,
+  .page-columns {
+    --notes: 21rem;
+    --gap: 2.5rem;
+  }
+}

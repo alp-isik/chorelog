@@ -1,0 +1,64 @@
+/* History on a computer, with the page of a chore, How often and Rooms. The columns and the cards are the
+   ones of every page (layout/page-columns.css, .page-card in index.css). */
+@media screen and (width >= 64rem) {
+  .page-card:has(> .wide-list) {
+    container-type: inline-size;
+  }
+
+  .wide-list > li {
+    break-inside: avoid;
+  }
+}
+
+/* Beside the notes of a smaller window: the period stays on one line with its arrows, or takes two in the
+   same height. */
+@media screen and (64rem <= width < 100rem) {
+  .chart-title {
+    font-size: 1.125rem;
+    line-height: 1.375rem;
+  }
+
+  .chart-steps > * {
+    width: 36px;
+  }
+}
+
+/* A list goes on in a second column where its card has the room. Where that one starts comes from
+   columnStart.js. A column has no line under its last row. */
+@container (width >= 36rem) {
+  .wide-list:has(> li:nth-child(2)) {
+    columns: 2;
+    column-gap: 60px;
+
+    > [data-starts-column] {
+      break-before: column;
+    }
+
+    > :has(+ [data-starts-column]) {
+      border-bottom: 0;
+    }
+  }
+}
+
+/* The chart, or whose chores show, stays in sight while the list scrolls, as a tap in it picks what the list
+   has. Only a chart that fits in the window, or its links would come after the last log. */
+@media screen and (width >= 64rem) and (height >= 42rem) {
+  .page-side-stays:not(:has(.chart-row:nth-child(4))) {
+    position: sticky;
+  }
+}
+
+@media screen and (width >= 64rem) and (height >= 54rem) {
+  .page-side-stays:not(:has(.chart-row:nth-child(6))) {
+    position: sticky;
+  }
+}
+
+.page-side-stays {
+  top: 1.5rem;
+
+  /* Under the row of edit mode, which stays at the top too. */
+  html:has(.edit-tools) & {
+    top: 4rem;
+  }
+}

@@ -1,0 +1,166 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
+# A made-up password for the made-up account below
+@password = example-password-1
+
+# Filled in automatically from the named requests below
+@categoryId = {{createCategory.response.body.$.category.id}}
+@taskId = {{createTask.response.body.$.task.id}}
+@optionTaskId = {{createOptionTask.response.body.$.task.id}}
+@optionId = {{addOption.response.body.$.option.id}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+### Create a household for the account
+POST {{baseUrl}}/group
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
+}
+
+### Create category for the tasks below
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Test room {{$timestamp}}"
+}
+
+
+###############################################
+# TASKS
+###############################################
+
+### Create task (simple, fixed points)
+# @name createTask
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "name": "Vacuum living room",
+  "description": "Including under the sofa",
+  "categoryId": {{categoryId}},
+  "basePoints": 10,
+  "priority": "medium"
+}
+
+### Create task with negative points (expect 400)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "name": "Negative",
+  "basePoints": -5
+}
+
+### Create task (with options)
+# @name createOptionTask
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "name": "Laundry",
+  "categoryId": {{categoryId}},
+  "priority": "low",
+  "hasOptions": true,
+  "options": [
+    { "label": "Wash", "points": 5 },
+    { "label": "Hang to dry", "points": 3 },
+    { "label": "Fold and put away", "points": 8 }
+  ]
+}
+
+### List active tasks
+GET {{baseUrl}}/tasks
+
+### Update task
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "basePoints": 15,
+  "priority": "high"
+}
+
+
+###############################################
+# TASK OPTIONS
+###############################################
+
+### Add option
+# @name addOption
+POST {{baseUrl}}/tasks/{{optionTaskId}}/options
+Content-Type: application/json
+
+{
+  "label": "Iron",
+  "points": 4
+}
+
+### Update option (label, points, or both; on a dinner also parentId, to move a dish)
+PATCH {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+Content-Type: application/json
+
+{
+  "label": "Iron shirts",
+  "points": 6
+}
+
+### Add option to a task without options: it gets a list that everyone may add to
+POST {{baseUrl}}/tasks/{{taskId}}/options
+Content-Type: application/json
+
+{
+  "label": "The first name",
+  "points": 1
+}
+
+### Delete option (archived instead if it has been logged; 400 if it is the last active one)
+DELETE {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+
+
+###############################################
+# ARCHIVE AND DELETE
+###############################################
+
+### Archive task
+PATCH {{baseUrl}}/tasks/{{taskId}}/archive
+
+### Archive several tasks
+PATCH {{baseUrl}}/tasks/archive
+Content-Type: application/json
+
+{
+  "ids": [{{taskId}}, {{optionTaskId}}]
+}
+
+### List archived tasks
+GET {{baseUrl}}/tasks/archived
+
+### Reactivate task
+PATCH {{baseUrl}}/tasks/{{taskId}}/reactivate
+
+### Delete task (must be archived first, name must match exactly)
+DELETE {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "confirmName": "Vacuum living room"
+}
