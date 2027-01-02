@@ -2,7 +2,7 @@
 
 ChoreLog has two halves. `frontend/` is the React app that runs in the browser. `backend/` is the API that checks the rules and talks to MySQL. They speak JSON over `/api`.
 
-Read the first two parts once. Use the rest to find a file. Each file starts with a comment that says what it does, and a test stands next to the file it tests (in the API: in `tests/`).
+Read the first two parts once. Use the rest to find a file. Most files start with a comment that says what they do. A test stands next to the file it tests, and the ones of the API are in `tests/`.
 
 The words are the same in both halves and in the database: household, chore, log, note, category. A name on the list of a chore, like "Push", is an `option` in the code. The points of a chore are `basePoints`, before its priority counts, and `roomPoints` are its points for one room.
 
@@ -49,7 +49,7 @@ An address outside `/api` gets the built app from `frontend/dist`, when there is
   - `errorHandler.js`: turns every error into JSON with a clear text.
 - `controllers/`: read the request, call a service, answer. No rules here.
 - `services/`: the rules and their queries, see below.
-- `models/`: one file for each table. `index.js` says how they link, and `fields.js` has the column rules they share.
+- `models/`: one file for each table. `index.js` says how they link, and `fields.js` has the column rules they share. The rooms of a log are rows of their own (`LogRoom.js`).
 
 ### `services/`: the rules
 
@@ -160,7 +160,7 @@ An address outside `/api` gets the built app from `frontend/dist`, when there is
 
 - `categories/`: the heading and the picture of a category or a room. `categoryLibrary.js` has all the pictures, `groupByCategory.js` puts chores under their category.
 - `dinner/`: the note "Tonight's dinner" on a wide window.
-- `points/`: the podium's page and the note on Chores. `pointsShown.js` says if the household shows points: every part that says points asks it. `pointsPeriod.js` is the one period for both places.
+- `points/`: the Points page, and its note on Chores. `pointsShown.js` says if the household shows points: every part that says points asks it. `pointsPeriod.js` is the one period for both places.
 - `stats/`: the chart of History (`ChoreChart.jsx`, its shape in `chartShape.js`), the counts, and the page of a chore or a room.
 - `logbook/`: the logs by day (`LogBook.jsx`, one in `LogRow.jsx`), and removing them. `useLogPages.js` loads them page by page, `canRemove.js` says who may take one back.
 - `household/`: everyone on People, the colors, and "Time off". `useHousehold.js` loads the people.
@@ -204,7 +204,7 @@ An address outside `/api` gets the built app from `frontend/dist`, when there is
 
 ## Login
 
-- **The login is a token in a cookie that no script can read**, for `/api` only (`utils/loginCookie.js`). So the app keeps a mark in `localStorage` that there is a login, a new one each time (`auth/loginMark.js`). The mark of a trial starts with `trial-`, so its end has its own words.
+- **The login is a token in a cookie that no script can read**, for the `/api` of this app only (`utils/loginCookie.js`). So the app keeps a mark in `localStorage` that there is a login, a new one each time (`auth/loginMark.js`). The mark of a trial starts with `trial-`, so its end has its own words.
 - **The token says only who you are**, with a `tokenVersion`. The role and the household come from the database on each request. A new password and "Log out everywhere" raise the version, so every older token gets a 401.
 - **A login lasts 60 days and is renewed by use** (`utils/token.js`). When the token is over a day old, `verifyToken` puts a new one in the answer, and that answer is never cached. The one of a trial ends with the trial.
 - **"Log out" is for this phone.** It takes the cookie away and leaves another one, `chorelog_logged_out`, with the id of the login (`loginId`). A renewed cookie that comes too late then gets a 401.
@@ -223,7 +223,7 @@ A new role also shows without a 403. A page that stays open for half a second lo
 In `localStorage`, all in `browser/phoneMemory.js` but the login mark and the theme:
 
 - that there is a login, that somebody logged in here once, and light or dark
-- for each person: the order of "Your usual", the period on Points and on How often, the last household and role
+- for each person: the order of "Your usual", the period on Points and on How often ("last week" and "last month" only while the app is open), the last household and role
 - for each person: the logs that are on their way or got no answer yet
 
 A browser that blocks this remembers nothing, and every page still works. One that blocks cookies too can't log in, and the login page says so.

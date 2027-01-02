@@ -55,7 +55,7 @@ Thumbs are quick. While a log is on its way, and for one second after it is save
 
 `logNow` lives in `useRowLog`, a **hook**: a function whose name starts with `use`, which gives a component a memory. React calls the component again for every redraw, and its normal variables start from zero each time, like the ones in an Express handler at each request. `changedAt` is a **ref**, the simplest memory there is: a box with one value in `.current`. A change of it draws nothing.
 
-<!-- code: frontend/src/chores/useRowLog.js | line: const changedAt = useRef(0) | from: function isTooSoon() { | from: async function logNow(body, { staysOpen = false } = {}) { | to: const answer = await sendLog(user, task, body) -->
+<!-- code: frontend/src/chores/useRowLog.js | line: const changedAt = useRef(0) | from: function isTooSoon() { | from: async function logNow(body, { staysOpen = false } = {}) { | to: const answer = await sendLog(user, chore, body) -->
 `frontend/src/chores/useRowLog.js`: [line 61](../frontend/src/chores/useRowLog.js#L61), [lines 82 to 88](../frontend/src/chores/useRowLog.js#L82-L88), [lines 92 to 101](../frontend/src/chores/useRowLog.js#L92-L101)
 
 ```js
@@ -89,7 +89,7 @@ Now the most important idea. The phone makes a random `requestId`, and keeps the
 
 Say the phone wrote it down only after a failure: you tap, the train goes into a tunnel, you reload the page while it still waits, and nobody remembers your dishes. And without the id, the server can't tell "the same log again" from "the dishes, a second time today".
 
-<!-- code: frontend/src/chores/sendLog.js | from: const log = { | to: const answer = await postLog(task, log) -->
+<!-- code: frontend/src/chores/sendLog.js | from: const log = { | to: const answer = await postLog(chore, log) -->
 `frontend/src/chores/sendLog.js`: [lines 35 to 46](../frontend/src/chores/sendLog.js#L35-L46)
 
 ```js
@@ -115,7 +115,7 @@ try {
 
 So no "is loading" flag can be wrong: the list of waiting logs is the truth, and the screen shows it. A chore can stand on the page twice, under "Your usual" and in its category. Both rows fill, also in a second tab.
 
-<!-- code: frontend/src/chores/waitingLogs.js | from: export function keepWaiting(userId, taskId, log) { -->
+<!-- code: frontend/src/chores/waitingLogs.js | from: export function keepWaiting(userId, choreId, log) { -->
 `frontend/src/chores/waitingLogs.js`: [lines 79 to 84](../frontend/src/chores/waitingLogs.js#L79-L84)
 
 ```js
@@ -175,7 +175,7 @@ proxy: {
 
 This is **middleware**: functions that run one after the other, until one of them answers. The order in the file is the order of the doors. `apiLimit` stops somebody who floods the API, and `ownSiteOnly` refuses other sites. `underPath` takes the path of the app off the address, if it has one. All three come before `express.json()`, so a refused request does not even get its body read.
 
-<!-- code: backend/app.js | from: app.use(securityHeaders(APP_FOLDER)) | to: app.use(express.json()) | line: app.use('/api/tasks', taskRoutes) -->
+<!-- code: backend/app.js | from: app.use(securityHeaders(APP_FOLDER)) | to: app.use(express.json()) | line: app.use('/api/chores', choreRoutes) -->
 `backend/app.js`: [lines 36 to 39](../backend/app.js#L36-L39), [line 54](../backend/app.js#L54)
 
 ```js
@@ -219,7 +219,7 @@ The token says only who you are. Your household and your role come fresh from th
 
 A login lasts 60 days. When its token is over a day old, `verifyToken` also puts a new one in the answer, so who uses the app stays logged in.
 
-<!-- code: backend/middleware/auth.js | from: const user = await User.findByPk(login.id) | to: return { id: user.id, groupId | line: req.user = await findPerson(req, login) -->
+<!-- code: backend/middleware/auth.js | from: const user = await User.findByPk(login.id) | to: return { id: user.id, householdId | line: req.user = await findPerson(req, login) -->
 `backend/middleware/auth.js`: [lines 19 to 25](../backend/middleware/auth.js#L19-L25), [line 34](../backend/middleware/auth.js#L34)
 
 ```js
@@ -241,7 +241,7 @@ The route calls a controller of two lines, and that calls this service. The rule
 
 The first question is not "is this valid?" but "do I have this id already?". If so, you get the answer that you missed, and nothing is saved. It comes first on purpose: when the chore was archived after your first try, that try still counts. For the same reason, `refuseFullDay` comes after it: a person can have 200 logs on one day, and a second try of the last one is no new log.
 
-<!-- code: backend/services/completion.js | from: async function logCompletion(currentUser, taskId, input) { -->
+<!-- code: backend/services/log.js | from: async function logChore(currentUser, choreId, input) { -->
 `backend/services/completion.js`: [lines 168 to 187](../backend/services/completion.js#L168-L187)
 
 ```js
@@ -272,7 +272,7 @@ async function logCompletion(currentUser, taskId, input) {
 
 `readLogInput` checks the pick, the note, the amount and the time, and returns just the columns to save. `readRoomIds` in the same file does it for the rooms. It gets its own small function in `logChore`, because an admin can take a room out just before the write: then the rooms are read once more. Everything else in the body falls away.
 
-<!-- code: backend/services/logInput.js | from: function readLogInput(task, input) { -->
+<!-- code: backend/services/logInput.js | from: function readLogInput(chore, input) { -->
 `backend/services/logInput.js`: [lines 201 to 209](../backend/services/logInput.js#L201-L209)
 
 ```js
@@ -311,7 +311,7 @@ Step 8 has a hole. Say the first try is stuck on a slow line. After 15 seconds t
 
 A **unique index** does. It is a rule of the table: these three values together, never twice. MySQL checks it during the write itself.
 
-<!-- code: backend/models/TaskCompletion.js | from: name: 'task_completions_request', | to: fields: ['userId', 'taskId', 'requestId'], -->
+<!-- code: backend/models/Log.js | from: name: 'logs_request', | to: fields: ['userId', 'choreId', 'requestId'], -->
 `backend/models/TaskCompletion.js`: [lines 36 to 38](../backend/models/TaskCompletion.js#L36-L38)
 
 ```js
@@ -323,7 +323,7 @@ fields: ['userId', 'taskId', 'requestId'],
 
 The slower request now gets an error, and that is good news: the log is there. So the API reads it, and both tries get the same log. A [test](../backend/tests/requestIds.test.js) sends two at once and counts the rows.
 
-<!-- code: backend/services/completion.js | from: async function saveLog(currentUser, task, fields, findPlace) { | to: return findSentLog(currentUser, task.id, fields.requestId) -->
+<!-- code: backend/services/log.js | from: async function saveLog(currentUser, chore, fields, findPlace) { | to: return findSentLog(currentUser, chore.id, fields.requestId) -->
 `backend/services/completion.js`: [lines 101 to 109](../backend/services/completion.js#L101-L109)
 
 ```js
@@ -346,7 +346,7 @@ No **transaction** here, the "all of these writes or none" of a database: a log 
 
 Mostly the phone gets its `201` with the log, forgets the waiting one, and shows "Logged Dishes, +4 pts" with Undo in the row. But an answer can get lost on the way, with the row safe in MySQL. The phone does not guess. It asks: do you have the log with this id?
 
-<!-- code: frontend/src/chores/sendLog.js | from: async function postLog(task, { -->
+<!-- code: frontend/src/chores/sendLog.js | from: async function postLog(chore, { -->
 `frontend/src/chores/sendLog.js`: [lines 81 to 97](../frontend/src/chores/sendLog.js#L81-L97)
 
 ```js
@@ -423,7 +423,7 @@ const reload = useCallback(() => setTurn({ path }), [path])
 
 Look back at step 9: no points in the row. They are stored nowhere: `GET /api/household/points` works them out each time. First MySQL adds up how often each person did each chore. That is one `SUM` with a `GROUP BY`, so a year of logs comes back as a few sums, not as thousands of rows.
 
-<!-- code: backend/services/countTimes.js | from: const rows = await TaskCompletion.findAll({ -->
+<!-- code: backend/services/countTimes.js | from: const rows = await Log.findAll({ -->
 `backend/services/countTimes.js`: [lines 28 to 34](../backend/services/countTimes.js#L28-L34)
 
 ```js
