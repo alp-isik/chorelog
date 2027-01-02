@@ -10,7 +10,7 @@ import {
   pressAt,
   waitOutSecondTap,
 } from './app-steps.js'
-import { CHORE, mainFlows } from './main-flows.js'
+import { CHORE, isInReach, mainFlows } from './main-flows.js'
 
 mainFlows(PHONE, ({ step, newPage }) => {
   // How far the part is from the tab bar at the bottom. Under 0, the bar covers it.
@@ -211,14 +211,6 @@ mainFlows(PHONE, ({ step, newPage }) => {
 
   const scrollOf = (page) => page.evaluate(() => window.scrollY)
 
-  // True when a tap in the middle of the part is for the part.
-  function isOnTop(part) {
-    return part.evaluate((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return element.contains(document.elementFromPoint(x + width / 2, y + height / 2))
-    })
-  }
-
   step("the phone's Back closes the search, and stays on Chores", async ({ ownerPage }) => {
     await openTab(ownerPage, 'Points')
     await openTab(ownerPage, 'Chores')
@@ -246,7 +238,7 @@ mainFlows(PHONE, ({ step, newPage }) => {
         await stop.waitFor()
         await ownerPage.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }))
         await waitOutSecondTap(ownerPage)
-        assert.ok(await isOnTop(stop), 'the row of places covers the pencil')
+        assert.ok(await isInReach(stop), 'the row of places covers the pencil')
         await leave()
         await stop.waitFor({ state: 'detached' })
         // The browser scrolls a moment after a step back.
@@ -276,7 +268,7 @@ mainFlows(PHONE, ({ step, newPage }) => {
     const height = Math.round((await middleOf(row)) + 568 - (await middleOf(tab)))
     await ownerPage.setViewportSize({ width: 320, height })
     assert.ok(Math.abs((await middleOf(row)) - (await middleOf(tab))) < 2, 'the row is elsewhere')
-    assert.ok(await isOnTop(tab), 'the row of places covers the tab bar')
+    assert.ok(await isInReach(tab), 'the row of places covers the tab bar')
     await ownerPage.setViewportSize(PHONE.screen)
   })
 
