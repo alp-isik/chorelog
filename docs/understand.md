@@ -374,18 +374,16 @@ Only a clear no from the API, such as a chore that is gone, makes the phone forg
 
 ## 12. The page loads the numbers again
 
-`ChoresPage` listens to the waiting logs too. When one ends, saved or refused, it loads the points, the winner of last month (your log can be for an earlier day), the chores and the rest of the page again.
+`ChoresPage` listens to the waiting logs too. When one ends, saved or refused, it loads the points, the winner of last month (your log can be for an earlier day), the chores and the rest of the page again. The first two are in `overList`, what stands over the list.
 
 <!-- code: frontend/src/pages/ChoresPage.jsx | line: useLogEnd(user.id, reloadList) | from: function reloadList() { -->
-`frontend/src/pages/ChoresPage.jsx`: [line 142](../frontend/src/pages/ChoresPage.jsx#L142), [lines 155 to 162](../frontend/src/pages/ChoresPage.jsx#L155-L162)
+`frontend/src/pages/ChoresPage.jsx`: [line 83](../frontend/src/pages/ChoresPage.jsx#L83), [lines 87 to 92](../frontend/src/pages/ChoresPage.jsx#L87-L92)
 
 ```jsx
 useLogEnd(user.id, reloadList)
 // ...
 function reloadList() {
-  points.reload()
-  household.reload()
-  winner.reload()
+  overList.reload()
   tasks.reload()
   home.reload()
   dinner.reload()
