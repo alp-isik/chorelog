@@ -1,7 +1,8 @@
 // The rooms of a home: reading them, and which ones a chore is done in. Saving them is in saveRooms.js.
 
+const { Transaction } = require('sequelize')
 const { isInWholeHome, isRoomFor } = require('../data/roomKinds')
-const { Floor, Room } = require('../models')
+const { sequelize, Floor, Room } = require('../models')
 
 // The floor of a room, for a query that reads it. A hidden floor is left out: its room has none then.
 const floorInclude = {
@@ -36,14 +37,25 @@ function roomsOfChore({ roomScope, roomKind, roomId }, rooms) {
 }
 
 // The rooms that are not removed, in order.
-async function findActiveRooms(householdId) {
-  return Room.findAll({ where: { householdId, isActive: true }, order: [['position', 'ASC']] })
+async function findActiveRooms(householdId, transaction) {
+  return Room.findAll({
+    where: { householdId, isActive: true },
+    order: [['position', 'ASC']],
+    transaction,
+  })
 }
 
+// REPEATABLE READ: both reads see the home as it was at the first one. Else a save between them could
+// give a room on a floor that is not in the answer.
 async function listRooms(householdId) {
-  const [floors, rooms] = await Promise.all([
-    Floor.findAll({ where: { householdId, isActive: true }, order: [['position', 'ASC']] }),
-    findActiveRooms(householdId),
+  const isolationLevel = Transaction.ISOLATION_LEVELS.REPEATABLE_READ
+  const [floors, rooms] = await sequelize.transaction({ isolationLevel }, async (transaction) => [
+    await Floor.findAll({
+      where: { householdId, isActive: true },
+      order: [['position', 'ASC']],
+      transaction,
+    }),
+    await findActiveRooms(householdId, transaction),
   ])
   return {
     floors: floors.map(({ id, name }) => ({ id, name })),

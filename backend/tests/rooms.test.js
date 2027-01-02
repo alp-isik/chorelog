@@ -508,6 +508,28 @@ describe('the rooms of a home', () => {
     expect((await save(owner, { floors })).status).toBe(400)
   })
 
+  test('a list that is read while someone saves never has a room on a floor that is not in it', async () => {
+    const { owner } = await newHome({ floors: TWO_FLOORS })
+    // The save runs after the read of the floors and before the one of the rooms.
+    const floorsAreRead = new Promise((resolve) => {
+      Floor.addHook('afterFind', 'saveInBetween', resolve)
+    })
+    Room.addHook('beforeFind', 'saveInBetween', async () => {
+      Room.removeHook('beforeFind', 'saveInBetween')
+      await floorsAreRead
+      Floor.removeHook('afterFind', 'saveInBetween')
+      const attic = { name: 'Attic', rooms: [{ name: 'Loft', kind: null }] }
+      await save(owner, { floors: [...TWO_FLOORS, attic] })
+    })
+
+    const during = await read(owner)
+    const after = await read(owner)
+
+    expect(during.floors.map(({ name }) => name)).toEqual(['Downstairs', 'Upstairs'])
+    expect(names(during)).toEqual(['Kitchen', 'Bathroom', 'Bedroom', 'Bathroom'])
+    expect(names(after)).toContain('Loft')
+  })
+
   test('everyone sees them, an admin changes them, and another household does neither', async () => {
     const { owner, rooms } = await newHome()
     const member = await newMemberOf(owner)
