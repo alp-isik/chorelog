@@ -1220,7 +1220,7 @@ describe('archived chores', () => {
     const { routes, user } = setUp({ user: owner })
     routes['DELETE /api/chores/20'] = {
       status: 400,
-      body: { error: 'Archive the task before deleting it.' },
+      body: { error: 'This chore has logs. Archive it first, then delete it for good.' },
     }
     await openArchived(user)
 
@@ -1228,9 +1228,13 @@ describe('archived chores', () => {
     await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
     await user.click(screen.getByRole('button', { name: 'Delete for good' }))
 
-    expect(await findMessage('alert', 'Archive the task before deleting it.')).toBeInTheDocument()
+    expect(
+      await findMessage('alert', 'This chore has logs. Archive it first, then delete it for good.'),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByText('Archive the task before deleting it.')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('This chore has logs. Archive it first, then delete it for good.'),
+    ).not.toBeInTheDocument()
   })
 })
