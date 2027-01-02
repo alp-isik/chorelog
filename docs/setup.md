@@ -93,12 +93,12 @@ Only apps of the same owner may stand on that domain: [why](decisions.md#techniq
 
 ## The tables
 
-At each start, the API runs the files in `backend/migrations/` that this database did not have yet, and keeps their names in the table `migrations`. To change a table, change its model and add a file, such as `2027-01-15-task-color.js`:
+At each start, the API runs the files in `backend/migrations/` that this database did not have yet, and keeps their names in the table `migrations`. To change a table, change its model and add a file, such as `2027-01-15-chore-color.js`:
 
 ```js
 async function up({ context: sequelize }) {
   await sequelize.query(
-    "ALTER TABLE tasks ADD COLUMN color varchar(20) DEFAULT NULL",
+    "ALTER TABLE chores ADD COLUMN color varchar(20) DEFAULT NULL",
   );
 }
 
