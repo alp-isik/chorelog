@@ -55,7 +55,7 @@ function isInWholeHome({ name, kind }) {
 }
 
 // Is a chore for this kind of room done in this room? The bed of a child has sheets too, so a kids'
-// room is also a bedroom. lastLogs.js has the same rule in SQL.
+// room is also a bedroom. lastByRoom.js has the same rule in SQL.
 function isRoomFor(kind, room) {
   return room.kind === kind || (kind === 'bedroom' && room.kind === 'kids-room')
 }

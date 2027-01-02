@@ -1,3 +1,4 @@
+const changeService = require('../services/changeCompletion')
 const completionService = require('../services/completion')
 const completionList = require('../services/completionList')
 
@@ -41,21 +42,21 @@ async function listCompletionsForTask(req, res) {
 
 // PATCH /api/completions/:id, with { day: "2026-12-29" } or the parts of the log to correct
 async function changeCompletion(req, res) {
-  const changed = await completionService.changeCompletion(req.user, req.params.id, req.body)
+  const changed = await changeService.changeCompletion(req.user, req.params.id, req.body)
 
   res.json(changed)
 }
 
 // DELETE /api/completions/:id
 async function deleteCompletion(req, res) {
-  await completionService.deleteCompletion(req.user, req.params.id)
+  await changeService.deleteCompletion(req.user, req.params.id)
 
   res.json({ message: 'Completion deleted.' })
 }
 
 // POST /api/completions/remove, with { ids: [12, 15] }
 async function deleteCompletions(req, res) {
-  await completionService.deleteCompletions(req.user, req.body)
+  await changeService.deleteCompletions(req.user, req.body)
 
   res.json({ message: 'Completions deleted.' })
 }

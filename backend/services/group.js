@@ -1,4 +1,5 @@
-// A household: showing it, starting one, its name, time zone and hidden points, its invite code, and joining it.
+// A household: showing it, starting one, its name, time zone and hidden points, its invite code, and
+// joining it.
 
 const { sequelize, User, Group } = require('../models')
 const { STARTER_CHORES, PETS, petChoreList } = require('../data/choreLists')

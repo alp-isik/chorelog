@@ -6,6 +6,7 @@ const { DateTime } = require('luxon')
 const { sequelize, DayOff, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { parseId } = require('../utils/wholeNumber')
+const { dayNumber } = require('./countDaysOff')
 const { lockOwnGroup, lockActor } = require('./groupLocks')
 const { isDateText } = require('./period')
 
@@ -13,24 +14,22 @@ const YEARS_AHEAD = 1
 // Each entry of everyone is read for the points, the streaks and the chart.
 const MAX_DAYS = 366
 const MAX_ENTRIES = 200
-const DAY_MS = 24 * 60 * 60 * 1000
-
-function todayIn(timeZone) {
-  return DateTime.now().setZone(timeZone).toISODate()
-}
-
-// The days since 1970 of a day like "2026-12-30", so the day after it is 1 more.
-function dayNumber(day) {
-  return Date.parse(day) / DAY_MS
-}
 
 function toResponse({ id, userId, firstDay, lastDay }) {
   return { id, userId, from: firstDay, to: lastDay }
 }
 
-// Back from a day number: "2026-12-30".
-function dayText(number) {
-  return new Date(number * DAY_MS).toISOString().slice(0, 10)
+// Of the people who are in the household now, the newest days first.
+async function listDaysOff(groupId) {
+  const members = await User.findAll({ where: { groupId, isActive: true }, attributes: ['id'] })
+  const entries = await DayOff.findAll({
+    where: { groupId, userId: members.map((member) => member.id) },
+    order: [
+      ['firstDay', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  })
+  return entries.map(toResponse)
 }
 
 // Two days in this form sort like their dates.
@@ -86,30 +85,6 @@ function changeOwnDays(currentUser, change) {
   })
 }
 
-async function findOwn(currentUser, id, groupId, transaction) {
-  const entry = await DayOff.findOne({
-    where: { id: parseId(id), userId: currentUser.id, groupId },
-    transaction,
-  })
-  if (!entry) {
-    throw new AppError(404, 'These days off are not there any more.')
-  }
-  return entry
-}
-
-// Of the people who are in the household now, the newest days first.
-async function listDaysOff(groupId) {
-  const members = await User.findAll({ where: { groupId, isActive: true }, attributes: ['id'] })
-  const entries = await DayOff.findAll({
-    where: { groupId, userId: members.map((member) => member.id) },
-    order: [
-      ['firstDay', 'DESC'],
-      ['id', 'DESC'],
-    ],
-  })
-  return entries.map(toResponse)
-}
-
 // A second try with the same days gives the entry of the first: { isNew: false, dayOff }.
 async function addDaysOff(currentUser, { from, to }) {
   return changeOwnDays(currentUser, async (group, transaction) => {
@@ -125,6 +100,17 @@ async function addDaysOff(currentUser, { from, to }) {
     const entry = await DayOff.create({ ...mine, firstDay: from, lastDay: to }, { transaction })
     return { isNew: true, dayOff: toResponse(entry) }
   })
+}
+
+async function findOwn(currentUser, id, groupId, transaction) {
+  const entry = await DayOff.findOne({
+    where: { id: parseId(id), userId: currentUser.id, groupId },
+    transaction,
+  })
+  if (!entry) {
+    throw new AppError(404, 'These days off are not there any more.')
+  }
+  return entry
 }
 
 async function changeDaysOff(currentUser, id, { from, to }) {
@@ -148,50 +134,4 @@ async function removeDaysOff(currentUser, id) {
   })
 }
 
-// The days off of these people up to today: Map(user id -> [{ first, last }]), as day numbers. Not
-// each day, as an old entry can be of many years. A day that is still to come can change, so it
-// counts nowhere yet.
-async function pastDaysOff(groupId, userIds, timeZone) {
-  const today = todayIn(timeZone)
-  const entries = await DayOff.findAll({
-    attributes: ['userId', 'firstDay', 'lastDay'],
-    where: { groupId, userId: userIds, firstDay: { [Op.lte]: today } },
-    raw: true,
-  })
-  const spansOf = new Map(userIds.map((id) => [id, []]))
-  for (const { userId, firstDay, lastDay } of entries) {
-    const last = Math.min(dayNumber(lastDay), dayNumber(today))
-    spansOf.get(userId).push({ first: dayNumber(firstDay), last })
-  }
-  return spansOf
-}
-
-// How many days off there are from a day to a day, both counted. spans: of one person, from
-// pastDaysOff. No two of them share a day.
-function countBetween(spans, first, last) {
-  return spans.reduce((sum, span) => {
-    const days = Math.min(span.last, last) - Math.max(span.first, first) + 1
-    return sum + Math.max(0, days)
-  }, 0)
-}
-
-// The same in a period from readPeriod.
-function countInPeriod(spans, { since, until }, timeZone) {
-  const dayOf = (moment) => dayNumber(DateTime.fromJSDate(moment, { zone: timeZone }).toISODate())
-  const first = since ? dayOf(since) : -Infinity
-  const last = until ? dayOf(until) - 1 : Infinity
-  return countBetween(spans, first, last)
-}
-
-module.exports = {
-  listDaysOff,
-  addDaysOff,
-  changeDaysOff,
-  removeDaysOff,
-  pastDaysOff,
-  countBetween,
-  countInPeriod,
-  dayNumber,
-  dayText,
-  todayIn,
-}
+module.exports = { listDaysOff, addDaysOff, changeDaysOff, removeDaysOff }

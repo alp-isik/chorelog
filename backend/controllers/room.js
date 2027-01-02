@@ -1,5 +1,6 @@
 const roomService = require('../services/rooms')
 const roomStats = require('../services/roomStats')
+const saveRoomsService = require('../services/saveRooms')
 
 // GET /api/rooms
 async function listRooms(req, res) {
@@ -11,7 +12,7 @@ async function listRooms(req, res) {
 // PUT /api/rooms
 // The whole set at once: { rooms: [...] }, or { floors: [{ name, rooms: [...] }] }.
 async function saveRooms(req, res) {
-  const home = await roomService.saveRooms(req.user, req.body)
+  const home = await saveRoomsService.saveRooms(req.user, req.body)
 
   res.json(home)
 }

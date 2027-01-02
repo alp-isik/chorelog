@@ -242,7 +242,7 @@ The route calls a controller of two lines, and that calls this service. The rule
 The first question is not "is this valid?" but "do I have this id already?". If so, you get the answer that you missed, and nothing is saved. It comes first on purpose: when the chore was archived after your first try, that try still counts. For the same reason, `refuseFullDay` comes after it: a person can have 200 logs on one day, and a second try of the last one is no new log.
 
 <!-- code: backend/services/completion.js | from: async function logCompletion(currentUser, taskId, input) { -->
-`backend/services/completion.js`: [lines 173 to 192](../backend/services/completion.js#L173-L192)
+`backend/services/completion.js`: [lines 168 to 187](../backend/services/completion.js#L168-L187)
 
 ```js
 async function logCompletion(currentUser, taskId, input) {
@@ -273,7 +273,7 @@ async function logCompletion(currentUser, taskId, input) {
 `readLogInput` checks the pick, the note, the amount and the time, and returns just the columns to save. `readRoomIds` in the same file does it for the rooms. It gets its own small function in `logCompletion`, because an admin can take a room out just before the write: then the rooms are read once more. Everything else in the body falls away.
 
 <!-- code: backend/services/logInput.js | from: function readLogInput(task, input) { -->
-`backend/services/logInput.js`: [lines 200 to 208](../backend/services/logInput.js#L200-L208)
+`backend/services/logInput.js`: [lines 201 to 209](../backend/services/logInput.js#L201-L209)
 
 ```js
 function readLogInput(task, input) {
@@ -291,7 +291,7 @@ function readLogInput(task, input) {
 The time is the sly one. The clock of a phone can be an hour off. So a normal log sends no time at all, and the server uses its own clock. A second try does need the time of the first tap. It sends how long ago that was, `secondsAgo: 240`, and not when. A clock that is an hour off still measures four minutes well.
 
 <!-- code: backend/services/logInput.js | from: function readTapTime(secondsAgo) { -->
-`backend/services/logInput.js`: [lines 136 to 143](../backend/services/logInput.js#L136-L143)
+`backend/services/logInput.js`: [lines 137 to 144](../backend/services/logInput.js#L137-L144)
 
 ```js
 function readTapTime(secondsAgo) {
@@ -324,7 +324,7 @@ fields: ['userId', 'taskId', 'requestId'],
 The slower request now gets an error, and that is good news: the log is there. So the API reads it, and both tries get the same log. A [test](../backend/tests/requestIds.test.js) sends two at once and counts the rows.
 
 <!-- code: backend/services/completion.js | from: async function saveLog(currentUser, task, fields, findPlace) { | to: return findSentLog(currentUser, task.id, fields.requestId) -->
-`backend/services/completion.js`: [lines 82 to 90](../backend/services/completion.js#L82-L90)
+`backend/services/completion.js`: [lines 101 to 109](../backend/services/completion.js#L101-L109)
 
 ```js
 async function saveLog(currentUser, task, fields, findPlace) {

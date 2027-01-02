@@ -1,5 +1,6 @@
-// Reads what a person sends with a log: the pick from the list, the note, the amount, the
-// rooms and the time, and the new day of a log. Each part has its own function, which checks it and returns it as the log saves it.
+// Reads what a person sends with a log: the pick from the list, the note, the amount, the rooms and
+// the time, and the new day of a log. Each part has its own function, which checks it and returns it
+// as the log saves it.
 
 const { DateTime } = require('luxon')
 const { ROOM_KINDS, isInWholeHome } = require('../data/roomKinds')

@@ -21,7 +21,7 @@ const {
 } = require('./dinnerKinds')
 const { lockActor, lockAsAdmin, lockOwnGroup } = require('./groupLocks')
 const { optionPoints, pointsColumns, toOptionResponse } = require('./points')
-const { findTaskInGroup } = require('./task')
+const { findTaskInGroup } = require('./readTasks')
 
 // options: here and below, all options of the chore, also the archived ones.
 function findOption(optionId, options) {

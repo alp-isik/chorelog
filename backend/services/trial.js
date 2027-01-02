@@ -6,38 +6,16 @@
 // it (refuseTrial in middleware/auth.js), so no real person is ever in one. The visitor becomes a
 // real person in the same transaction that takes trialEndsAt away.
 
-const { randomUUID } = require('node:crypto')
 const { Op, Transaction } = require('sequelize')
-const {
-  sequelize,
-  CompletionRoom,
-  Floor,
-  Group,
-  Room,
-  Task,
-  TaskCompletion,
-  TaskOption,
-  User,
-} = require('../models')
-const { STARTER_CHORES } = require('../data/choreLists')
-const {
-  HOUSEHOLD_NAME,
-  PEOPLE,
-  CATS,
-  FLOORS,
-  DISHES,
-  exampleLogs,
-} = require('../data/exampleHousehold')
-const { colorFor } = require('../data/personColors')
-const { isInWholeHome } = require('../data/roomKinds')
+const { sequelize, Group, Task, TaskCompletion, User } = require('../models')
+const { HOUSEHOLD_NAME } = require('../data/exampleHousehold')
 const AppError = require('../utils/AppError')
 const { newInviteCode } = require('../utils/inviteCode')
 const { NOT_A_TRIAL } = require('../utils/roles')
 const { generateToken } = require('../utils/token')
 const { readNewAccount } = require('./account')
-const { addChoreList } = require('./choreList')
+const { fillTrial } = require('./fillTrial')
 const { lockGroup, lockSelf } = require('./groupLocks')
-const { isWholeHome, roomsOfChore } = require('./rooms')
 
 const TRIAL_MS = 24 * 60 * 60 * 1000
 // About 400 rows each.
@@ -52,93 +30,7 @@ const trialMark = (groupId) => TRIAL_MARK + groupId
 // The user needs the password hash: User.scope('withPassword').
 const isTrialPerson = (user) => user.passwordHash.startsWith(TRIAL_MARK)
 
-// "Make dinner" starts with the dishes on its list.
-function withDishes(chore) {
-  if (chore.name !== 'Make dinner') {
-    return chore
-  }
-  return { ...chore, options: DISHES.map((label) => ({ label, points: chore.basePoints })) }
-}
-
-const CHORES = [
-  ...STARTER_CHORES.map((section) => ({ ...section, chores: section.chores.map(withDishes) })),
-  CATS,
-]
-
-// { nora: User, elias: User, ida: User }
-async function addPeople(group, transaction) {
-  const people = {}
-  for (const [person, username] of Object.entries(PEOPLE)) {
-    const takenColors = Object.values(people).map((user) => user.color)
-    people[person] = await User.create(
-      {
-        username,
-        // The .invalid domain can never get mail.
-        email: `${randomUUID()}@trial.invalid`,
-        passwordHash: trialMark(group.id),
-        groupId: group.id,
-        role: person === 'nora' ? 'owner' : 'member',
-        color: colorFor(null, takenColors),
-      },
-      { transaction },
-    )
-  }
-  return people
-}
-
-// Returns the rooms, each with the name of its floor.
-async function addRooms(group, transaction) {
-  const added = []
-  for (const [position, { name: floorName, rooms }] of FLOORS.entries()) {
-    const floor = await Floor.create(
-      { name: floorName, position, groupId: group.id },
-      { transaction },
-    )
-    for (const room of rooms) {
-      const place = { groupId: group.id, floorId: floor.id, position: added.length }
-      const { id, name, kind } = await Room.create({ ...room, ...place }, { transaction })
-      added.push({ id, name, kind, floorName })
-    }
-  }
-  return added
-}
-
-// The ids of the rooms that an invented log counts for. floor: null for the whole home.
-function roomIdsFor(task, floor, rooms) {
-  return roomsOfChore(task, rooms)
-    .filter((room) => task.roomScope !== 'home' || isInWholeHome(room))
-    .filter((room) => floor === null || room.floorName === floor)
-    .map((room) => room.id)
-}
-
-async function addLogs(group, people, rooms, transaction) {
-  const tasks = await Task.findAll({
-    where: { groupId: group.id },
-    include: [{ model: TaskOption, as: 'options' }],
-    transaction,
-  })
-  const roomIds = []
-  const logs = exampleLogs(new Date(), group.timeZone).map((log) => {
-    const task = tasks.find(({ name }) => name === log.chore)
-    const dish = task.options.find(({ label }) => label === log.dish)
-    const idsOfLog = roomIdsFor(task, log.floor, rooms)
-    roomIds.push(idsOfLog)
-    return {
-      taskId: task.id,
-      userId: people[log.person].id,
-      selectedOptionId: dish?.id ?? null,
-      completedAt: log.completedAt,
-      isWholeHome: isWholeHome(idsOfLog, rooms),
-    }
-  })
-  const saved = await TaskCompletion.bulkCreate(logs, { transaction })
-  const places = saved.flatMap(({ id: completionId }, index) =>
-    roomIds[index].map((roomId) => ({ completionId, roomId })),
-  )
-  await CompletionRoom.bulkCreate(places, { transaction })
-}
-
-// Returns { token, user }: the visitor is Nora, the owner.
+// Returns { token, user }: the visitor is one of the invented people, the owner.
 async function createTrial({ timeZone }) {
   const trialEndsAt = new Date(Date.now() + TRIAL_MS)
   const user = await sequelize.transaction(async (transaction) => {
@@ -156,11 +48,7 @@ async function createTrial({ timeZone }) {
       { name: HOUSEHOLD_NAME, timeZone, trialEndsAt },
       { transaction },
     )
-    const people = await addPeople(group, transaction)
-    await addChoreList(CHORES, { groupId: group.id, userId: people.nora.id }, transaction)
-    const rooms = await addRooms(group, transaction)
-    await addLogs(group, people, rooms, transaction)
-    return people.nora
+    return fillTrial(group, trialMark(group.id), transaction)
   })
 
   return { token: generateToken(user, { trialEndsAt }), user }
@@ -181,7 +69,7 @@ function deletePeople(ids, groupId, transaction) {
   return User.destroy({ where: { id: ids, passwordHash: trialMark(groupId) }, transaction })
 }
 
-// Every log from the app has a requestId. The invented ones (addLogs) have none.
+// Every log from the app has a requestId. The invented ones (fillTrial.js) have none.
 async function findInventedLogIds(groupId) {
   const logs = await TaskCompletion.findAll({
     where: { requestId: null },

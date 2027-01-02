@@ -5,7 +5,7 @@
 
 const { User } = require('../models')
 const { countTimes } = require('./countTimes')
-const { countBetween, dayNumber, dayText, pastDaysOff, todayIn } = require('./daysOff')
+const { countBetween, dayNumber, dayText, pastDaysOff, todayIn } = require('./countDaysOff')
 const { findGroup } = require('./findGroup')
 const { householdDay } = require('./householdDays')
 
