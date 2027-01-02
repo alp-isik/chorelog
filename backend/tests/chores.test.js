@@ -156,6 +156,18 @@ describe('creating a chore', () => {
 })
 
 describe('listing chores', () => {
+  test('nobody reads who added a chore', async () => {
+    const chore = await createChore(admin, { name: 'Dust', basePoints: 1 })
+    await logChore(admin, chore.id)
+
+    for (const path of ['/chores', `/chores/${chore.id}/logs`, '/logs/page']) {
+      const res = await as(admin).get(`/api${path}`)
+
+      expect(res.status).toBe(200)
+      expect(res.text).not.toContain('createdByUserId')
+    }
+  })
+
   test("shows only your household's active chores, each with its category", async () => {
     const owner = await newUser('owner')
     const outsider = await newUser('outsider')

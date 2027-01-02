@@ -1,13 +1,6 @@
 const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
-const {
-  nameField,
-  pointsField,
-  roomKindField,
-  textField,
-  requestIdField,
-  hideRequestId,
-} = require('./fields')
+const { nameField, pointsField, roomKindField, textField, requestIdField } = require('./fields')
 const { MAX_CHORE_NAME } = require('../utils/limits')
 
 const PRIORITIES = ['low', 'medium', 'high']
@@ -88,7 +81,8 @@ const Chore = sequelize.define(
   {
     tableName: 'chores',
     timestamps: true,
-    defaultScope: hideRequestId,
+    // No answer says who added a chore: no screen shows it, and it is about a person.
+    defaultScope: { attributes: { exclude: ['requestId', 'createdByUserId'] } },
     validate: {
       hasRoomKind() {
         if (this.roomScope === 'kind' && !this.roomKind) {
