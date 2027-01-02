@@ -1,8 +1,8 @@
-// What the form of a new chore and the one to edit a chore do the same: make a picked group that is not
+// What the form of a new chore and the one to edit a chore do the same: make a picked category that is not
 // there yet, send the chore, and ask for another place when another admin took the picked room out.
 
 import { useSave } from '../api/useSave'
-import { saveGroup } from './saveGroup'
+import { findOrMakeCategory } from './findOrMakeCategory'
 
 function isRoomGone(values, home) {
   return (
@@ -19,7 +19,7 @@ function isRoomGone(values, home) {
 // - saveError, setError, saving: of useSave. saveError is the same error without that field, for the Form.
 // - mustPickPlace: the picked room is gone.
 // - clearPlaceError(field): call it for each change of a field.
-// - saveChore(body, send, failText): makes the picked group first when it is new, then sends the chore.
+// - saveChore(body, send, failText): makes the picked category first when it is new, then sends the chore.
 export function useChoreSave(values, home, oldRoomId = null) {
   const { error: saveError, setError, saving, save } = useSave()
   const mustPickPlace = isRoomGone(values, home) && values.roomId !== oldRoomId
@@ -36,7 +36,9 @@ export function useChoreSave(values, home, oldRoomId = null) {
   // send(body): sends the chore, and then says that it is saved.
   function saveChore(body, send, failText) {
     save(async () => {
-      const categoryId = values.newGroup ? await saveGroup(values.newGroup) : body.categoryId
+      const categoryId = values.newCategory
+        ? await findOrMakeCategory(values.newCategory)
+        : body.categoryId
       try {
         await send({ ...body, categoryId })
       } catch (failed) {

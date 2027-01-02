@@ -29,19 +29,19 @@ export function changedText(sent, changed, text) {
   return `${text} ${goneCount} ${goneCount === 1 ? 'was' : 'were'} gone already.`
 }
 
-// place: the fields of a choice of "Where is it done?" (chorePlaces.js), with the id of its group. All
+// place: the fields of a choice of "Where is it done?" (chorePlaces.js), with the id of its category. All
 // of it goes along, also what the chore has already: another admin can have moved it since the list
-// loaded. A chore that goes to a room keeps its group, and one in a home without rooms keeps its room for
+// loaded. A chore that goes to a room keeps its category, and one in a home without rooms keeps its room for
 // the day when the rooms come, as in the form of one chore.
 export function moveEdit(task, place, home) {
   const { categoryId, roomScope, roomKind, roomId } = { ...NO_PLACE, ...place }
   const room = { roomScope, roomKind, roomId }
-  const group = { categoryId: categoryId === '' ? null : Number(categoryId) }
+  const category = { categoryId: categoryId === '' ? null : Number(categoryId) }
   if (home.rooms.length === 0) {
-    return { id: task.id, ...group }
+    return { id: task.id, ...category }
   }
   if (roomScope === 'none') {
-    return { id: task.id, ...group, ...room }
+    return { id: task.id, ...category, ...room }
   }
   if (roomScope !== 'home') {
     return { id: task.id, ...room, roomPoints: null }
@@ -59,7 +59,7 @@ const isOfOneRoom = (roomScope) => roomScope === 'kind' || roomScope === 'room'
 
 // What a move does to the points, or null. A chore of the whole home has points for one room, and its
 // logs in rooms count with them, also when it is of no room now. A move to one room drops them. In a
-// home without rooms, a move changes only the group.
+// home without rooms, a move changes only the category.
 export function moveNote(tasks, { roomScope }, home) {
   if (home.rooms.length === 0) {
     return null

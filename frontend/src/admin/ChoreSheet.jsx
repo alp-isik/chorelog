@@ -1,12 +1,12 @@
 // Admin: the sheet over the chore list to add or edit a chore, so the place in the list stays.
 //
-// sheet: { mode: 'new', name, group, place } or { mode: 'edit', taskId }. What a new chore
+// sheet: { mode: 'new', name, category, place } or { mode: 'edit', taskId }. What a new chore
 // starts with can be left out (see NewChoreForm). tasks: the chores of the list. The one to edit comes
 // from it, so the sheet knows when it is gone.
 
 import Sheet from '../components/Sheet'
 import EditChoreForm from './EditChoreForm'
-import GroupsFailed from './GroupsFailed'
+import CategoriesFailed from './CategoriesFailed'
 import NewChoreForm from './NewChoreForm'
 
 // onAdded: see NewChoreForm. onSaved, onDeleted: see EditChoreForm.
@@ -29,10 +29,10 @@ export default function ChoreSheet({
   if (sheet.mode === 'new') {
     return (
       <Sheet full keepsFooter title="Add a chore" onClose={onClose}>
-        <GroupsFailed categories={categories} />
+        <CategoriesFailed categories={categories} />
         <NewChoreForm
           categories={categoryList}
-          group={sheet.group ?? null}
+          category={sheet.category ?? null}
           place={sheet.place}
           name={sheet.name ?? ''}
           tasks={tasks}
@@ -61,7 +61,7 @@ export default function ChoreSheet({
   }
   return (
     <Sheet keepsFooter title={task.name} onClose={onClose}>
-      <GroupsFailed categories={categories} />
+      <CategoriesFailed categories={categories} />
       <EditChoreForm
         key={task.id}
         task={task}

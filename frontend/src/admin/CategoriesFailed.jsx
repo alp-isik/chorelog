@@ -1,9 +1,9 @@
-// In a sheet that asks where a chore is done: the groups did not load, so only the rooms are on offer.
+// In a sheet that asks where a chore is done: the categories did not load, so only the rooms are on offer.
 
 import LoadFailed from '../messages/LoadFailed'
 
 // categories: from useFetch. Shows nothing when they loaded.
-export default function GroupsFailed({ categories }) {
+export default function CategoriesFailed({ categories }) {
   if (!categories.error) {
     return null
   }

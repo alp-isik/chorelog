@@ -20,7 +20,8 @@ function floorsOf({ floors, rooms }) {
   return floors.map(({ id, name }) => ({ id, name, rooms: roomsOn(onFloors, id).map(toSend) }))
 }
 
-// The API gives every room a floor in a home with floors. One without goes to the first floor.
+// In one answer, a room can have no floor (floorsWithRooms in rooms/choreGroups.js). It goes to the first
+// one: the API would take out a room that is not in the body.
 function withKnownFloor(room, floors) {
   return { ...room, floorId: floorOrNow(floors, room.floorId, floors[0].id) }
 }

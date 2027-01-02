@@ -51,17 +51,17 @@ function rowsOfIdea(idea) {
   )
 }
 
-// What the form starts with: name ('' for none), group ({ id, name } or null), and place: its room, or
+// What the form starts with: name ('' for none), category ({ id, name } or null), and place: its room, or
 // nothing (chorePlaces.js). categories: null while they are not here. tasks: the chores that are there.
 // onAdded gets the new chore, and its heading when that is another one than where the form started.
-export default function NewChoreForm({ categories, group, place, name, tasks, onAdded }) {
+export default function NewChoreForm({ categories, category, place, name, tasks, onAdded }) {
   const showPoints = useShowsPoints()
   const [startValues] = useState({
     ...emptyChoreValues,
     // With no field for them, a new chore gets the points of a quick job.
     basePoints: showPoints ? '' : QUICK_JOB_POINTS,
-    categoryId: group ? String(group.id) : '',
-    oldGroup: group,
+    categoryId: category ? String(category.id) : '',
+    oldCategory: category,
     name,
     // Edit mode can start with one room of its kind: it stays on offer after another pick.
     offeredRoomId: place?.roomId ?? null,

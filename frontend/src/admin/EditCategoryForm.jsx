@@ -1,5 +1,5 @@
-// Admin, in edit mode on Chores: the form to edit a group, with its picture and its name. The API
-// calls a group a category. A change is saved too when the person stops editing or goes to another page.
+// Admin, in edit mode on Chores: the form to edit a category, with its picture and its name. A change is
+// saved too when the person stops editing or goes to another page.
 
 import { useRef, useState } from 'react'
 import { changedFields } from '../api/changedFields'

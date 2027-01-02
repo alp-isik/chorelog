@@ -9,7 +9,7 @@ import { useShowsPoints } from '../points/pointsShown'
 import { useHome } from '../rooms/useHome'
 import { emptyChoreValues, PICK_PLACE, PICK_PLACE_OF_MANY } from './choreInput'
 import { headingOf } from './chorePlaces'
-import GroupsFailed from './GroupsFailed'
+import CategoriesFailed from './CategoriesFailed'
 import { moveEdit, moveNote, namesOf } from './pickedEdits'
 import { useChoreSave } from './useChoreSave'
 import WhereField from './WhereField'
@@ -29,7 +29,7 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
   const isForMany = tasks.length > 1
   const mustPick = place === null || mustPickPlace
   const note = showPoints && !mustPick && moveNote(tasks, values, home)
-  const groups = categories.data?.categories ?? null
+  const categoryList = categories.data?.categories ?? null
 
   function changePlace(field, value) {
     setError(null)
@@ -37,7 +37,7 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
   }
 
   function handleMove() {
-    const heading = headingOf(values, groups ?? [], home)
+    const heading = headingOf(values, categoryList ?? [], home)
     const toText = (moved) =>
       `Moved ${namesOf(moved)}. ${moved.length === 1 ? 'It is' : 'They are'} under ${heading} now.`
     const send = ({ categoryId }) => {
@@ -54,7 +54,7 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
 
   return (
     <Sheet title={`Move ${namesOf(tasks)}`} onClose={onClose}>
-      <GroupsFailed categories={categories} />
+      <CategoriesFailed categories={categories} />
       <Form
         check={() => (mustPick ? (isForMany ? PICK_PLACE_OF_MANY : PICK_PLACE) : null)}
         error={saveError}
@@ -65,7 +65,7 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
         <WhereField
           values={values}
           onChange={changePlace}
-          categories={groups}
+          categories={categoryList}
           mustPick={mustPick}
           problem={error?.field === 'place' ? error.text : null}
           isForMany={isForMany}

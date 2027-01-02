@@ -1,7 +1,7 @@
-// In which group a chore stands: in a search, and in the form of a chore ("Where is it done?"). In a
+// Under which heading a chore stands: in a search, and in the form of a chore ("Where is it done?"). In a
 // home with rooms it is its place (places.js). A chore with no place there stands in its category, or
 // under Other. All chores stand by floor and room instead: to log (choresByFloor) and in edit mode
-// (editByFloor).
+// (editByFloor). A group is such a heading with its chores: a place, a category or Other.
 // home: what useHome returns.
 
 import { groupByCategory } from '../categories/groupByCategory'
@@ -11,12 +11,12 @@ import { fullRoomName } from './placeText'
 import { asksWhichRoom, roomsForChore } from './roomsOfChore'
 import { choresOfWholeHome } from './roomViews'
 
-// The groups that every home can pick, in their order. One that is not there yet is made with the
-// save of a chore (admin/saveGroup.js).
-export const FIXED_GROUPS = ['Laundry', 'Trash', 'Pets', 'Shopping']
+// The categories that every home can pick, in their order. One that is not there yet is made with the
+// save of a chore (admin/findOrMakeCategory.js).
+export const FIXED_CATEGORIES = ['Laundry', 'Trash', 'Pets', 'Shopping']
 
 // The ones with these names first, in this order, then the ones that people made. "Other" is the last.
-export function inGroupOrder(groups, names = FIXED_GROUPS) {
+export function inCategoryOrder(categories, names = FIXED_CATEGORIES) {
   const rank = ({ id, name }) => {
     if (id === 'none' || isSameLabel(name, 'Other')) {
       return names.length + 1
@@ -24,7 +24,7 @@ export function inGroupOrder(groups, names = FIXED_GROUPS) {
     const index = names.findIndex((fixed) => isSameLabel(fixed, name))
     return index === -1 ? names.length : index
   }
-  return groups.toSorted((a, b) => rank(a) - rank(b))
+  return categories.toSorted((a, b) => rank(a) - rank(b))
 }
 
 // "Change the bed sheets: Upstairs bedroom" when another chore has the same name, for a list with no heading
@@ -56,11 +56,11 @@ export function groupsOfHome(tasks, home) {
     return groupByCategory(tasks)
   }
   const { placed, others } = byPlace(tasks, home)
-  return [...placed, ...inGroupOrder(groupByCategory(others))]
+  return [...placed, ...inCategoryOrder(groupByCategory(others))]
 }
 
 // The list to log from, in a home with rooms: { whole, floors, others }.
-// whole, others: the group of the whole home, and the ones with no room, as { id, name, picture, chores }.
+// whole, others: the whole home, in a list of one or none, and the categories, as { id, name, picture, chores }.
 // floors: [{ id, name, rooms }], each with every room, as { id, name, picture, chores, inEveryRoom }. name: null in
 // a home with one floor. chores: [{ task, rooms }], the ones that belong to the room. rooms: where one
 // tap logs, only for a chore that stands in two rooms, such as "Clean the toilet" under each bathroom.
@@ -90,8 +90,9 @@ export function choresByFloor(tasks, home) {
   }
 }
 
-// The API gives every room a floor in a home with floors. If one has none, its chores still show, after
-// the floors.
+// In a home with floors, every saved room has a floor. But GET /rooms reads the floors and the rooms one
+// after the other: a save between the two can take the floors away, and then that answer has rooms with
+// no floor. Their chores still show, after the floors.
 function floorsWithRooms(home) {
   if (home.floors.length < 2) {
     return [{ id: 'home', name: null, rooms: home.rooms }]
@@ -111,17 +112,17 @@ function choresOfRoom(tasks, room, home) {
     .map((task) => ({ task, rooms: asksWhichRoom(task, home) ? [room] : null }))
 }
 
-// The groups with no room in edit mode, with the empty categories too: there they can be edited,
-// deleted or get their first chore. categories: null until they have loaded, and then only the ones
+// The categories in edit mode, the empty ones too: there they can be edited, deleted or get their
+// first chore. categories: null until they have loaded, and then only the ones
 // that the chores use show.
-export function editGroups(tasks, categories) {
-  const groups = groupByCategory(tasks)
+export function withEmptyCategories(tasks, categories) {
+  const withChores = groupByCategory(tasks)
   const known = categories ?? []
   return [
     ...known.map(
-      (category) => groups.find(({ id }) => id === category.id) ?? { ...category, tasks: [] },
+      (category) => withChores.find(({ id }) => id === category.id) ?? { ...category, tasks: [] },
     ),
-    ...groups.filter(({ id }) => !known.some((category) => category.id === id)),
+    ...withChores.filter(({ id }) => !known.some((category) => category.id === id)),
   ]
 }
 
@@ -134,6 +135,6 @@ export function editByFloor(tasks, categories, home) {
   return {
     whole: placed.find(({ id }) => id === wholeHome.id) ?? { ...wholeHome, tasks: [] },
     floors: choresByFloor(tasks, home).floors,
-    others: inGroupOrder(editGroups(others, categories)),
+    others: inCategoryOrder(withEmptyCategories(others, categories)),
   }
 }

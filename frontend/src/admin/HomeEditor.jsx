@@ -1,6 +1,6 @@
 // Admin: the list in edit mode on Chores, in a home with rooms. The same order as in the list to log
-// from (HomeChores): the whole home, each floor with its rooms, then the groups with no room. A floor and
-// a room open their sheet from their heading. Under a room stand only its own chores, as one of every
+// from (HomeChores): the whole home, each floor with its rooms, then the categories. A floor and a
+// room open their sheet from their heading. Under a room stand only its own chores, as one of every
 // room is edited once, under the whole home.
 
 import CategoryHeading from '../categories/CategoryHeading'
@@ -12,16 +12,17 @@ import { floorView, REST, roomView } from '../rooms/roomViews'
 import { AddChoreButton, AddFloorButton, AddRoomButton } from './AddButtons'
 import EditPlaceButton from './EditPlaceButton'
 
-// view: 'all', a floor (floorView), REST for what is on no floor, a room (roomView) or a group. rowsOf(tasks, room) draws the rows of a room, and
-// groupCard(group, level) gives the card (chores/Cards.jsx) of a group with no room or the whole home. onAddChore(room), onOpen(sheet): see
-// ChoreEditor. onShowWholeHome picks the whole home in the row.
+// view: 'all', a floor (floorView), REST for what is on no floor, a room (roomView), 'home' or a category.
+// rowsOf(tasks, room) draws the rows of a room, and cardOf(group, level) gives the card (chores/Cards.jsx)
+// of a category or the whole home. onAddChore(room), onOpen(sheet): see EditList. onShowWholeHome picks the
+// whole home in the row.
 export default function HomeEditor({
   tasks,
   categories,
   home,
   view,
   rowsOf,
-  groupCard,
+  cardOf,
   onAddChore,
   onOpen,
   onShowWholeHome,
@@ -31,11 +32,11 @@ export default function HomeEditor({
   const showRest = isAll || view === REST
   const shownFloors = floors.filter((floor) => isAll || floorView(floor) === view)
   const hasFloors = shownFloors.some(({ name }) => name !== null)
-  const pickedGroup = [whole, ...others].find(({ id }) => id === view)
+  const picked = [whole, ...others].find(({ id }) => id === view)
   const pickedRoom = floors.flatMap(({ rooms }) => rooms).find((room) => roomView(room) === view)
 
-  if (pickedGroup) {
-    return <Cards cards={[groupCard(pickedGroup)]} isAlone />
+  if (picked) {
+    return <Cards cards={[cardOf(picked)]} isAlone />
   }
   if (pickedRoom) {
     return (
@@ -73,7 +74,7 @@ export default function HomeEditor({
             chores.map(({ task }) => task),
             isPicked ? null : room,
           )}
-        <AddChoreButton groupName={fullName} onClick={() => onAddChore(room)} />
+        <AddChoreButton headingName={fullName} onClick={() => onAddChore(room)} />
       </>
     )
     // The small rows of the list count too, so the room stands on the same side as there.
@@ -86,7 +87,8 @@ export default function HomeEditor({
     }
   }
 
-  // A floor with no id holds the rooms that stand on no floor.
+  // With no id: all rooms of a home with one floor, or rooms on no floor (floorsWithRooms in
+  // rooms/choreGroups.js).
   function floorSection({ id, name, rooms }) {
     const floor = home.floors.find((one) => one.id === id)
     return (
@@ -115,13 +117,13 @@ export default function HomeEditor({
 
   return (
     <div className="chore-parts">
-      {showRest && <Cards cards={[groupCard(whole)]} />}
+      {showRest && <Cards cards={[cardOf(whole)]} />}
       {shownFloors.map(floorSection)}
       {isAll && <AddFloorButton onClick={() => onOpen({ mode: 'floor' })} />}
       {showRest && others.length > 0 && (
         <section className={hasFloors ? 'chore-parts pt-3' : 'chore-parts'}>
           {hasFloors && <FloorHeading name="Everything else" />}
-          <Cards cards={others.map((group) => groupCard(group, hasFloors ? 3 : 2))} />
+          <Cards cards={others.map((category) => cardOf(category, hasFloors ? 3 : 2))} />
         </section>
       )}
     </div>

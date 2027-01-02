@@ -1,5 +1,5 @@
-// Admin, in edit mode on Chores: the heading of a group with edit and delete. A delete asks once
-// more, because the chores in the group move to "Other".
+// Admin, in edit mode on Chores: the heading of a category with edit and delete. A delete asks once
+// more, because the chores in the category move to "Other".
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

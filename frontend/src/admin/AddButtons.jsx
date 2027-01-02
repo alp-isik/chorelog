@@ -4,11 +4,11 @@
 
 import { PlusIcon } from '../components/icons'
 
-// groupName: left out for a chore with no group.
-export function AddChoreButton({ groupName, onClick }) {
+// headingName: left out for a chore under no heading, and under "Other".
+export function AddChoreButton({ headingName, onClick }) {
   return (
     <AddButton
-      name={groupName ? `Add a chore to ${groupName}` : 'Add a chore'}
+      name={headingName ? `Add a chore to ${headingName}` : 'Add a chore'}
       onClick={onClick}
       className="mt-1"
     >
