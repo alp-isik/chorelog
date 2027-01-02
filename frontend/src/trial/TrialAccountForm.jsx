@@ -29,14 +29,14 @@ export default function TrialAccountForm({ pick, account, onChange }) {
       (saveError) => accountProblem(saveError, ['name', 'email', 'password']),
     )
     if (worked && keeps) {
-      showBriefly(`Your account is ready. ${user.group.name} is yours now.`)
+      showBriefly(`Your account is ready. ${user.household.name} is yours now.`)
       navigate('/keep-trial', { replace: true, state: { asksRooms: true } })
     }
   }
 
   return (
     <>
-      <TrialHome name={user.group.name} pick={pick} />
+      <TrialHome name={user.household.name} pick={pick} />
       <Form
         check={() => checkNewAccount(account)}
         error={error}

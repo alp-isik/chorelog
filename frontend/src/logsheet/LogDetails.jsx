@@ -15,7 +15,7 @@ import { DETAILS_NAME, detailsText } from './sheetWords'
 
 // fields: what useLogDetails returns. onChange gets only the values that change. onNoteEnter:
 // Enter in the note. timeZone: the household's.
-export default function LogDetails({ task, timeZone, fields, onChange, onNoteEnter }) {
+export default function LogDetails({ chore, timeZone, fields, onChange, onNoteEnter }) {
   const { details, dayText, open, problem, part, toggle } = fields
   const id = useId()
   const { user } = useAuth()
@@ -91,7 +91,7 @@ export default function LogDetails({ task, timeZone, fields, onChange, onNoteEnt
 
         <Form onSubmit={onNoteEnter}>
           <FormField
-            label={task.requiresComment ? 'Note (needed)' : 'Note'}
+            label={chore.requiresNote ? 'Note (needed)' : 'Note'}
             enterKeyHint="done"
             maxLength={MAX_NOTE}
             field="note"

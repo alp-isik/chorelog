@@ -18,8 +18,8 @@ async function openTimeOff({ daysOff = [], routes = {} } = {}) {
   markLogin()
   const fetchMock = mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group': {
-      body: { group: { ...alpInFlat.group, inviteCode: null, members: [alp, mia] } },
+    'GET /api/household': {
+      body: { household: { ...alpInFlat.household, inviteCode: null, members: [alp, mia] } },
     },
     'GET /api/days-off': { body: { daysOff } },
     ...routes,

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
-const POINTS = 'GET /api/group/points?period=month'
+const POINTS = 'GET /api/household/points?period=month'
 const TOO_MANY = 'Too many requests. Wait a minute and try again.'
 const refusal = { status: 429, body: { error: TOO_MANY } }
 
@@ -17,7 +17,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 }
@@ -50,9 +50,9 @@ beforeEach(() => {
   markLogin()
   routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks: [dishes] } },
+    'GET /api/chores': { body: { chores: [dishes] } },
     [POINTS]: pointsOf(24),
-    'GET /api/group/streaks': streakOf(2),
+    'GET /api/household/streaks': streakOf(2),
   }
   fetchMock = mockApi(routes)
   user = userEvent.setup()
@@ -87,30 +87,30 @@ describe('a tab that was open before', () => {
   it('shows its last data at once, and then the new data', async () => {
     await leavePoints()
     const giveAnswer = holdAnswer(POINTS, pointsOf(31))
-    const before = loads('/group/points?period=month')
+    const before = loads('/household/points?period=month')
 
     const heading = await openTab('Points')
     expect(main()).toHaveTextContent('24')
     expect(main()).not.toHaveTextContent('Loading…')
     await waitFor(() => expect(heading).toHaveFocus())
 
-    await waitFor(() => expect(loads('/group/points?period=month')).toBe(before + 1))
+    await waitFor(() => expect(loads('/household/points?period=month')).toBe(before + 1))
     await giveAnswer()
     expect(main()).toHaveTextContent('31')
     expect(main()).not.toHaveTextContent('24')
   })
 
   it('says that it loads when something was saved since, also when it was open a second ago', async () => {
-    routes['POST /api/tasks/10/complete'] = () => ({
+    routes['POST /api/chores/10/logs'] = () => ({
       status: 201,
       body: {
-        completion: {
+        log: {
           id: 9,
-          task: dishes,
+          chore: dishes,
           option: null,
           quantity: 1,
           pointsEarned: 4,
-          completedAt: new Date().toISOString(),
+          doneAt: new Date().toISOString(),
         },
       },
     })
@@ -118,7 +118,7 @@ describe('a tab that was open before', () => {
     now -= 9000
     await user.click(screen.getByRole('button', { name: 'Log Dishes' }))
     await findMessage('status', 'Logged Dishes')
-    const giveAnswer = holdAnswer('GET /api/group/streaks', streakOf(3))
+    const giveAnswer = holdAnswer('GET /api/household/streaks', streakOf(3))
 
     await openTab('Points')
     expect(await findMessage('status', 'Loading…')).toBeInTheDocument()
@@ -150,15 +150,15 @@ describe('a tab that was open before', () => {
 
   it('shows nothing of the old household to the same person in another one', async () => {
     await leavePoints()
-    const group = { ...alpInFlat.group, id: 8, name: 'Cabin' }
-    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, groupId: 8, group } } }
-    const giveTasks = holdAnswer('GET /api/tasks', {
-      body: { tasks: [{ ...dishes, id: 20, name: 'Chop wood' }] },
+    const household = { ...alpInFlat.household, id: 8, name: 'Cabin' }
+    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, householdId: 8, household } } }
+    const giveChores = holdAnswer('GET /api/chores', {
+      body: { chores: [{ ...dishes, id: 20, name: 'Chop wood' }] },
     })
 
     await act(async () => document.dispatchEvent(new Event('visibilitychange')))
     await waitFor(() => expect(main()).not.toHaveTextContent('Dishes'))
-    await giveTasks()
+    await giveChores()
     expect(await screen.findByRole('button', { name: 'Log Chop wood' })).toBeInTheDocument()
   })
 })
@@ -190,7 +190,7 @@ describe('fast taps on the tabs', () => {
       now += 500
       await openTab('Points')
     }
-    expect(loads('/group/points?period=month')).toBe(2)
+    expect(loads('/household/points?period=month')).toBe(2)
   })
 })
 
@@ -199,10 +199,10 @@ describe('too many requests', () => {
     await leavePoints()
     routes[POINTS] = refusal
     routes['GET /api/auth/me'] = refusal
-    const before = loads('/group/points?period=month')
+    const before = loads('/household/points?period=month')
 
     await openTab('Points')
-    await waitFor(() => expect(loads('/group/points?period=month')).toBe(before + 1))
+    await waitFor(() => expect(loads('/household/points?period=month')).toBe(before + 1))
     await act(async () => {})
     expect(main()).toHaveTextContent('24')
     expect(main()).not.toHaveTextContent(TOO_MANY)
@@ -210,7 +210,7 @@ describe('too many requests', () => {
   })
 
   it('says it on a page with nothing to show, asks again only on a tap, and then works', async () => {
-    routes['GET /api/group'] = refusal
+    routes['GET /api/household'] = refusal
     renderApp('/')
     await screen.findByRole('button', { name: 'Log Dishes' })
     await openTab('People')
@@ -218,12 +218,12 @@ describe('too many requests', () => {
     await openTab('Chores')
     await openTab('People')
     await findMessage('alert', TOO_MANY)
-    expect(loads('/group')).toBe(1)
+    expect(loads('/household')).toBe(1)
 
-    delete routes['GET /api/group']
+    delete routes['GET /api/household']
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(main()).not.toHaveTextContent(TOO_MANY))
-    expect(loads('/group')).toBe(2)
+    expect(loads('/household')).toBe(2)
   })
 
   it('says it when the app opens, with a way to try again', async () => {

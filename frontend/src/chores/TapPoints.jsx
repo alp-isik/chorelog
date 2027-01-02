@@ -9,12 +9,12 @@ import { pointsLabel } from './chorePoints'
 // hereCount: how many rooms one tap logs in the picked room or on the picked floor, or null while
 // none is picked. There the heading says where, and the row who did it last. saysCount: the row says the
 // count all the same, in "Your usual". today: from howMuchToday.
-export default function TapPoints({ task, hereCount, saysCount, today }) {
+export default function TapPoints({ chore, hereCount, saysCount, today }) {
   const home = useHome()
   if (hereCount && !saysCount) {
-    return pointsLabel(task, hereCount)
+    return pointsLabel(chore, hereCount)
   }
-  const label = hereCount ? pointsOfRooms(task, hereCount) : tapPointsLabel(task, home)
+  const label = hereCount ? pointsOfRooms(chore, hereCount) : tapPointsLabel(chore, home)
   const [points, rooms] = label.split(', ')
   return (
     <>

@@ -16,12 +16,12 @@ const ON_ITS_WAY_MS = TIME_LIMIT_MS + ASK_LIMIT_MS
 
 // Your log of this chore that waits, or null: { requestId, isOnItsWay, text, body, asLog }. text: "Not
 // logged", or null before a try failed. body: for "Try again". asLog: the start of the log
-// sheet. The API is asked for it when the list loads (task is a new object then), when the
+// sheet. The API is asked for it when the list loads (chore is a new object then), when the
 // phone is online, when the sheet of this row closes, and when its time on its way is over.
 // The API has it: onSaved(answer) runs.
-export function useNotLogged(user, task, { sheetOpen, onSaved }) {
-  const log = useSyncExternalStore(subscribe, () => findWaiting(user.id, task.id))
-  const { timeZone } = user.group
+export function useNotLogged(user, chore, { sheetOpen, onSaved }) {
+  const log = useSyncExternalStore(subscribe, () => findWaiting(user.id, chore.id))
+  const { timeZone } = user.household
   const sentAt = log?.sentAt ?? null
 
   // isOver: no answer can come any more, so without the log at the API it is not logged.
@@ -29,8 +29,8 @@ export function useNotLogged(user, task, { sheetOpen, onSaved }) {
     if (!log || !mayAsk(log)) {
       return
     }
-    const answer = await findSaved(task.id, log.requestId)
-    const current = findWaiting(user.id, task.id)
+    const answer = await findSaved(chore.id, log.requestId)
+    const current = findWaiting(user.id, chore.id)
     // Another row was first, or there is a new try, or the person has it in the sheet now.
     if (current?.requestId !== log.requestId || current.sentAt !== sentAt || !mayAsk(log)) {
       return
@@ -38,12 +38,12 @@ export function useNotLogged(user, task, { sheetOpen, onSaved }) {
     if (answer) {
       onSaved({
         ...answer,
-        isOlderTry: !isSavedAs(log, answer.completion, timeZone),
-        othersBefore: task.othersToday ?? [],
+        isOlderTry: !isSavedAs(log, answer.log, timeZone),
+        othersBefore: chore.othersToday ?? [],
       })
-      changeWaiting(user.id, task.id, log.requestId, undefined)
+      changeWaiting(user.id, chore.id, log.requestId, undefined)
     } else if (isOver) {
-      changeWaiting(user.id, task.id, log.requestId, { ...log, sentAt: null, reason: '' })
+      changeWaiting(user.id, chore.id, log.requestId, { ...log, sentAt: null, reason: '' })
     }
   })
 
@@ -52,7 +52,7 @@ export function useNotLogged(user, task, { sheetOpen, onSaved }) {
     const handleOnline = () => askIfSaved(false)
     window.addEventListener('online', handleOnline)
     return () => window.removeEventListener('online', handleOnline)
-  }, [task, sheetOpen])
+  }, [chore, sheetOpen])
 
   useEffect(() => {
     if (sentAt === null) {
@@ -95,7 +95,7 @@ function notLoggedText(log, timeZone) {
 
 // The waiting log in the shape of a saved one.
 function asLog(log, timeZone) {
-  const { selectedOptionId = null, quantity = 1, comment = null, roomIds = [] } = log.body
+  const { selectedOptionId = null, quantity = 1, note = null, roomIds = [] } = log.body
   const day = dayOfWaiting(log, timeZone)
   // A log for "now" from an earlier day is for that day.
   const lateDay = day === today(timeZone) ? undefined : noonIn(day, timeZone).toISOString()
@@ -103,8 +103,8 @@ function asLog(log, timeZone) {
     option: { id: selectedOptionId },
     rooms: roomIds.map((id) => ({ id })),
     quantity,
-    comment,
-    completedAt: log.body.completedAt ?? lateDay,
+    note,
+    doneAt: log.body.doneAt ?? lateDay,
   }
 }
 
@@ -117,7 +117,7 @@ export function useLogEnd(userId, onEnd) {
     return subscribe(() => {
       const now = waitingOf(userId)
       const hasEnded = Object.keys(before).some(
-        (taskId) => before[taskId] && before[taskId].requestId !== now[taskId]?.requestId,
+        (choreId) => before[choreId] && before[choreId].requestId !== now[choreId]?.requestId,
       )
       before = now
       if (hasEnded) {

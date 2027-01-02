@@ -23,16 +23,16 @@ function isBody(body) {
   if (typeof body !== 'object' || body === null) {
     return false
   }
-  const { quantity = 1, comment = '', selectedOptionId = 1, roomIds = [], completedAt } = body
+  const { quantity = 1, note = '', selectedOptionId = 1, roomIds = [], doneAt } = body
   return (
     Number.isInteger(quantity) &&
     quantity >= 1 &&
     quantity <= MAX_QUANTITY &&
-    typeof comment === 'string' &&
+    typeof note === 'string' &&
     Number.isInteger(selectedOptionId) &&
     Array.isArray(roomIds) &&
     roomIds.every(Number.isInteger) &&
-    (completedAt === undefined || isTime(completedAt, 'string'))
+    (doneAt === undefined || isTime(doneAt, 'string'))
   )
 }
 
@@ -48,22 +48,36 @@ function isLog(log) {
   )
 }
 
+// A log that waits since before January 2027 has the old names of these two fields. This step can go
+// when no phone holds such a log any more.
+const NEW_NAMES = { completedAt: 'doneAt', comment: 'note' }
+
+function withNewNames(log) {
+  const fields = Object.entries(log?.body ?? {})
+  if (!fields.some(([name]) => Object.hasOwn(NEW_NAMES, name))) {
+    return log
+  }
+  const body = Object.fromEntries(fields.map(([name, value]) => [NEW_NAMES[name] ?? name, value]))
+  return { ...log, body }
+}
+
 export function waitingOf(userId) {
   if (!waiting.has(userId)) {
     const onPhone = Object.entries(readFromPhone(ON_PHONE, userId) ?? {})
-    waiting.set(userId, Object.fromEntries(onPhone.filter(([, log]) => isLog(log))))
+    const logs = onPhone.map(([choreId, log]) => [choreId, withNewNames(log)])
+    waiting.set(userId, Object.fromEntries(logs.filter(([, log]) => isLog(log))))
   }
   return waiting.get(userId)
 }
 
 // The log of this chore that waits, or null.
-export function findWaiting(userId, taskId) {
-  return waitingOf(userId)[taskId] ?? null
+export function findWaiting(userId, choreId) {
+  return waitingOf(userId)[choreId] ?? null
 }
 
 // The day that a waiting log is for: the picked one, or the one of the first tap.
 export function dayOfWaiting({ body, tappedAt }, timeZone) {
-  return dayKey(new Date(body.completedAt ?? tappedAt), timeZone)
+  return dayKey(new Date(body.doneAt ?? tappedAt), timeZone)
 }
 
 function tellListeners() {
@@ -76,8 +90,8 @@ export function subscribe(listener) {
   return () => listeners.delete(listener)
 }
 
-export function keepWaiting(userId, taskId, log) {
-  waiting.set(userId, { ...waitingOf(userId), [taskId]: log })
+export function keepWaiting(userId, choreId, log) {
+  waiting.set(userId, { ...waitingOf(userId), [choreId]: log })
   // JSON leaves out what is undefined, so a forgotten log is not on the phone any more.
   keepOnPhone(ON_PHONE, userId, waitingOf(userId))
   tellListeners()
@@ -85,9 +99,9 @@ export function keepWaiting(userId, taskId, log) {
 
 // Changes only the log with this id, and undefined forgets it. It can be gone by now: another
 // tab found out that it is saved.
-export function changeWaiting(userId, taskId, requestId, log) {
-  if (findWaiting(userId, taskId)?.requestId === requestId) {
-    keepWaiting(userId, taskId, log)
+export function changeWaiting(userId, choreId, requestId, log) {
+  if (findWaiting(userId, choreId)?.requestId === requestId) {
+    keepWaiting(userId, choreId, log)
   }
 }
 

@@ -124,22 +124,22 @@ function placeText(rooms, home, most = MOST_NAMES) {
 
 // "Tidy the kitchen: Kitchen" says it twice. Not so for Vacuum, which can be done in more rooms, and for
 // a chore with the name of another one.
-function choreSaysRoom(task, [room, ...others], home) {
-  if (others.length > 0 || task.sharesName) {
+function choreSaysRoom(chore, [room, ...others], home) {
+  if (others.length > 0 || chore.sharesName) {
     return false
   }
-  if (task.roomScope === 'room') {
-    return room.id === task.roomId
+  if (chore.roomScope === 'room') {
+    return room.id === chore.roomId
   }
-  const ofKind = home.rooms.filter((room) => isRoomFor(task.roomKind, room))
-  return task.roomScope === 'kind' && ofKind.length === 1 && ofKind[0].id === room.id
+  const ofKind = home.rooms.filter((room) => isRoomFor(chore.roomKind, room))
+  return chore.roomScope === 'kind' && ofKind.length === 1 && ofKind[0].id === room.id
 }
 
 // Where a log was done, or '' without rooms and when the name of the chore says it. log: with its
 // rooms and isWholeHome. The API keeps that one with the log, as the rooms of the home can change
 // after it. most: how many names, or ALL_NAMES.
-export function placeOfLog({ rooms = [], isWholeHome }, task, home, most) {
-  if (rooms.length === 0 || choreSaysRoom(task, rooms, home)) {
+export function placeOfLog({ rooms = [], isWholeHome }, chore, home, most) {
+  if (rooms.length === 0 || choreSaysRoom(chore, rooms, home)) {
     return ''
   }
   return isWholeHome ? WHOLE_HOME : placeText(rooms, home, most)

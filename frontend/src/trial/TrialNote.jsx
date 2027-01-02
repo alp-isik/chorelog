@@ -14,9 +14,9 @@ const PAGES_WITHOUT_NOTE = [KEEP_PAGE, '/start']
 export default function TrialNote() {
   const { user } = useAuth()
   const { pathname } = useLocation()
-  const todayKey = useToday(user?.group?.timeZone)
+  const todayKey = useToday(user?.household?.timeZone)
 
-  if (!user?.group?.trialEndsAt || PAGES_WITHOUT_NOTE.includes(pathname)) {
+  if (!user?.household?.trialEndsAt || PAGES_WITHOUT_NOTE.includes(pathname)) {
     return null
   }
 
@@ -28,7 +28,7 @@ export default function TrialNote() {
       <p className="min-w-0 py-[2px]">
         <strong>Trial with invented people</strong>
         <br />
-        Ends {trialEndText(user.group, todayKey)}
+        Ends {trialEndText(user.household, todayKey)}
       </p>
       <Link to={KEEP_PAGE} className="button-text gap-0 focus-visible:outline-on-sticky">
         Make an account

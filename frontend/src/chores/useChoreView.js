@@ -3,14 +3,14 @@
 
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
-import { useArchivedHere } from '../admin/useArchivedHere'
+import { useArchivedHere } from '../editmode/useArchivedHere'
 import { useKeptState } from '../browser/keptPlace'
 import { useShowsPoints } from '../points/pointsShown'
 import { pickedPlace } from '../rooms/roomViews'
 import { editPlaces, isFilter, isInView, isWholePart, placeParts, viewOf } from './choreViews'
 import { usePlacePick } from './usePlacePick'
 
-// tasks: the chores of the API, or undefined while they load. canPick: the row of places shows. search:
+// chores: the chores of the API, or undefined while they load. canPick: the row of places shows. search:
 // from useChoreSearch. isWide: the places stand at the side.
 //
 // Returns:
@@ -18,9 +18,9 @@ import { usePlacePick } from './usePlacePick'
 // - archivedHere: from useArchivedHere.
 // - placeRow, sideRooms: the refs of the row, and of the places at the side.
 // - goToPlace(id): picks a place, and moves the focus there.
-// - showNew(task): goes to all chores when a new one does not show in this view.
+// - showNew(chore): goes to all chores when a new one does not show in this view.
 // - forgetEditViews(): call it when edit mode goes on or off.
-export function useChoreView({ tasks, home, isEditing, canPick, search, isWide }) {
+export function useChoreView({ chores, home, isEditing, canPick, search, isWide }) {
   const showPoints = useShowsPoints()
   // Back keeps it, but a tap on the tab starts with all: a forgotten pick would hide chores.
   const [keptView, setKeptView] = useKeptState('view', 'all')
@@ -31,7 +31,7 @@ export function useChoreView({ tasks, home, isEditing, canPick, search, isWide }
   const sideRooms = useRef(null)
   // How far all chores were scrolled when a place was picked, or null.
   const allScrollY = useRef(null)
-  const archivedHere = useArchivedHere(tasks ?? [], isEditing ? keptView : 'all')
+  const archivedHere = useArchivedHere(chores ?? [], isEditing ? keptView : 'all')
   const parts = placesInRow()
   // A search looks in all chores.
   const isAnyPlace = search.isOpen && !(isEditing && isFilter(keptView))
@@ -43,8 +43,8 @@ export function useChoreView({ tasks, home, isEditing, canPick, search, isWide }
       return []
     }
     return isEditing
-      ? placeParts(archivedHere.shownTasks, home, editPlaces(showPoints))
-      : placeParts(tasks, home)
+      ? placeParts(archivedHere.shownChores, home, editPlaces(showPoints))
+      : placeParts(chores, home)
   }
 
   // A search looks in all chores, so a pick closes it, but not a filter of edit mode, which it looks
@@ -78,10 +78,10 @@ export function useChoreView({ tasks, home, isEditing, canPick, search, isWide }
     places.current.querySelector(':checked').focus({ preventScroll: true })
   }
 
-  function showNew(task) {
+  function showNew(chore) {
     // In edit mode, a room has no row for a chore of the whole home.
-    const hasNoRow = isEditing && task.roomScope === 'home' && pickedPlace(view, home) !== null
-    if (hasNoRow || !isInView(task, view, home)) {
+    const hasNoRow = isEditing && chore.roomScope === 'home' && pickedPlace(view, home) !== null
+    if (hasNoRow || !isInView(chore, view, home)) {
       setKeptView('all')
     }
   }
@@ -89,7 +89,7 @@ export function useChoreView({ tasks, home, isEditing, canPick, search, isWide }
   // "Archived" and "No points" are only in edit mode.
   function forgetEditViews() {
     archivedHere.forget()
-    setKeptView(tasks ? viewOf(keptView, placeParts(tasks, home)) : keptView)
+    setKeptView(chores ? viewOf(keptView, placeParts(chores, home)) : keptView)
   }
 
   return { view, pick, archivedHere, placeRow, sideRooms, goToPlace, showNew, forgetEditViews }

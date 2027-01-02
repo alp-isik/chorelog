@@ -11,7 +11,7 @@ import { dayBefore, dayKey } from '../time/time'
 
 const OSLO = 'Europe/Oslo'
 const STATS = '/api/stats/chores/18?period=week'
-const LOGS = '/api/tasks/18/completions'
+const LOGS = '/api/chores/18/logs'
 
 // The last days in Oslo, today last: ['2026-12-17', '2026-12-18'].
 function lastDayKeys(count) {
@@ -71,13 +71,13 @@ function dinnerStats(changes = {}) {
 function makeLog(id, user, changes = {}) {
   return {
     id,
-    task: { id: 18, name: 'Make dinner', basePoints: 2, priority: 'medium' },
+    chore: { id: 18, name: 'Make dinner', basePoints: 2, priority: 'medium' },
     option: { id: 41, label: 'Tacos', points: 2 },
     quantity: 1,
-    comment: null,
+    note: null,
     user,
     pointsEarned: 4,
-    completedAt: daysAgo(1),
+    doneAt: daysAgo(1),
     createdAt: new Date().toISOString(),
     ...changes,
   }
@@ -92,12 +92,12 @@ function setUp({
 } = {}) {
   markLogin()
   const todayKey = lastDayKeys(1)[0]
-  const ofToday = logs.filter((log) => dayKey(new Date(log.completedAt), OSLO) === todayKey)
+  const ofToday = logs.filter((log) => dayKey(new Date(log.doneAt), OSLO) === todayKey)
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
     [`GET ${STATS}`]: { body: stats },
-    [`GET ${LOGS}?period=week`]: { body: { completions: logs, next: null } },
-    [`GET ${LOGS}?period=day`]: { body: { completions: ofToday, next: null } },
+    [`GET ${LOGS}?period=week`]: { body: { logs, next: null } },
+    [`GET ${LOGS}?period=day`]: { body: { logs: ofToday, next: null } },
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -196,16 +196,16 @@ describe('a chore in a home with rooms', () => {
     1,
     { id: 1, username: 'Alp' },
     {
-      task: inHome,
+      chore: inHome,
       option: null,
       rooms,
       isWholeHome: false,
-      completedAt: new Date().toISOString(),
+      doneAt: new Date().toISOString(),
     },
   )
   const routes = {
     'GET /api/rooms': { body: houseWithFloors },
-    'GET /api/tasks': { body: { tasks: [inHome] } },
+    'GET /api/chores': { body: { chores: [inHome] } },
   }
 
   it('says the same place as the list, not its old category', async () => {
@@ -220,7 +220,7 @@ describe('a chore in a home with rooms', () => {
     setUp({
       stats: { ...stats, chore },
       logs: [log],
-      routes: { ...routes, 'GET /api/tasks': { body: { tasks: [] } } },
+      routes: { ...routes, 'GET /api/chores': { body: { chores: [] } } },
     })
 
     expect(await screen.findByText('Archived')).toBeInTheDocument()
@@ -243,8 +243,8 @@ describe('an address with no valid id', () => {
     mockApi({
       'GET /api/auth/me': { body: { user: alpInFlat } },
       'GET /api/stats/chores/abc?period=all': badId,
-      'GET /api/tasks/abc/completions?period=all': badId,
-      'GET /api/tasks/abc/completions?period=day': badId,
+      'GET /api/chores/abc/logs?period=all': badId,
+      'GET /api/chores/abc/logs?period=day': badId,
     })
     renderApp('/chores/abc')
 
@@ -260,9 +260,9 @@ describe('your own log of today', () => {
   const undo = () => screen.findByRole('button', { name: 'Undo Make dinner' })
 
   it('is on the page with Undo, and one tap takes it back', async () => {
-    const mine = makeLog(77, alp, { completedAt: now(), quantity: 2 })
+    const mine = makeLog(77, alp, { doneAt: now(), quantity: 2 })
     const { routes, fetchMock, user } = setUp({ logs: [mine] })
-    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/77'] = { body: { message: 'Log deleted.' } }
 
     const button = await undo()
     expect(screen.getByText(/^You logged Tacos 2× at \d/)).toBeInTheDocument()
@@ -276,11 +276,11 @@ describe('your own log of today', () => {
   })
 
   it('takes your last one, under a newer log of someone else', async () => {
-    const byMia = makeLog(79, { id: 2, username: 'Mia' }, { completedAt: now() })
-    const last = makeLog(78, alp, { completedAt: now(), option: { id: 40, label: 'Pasta' } })
-    const first = makeLog(77, alp, { completedAt: now() })
+    const byMia = makeLog(79, { id: 2, username: 'Mia' }, { doneAt: now() })
+    const last = makeLog(78, alp, { doneAt: now(), option: { id: 40, label: 'Pasta' } })
+    const first = makeLog(77, alp, { doneAt: now() })
     const { routes, user } = setUp({ logs: [byMia, last, first] })
-    routes['DELETE /api/completions/78'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/78'] = { body: { message: 'Log deleted.' } }
 
     await undo()
     expect(screen.getByText(/^You logged Pasta at/)).toBeInTheDocument()
@@ -290,7 +290,7 @@ describe('your own log of today', () => {
   })
 
   it('is not there for a log of an earlier day, or of someone else', async () => {
-    const byMia = makeLog(78, { id: 2, username: 'Mia' }, { completedAt: now() })
+    const byMia = makeLog(78, { id: 2, username: 'Mia' }, { doneAt: now() })
     setUp({ logs: [byMia, makeLog(77, alp)] })
 
     await sectionOf('Logs')
@@ -298,8 +298,8 @@ describe('your own log of today', () => {
   })
 
   it('goes away with the reason when it is gone already', async () => {
-    const { routes, user } = setUp({ logs: [makeLog(77, alp, { completedAt: now() })] })
-    routes['DELETE /api/completions/77'] = {
+    const { routes, user } = setUp({ logs: [makeLog(77, alp, { doneAt: now() })] })
+    routes['DELETE /api/logs/77'] = {
       status: 404,
       body: { error: 'This log is gone already.' },
     }
@@ -310,12 +310,12 @@ describe('your own log of today', () => {
   })
 
   it('shows the error when Undo fails, and can be tried again', async () => {
-    const { routes, user } = setUp({ logs: [makeLog(77, alp, { completedAt: now() })] })
-    routes['DELETE /api/completions/77'] = { status: 503, body: { error: 'Try again later.' } }
+    const { routes, user } = setUp({ logs: [makeLog(77, alp, { doneAt: now() })] })
+    routes['DELETE /api/logs/77'] = { status: 503, body: { error: 'Try again later.' } }
     await user.click(await undo())
     expect(await findMessage('alert', 'Try again later.')).toBeInTheDocument()
 
-    routes['DELETE /api/completions/77'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/77'] = { body: { message: 'Log deleted.' } }
     await user.click(await undo())
     expect(await findMessage('status', 'Removed Make dinner: Tacos')).toBeInTheDocument()
   })
@@ -504,7 +504,7 @@ describe('how often', () => {
     const { routes, user } = setUp({
       routes: {
         'GET /api/stats/chores/18?period=month': failed,
-        [`GET ${LOGS}?period=month`]: { body: { completions: [], next: null } },
+        [`GET ${LOGS}?period=month`]: { body: { logs: [], next: null } },
       },
     })
 
@@ -535,14 +535,12 @@ describe('how often', () => {
     })
     const mine = { id: 1, username: 'Alp' }
     const { user } = setUp({
-      logs: [makeLog(2, mine, { completedAt: new Date().toISOString() })],
+      logs: [makeLog(2, mine, { doneAt: new Date().toISOString() })],
       routes: {
         'GET /api/stats/chores/18?period=all': { body: all },
         [`GET ${LOGS}?period=all`]: {
           body: {
-            completions: [
-              makeLog(1, mine, { completedAt: daysAgo(41), option: { id: 40, label: 'Pasta' } }),
-            ],
+            logs: [makeLog(1, mine, { doneAt: daysAgo(41), option: { id: 40, label: 'Pasta' } })],
             next: null,
           },
         },
@@ -586,7 +584,7 @@ describe('how often', () => {
         path: `/history/chores/18?period=range&from=${day}&to=2026-12-20`,
         routes: {
           [`GET /api/stats/chores/18?${week}`]: { body: dinnerStats({ period: 'range' }) },
-          [`GET ${LOGS}?${week}`]: { body: { completions: [], next: null } },
+          [`GET ${LOGS}?${week}`]: { body: { logs: [], next: null } },
         },
       })
 
@@ -627,7 +625,7 @@ describe('how often', () => {
 describe('the logs of the chore', () => {
   it('shows the day, person, option, amount, points and note, without the chore name', async () => {
     const mia = { id: 2, username: 'Mia' }
-    const log = makeLog(1, mia, { quantity: 3, pointsEarned: 12, comment: 'With salsa' })
+    const log = makeLog(1, mia, { quantity: 3, pointsEarned: 12, note: 'With salsa' })
     setUp({ logs: [log] })
 
     const section = await sectionOf('Logs')
@@ -646,8 +644,8 @@ describe('the logs of the chore', () => {
   it('shows no name for a log without a pick, and no time for a log of an earlier day', async () => {
     const mia = { id: 2, username: 'Mia' }
     // Noon in Oslo: only the day is known. The 2nd log has a real time.
-    const dayOnly = { option: null, completedAt: '2026-03-04T11:00:00.000Z' }
-    const withTime = { option: null, completedAt: '2026-03-04T10:30:00.000Z' }
+    const dayOnly = { option: null, doneAt: '2026-03-04T11:00:00.000Z' }
+    const withTime = { option: null, doneAt: '2026-03-04T10:30:00.000Z' }
     setUp({ logs: [makeLog(2, mia, dayOnly), makeLog(1, mia, withTime)] })
 
     const rows = within(await sectionOf('Logs')).findAllByRole('listitem')
@@ -659,7 +657,7 @@ describe('the logs of the chore', () => {
 
   it('has the same pencil by its logs, and a remove loads the numbers again', async () => {
     const { routes, fetchMock, user } = setUp({ logs: [makeLog(1, { id: 1, username: 'Alp' })] })
-    routes['DELETE /api/completions/1'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/1'] = { body: { message: 'Log deleted.' } }
 
     expect(screen.queryByRole('button', { name: /^Change/ })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
@@ -674,13 +672,13 @@ describe('the logs of the chore', () => {
 
   // This month has the log of 10 days ago, which this week does not have. Its numbers do not load.
   async function openMonthWithoutNumbers() {
-    const old = makeLog(1, { id: 1, username: 'Alp' }, { completedAt: daysAgo(10) })
+    const old = makeLog(1, { id: 1, username: 'Alp' }, { doneAt: daysAgo(10) })
     const month = `GET ${LOGS}?period=month`
     const { routes, user } = setUp({
       stats: dinnerStats({ since: daysAgo(3) }),
       routes: {
         'GET /api/stats/chores/18?period=month': { status: 500, body: { error: 'No numbers.' } },
-        [month]: { body: { completions: [old], next: null } },
+        [month]: { body: { logs: [old], next: null } },
       },
     })
     const period = await screen.findByRole('combobox', { name: 'Show history for' })
@@ -690,9 +688,9 @@ describe('the logs of the chore', () => {
     await user.click(screen.getByRole('button', { name: /^Change Make dinner.* by Alp/ }))
 
     async function moveTo(day, logsAfter) {
-      const completedAt = `${day}T11:00:00.000Z`
-      routes['PATCH /api/completions/1'] = { body: { completion: { ...old, completedAt } } }
-      routes[month] = { body: { completions: logsAfter({ ...old, completedAt }), next: null } }
+      const doneAt = `${day}T11:00:00.000Z`
+      routes['PATCH /api/logs/1'] = { body: { log: { ...old, doneAt } } }
+      routes[month] = { body: { logs: logsAfter({ ...old, doneAt }), next: null } }
       await user.click(screen.getByRole('radio', { name: 'Pick a day' }))
       fireEvent.change(screen.getByLabelText('Day'), { target: { value: day } })
       await user.click(screen.getByRole('button', { name: 'Save' }))

@@ -1,4 +1,4 @@
-// The household with its people, from /group: what useFetch gives, and reloadWithUser. An owner can
+// The household with its people, from /household: what useFetch gives, and reloadWithUser. An owner can
 // change your role while your app is open. When the people say another role than the app holds, the
 // user is loaded again, so the whole app follows.
 
@@ -8,8 +8,8 @@ import { useAuth } from '../auth/useAuth'
 
 export function useHousehold() {
   const { user, refreshUser } = useAuth()
-  const household = useFetch('/group')
-  const members = household.data?.group.members
+  const household = useFetch('/household')
+  const members = household.data?.household.members
 
   const checkMyRole = useEffectEvent(() => {
     const me = members?.find((member) => member.id === user.id)

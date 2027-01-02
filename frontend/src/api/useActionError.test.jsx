@@ -16,7 +16,7 @@ function makeChore(id, name) {
     basePoints: 2,
     priority: 'low',
     hasOptions: false,
-    requiresComment: false,
+    requiresNote: false,
     category: null,
     options: [],
   }
@@ -25,15 +25,15 @@ function makeChore(id, name) {
 const offline = () => {
   throw new TypeError('Failed to fetch')
 }
-const logged = (task) => ({
+const logged = (chore) => ({
   status: 201,
   body: {
-    completion: {
+    log: {
       id: 99,
-      task,
+      chore,
       option: null,
       pointsEarned: 2,
-      completedAt: new Date().toISOString(),
+      doneAt: new Date().toISOString(),
     },
   },
 })
@@ -44,10 +44,10 @@ async function openChores(logDishes) {
   markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks: [dishes, vacuum] } },
-    'POST /api/tasks/10/complete': logDishes,
-    'POST /api/tasks/12/complete': logged(vacuum),
-    'DELETE /api/completions/99': offline,
+    'GET /api/chores': { body: { chores: [dishes, vacuum] } },
+    'POST /api/chores/10/logs': logDishes,
+    'POST /api/chores/12/logs': logged(vacuum),
+    'DELETE /api/logs/99': offline,
   })
   renderApp('/')
   const user = userEvent.setup()

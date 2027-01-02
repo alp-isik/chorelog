@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { keepPlaces, usualChores, usualForPerson } from './usualChores'
 
-function logAt(completedAt, task, quantity = 1) {
-  return { completedAt, task, quantity }
+function logAt(doneAt, chore, quantity = 1) {
+  return { doneAt, chore, quantity }
 }
 
 describe('usualChores', () => {
@@ -13,8 +13,8 @@ describe('usualChores', () => {
     const bins = { id: 2, name: 'Bins' }
     const laundry = { id: 3, name: 'Laundry' }
     const cooking = { id: 4, name: 'Cooking' }
-    const logs = [dishes, laundry, dishes, cooking, laundry, dishes, bins, cooking].map((task) =>
-      logAt('2026-12-08T08:00:00Z', task),
+    const logs = [dishes, laundry, dishes, cooking, laundry, dishes, bins, cooking].map((chore) =>
+      logAt('2026-12-08T08:00:00Z', chore),
     )
     // Bins twice, but once 31 days before 9 December: too long ago.
     logs.push(logAt('2026-11-08T08:00:00Z', bins))

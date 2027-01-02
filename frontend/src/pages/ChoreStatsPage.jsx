@@ -35,18 +35,18 @@ import '../stats/stats-wide.css'
 
 export default function ChoreStatsPage() {
   const { user } = useAuth()
-  const { timeZone } = user.group
+  const { timeZone } = user.household
   const todayKey = useToday(timeZone)
   const { id } = useParams()
   const { state, pathname } = useLocation()
   const period = usePeriod(timeZone)
   const stats = useFetch(`/stats/chores/${id}?${period.query}`)
-  const logs = useLogPages(`/tasks/${id}/completions?${period.query}`)
+  const logs = useLogPages(`/chores/${id}/logs?${period.query}`)
   // For your own log, which stays at the top in each period.
-  const logsToday = useLogPages(`/tasks/${id}/completions?period=day`)
-  // Its place in a home with rooms: the numbers have only its group from before them.
+  const logsToday = useLogPages(`/chores/${id}/logs?period=day`)
+  // Its place in a home with rooms: the numbers have only its category from before them.
   const home = useHome()
-  const tasks = useFetch(home.rooms.length > 0 ? '/tasks' : null)
+  const chores = useFetch(home.rooms.length > 0 ? '/chores' : null)
   const logsHeading = useRef(null)
   const [editOn, setEditOn] = useState(false)
   const canEdit = hasPencil(logs, user)
@@ -58,7 +58,7 @@ export default function ChoreStatsPage() {
   const heading = usePageTitle(name)
   // Newest first, so this is your last one.
   const myLog = logsToday.logs.find(
-    (log) => log.user.id === user.id && dayKey(new Date(log.completedAt), timeZone) === todayKey,
+    (log) => log.user.id === user.id && dayKey(new Date(log.doneAt), timeZone) === todayKey,
   )
 
   // After a remove in the list, or a new log.
@@ -94,7 +94,7 @@ export default function ChoreStatsPage() {
           // The logs of another period start without an error or an open question.
           key={period.query}
           pages={logs}
-          holds={(log) => !pickedDays || isInPeriod(log.completedAt, pickedDays)}
+          holds={(log) => !pickedDays || isInPeriod(log.doneAt, pickedDays)}
           user={user}
           members={members}
           heading={logsHeading}
@@ -130,14 +130,15 @@ export default function ChoreStatsPage() {
     }
     // All at once: a late one would push the page down. changing: a log was saved since the last
     // visit, and it can bring the line with Undo.
-    const placeLoading = home.isLoading || tasks.loading
+    const placeLoading = home.isLoading || chores.loading
     if (stats.loading || logs.loading || logsToday.loading || logsToday.changing || placeLoading) {
       return <p className="mt-group text-muted">Loading…</p>
     }
     const { chore, people } = stats.data
     // Not in the list any more, when it is archived: a log has the chore too.
-    const task = tasks.data?.tasks.find((one) => one.id === chore.id) ?? logs.logs[0]?.task
-    const place = task && placeOfChore(task, home)
+    const listedChore =
+      chores.data?.chores.find((one) => one.id === chore.id) ?? logs.logs[0]?.chore
+    const place = listedChore && placeOfChore(listedChore, home)
     const members = people.filter((person) => person.isMember)
     const everLogged = people.some((person) => person.lastLoggedAt !== null)
 

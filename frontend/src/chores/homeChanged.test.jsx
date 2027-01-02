@@ -13,14 +13,14 @@ const homeWithGarden = { ...flatHome, rooms: [...flatHome.rooms, garden] }
 const GONE = 'That room is not in this home any more.'
 const MOVED = 'This chore is not done in "Garden".'
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 2,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
   roomScope: 'none',
@@ -30,15 +30,15 @@ const chore = (id, name, fields) => ({
   lastByRoom: [],
   ...fields,
 })
-const weed = chore(10, 'Weed', { roomScope: 'room', roomId: 8 })
-const water = chore(11, 'Water', { roomScope: 'room', roomId: 8 })
+const weed = makeChore(10, 'Weed', { roomScope: 'room', roomId: 8 })
+const water = makeChore(11, 'Water', { roomScope: 'room', roomId: 8 })
 const inKitchen = { roomScope: 'kind', roomKind: 'kitchen', roomId: null }
 
-async function openGarden(tasks = [weed, water]) {
+async function openGarden(chores = [weed, water]) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: homeWithGarden },
   }
   const fetchMock = mockApi(routes)
@@ -57,7 +57,7 @@ describe('one tap', () => {
   it('says at the top why it was refused when the room is gone, and the focus moves on', async () => {
     const { routes, user } = await openGarden()
     routes['GET /api/rooms'] = { body: flatHome }
-    routes['POST /api/tasks/10/complete'] = refuse(GONE)
+    routes['POST /api/chores/10/logs'] = refuse(GONE)
     await user.click(screen.getByRole('button', { name: 'Log Weed' }))
 
     await waitFor(() => expect(screen.getByRole('radio', { name: 'All' })).toBeChecked())
@@ -68,8 +68,8 @@ describe('one tap', () => {
 
   it('says it at the top when only this chore moved to another room', async () => {
     const { routes, user } = await openGarden()
-    routes['GET /api/tasks'] = { body: { tasks: [{ ...weed, ...inKitchen }, water] } }
-    routes['POST /api/tasks/10/complete'] = refuse(MOVED)
+    routes['GET /api/chores'] = { body: { chores: [{ ...weed, ...inKitchen }, water] } }
+    routes['POST /api/chores/10/logs'] = refuse(MOVED)
     await user.click(screen.getByRole('button', { name: 'Log Weed' }))
 
     await findMessage('alert', `Could not log Weed. ${MOVED}`)
@@ -80,15 +80,15 @@ describe('one tap', () => {
   it('says it under the chore when its row stays, and not again when the person goes on', async () => {
     const { routes, user } = await openGarden()
     // Read from JSON each time, the same list is a new one.
-    const tasks = vi.fn(() => ({ body: structuredClone({ tasks: [weed, water] }) }))
-    const rooms = vi.fn(() => ({ body: structuredClone(homeWithGarden) }))
-    routes['GET /api/tasks'] = tasks
-    routes['GET /api/rooms'] = rooms
-    routes['POST /api/tasks/10/complete'] = refuse(MOVED)
+    const choresAnswer = vi.fn(() => ({ body: structuredClone({ chores: [weed, water] }) }))
+    const roomsAnswer = vi.fn(() => ({ body: structuredClone(homeWithGarden) }))
+    routes['GET /api/chores'] = choresAnswer
+    routes['GET /api/rooms'] = roomsAnswer
+    routes['POST /api/chores/10/logs'] = refuse(MOVED)
     await user.click(screen.getByRole('button', { name: 'Log Weed' }))
     await findMessage('alert', MOVED)
-    await waitFor(() => expect(tasks).toHaveBeenCalled())
-    await waitFor(() => expect(rooms).toHaveBeenCalled())
+    await waitFor(() => expect(choresAnswer).toHaveBeenCalled())
+    await waitFor(() => expect(roomsAnswer).toHaveBeenCalled())
     expect(alerts('Could not log')).toHaveLength(0)
 
     await user.click(screen.getByRole('radio', { name: 'Kitchen' }))
@@ -98,32 +98,34 @@ describe('one tap', () => {
 
 describe('the log sheet', () => {
   it('stays with the note and the reason when the chore moved, and logs with a second tap', async () => {
-    const needsNote = { ...weed, requiresComment: true }
+    const needsNote = { ...weed, requiresNote: true }
     const { routes, fetchMock, user } = await openGarden([needsNote, water])
     await user.click(screen.getByRole('button', { name: 'Log Weed' }))
     await user.type(screen.getByLabelText(/^Note/), 'Behind the shed')
-    const tasks = vi.fn(() => ({ body: { tasks: [{ ...needsNote, ...inKitchen }, water] } }))
-    routes['GET /api/tasks'] = tasks
-    routes['POST /api/tasks/10/complete'] = refuse(MOVED)
+    const choresAnswer = vi.fn(() => ({
+      body: { chores: [{ ...needsNote, ...inKitchen }, water] },
+    }))
+    routes['GET /api/chores'] = choresAnswer
+    routes['POST /api/chores/10/logs'] = refuse(MOVED)
     await user.click(screen.getByRole('button', { name: /^Log it/ }))
 
     await findMessage('alert', MOVED)
-    await waitFor(() => expect(tasks).toHaveBeenCalled())
+    await waitFor(() => expect(choresAnswer).toHaveBeenCalled())
     const sheet = screen.getByRole('dialog')
     expect(within(sheet).getByLabelText(/^Note/)).toHaveValue('Behind the shed')
     expect(alerts(MOVED)).toHaveLength(1)
 
-    routes['POST /api/tasks/10/complete'] = {
+    routes['POST /api/chores/10/logs'] = {
       status: 201,
       body: {
-        completion: {
+        log: {
           id: 50,
-          task: { ...needsNote, ...inKitchen },
+          chore: { ...needsNote, ...inKitchen },
           user: { id: 1, username: 'Alp', color: 'blue' },
           option: null,
           quantity: 1,
-          comment: 'Behind the shed',
-          completedAt: new Date().toISOString(),
+          note: 'Behind the shed',
+          doneAt: new Date().toISOString(),
           createdAt: new Date().toISOString(),
           rooms: [{ id: 1, name: 'Kitchen', floorName: null }],
           pointsEarned: 2,
@@ -136,9 +138,7 @@ describe('the log sheet', () => {
     vi.spyOn(Date, 'now').mockImplementation(() => later)
     await user.click(within(sheet).getByRole('button', { name: /^Log it/ }))
     await findMessage('status', 'Logged Weed')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')[1].comment).toBe(
-      'Behind the shed',
-    )
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')[1].note).toBe('Behind the shed')
     // The row is in another room now, so the focus moves on.
     await waitFor(() => expect(chores()).toHaveFocus())
   })

@@ -39,11 +39,11 @@ export default function RemovePicked({ picked, user, busy, onBusy, onRemoved }) 
     onBusy(true)
     try {
       const body = { ids: picked.map((log) => log.id) }
-      await apiRequest('/completions/remove', { method: 'POST', body })
+      await apiRequest('/logs/remove', { method: 'POST', body })
       onRemoved(picked)
     } catch (removeError) {
       setError(actionError(removeError))
-      const what = picked.length === 1 ? picked[0].task.name : `${picked.length} logs`
+      const what = picked.length === 1 ? picked[0].chore.name : `${picked.length} logs`
       tellIfGone(`Could not remove ${what}.`, removeError)
     }
     onBusy(false)

@@ -18,11 +18,11 @@ function newBody({ option, details, rooms }, timeZone) {
 
 // The body that makes the log what the wish says. A log of today keeps its time: null means now.
 function changeBody({ option, details }, log, timeZone) {
-  const body = detailsBody({ ...details, loggedAt: log.completedAt }, timeZone)
+  const body = detailsBody({ ...details, loggedAt: log.doneAt }, timeZone)
   return {
     quantity: body.quantity,
-    comment: body.comment ?? null,
-    completedAt: body.completedAt ?? null,
+    note: body.note ?? null,
+    doneAt: body.doneAt ?? null,
     selectedOptionId: option?.id ?? null,
   }
 }
@@ -61,8 +61,8 @@ export function useKindLog({ timeZone, onLog, onChangeLog, onDone }) {
     const answer = await onLog(newBody(wish, timeZone), { staysOpen: true })
     // The try before this one was saved after all, as it was then.
     if (answer?.isOlderTry) {
-      change({ log: answer.completion })
-      return onChangeLog(answer.completion, changeBody(wish, answer.completion, timeZone))
+      change({ log: answer.log })
+      return onChangeLog(answer.log, changeBody(wish, answer.log, timeZone))
     }
     return answer
   }
@@ -79,10 +79,10 @@ export function useKindLog({ timeZone, onLog, onChangeLog, onDone }) {
       sent = now.current.wish
       answer = await send(sent)
       if (answer) {
-        change({ log: answer.isGone ? null : answer.completion })
+        change({ log: answer.isGone ? null : answer.log })
       }
     } while (sent !== now.current.wish)
-    const isSaved = Boolean(answer?.completion)
+    const isSaved = Boolean(answer?.log)
     change({ isSaving: false, hasFailed: !isSaved })
     if (isSaved && sent.isLast && isOpen.current) {
       onDone()

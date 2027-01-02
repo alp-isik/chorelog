@@ -12,16 +12,16 @@ const DAY = 24 * 60 * 60 * 1000
 const daysAgo = (days) => new Date(Date.now() - days * DAY).toISOString()
 const DOWNSTAIRS = [1, 2, 3, 4]
 const ALL = [1, 2, 3, 4, 5, 6, 7]
-const POST = '/api/tasks/10/complete'
+const POST = '/api/chores/10/logs'
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 2,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
   roomScope: 'none',
@@ -31,9 +31,9 @@ const chore = (id, name, fields) => ({
   lastByRoom: [],
   ...fields,
 })
-const vacuum = chore(10, 'Vacuum', { roomScope: 'home', basePoints: 4, roomPoints: 1 })
-const lamp = chore(17, 'Fix a lamp')
-const car = chore(18, 'Wash the car')
+const vacuum = makeChore(10, 'Vacuum', { roomScope: 'home', basePoints: 4, roomPoints: 1 })
+const lamp = makeChore(17, 'Fix a lamp')
+const car = makeChore(18, 'Wash the car')
 
 const people = { 1: 'Alp', 2: 'Linn' }
 const roomsOf = (ids) =>
@@ -45,12 +45,12 @@ const roomsOf = (ids) =>
       floorName: houseWithFloors.floors.find((floor) => floor.id === floorId).name,
     }))
 
-function logOf(task, days, roomIds = [], userId = 1) {
+function logOf(chore, days, roomIds = [], userId = 1) {
   return {
-    id: task.id * 1000 + days * 10 + userId,
-    task,
+    id: chore.id * 1000 + days * 10 + userId,
+    chore,
     user: { id: userId, username: people[userId], color: 'blue' },
-    completedAt: daysAgo(days),
+    doneAt: daysAgo(days),
     quantity: 1,
     rooms: roomsOf(roomIds),
     isWholeHome: roomIds.length === ALL.length,
@@ -61,28 +61,28 @@ const others = [1, 2].flatMap((days) => [logOf(lamp, days), logOf(car, days)])
 const vacuumed = (...lists) => lists.map((roomIds, index) => logOf(vacuum, index + 1, roomIds))
 
 function answerTo(body) {
-  const { roomIds = ALL, completedAt = new Date().toISOString() } = JSON.parse(body)
-  const completion = {
+  const { roomIds = ALL, doneAt = new Date().toISOString() } = JSON.parse(body)
+  const log = {
     ...logOf(vacuum, 0, roomIds),
     id: 50,
     option: null,
-    comment: null,
-    completedAt,
+    note: null,
+    doneAt,
     createdAt: new Date().toISOString(),
     pointsEarned: roomIds.length,
   }
-  return { status: 201, body: { completion, sameDay: null } }
+  return { status: 201, body: { log, sameDay: null } }
 }
 
-function setUp({ logs, tasks = [vacuum, lamp, car], more = {} } = {}) {
+function setUp({ logs, chores = [vacuum, lamp, car], more = {} } = {}) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: houseWithFloors },
-    'GET /api/completions?days=30': { body: { completions: [...logs, ...others] } },
+    'GET /api/logs?days=30': { body: { logs: [...logs, ...others] } },
     [`POST ${POST}`]: ({ body }) => answerTo(body),
-    'DELETE /api/completions/50': { status: 204, body: null },
+    'DELETE /api/logs/50': { status: 204, body: null },
     ...more,
   }
   const fetchMock = mockApi(routes)
@@ -130,7 +130,7 @@ describe('a chore of the whole home in "Your usual"', () => {
     const ofLinn = [1, 2, 3].map((days) => logOf(vacuum, days, DOWNSTAIRS, 2))
     setUp({
       logs: ofLinn,
-      more: { 'GET /api/completions?days=30': { body: { completions: ofLinn } } },
+      more: { 'GET /api/logs?days=30': { body: { logs: ofLinn } } },
     })
     expect(await usualVacuum('Usual at home')).toHaveTextContent(/^Vacuum 7 pts, 7 rooms$/)
   })
@@ -148,7 +148,7 @@ describe('a chore of the whole home in "Your usual"', () => {
   it('says who did these rooms today, and how many of them', async () => {
     const lastIn = (roomId, userId = 1) => ({
       roomId,
-      completedAt: new Date().toISOString(),
+      doneAt: new Date().toISOString(),
       userId,
       username: people[userId],
       others: [],
@@ -156,11 +156,11 @@ describe('a chore of the whole home in "Your usual"', () => {
     const logs = vacuumed(DOWNSTAIRS, ALL)
     setUp({
       logs,
-      tasks: [{ ...vacuum, lastByRoom: DOWNSTAIRS.map((id) => lastIn(id)) }, lamp, car],
+      chores: [{ ...vacuum, lastByRoom: DOWNSTAIRS.map((id) => lastIn(id)) }, lamp, car],
     })
     expect(await usualVacuum()).toHaveTextContent(/, done today by You/)
     cleanup()
-    setUp({ logs, tasks: [{ ...vacuum, lastByRoom: [lastIn(1, 2), lastIn(6, 2)] }, lamp, car] })
+    setUp({ logs, chores: [{ ...vacuum, lastByRoom: [lastIn(1, 2), lastIn(6, 2)] }, lamp, car] })
     expect(await usualVacuum()).toHaveTextContent(/1 of 4 rooms today$/)
   })
 
@@ -168,8 +168,8 @@ describe('a chore of the whole home in "Your usual"', () => {
     const { routes, user } = setUp({ logs: vacuumed(DOWNSTAIRS, ALL) })
     await user.click((await usual()).getByRole('button', { name: 'Log Vacuum: Downstairs' }))
     const undo = await (await usual()).findByRole('button', { name: 'Undo Vacuum: Downstairs' })
-    routes['GET /api/completions?days=30'] = {
-      body: { completions: [logOf(vacuum, 0, [5]), ...others] },
+    routes['GET /api/logs?days=30'] = {
+      body: { logs: [logOf(vacuum, 0, [5]), ...others] },
     }
     await user.click(undo)
     await findMessage('status', 'Removed Vacuum: Downstairs, -4 pts')

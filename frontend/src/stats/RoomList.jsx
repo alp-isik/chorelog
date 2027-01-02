@@ -12,11 +12,11 @@ function lastText(last, { user, livesAlone }) {
   }
   const isYou = last.userId === user.id
   const by = isYou && livesAlone ? '' : ` by ${isYou ? 'you' : last.username}`
-  const { timeZone } = user.group
-  const day = daysAgoText(last.completedAt, timeZone)
+  const { timeZone } = user.household
+  const day = daysAgoText(last.doneAt, timeZone)
   const when =
-    day === 'today' ? makeTimeFormat(undefined, timeZone).format(new Date(last.completedAt)) : day
-  return `${last.taskName}${by}, ${when}`
+    day === 'today' ? makeTimeFormat(undefined, timeZone).format(new Date(last.doneAt)) : day
+  return `${last.choreName}${by}, ${when}`
 }
 
 // rooms: from GET /rooms/stats. floorName: null in a home with one floor.

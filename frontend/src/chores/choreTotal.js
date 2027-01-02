@@ -1,6 +1,6 @@
 // What a chore gives with the points that are typed so far, in words, for the forms of a chore and of a
 // name on its list: "Each log gives 3 × 2 = 6 pts."
-// values: of the form (admin/choreInput.js). options: the list to pick from, with points as text or a
+// values: of the form (editmode/choreInput.js). options: the list to pick from, with points as text or a
 // number, or null for no list. home: what useHome returns.
 
 import { roomKindName } from '../rooms/kindName'

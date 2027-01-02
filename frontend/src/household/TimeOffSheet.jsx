@@ -33,7 +33,7 @@ export default function TimeOffSheet({ daysOff, onClose }) {
   const showsPoints = useShowsPoints()
   const { error, setError, saving, save } = useSave()
   const isGone = useIsGone()
-  const todayKey = today(user.group.timeZone)
+  const todayKey = today(user.household.timeZone)
   // The days that the person tapped: { id, from, to }. No id: new ones. null: no tap yet.
   const [picked, setPicked] = useState(null)
   // Goes up when the calendar must start again, on the month of the picked days.

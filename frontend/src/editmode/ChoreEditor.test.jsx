@@ -1,4 +1,4 @@
-// Edit mode on Chores: who sees it, the edit rows, the groups and the rooms, the row of choices
+// Edit mode on Chores: who sees it, the edit rows, the categories and the rooms, the row of choices
 // and the archived chores, through the whole app with a fake API.
 
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -24,7 +24,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   membersAddOptions: false,
   category: kitchen,
   options: [],
@@ -55,16 +55,16 @@ const oldChore = {
   basePoints: 10,
   priority: 'low',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   options: [],
 }
 
-function setUp({ user = admin, path = '/', tasks = [dishes], archived = [oldChore] } = {}) {
+function setUp({ user = admin, path = '/', chores = [dishes], archived = [oldChore] } = {}) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/tasks': { body: { tasks } },
-    'GET /api/tasks/archived': { body: { tasks: archived } },
+    'GET /api/chores': { body: { chores } },
+    'GET /api/chores/archived': { body: { chores: archived } },
     'GET /api/categories': { body: { categories: [garden, kitchen] } },
   }
   const fetchMock = mockApi(routes)
@@ -74,15 +74,15 @@ function setUp({ user = admin, path = '/', tasks = [dishes], archived = [oldChor
 
 describe('"Delete this chore"', () => {
   it('deletes one that nobody ever logged, after a question', async () => {
-    const { routes, fetchMock, user } = setUp({ tasks: [dishes, walk] })
-    routes['DELETE /api/tasks/11'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+    const { routes, fetchMock, user } = setUp({ chores: [dishes, walk] })
+    routes['DELETE /api/chores/11'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [dishes] } }
       return { body: { message: 'Deleted.' } }
     }
     await startEditing(user)
     await user.click(await screen.findByRole('button', { name: 'Edit Walk' }))
     await user.click(await screen.findByRole('button', { name: 'Delete this chore' }))
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/11')).toEqual([])
+    expect(sentBodies(fetchMock, 'DELETE', '/api/chores/11')).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Delete chore' }))
 
     expect(await findMessage('status', 'Deleted Walk.')).toBeInTheDocument()
@@ -92,9 +92,9 @@ describe('"Delete this chore"', () => {
   })
 
   it('says why when somebody logged it meanwhile', async () => {
-    const { routes, user } = setUp({ tasks: [walk] })
-    routes['DELETE /api/tasks/11'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [{ ...walk, lastLoggedAt: NOW }] } }
+    const { routes, user } = setUp({ chores: [walk] })
+    routes['DELETE /api/chores/11'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [{ ...walk, lastLoggedAt: NOW }] } }
       return { status: 400, body: { error: 'This chore has logs.' } }
     }
     await startEditing(user)
@@ -141,7 +141,7 @@ describe('who can edit the list', () => {
     expect(await screen.findByRole('button', { name: 'Log Dishes' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit list' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks/archived')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'GET', '/api/chores/archived')).toHaveLength(0)
   })
 
   it('sends a member who opens the address of the edit list to the chores', async () => {
@@ -218,7 +218,7 @@ describe('a reload after the address of the edit list', () => {
     markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: admin } },
-      'GET /api/tasks': { body: { tasks: [dishes] } },
+      'GET /api/chores': { body: { chores: [dishes] } },
       'GET /api/categories': { body: { categories: [kitchen] } },
     })
     window.history.replaceState(null, '', '/admin')
@@ -234,7 +234,7 @@ describe('a reload after the address of the edit list', () => {
 
 describe('the list in edit mode', () => {
   it('shows every category, also an empty one, each with "Add a chore"', async () => {
-    const { user } = setUp({ tasks: [dishes, walk] })
+    const { user } = setUp({ chores: [dishes, walk] })
     await startEditing(user)
 
     const headings = await screen.findAllByRole('heading', { level: 2 })
@@ -257,7 +257,7 @@ describe('the list in edit mode', () => {
 
   it('archives a chore at once and says where it went', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['PATCH /api/tasks/10/archive'] = { body: { task: dishes } }
+    routes['PATCH /api/chores/10/archive'] = { body: { chore: dishes } }
     await startEditing(user)
 
     await user.click(await screen.findByRole('button', { name: 'Archive Dishes' }))
@@ -268,19 +268,19 @@ describe('the list in edit mode', () => {
         'Archived Dishes. To find it later, tap the pencil, then Archived.',
       ),
     ).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/archive')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/chores')).toHaveLength(2)
   })
 
   it('keeps an archived chore in its place, with the way back', async () => {
-    const { routes, fetchMock, user } = setUp({ tasks: [dishes, vacuum] })
-    routes['PATCH /api/tasks/10/archive'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
-      return { body: { task: dishes } }
+    const { routes, fetchMock, user } = setUp({ chores: [dishes, vacuum] })
+    routes['PATCH /api/chores/10/archive'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [vacuum] } }
+      return { body: { chore: dishes } }
     }
-    routes['PATCH /api/tasks/10/reactivate'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [dishes, vacuum] } }
-      return { body: { task: dishes } }
+    routes['PATCH /api/chores/10/reactivate'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [dishes, vacuum] } }
+      return { body: { chore: dishes } }
     }
     const names = () =>
       screen
@@ -296,17 +296,17 @@ describe('the list in edit mode', () => {
 
     await user.click(back)
     expect(await findMessage('status', 'Brought back Dishes.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/reactivate')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/reactivate')).toHaveLength(1)
     await waitFor(() => expect(names()).toEqual(['Archive Dishes', 'Archive Vacuum']))
   })
 
   it('takes an archived chore away when "Bring back" finds that it was deleted for good', async () => {
-    const { routes, user } = setUp({ tasks: [dishes, vacuum] })
-    routes['PATCH /api/tasks/10/archive'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
-      return { body: { task: dishes } }
+    const { routes, user } = setUp({ chores: [dishes, vacuum] })
+    routes['PATCH /api/chores/10/archive'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [vacuum] } }
+      return { body: { chore: dishes } }
     }
-    routes['PATCH /api/tasks/10/reactivate'] = {
+    routes['PATCH /api/chores/10/reactivate'] = {
       status: 404,
       body: { error: 'This chore is gone already.' },
     }
@@ -322,13 +322,13 @@ describe('the list in edit mode', () => {
   it('says nothing is wrong when a slow archive works after the person left the page', async () => {
     const { routes, fetchMock, user } = setUp()
     let answer
-    routes['PATCH /api/tasks/10/archive'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/chores/10/archive'] = () => new Promise((resolve) => (answer = resolve))
     await startEditing(user)
     await user.click(await screen.findByRole('button', { name: 'Archive Dishes' }))
     await user.click(screen.getByRole('link', { name: 'People' }))
     await screen.findByRole('heading', { level: 1, name: 'People' })
 
-    await act(async () => answer({ body: { task: dishes } }))
+    await act(async () => answer({ body: { chore: dishes } }))
 
     expect(
       await findMessage(
@@ -337,12 +337,12 @@ describe('the list in edit mode', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Could not archive/)).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/archive')).toHaveLength(1)
   })
 
   it('shows the error of a failed archive in the row of the chore', async () => {
-    const { routes, user } = setUp({ tasks: [dishes, walk] })
-    routes['PATCH /api/tasks/11/archive'] = {
+    const { routes, user } = setUp({ chores: [dishes, walk] })
+    routes['PATCH /api/chores/11/archive'] = {
       status: 503,
       body: { error: 'The database is down.' },
     }
@@ -356,9 +356,9 @@ describe('the list in edit mode', () => {
   })
 
   it('says it when the chore is gone already, and loads the list again', async () => {
-    const { routes, user } = setUp({ tasks: [dishes, walk] })
-    routes['PATCH /api/tasks/11/archive'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+    const { routes, user } = setUp({ chores: [dishes, walk] })
+    routes['PATCH /api/chores/11/archive'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [dishes] } }
       return { status: 404, body: { error: 'This chore is gone already.' } }
     }
     await startEditing(user)
@@ -371,7 +371,7 @@ describe('the list in edit mode', () => {
   })
 
   it('searches chores in edit mode too', async () => {
-    const { user } = setUp({ tasks: [dishes, walk] })
+    const { user } = setUp({ chores: [dishes, walk] })
     await startEditing(user)
 
     await user.type(await openSearch(user), 'wal')
@@ -383,7 +383,7 @@ describe('the list in edit mode', () => {
   })
 
   it('shows what is close to a search over the button to add it', async () => {
-    const { user } = setUp({ tasks: [dishes, walk] })
+    const { user } = setUp({ chores: [dishes, walk] })
     await startEditing(user)
 
     await user.type(await openSearch(user), 'long walk')
@@ -411,7 +411,7 @@ describe('the list in edit mode', () => {
 
 describe('the row of places in edit mode', () => {
   it('is not there in a household with no chores, and the list says that it is empty', async () => {
-    const { user } = setUp({ tasks: [], archived: [] })
+    const { user } = setUp({ chores: [], archived: [] })
     await startEditing(user)
 
     expect(await screen.findByText('No chores yet.')).toBeInTheDocument()
@@ -419,10 +419,10 @@ describe('the row of places in edit mode', () => {
   })
 
   it('stays when the last chore is archived, as "Archived" is the way to it', async () => {
-    const { user, routes } = setUp({ tasks: [dishes] })
+    const { user, routes } = setUp({ chores: [dishes] })
     await startEditing(user)
-    routes['PATCH /api/tasks/10/archive'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [] } }
+    routes['PATCH /api/chores/10/archive'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [] } }
       return { body: {} }
     }
 
@@ -434,7 +434,7 @@ describe('the row of places in edit mode', () => {
   })
 
   it('is there with the ones of edit mode when all chores are archived', async () => {
-    const { user } = setUp({ tasks: [], archived: [oldChore] })
+    const { user } = setUp({ chores: [], archived: [oldChore] })
     await startEditing(user)
 
     await screen.findByRole('group', { name: 'Show chores' })
@@ -447,7 +447,7 @@ describe('the row of places in edit mode', () => {
   })
 
   it('keeps the picked place when the pencil goes on and off', async () => {
-    const { user } = setUp({ tasks: [dishes, walk] })
+    const { user } = setUp({ chores: [dishes, walk] })
     await show(user, 'Kitchen')
 
     await startEditing(user)
@@ -462,7 +462,7 @@ describe('the row of places in edit mode', () => {
   it.each(['Archived', 'No points'])(
     'goes to All from "%s", which only edit mode has',
     async (name) => {
-      const { user } = setUp({ tasks: [dishes, walk] })
+      const { user } = setUp({ chores: [dishes, walk] })
       await startEditing(user)
       await show(user, name)
 
@@ -475,11 +475,11 @@ describe('the row of places in edit mode', () => {
   )
 
   it('keeps the picked group when its last chore is archived, with the way back', async () => {
-    const { user, routes } = setUp({ tasks: [dishes, walk] })
+    const { user, routes } = setUp({ chores: [dishes, walk] })
     await startEditing(user)
     await show(user, 'Kitchen')
-    routes['PATCH /api/tasks/10/archive'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [walk] } }
+    routes['PATCH /api/chores/10/archive'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [walk] } }
       return { body: {} }
     }
 
@@ -490,14 +490,14 @@ describe('the row of places in edit mode', () => {
   })
 
   it('has no "No points" in a home that shows no points', async () => {
-    const hidden = { ...admin, group: { ...admin.group, pointsHidden: true } }
-    const { user } = setUp({ user: hidden, tasks: [dishes, walk] })
+    const hidden = { ...admin, household: { ...admin.household, pointsHidden: true } }
+    const { user } = setUp({ user: hidden, chores: [dishes, walk] })
     await startEditing(user)
     expect(choicesOf(await showRow()).slice(-2)).toEqual(['Not done in a while', 'Archived'])
   })
 
   it('"No points" shows only the chores that are just counted', async () => {
-    const { user } = setUp({ tasks: [dishes, walk] })
+    const { user } = setUp({ chores: [dishes, walk] })
     await startEditing(user)
 
     await show(user, 'No points')
@@ -508,7 +508,7 @@ describe('the row of places in edit mode', () => {
   })
 
   it('"Not done in a while" puts the oldest last log first, and never logged at the end', async () => {
-    const { user } = setUp({ tasks: [dishes, vacuum, walk] })
+    const { user } = setUp({ chores: [dishes, vacuum, walk] })
     await startEditing(user)
 
     await show(user, 'Not done in a while')
@@ -531,24 +531,24 @@ describe('a new chore in edit mode', () => {
 
   // Adds Mirror with this button, at this place. fields: of the chore that the API then has.
   async function addMirror({ routes, user }, buttonName, place, fields) {
-    const task = { ...mirror, category: null, ...fields }
+    const chore = { ...mirror, category: null, ...fields }
     await user.click(await screen.findByRole('button', { name: buttonName }))
     const sheet = within(screen.getByRole('dialog', { name: 'Add a chore' }))
     await user.type(sheet.getByLabelText('Name'), 'Mirror')
     await user.type(sheet.getByLabelText('Points'), '1')
     await user.selectOptions(sheet.getByLabelText('Where is it done?'), place)
-    routes['POST /api/tasks'] = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [dishes, task] } }
-      return { status: 201, body: { task } }
+    routes['POST /api/chores'] = () => {
+      routes['GET /api/chores'] = { body: { chores: [dishes, chore] } }
+      return { status: 201, body: { chore } }
     }
     await user.click(sheet.getByRole('button', { name: 'Add chore' }))
   }
   const message = () => findMessage('status', 'Added Mirror.')
   const nameFocused = () => waitFor(() => expect(screen.getByText('Mirror')).toHaveFocus())
 
-  it('starts in the group of the button, also when the groups did not load', async () => {
+  it('starts in the category of the button, also when the categories did not load', async () => {
     const laundry = { id: 4, name: 'Laundry' }
-    const app = setUp({ tasks: [dishes, { ...dishes, id: 30, name: 'Fold', category: laundry }] })
+    const app = setUp({ chores: [dishes, { ...dishes, id: 30, name: 'Fold', category: laundry }] })
     app.routes['GET /api/rooms'] = { body: flatHome }
     app.routes['GET /api/categories'] = { status: 503, body: { error: 'Down.' } }
     await startEditing(app.user)
@@ -568,7 +568,7 @@ describe('a new chore in edit mode', () => {
   })
 
   it('says where it is when that is another place, and shows all when it was not in the list', async () => {
-    const app = setUp({ tasks: [dishes, walk] })
+    const app = setUp({ chores: [dishes, walk] })
     await startEditing(app.user)
     await show(app.user, 'Kitchen')
     await addMirror(app, 'Add a chore to Kitchen', 'Garden', { category: garden })
@@ -603,7 +603,7 @@ describe('a new chore in edit mode', () => {
   })
 })
 
-describe('groups', () => {
+describe('categories', () => {
   it('has no way to make one by hand', async () => {
     const { user } = setUp()
     await startEditing(user)
@@ -714,7 +714,7 @@ describe('groups', () => {
       const { routes, fetchMock, user } = setUp()
       const picked = { ...kitchen, picture: 'pantry' }
       routes['PATCH /api/categories/1'] = () => {
-        routes['GET /api/tasks'].body.tasks = [{ ...dishes, category: picked }]
+        routes['GET /api/chores'].body.chores = [{ ...dishes, category: picked }]
         routes['GET /api/categories'].body.categories = [garden, picked]
         return { body: { category: picked } }
       }
@@ -745,7 +745,7 @@ describe('groups', () => {
 
     it('goes back to the one by the name', async () => {
       const picked = { ...kitchen, picture: 'dog' }
-      const { routes, fetchMock, user } = setUp({ tasks: [{ ...dishes, category: picked }] })
+      const { routes, fetchMock, user } = setUp({ chores: [{ ...dishes, category: picked }] })
       routes['GET /api/categories'].body.categories = [picked]
       routes['PATCH /api/categories/1'] = { body: { category: kitchen } }
       await startEditing(user)
@@ -817,7 +817,7 @@ describe('a home with rooms', () => {
   const hobby = { id: 8, name: 'Hobby room', kind: null, floorId: 2, inWholeHome: true }
   const home = { ...houseWithFloors, rooms: [...houseWithFloors.rooms, hobby] }
   const inRoom = (id, name, fields) => ({ ...walk, id, name, ...fields })
-  const tasks = [
+  const chores = [
     walk,
     inRoom(30, 'Empty the bins', { category: trash }),
     inRoom(31, 'Fold', { category: laundry }),
@@ -825,13 +825,13 @@ describe('a home with rooms', () => {
     inRoom(33, 'Sort the paint', { roomScope: 'room', roomId: 8 }),
     inRoom(34, 'Clean the toilet', { roomScope: 'kind', roomKind: 'bathroom' }),
     inRoom(35, 'Mop', { roomScope: 'home', roomPoints: 1 }),
-    // Its room is gone: it stands in its group.
+    // Its room is gone: it stands in its category.
     inRoom(36, 'Iron', { category: laundry, roomScope: 'room', roomId: 99 }),
     inRoom(37, 'Scrub', { roomScope: 'kind', roomKind: 'kitchen' }),
   ]
 
   function setUpHome() {
-    const app = setUp({ tasks })
+    const app = setUp({ chores })
     app.routes['GET /api/rooms'] = { body: home }
     app.routes['GET /api/categories'] = {
       // The API leaves out Kitchen: its chores stand in the room.
@@ -935,7 +935,7 @@ describe('a home with rooms', () => {
     expect(await findMessage('status', 'Saved Studio.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Edit Studio' })).toHaveFocus()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks').length).toBeGreaterThan(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/chores').length).toBeGreaterThan(1)
   })
 
   it('goes to All when the picked room is taken out, with the focus on the pencil', async () => {
@@ -1028,7 +1028,7 @@ describe('a home with rooms', () => {
     ['Hobby room', 'room 8'],
     ['Upstairs bathroom', 'kind bathroom'],
     ['Whole home', 'home'],
-    ['Garden', 'group 2'],
+    ['Garden', 'category 2'],
   ])('"Add a chore" under %s starts there', async (name, value) => {
     const { user } = setUpHome()
     await startEditing(user)
@@ -1074,7 +1074,7 @@ describe('a home without rooms', () => {
 })
 
 describe('delete buttons', () => {
-  it('shows the delete of a group and "Delete for good" in red, like the other deletes', async () => {
+  it('shows the delete of a category and "Delete for good" in red, like the other deletes', async () => {
     const { user } = setUp({ user: owner })
     await startEditing(user)
 
@@ -1094,15 +1094,15 @@ describe('archived chores', () => {
 
   it('brings a chore back and says so', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['PATCH /api/tasks/20/reactivate'] = { body: { task: oldChore } }
+    routes['PATCH /api/chores/20/reactivate'] = { body: { chore: oldChore } }
     await openArchived(user)
 
     await user.click(await screen.findByRole('button', { name: 'Bring back Wash the Car' }))
 
     expect(await findMessage('status', 'Brought back Wash the Car.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/20/reactivate')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks/archived')).toHaveLength(2)
-    expect(sentBodies(fetchMock, 'GET', '/api/tasks')).toHaveLength(2)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/20/reactivate')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/chores/archived')).toHaveLength(2)
+    expect(sentBodies(fetchMock, 'GET', '/api/chores')).toHaveLength(2)
   })
 
   it('follows the search, and says when nothing matches', async () => {
@@ -1135,7 +1135,7 @@ describe('archived chores', () => {
 
   it('lets the owner delete for good only after typing the exact name', async () => {
     const { routes, fetchMock, user } = setUp({ user: owner })
-    routes['DELETE /api/tasks/20'] = { body: { message: 'Task deleted.' } }
+    routes['DELETE /api/chores/20'] = { body: { message: 'Chore deleted.' } }
     await openArchived(user)
 
     await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
@@ -1152,7 +1152,7 @@ describe('archived chores', () => {
     expect(deleteButton).toBeEnabled()
     await user.click(deleteButton)
 
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/20')).toEqual([
+    expect(sentBodies(fetchMock, 'DELETE', '/api/chores/20')).toEqual([
       { confirmName: 'Wash the Car' },
     ])
   })
@@ -1160,7 +1160,7 @@ describe('archived chores', () => {
   it('keeps "Delete for good" busy while the delete runs', async () => {
     const { routes, fetchMock, user } = setUp({ user: owner })
     let answerDelete
-    routes['DELETE /api/tasks/20'] = () =>
+    routes['DELETE /api/chores/20'] = () =>
       new Promise((resolve) => {
         answerDelete = resolve
       })
@@ -1174,37 +1174,37 @@ describe('archived chores', () => {
     expect(busyButton).toHaveAttribute('aria-disabled', 'true')
     await user.click(busyButton)
     expect(busyButton).toHaveTextContent('Deleting…')
-    answerDelete({ body: { message: 'Task deleted.' } })
+    answerDelete({ body: { message: 'Chore deleted.' } })
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Archived chores' })).toHaveFocus(),
     )
-    expect(sentBodies(fetchMock, 'DELETE', '/api/tasks/20')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/chores/20')).toHaveLength(1)
   })
 
   it('never says "Deleting…" while it brings a chore back', async () => {
     const { routes, user } = setUp({ user: owner })
     let answer
-    routes['PATCH /api/tasks/20/reactivate'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/chores/20/reactivate'] = () => new Promise((resolve) => (answer = resolve))
     await openArchived(user)
     await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
 
     await user.click(screen.getByRole('button', { name: 'Bring back Wash the Car' }))
 
     expect(screen.getByRole('button', { name: 'Delete for good' })).toBeInTheDocument()
-    answer({ body: { task: oldChore } })
+    answer({ body: { chore: oldChore } })
     expect(await findMessage('status', 'Brought back Wash the Car.')).toBeInTheDocument()
   })
 
   it('shows the new name when the delete fails because the chore was renamed', async () => {
     const { routes, user } = setUp({ user: owner })
     const text = 'This chore has another name now. Type the new one to delete it.'
-    routes['DELETE /api/tasks/20'] = { status: 400, body: { error: text } }
+    routes['DELETE /api/chores/20'] = { status: 400, body: { error: text } }
     await openArchived(user)
     await user.click(await screen.findByRole('button', { name: 'Delete Wash the Car for good' }))
     await user.type(screen.getByLabelText(/Type its name to confirm/), 'Wash the Car')
-    routes['GET /api/tasks/archived'] = {
-      body: { tasks: [{ ...oldChore, name: 'Wash the Van' }] },
+    routes['GET /api/chores/archived'] = {
+      body: { chores: [{ ...oldChore, name: 'Wash the Van' }] },
     }
 
     await user.click(screen.getByRole('button', { name: 'Delete for good' }))
@@ -1218,7 +1218,7 @@ describe('archived chores', () => {
 
   it('shows the API error when the delete fails', async () => {
     const { routes, user } = setUp({ user: owner })
-    routes['DELETE /api/tasks/20'] = {
+    routes['DELETE /api/chores/20'] = {
       status: 400,
       body: { error: 'Archive the task before deleting it.' },
     }

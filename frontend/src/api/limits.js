@@ -2,7 +2,7 @@
 // A test compares the two files.
 
 export const MAX_USERNAME = 30
-// Of a household, a group, a floor or a room.
+// Of a household, a category, a floor or a room.
 export const MAX_NAME = 50
 export const MAX_CHORE_NAME = 255
 export const MAX_OPTION_LABEL = 255

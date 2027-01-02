@@ -16,7 +16,7 @@ export function useFirstLogTip(points, usual, userId) {
   const hasPoints = points.data?.members.some(({ id, points: own }) => id === userId && own > 0)
   const hasLogged = hasPoints || usual.hasOwnLogs
   const mustAsk = isNew === null && !hasLogged && points.data !== null && !usual.loading
-  const streaks = useFetch(mustAsk ? '/group/streaks' : null, { refreshOnReturn: false })
+  const streaks = useFetch(mustAsk ? '/household/streaks' : null, { refreshOnReturn: false })
   // Old streaks (changing) can be from before the first log.
   const mine = !streaks.changing && streaks.data?.members.find(({ id }) => id === userId)
 

@@ -38,25 +38,25 @@ function yesterdayText(logs, user) {
   return `Yesterday: ${dinners.join(' and ')}`
 }
 
-// task: the chore of dinner. yesterday: from useDinner. The rest: see ChoreList.
+// chore: the chore of dinner. yesterday: from useDinner. The rest: see ChoreList.
 export default function DinnerNote({
-  task,
+  chore,
   yesterday,
   user,
   onLogged,
   onListChanged,
   onFocusLost,
 }) {
-  const { timeZone } = user.group
+  const { timeZone } = user.household
   const todayKey = useToday(timeZone)
   const isChanging = useRef(false)
   const [changing, setChanging] = useState(false)
   // The kind that was clicked for your log, while the sheet asks for its dish. Else null.
   const [askedKind, setAskedKind] = useState(null)
-  const saved = useSavedLog(task)
+  const saved = useSavedLog(chore)
   const row = useChoreRow({
-    task,
-    name: task.name,
+    chore,
+    name: chore.name,
     hereRooms: null,
     isInAll: false,
     user,
@@ -68,7 +68,7 @@ export default function DinnerNote({
   })
   const { isOfToday, myLogs, refs, check, sheet, rowLog } = row
   const { notLogged } = rowLog
-  const options = activeOptions(task)
+  const options = activeOptions(chore)
   // The kinds of the first moment: a click must not move them under the mouse.
   const [kindIds] = useState(() =>
     firstNames(options, countUses(options))
@@ -78,30 +78,30 @@ export default function DinnerNote({
   const kinds = kindIds.map((id) => options.find((option) => option.id === id)).filter(Boolean)
   const log = saved.isKnown ? saved.log : (myLogs[0] ?? null)
   const loggedKind = log && kindOf(log)
-  const others = (task.othersToday ?? []).filter(isOfToday)
+  const others = (chore.othersToday ?? []).filter(isOfToday)
   const waitingName = options.find(({ id }) => id === notLogged?.body.selectedOptionId)?.label
 
   // The kind of a log, also when it is a dish: "Carbonara" is pasta.
   function kindOf({ option }) {
-    const picked = task.options.find(({ label }) => label === option?.label)
+    const picked = chore.options.find(({ label }) => label === option?.label)
     return picked?.parentId ?? picked?.id ?? null
   }
 
   function handleLogged(answer) {
-    if (isOfToday(answer.completion)) {
-      saved.keep(answer.completion)
+    if (isOfToday(answer.log)) {
+      saved.keep(answer.log)
     }
     onLogged({ ...answer, isNewKind: isChanging.current })
   }
 
   // A log that waits for another day stays that one: the sheet says what it is.
-  const waitsForOtherDay = Boolean(notLogged?.asLog.completedAt)
+  const waitsForOtherDay = Boolean(notLogged?.asLog.doneAt)
 
   // The sheet also asks what a click can't say: a note that the chore needs, which kitchen, or the
   // dish of a fixed list. A log that is there has its note and its kitchen.
   function mustAsk(kind) {
-    const needsDish = !task.membersAddOptions && opensNames(kind, options)
-    return waitsForOtherDay || needsDish || (!log && (task.requiresComment || check.asksRoom))
+    const needsDish = !chore.membersAddOptions && opensNames(kind, options)
+    return waitsForOtherDay || needsDish || (!log && (chore.requiresNote || check.asksRoom))
   }
 
   function openSheet(kindToAsk = null) {
@@ -111,7 +111,7 @@ export default function DinnerNote({
 
   async function changeName(option) {
     if (option.label === log.option?.label) {
-      return { completion: log }
+      return { log }
     }
     isChanging.current = true
     setChanging(true)
@@ -141,8 +141,8 @@ export default function DinnerNote({
   }
 
   async function handleUndo() {
-    const pointsEarned = log.pointsEarned ?? pointsOfListedLog(task, log)
-    if (await rowLog.undo({ ...log, task, pointsEarned })) {
+    const pointsEarned = log.pointsEarned ?? pointsOfListedLog(chore, log)
+    if (await rowLog.undo({ ...log, chore, pointsEarned })) {
       saved.keep(null)
       rowLog.focusCheck()
     }
@@ -198,12 +198,12 @@ export default function DinnerNote({
         sheetOpen={sheet.isOpen}
       />
       <div>
-        <OthersToday logs={others} task={task} timeZone={timeZone} />
+        <OthersToday logs={others} chore={chore} timeZone={timeZone} />
         {(log || rowLog.sending) && (
           <LoggedToday
             log={log}
             savingName={waitingName ?? 'dinner'}
-            task={task}
+            chore={chore}
             timeZone={timeZone}
             busy={rowLog.busy}
             undoing={rowLog.undoing}
@@ -216,7 +216,7 @@ export default function DinnerNote({
         rowLog={rowLog}
         myLogs={myLogs}
         isOfToday={isOfToday}
-        task={task}
+        chore={chore}
         hereRooms={null}
         user={user}
         correction={askedKind && log && { log, kind: askedKind, changing, onPick: changeName }}

@@ -39,7 +39,7 @@ export function RequireGuest() {
   const { user } = useAuth()
   const typed = useOutletContext()
   const code = codeInSearch(useLocation().search)
-  const joinsFromTrial = code !== '' && Boolean(user?.group?.trialEndsAt)
+  const joinsFromTrial = code !== '' && Boolean(user?.household?.trialEndsAt)
   if (user && !joinsFromTrial) {
     return <Navigate to={code ? joinPath(code) : '/'} replace />
   }
@@ -50,7 +50,7 @@ export function RequireGuest() {
 export function RequireHousehold() {
   const { user } = useAuth()
   const { search } = useLocation()
-  if (!user.groupId) {
+  if (!user.householdId) {
     // Someone who left for an invite goes on to join (InvitePage). Someone who made an account in a
     // trial goes on with the household they picked there (KeepTrialPage).
     return (
@@ -66,7 +66,7 @@ export function RequireHousehold() {
 export function RequireNoHousehold() {
   const { user, justJoined } = useAuth()
   const { search, state } = useLocation()
-  if (!user.groupId || state?.newHousehold) {
+  if (!user.householdId || state?.newHousehold) {
     return <Outlet />
   }
   if (codeInSearch(search) && !justJoined) {

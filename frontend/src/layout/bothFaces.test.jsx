@@ -15,7 +15,7 @@ function openAs(user, path) {
 
 function inATrial() {
   const trialEndsAt = new Date(Date.now() + 3_600_000).toISOString()
-  return { ...alpInFlat, group: { ...alpInFlat.group, trialEndsAt } }
+  return { ...alpInFlat, household: { ...alpInFlat.household, trialEndsAt } }
 }
 
 const dishes = {
@@ -24,7 +24,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 }
@@ -88,7 +88,7 @@ describe('a page of a household on a computer', () => {
     markLogin()
     mockApi({
       'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } },
-      'GET /api/tasks': { body: { tasks: [dishes] } },
+      'GET /api/chores': { body: { chores: [dishes] } },
     })
     renderApp('/')
     const search = await screen.findByRole('searchbox', { name: 'Search chores' })
@@ -112,7 +112,7 @@ describe('a page of a household on a computer', () => {
   })
 
   it('has no Points in the menu of a household that hides them', async () => {
-    openAs({ ...alpInFlat, group: { ...alpInFlat.group, pointsHidden: true } }, '/people')
+    openAs({ ...alpInFlat, household: { ...alpInFlat.household, pointsHidden: true } }, '/people')
 
     const menu = within(await screen.findByRole('navigation', { name: 'Main' }))
     const names = menu.getAllByRole('link').map((link) => link.textContent)

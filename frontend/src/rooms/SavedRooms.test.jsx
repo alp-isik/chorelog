@@ -82,11 +82,11 @@ describe('the rooms that a home has', () => {
       roomKind: null,
       roomPoints: 1,
       hasOptions: false,
-      requiresComment: false,
+      requiresNote: false,
       category: null,
       options: [],
     }
-    routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
+    routes['GET /api/chores'] = { body: { chores: [vacuum] } }
     let giveRooms
     const waiting = new Promise((resolve) => (giveRooms = resolve))
     await user.click(await room('Bedroom'))
@@ -107,7 +107,7 @@ describe('the rooms that a home has', () => {
   ])('%s', async (_, rooms, saysIt) => {
     const chore = { basePoints: 4, priority: 'low', hasOptions: false, options: [] }
     const atHome = { ...chore, roomScope: 'home', roomPoints: 1 }
-    const tasks = [
+    const chores = [
       { ...chore, id: 1, name: 'Bins', roomScope: 'none', roomPoints: null },
       // One tap gives as much as before.
       { ...atHome, id: 2, name: 'Air out', basePoints: 3 },
@@ -118,7 +118,7 @@ describe('the rooms that a home has', () => {
     routes['PUT /api/rooms'] = {
       body: { floors: [], rooms: [...oneFloor.rooms, balcony] },
     }
-    routes['GET /api/tasks'] = { body: { tasks } }
+    routes['GET /api/chores'] = { body: { chores } }
     await user.click(await room('Bedroom'))
     await user.click(button('Save rooms'))
 

@@ -29,7 +29,7 @@ import '../stats/stats-wide.css'
 // room take the place of the names on the list of a chore. A chore with the name of another one in
 // this list has its place too. home: what useHome returns.
 function roomShares(stats, home) {
-  const options = stats.tasks.map((task) => ({ ...task, label: nameWithPlace(task, home) }))
+  const options = stats.chores.map((chore) => ({ ...chore, label: nameWithPlace(chore, home) }))
   return { ...stats, options }
 }
 
@@ -38,7 +38,7 @@ export default function RoomStatsPage() {
   const home = useHome()
   const { id } = useParams()
   const { state } = useLocation()
-  const period = usePeriod(user.group.timeZone)
+  const period = usePeriod(user.household.timeZone)
   const stats = useFetch(`/rooms/${id}/stats?${period.query}`)
   useKeptScroll(!stats.loading && !home.isLoading)
   const roomName = stats.data?.room.name ?? state?.roomName ?? 'Room'

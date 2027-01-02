@@ -7,7 +7,7 @@ import { removedText } from './logMessages'
 
 export async function removeLog(log, user, home) {
   try {
-    await apiRequest(`/completions/${log.id}`, { method: 'DELETE' })
+    await apiRequest(`/logs/${log.id}`, { method: 'DELETE' })
     return removedText(log, user, home)
   } catch (error) {
     if (error.status === 404) {

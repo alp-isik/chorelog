@@ -34,7 +34,7 @@ const dinner = {
   priority: 'medium',
   hasOptions: true,
   membersAddOptions: true,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   roomScope: 'none',
   roomKind: null,
@@ -54,46 +54,46 @@ const dinner = {
 }
 const dishes = { ...dinner, id: 8, name: 'Clean up after dinner', hasOptions: false, options: [] }
 
-const YESTERDAY = 'GET /api/tasks/7/completions?from=2026-12-09&to=2026-12-09'
+const YESTERDAY = 'GET /api/chores/7/logs?from=2026-12-09&to=2026-12-09'
 
 function logOf(kind, changes = {}) {
   return {
     id: 50,
     quantity: 1,
-    comment: null,
+    note: null,
     pointsEarned: 6,
-    completedAt: NOW.toISOString(),
+    doneAt: NOW.toISOString(),
     option: { id: kind.id, label: kind.label },
     rooms: [],
-    task: { id: 7, name: 'Make dinner', roomScope: 'none' },
+    chore: { id: 7, name: 'Make dinner', roomScope: 'none' },
     user: { id: 1, username: 'Alp' },
     ...changes,
   }
 }
 
 let routes
-let tasks
+let chores
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   onAComputer()
   localStorage.setItem('chorelog.login', '1')
-  tasks = [dinner, dishes]
+  chores = [dinner, dishes]
   routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': () => ({ body: { tasks } }),
+    'GET /api/chores': () => ({ body: { chores } }),
     [YESTERDAY]: {
       body: {
-        completions: [logOf(dinner.options[1], { user: { id: 2, username: 'Linn' } })],
+        logs: [logOf(dinner.options[1], { user: { id: 2, username: 'Linn' } })],
         next: null,
       },
     },
-    'POST /api/tasks/7/complete': (options) => {
+    'POST /api/chores/7/logs': (options) => {
       const { selectedOptionId } = JSON.parse(options.body)
       const kind = dinner.options.find(({ id }) => id === selectedOptionId)
       const log = logOf(kind)
-      tasks = [{ ...dinner, myLogsToday: [log], lastLoggedAt: log.completedAt }, dishes]
-      return { status: 201, body: { completion: log, sameDay: null } }
+      chores = [{ ...dinner, myLogsToday: [log], lastLoggedAt: log.doneAt }, dishes]
+      return { status: 201, body: { log, sameDay: null } }
     },
   }
 })
@@ -130,17 +130,15 @@ describe("Tonight's dinner on a wide window", () => {
     // The second click of a double click, after a fast answer.
     fireEvent.click(kindIn(note, 'Pasta'), { detail: 2 })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([
-      { selectedOptionId: 1 },
-    ])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([{ selectedOptionId: 1 }])
     expect(kindIn(note, 'Pasta')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('asks for the dish with a click on the kind that you logged, and puts it on that log', async () => {
-    routes['PATCH /api/completions/50'] = () => {
+    routes['PATCH /api/logs/50'] = () => {
       const log = logOf(dinner.options[3])
-      tasks = [{ ...dinner, myLogsToday: [log] }, dishes]
-      return { body: { completion: log, sameDay: null } }
+      chores = [{ ...dinner, myLogsToday: [log] }, dishes]
+      return { body: { log, sameDay: null } }
     }
     const fetchMock = mockApi(routes)
     renderApp()
@@ -155,12 +153,12 @@ describe("Tonight's dinner on a wide window", () => {
     await waitFor(() => expect(note).toHaveTextContent('You logged Carbonara at'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(note).not.toHaveTextContent('You logged Pasta')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([{ selectedOptionId: 4 }])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([{ selectedOptionId: 4 }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toHaveLength(1)
   })
 
   it('changes nothing with "Just pasta" when that is what you logged', async () => {
-    tasks = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
+    chores = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
     const fetchMock = mockApi(routes)
     renderApp()
     const note = await findNote()
@@ -171,11 +169,11 @@ describe("Tonight's dinner on a wide window", () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(note).toHaveTextContent('You logged Pasta at')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([])
   })
 
   it('does nothing with a click on the kind that you logged when it has no dishes', async () => {
-    tasks = [{ ...dinner, myLogsToday: [logOf(dinner.options[1])] }, dishes]
+    chores = [{ ...dinner, myLogsToday: [logOf(dinner.options[1])] }, dishes]
     const fetchMock = mockApi(routes)
     renderApp()
     const note = await findNote()
@@ -183,16 +181,16 @@ describe("Tonight's dinner on a wide window", () => {
     fireEvent.click(kindIn(note, 'Pizza'))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([])
   })
 
   it('corrects your dinner of today with another kind, and makes no second log', async () => {
-    tasks = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
-    routes['PATCH /api/completions/50'] = () => {
+    chores = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
+    routes['PATCH /api/logs/50'] = () => {
       const log = logOf(dinner.options[1])
-      tasks = [{ ...dinner, myLogsToday: [log] }, dishes]
-      return { body: { completion: log, sameDay: null } }
+      chores = [{ ...dinner, myLogsToday: [log] }, dishes]
+      return { body: { log, sameDay: null } }
     }
     const fetchMock = mockApi(routes)
     renderApp()
@@ -202,12 +200,12 @@ describe("Tonight's dinner on a wide window", () => {
 
     await waitFor(() => expect(note).toHaveTextContent('You logged Pizza at'))
     await findMessage('status', 'Changed dinner to Pizza.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([{ selectedOptionId: 2 }])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([{ selectedOptionId: 2 }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([])
   })
 
   it('marks the kind of a dish', async () => {
-    tasks = [{ ...dinner, myLogsToday: [logOf(dinner.options[3])] }, dishes]
+    chores = [{ ...dinner, myLogsToday: [logOf(dinner.options[3])] }, dishes]
     mockApi(routes)
     renderApp()
     const note = await findNote()
@@ -217,9 +215,9 @@ describe("Tonight's dinner on a wide window", () => {
   })
 
   it('takes the dinner back with Undo', async () => {
-    tasks = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
-    routes['DELETE /api/completions/50'] = () => {
-      tasks = [dinner, dishes]
+    chores = [{ ...dinner, myLogsToday: [logOf(dinner.options[0])] }, dishes]
+    routes['DELETE /api/logs/50'] = () => {
+      chores = [dinner, dishes]
       return { status: 204, body: null }
     }
     mockApi(routes)
@@ -234,8 +232,8 @@ describe("Tonight's dinner on a wide window", () => {
   })
 
   it('says "Not logged" without a connection, and "Try again" sends the same kind', async () => {
-    const works = routes['POST /api/tasks/7/complete']
-    routes['POST /api/tasks/7/complete'] = () => {
+    const works = routes['POST /api/chores/7/logs']
+    routes['POST /api/chores/7/logs'] = () => {
       throw new TypeError('Failed to fetch')
     }
     const fetchMock = mockApi(routes)
@@ -245,15 +243,15 @@ describe("Tonight's dinner on a wide window", () => {
     fireEvent.click(kindIn(note, 'Pizza'))
     await waitFor(() => expect(note).toHaveTextContent('Not logged: no connection.'))
 
-    routes['POST /api/tasks/7/complete'] = works
+    routes['POST /api/chores/7/logs'] = works
     await act(async () => fireEvent.click(kindIn(note, 'Try again Make dinner')))
     await waitFor(() => expect(note).toHaveTextContent('You logged Pizza at'))
-    const sent = sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')
+    const sent = sentBodies(fetchMock, 'POST', '/api/chores/7/logs')
     expect(sent.map(({ selectedOptionId }) => selectedOptionId)).toEqual([2, 2])
   })
 
   it('opens the log sheet for a kind of a fixed list, and logs nothing yet', async () => {
-    tasks = [{ ...dinner, membersAddOptions: false }, dishes]
+    chores = [{ ...dinner, membersAddOptions: false }, dishes]
     const fetchMock = mockApi(routes)
     renderApp()
     const note = await findNote()
@@ -261,7 +259,7 @@ describe("Tonight's dinner on a wide window", () => {
     fireEvent.click(kindIn(note, 'Pasta'))
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Make dinner')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([])
   })
 
   it('asks for the dish of another kind on a fixed list, and corrects the log that is there', async () => {
@@ -270,11 +268,11 @@ describe("Tonight's dinner on a wide window", () => {
       membersAddOptions: false,
       options: [...dinner.options, option(5, 'Margherita', null, { parentId: 2 })],
     }
-    tasks = [{ ...fixed, myLogsToday: [logOf(dinner.options[0])] }, dishes]
-    routes['PATCH /api/completions/50'] = () => {
+    chores = [{ ...fixed, myLogsToday: [logOf(dinner.options[0])] }, dishes]
+    routes['PATCH /api/logs/50'] = () => {
       const log = logOf(fixed.options[4])
-      tasks = [{ ...fixed, myLogsToday: [log] }, dishes]
-      return { body: { completion: log, sameDay: null } }
+      chores = [{ ...fixed, myLogsToday: [log] }, dishes]
+      return { body: { log, sameDay: null } }
     }
     const fetchMock = mockApi(routes)
     renderApp()
@@ -282,23 +280,23 @@ describe("Tonight's dinner on a wide window", () => {
 
     fireEvent.click(kindIn(note, 'Pizza'))
     const sheet = await screen.findByRole('dialog', { name: 'Pizza' })
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([])
     // The day, the amount and the note of the log stay as they are.
     expect(within(sheet).queryByText('Another day, amount or note')).not.toBeInTheDocument()
     fireEvent.click(within(sheet).getByRole('button', { name: /^Margherita/ }))
 
     await waitFor(() => expect(note).toHaveTextContent('You logged Margherita at'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(sentBodies(fetchMock, 'PATCH', '/api/completions/50')).toEqual([{ selectedOptionId: 5 }])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/logs/50')).toEqual([{ selectedOptionId: 5 }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([])
   })
 
   it('keeps the sheet open when the dish was not saved, and says that the old one is', async () => {
-    tasks = [
+    chores = [
       { ...dinner, membersAddOptions: false, myLogsToday: [logOf(dinner.options[1])] },
       dishes,
     ]
-    routes['PATCH /api/completions/50'] = () => {
+    routes['PATCH /api/logs/50'] = () => {
       throw new TypeError('Failed to fetch')
     }
     const fetchMock = mockApi(routes)
@@ -311,7 +309,7 @@ describe("Tonight's dinner on a wide window", () => {
 
     await waitFor(() => expect(sheet).toHaveTextContent('Not changed: no connection.'))
     expect(sheet).toHaveTextContent('You logged Pizza at')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/7/complete')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/7/logs')).toEqual([])
   })
 
   it('opens the log sheet for something else', async () => {
@@ -338,7 +336,7 @@ describe("Tonight's dinner on a wide window", () => {
   })
 
   it('is not there in a home without a list of dinners', async () => {
-    tasks = [dishes, { ...dinner, hasOptions: false, options: [] }]
+    chores = [dishes, { ...dinner, hasOptions: false, options: [] }]
     mockApi(routes)
     renderApp()
 

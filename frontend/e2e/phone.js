@@ -111,7 +111,7 @@ mainFlows(PHONE, ({ step, newPage }) => {
       await ownerPage.setViewportSize({ width: 390, height: 664 })
       // On day 1 to 3 of a month, the meal for yesterday makes a winner of last month. That line
       // comes only then, and here it would stand next to the tip for a new person.
-      const winners = '**/api/group/winners'
+      const winners = '**/api/household/winners'
       await ownerPage.route(winners, (route) => route.fulfill({ json: { months: [] } }))
       await ownerPage.goto('./')
       const row = ownerPage.getByRole('listitem').filter({ hasText: CHORE }).first()

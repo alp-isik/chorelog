@@ -95,7 +95,7 @@ export function AuthProvider({ children }) {
   function showUser(freshUser) {
     access.compareAccess(freshUser)
     // After a trial, the phone still opens on "Make an account".
-    if (!freshUser.group?.trialEndsAt) {
+    if (!freshUser.household?.trialEndsAt) {
       rememberLogin()
     }
     // Also for a new login of another tab.
@@ -255,7 +255,7 @@ export function AuthProvider({ children }) {
   async function joinHousehold(inviteCode) {
     setJustJoined(true)
     try {
-      await apiRequest('/group/join', { method: 'POST', body: { inviteCode } })
+      await apiRequest('/household/join', { method: 'POST', body: { inviteCode } })
     } catch (error) {
       if (error.status === 400) {
         // In a household already: the answer of the first try got lost.
@@ -272,7 +272,7 @@ export function AuthProvider({ children }) {
   // last one has read that it is deleted.
   async function leaveHousehold(deletesHousehold) {
     access.noteLeaving()
-    await apiRequest('/group/leave', { method: 'POST', body: { deletesHousehold } })
+    await apiRequest('/household/leave', { method: 'POST', body: { deletesHousehold } })
     await readUser()
   }
 
@@ -280,11 +280,11 @@ export function AuthProvider({ children }) {
   // after it. The user is read again also after an error: the change may be done, with only its
   // answer lost.
   async function switchHousehold(inviteCode, deletesHousehold) {
-    const oldId = user.groupId
+    const oldId = user.householdId
     access.noteLeaving()
     let refusal = null
     try {
-      await apiRequest('/group/join', {
+      await apiRequest('/household/join', {
         method: 'POST',
         body: { inviteCode, leavesHousehold: true, deletesHousehold },
       })
@@ -292,7 +292,7 @@ export function AuthProvider({ children }) {
       refusal = error
     }
     const freshUser = await readUser()
-    if (freshUser?.groupId && freshUser.groupId !== oldId) {
+    if (freshUser?.householdId && freshUser.householdId !== oldId) {
       setJustJoined(true)
       return
     }

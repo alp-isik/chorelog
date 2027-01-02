@@ -78,7 +78,7 @@ async function logNow(body, { staysOpen = false } = {}) {
   const isTryAgain = tryAgainHasFocus()
   clearError()
   try {
-    const answer = await sendLog(user, task, body)
+    const answer = await sendLog(user, chore, body)
     // ...
 ```
 <!-- /code -->
@@ -101,10 +101,10 @@ const log = {
   reason: before?.reason ?? null,
 }
 
-keepWaiting(user.id, task.id, log)
+keepWaiting(user.id, chore.id, log)
 sendingHere.add(log.requestId)
 try {
-  const answer = await postLog(task, log)
+  const answer = await postLog(chore, log)
   // ...
 ```
 <!-- /code -->
@@ -116,11 +116,11 @@ try {
 So no "is loading" flag can be wrong: the list of waiting logs is the truth, and the screen shows it. A chore can stand on the page twice, under "Your usual" and in its category. Both rows fill, also in a second tab.
 
 <!-- code: frontend/src/chores/waitingLogs.js | from: export function keepWaiting(userId, choreId, log) { -->
-`frontend/src/chores/waitingLogs.js`: [lines 79 to 84](../frontend/src/chores/waitingLogs.js#L79-L84)
+`frontend/src/chores/waitingLogs.js`: [lines 93 to 98](../frontend/src/chores/waitingLogs.js#L93-L98)
 
 ```js
-export function keepWaiting(userId, taskId, log) {
-  waiting.set(userId, { ...waitingOf(userId), [taskId]: log })
+export function keepWaiting(userId, choreId, log) {
+  waiting.set(userId, { ...waitingOf(userId), [choreId]: log })
   // JSON leaves out what is undefined, so a forgotten log is not on the phone any more.
   keepOnPhone(ON_PHONE, userId, waitingOf(userId))
   tellListeners()
@@ -184,7 +184,7 @@ app.use(underPath(APP_PATH))
 app.use('/api', apiLimit, ownSiteOnly)
 app.use(express.json())
 // ...
-app.use('/api/tasks', taskRoutes)
+app.use('/api/chores', choreRoutes)
 ```
 <!-- /code -->
 
@@ -229,7 +229,7 @@ const user = await User.findByPk(login.id)
 if (!user || !user.isActive || login.ver !== user.tokenVersion) {
   return null
 }
-return { id: user.id, groupId: user.groupId, role: user.role }
+return { id: user.id, householdId: user.householdId, role: user.role }
 // ...
 req.user = await findPerson(req, login)
 ```
@@ -242,24 +242,24 @@ The route calls a controller of two lines, and that calls this service. The rule
 The first question is not "is this valid?" but "do I have this id already?". If so, you get the answer that you missed, and nothing is saved. It comes first on purpose: when the chore was archived after your first try, that try still counts. For the same reason, `refuseFullDay` comes after it: a person can have 200 logs on one day, and a second try of the last one is no new log.
 
 <!-- code: backend/services/log.js | from: async function logChore(currentUser, choreId, input) { -->
-`backend/services/completion.js`: [lines 168 to 187](../backend/services/completion.js#L168-L187)
+`backend/services/log.js`: [lines 166 to 185](../backend/services/log.js#L166-L185)
 
 ```js
-async function logCompletion(currentUser, taskId, input) {
-  const sentLog = await findSentLog(currentUser, taskId, input.requestId)
+async function logChore(currentUser, choreId, input) {
+  const sentLog = await findSentLog(currentUser, choreId, input.requestId)
   if (sentLog) {
     return answerFor(currentUser, sentLog)
   }
 
-  const task = await findActiveTask(currentUser.groupId, taskId)
-  const fields = readLogInput(task, input)
-  await refuseFullDay(currentUser, fields.completedAt, task.group.timeZone)
+  const chore = await findActiveChore(currentUser.householdId, choreId)
+  const fields = readLogInput(chore, input)
+  await refuseFullDay(currentUser, fields.doneAt, chore.household.timeZone)
   const findPlace = async () => {
-    const rooms = task.roomScope === 'none' ? [] : await findActiveRooms(currentUser.groupId)
-    const roomIds = readRoomIds(task, input.roomIds, rooms)
+    const rooms = chore.roomScope === 'none' ? [] : await findActiveRooms(currentUser.householdId)
+    const roomIds = readRoomIds(chore, input.roomIds, rooms)
     return { roomIds, isWholeHome: isWholeHome(roomIds, rooms) }
   }
-  const log = await saveLog(currentUser, task, fields, findPlace)
+  const log = await saveLog(currentUser, chore, fields, findPlace)
   if (!log) {
     throw new AppError(404, JUST_DELETED)
   }
@@ -276,12 +276,12 @@ async function logCompletion(currentUser, taskId, input) {
 `backend/services/logInput.js`: [lines 201 to 209](../backend/services/logInput.js#L201-L209)
 
 ```js
-function readLogInput(task, input) {
+function readLogInput(chore, input) {
   return {
-    selectedOptionId: readOptionId(task, input.selectedOptionId),
-    comment: readComment(task, input.comment),
+    selectedOptionId: readOptionId(chore, input.selectedOptionId),
+    note: readNote(chore, input.note),
     quantity: readQuantity(input.quantity),
-    completedAt: readCompletedAt(input, task.group.timeZone),
+    doneAt: readDoneAt(input, chore.household.timeZone),
     requestId: input.requestId,
   }
 }
@@ -312,30 +312,30 @@ Step 8 has a hole. Say the first try is stuck on a slow line. After 15 seconds t
 A **unique index** does. It is a rule of the table: these three values together, never twice. MySQL checks it during the write itself.
 
 <!-- code: backend/models/Log.js | from: name: 'logs_request', | to: fields: ['userId', 'choreId', 'requestId'], -->
-`backend/models/TaskCompletion.js`: [lines 36 to 38](../backend/models/TaskCompletion.js#L36-L38)
+`backend/models/Log.js`: [lines 36 to 38](../backend/models/Log.js#L36-L38)
 
 ```js
-name: 'task_completions_request',
+name: 'logs_request',
 unique: true,
-fields: ['userId', 'taskId', 'requestId'],
+fields: ['userId', 'choreId', 'requestId'],
 ```
 <!-- /code -->
 
 The slower request now gets an error, and that is good news: the log is there. So the API reads it, and both tries get the same log. A [test](../backend/tests/requestIds.test.js) sends two at once and counts the rows.
 
 <!-- code: backend/services/log.js | from: async function saveLog(currentUser, chore, fields, findPlace) { | to: return findSentLog(currentUser, chore.id, fields.requestId) -->
-`backend/services/completion.js`: [lines 101 to 109](../backend/services/completion.js#L101-L109)
+`backend/services/log.js`: [lines 101 to 109](../backend/services/log.js#L101-L109)
 
 ```js
-async function saveLog(currentUser, task, fields, findPlace) {
+async function saveLog(currentUser, chore, fields, findPlace) {
   try {
-    const log = { ...fields, taskId: task.id, userId: currentUser.id }
-    const { id } = await writeLog(log, findPlace)
-    return await TaskCompletion.findByPk(id, { include: completionIncludes(currentUser.groupId) })
+    const columns = { ...fields, choreId: chore.id, userId: currentUser.id }
+    const { id } = await writeLog(columns, findPlace)
+    return await Log.findByPk(id, { include: logIncludes(currentUser.householdId) })
   } catch (error) {
     // Another try with the same requestId was saved at the same moment.
     if (error instanceof UniqueConstraintError) {
-      return findSentLog(currentUser, task.id, fields.requestId)
+      return findSentLog(currentUser, chore.id, fields.requestId)
       // ...
 ```
 <!-- /code -->
@@ -350,17 +350,17 @@ Mostly the phone gets its `201` with the log, forgets the waiting one, and shows
 `frontend/src/chores/sendLog.js`: [lines 81 to 97](../frontend/src/chores/sendLog.js#L81-L97)
 
 ```js
-async function postLog(task, { requestId, body, tappedAt, sentAt }) {
+async function postLog(chore, { requestId, body, tappedAt, sentAt }) {
   // Not the time of the tap: the clock of the phone can be wrong.
   const secondsAgo = Math.round((sentAt - tappedAt) / 1000)
-  const isLate = secondsAgo > 0 && !body.completedAt
+  const isLate = secondsAgo > 0 && !body.doneAt
   try {
-    return await apiRequest(`/tasks/${task.id}/complete`, {
+    return await apiRequest(`/chores/${chore.id}/logs`, {
       method: 'POST',
       body: { ...body, ...(isLate && { secondsAgo }), requestId },
     })
   } catch (error) {
-    const answer = isNoAnswer(error) ? await findSaved(task.id, requestId) : null
+    const answer = isNoAnswer(error) ? await findSaved(chore.id, requestId) : null
     if (!answer) {
       throw error
     }
@@ -386,7 +386,7 @@ useLogEnd(user.id, reloadList)
 // ...
 function reloadList() {
   overList.reload()
-  tasks.reload()
+  chores.reload()
   home.reload()
   dinner.reload()
 }
@@ -424,13 +424,13 @@ const reload = useCallback(() => setTurn({ path }), [path])
 Look back at step 9: no points in the row. They are stored nowhere: `GET /api/household/points` works them out each time. First MySQL adds up how often each person did each chore. That is one `SUM` with a `GROUP BY`, so a year of logs comes back as a few sums, not as thousands of rows.
 
 <!-- code: backend/services/countTimes.js | from: const rows = await Log.findAll({ -->
-`backend/services/countTimes.js`: [lines 28 to 34](../backend/services/countTimes.js#L28-L34)
+`backend/services/countTimes.js`: [lines 26 to 32](../backend/services/countTimes.js#L26-L32)
 
 ```js
-const rows = await TaskCompletion.findAll({
-  attributes: [...keys, [fn('SUM', col('TaskCompletion.quantity')), 'times']],
+const rows = await Log.findAll({
+  attributes: [...keys, [fn('SUM', col('Log.quantity')), 'times']],
   where,
-  include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
+  include: [{ model: Chore, as: 'chore', attributes: [], where: { householdId } }],
   group: groupBy,
   raw: true,
 })

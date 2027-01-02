@@ -28,7 +28,7 @@ export default function KeepTrialPage() {
   const navigate = useNavigate()
   const home = useHome()
   const pick = pickInSearch(search)
-  const isTrial = Boolean(user.group.trialEndsAt)
+  const isTrial = Boolean(user.household.trialEndsAt)
   // The user is not in a trial any more a moment before the address has asksRooms.
   const [startedInTrial] = useState(isTrial)
   const asksRooms = !isTrial && (startedInTrial || state?.asksRooms === true)
@@ -76,7 +76,7 @@ export default function KeepTrialPage() {
       {pick ? (
         <TrialAccountForm pick={pick} account={account} onChange={setAccount} />
       ) : (
-        <HouseholdQuestion trialName={user.group.name} />
+        <HouseholdQuestion trialName={user.household.name} />
       )}
     </main>
   )

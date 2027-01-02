@@ -18,7 +18,7 @@ const NONE = { ids: [], isYours: true }
 
 // A trial has an order of its own: the invented logs made it, and a kept trial starts anew.
 function orderKey(user) {
-  return user.group.trialEndsAt ? `${user.id} trial` : user.id
+  return user.household.trialEndsAt ? `${user.id} trial` : user.id
 }
 
 function startVisit(user) {
@@ -33,21 +33,21 @@ function startVisit(user) {
   }
 }
 
-// tasks: the chores of the household, or undefined while they load.
-export function useUsualChores(tasks, user) {
+// chores: the chores of the household, or undefined while they load.
+export function useUsualChores(chores, user) {
   // Loaded once: a log does not change "Your usual" until the next visit,
   // so no row moves under your finger.
-  const monthLogs = useFetch(`/completions?days=${USUAL_DAYS}`, { refreshOnReturn: false })
+  const monthLogs = useFetch(`/logs?days=${USUAL_DAYS}`, { refreshOnReturn: false })
   const [visit, setVisit] = useState(() => startVisit(user))
   // Another household starts a new visit, also when the page stays open.
   if (visit.owner !== ownerOf(user)) {
     setVisit(startVisit(user))
   } else if (visit.logs === null && monthLogs.data) {
-    setVisit({ ...visit, logs: monthLogs.data.completions })
+    setVisit({ ...visit, logs: monthLogs.data.logs })
   }
   const { lastOrder, now, logs } = visit
-  const taskIds = tasks?.map((task) => task.id)
-  const usual = logs && taskIds ? usualForPerson(logs, taskIds, user.id, lastOrder, now) : NONE
+  const choreIds = chores?.map((chore) => chore.id)
+  const usual = logs && choreIds ? usualForPerson(logs, choreIds, user.id, lastOrder, now) : NONE
 
   // For the next visit. As a text, so it runs only when the order changes.
   const order = JSON.stringify(usual.ids)
@@ -59,7 +59,7 @@ export function useUsualChores(tasks, user) {
   }, [key, order])
 
   const ids = usual.ids.slice(0, USUAL_COUNT)
-  const roomsOf = (id) => roomsOfLastDay(logs, id, user.id, user.group.timeZone)
+  const roomsOf = (id) => roomsOfLastDay(logs, id, user.id, user.household.timeZone)
   return {
     ...usual,
     ids,

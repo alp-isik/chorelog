@@ -18,7 +18,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   membersAddOptions: false,
   category: kitchen,
   options: [],
@@ -30,7 +30,7 @@ const gym = {
   basePoints: 0,
   priority: 'low',
   hasOptions: true,
-  requiresComment: false,
+  requiresNote: false,
   membersAddOptions: false,
   category: null,
   options: [
@@ -40,12 +40,12 @@ const gym = {
   ],
 }
 
-function setUp(tasks = [dishes, gym]) {
+function setUp(chores = [dishes, gym]) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: admin } },
-    'GET /api/tasks': { body: { tasks } },
-    'GET /api/tasks/archived': { body: { tasks: [] } },
+    'GET /api/chores': { body: { chores } },
+    'GET /api/chores/archived': { body: { chores: [] } },
     'GET /api/categories': { body: { categories: [kitchen] } },
   }
   const fetchMock = mockApi(routes)
@@ -85,7 +85,7 @@ describe('the ideas for a new chore', () => {
 
   it('fills in the form with one tap, and everything can still change', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Set the table' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Set the table' } } }
     await openInKitchen(user)
 
     await user.click(within(ideas()).getByRole('button', { name: 'Set the table' }))
@@ -100,7 +100,7 @@ describe('the ideas for a new chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Set the table.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toMatchObject([
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toMatchObject([
       { name: 'Set the table', categoryId: 1, basePoints: 2, priority: 'medium' },
     ])
   })
@@ -171,7 +171,7 @@ describe('the ideas for a new chore', () => {
   it('shows 5 and the next ones, without what the list or the archive has', async () => {
     const { routes, user } = setUp([{ ...dishes, name: 'Clean the stove' }, gym])
     const archived = [{ ...dishes, id: 12, name: 'Set the table' }]
-    routes['GET /api/tasks/archived'] = { body: { tasks: archived } }
+    routes['GET /api/chores/archived'] = { body: { chores: archived } }
     await openInKitchen(user)
 
     await waitFor(() => expect(ideas()).not.toHaveClass('invisible'))
@@ -201,7 +201,7 @@ describe('the ideas for a new chore', () => {
 
   it('brings the list of the gym, and the ideas stay where they were', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Gym time' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Gym time' } } }
     await openNewSheet(user)
     const before = ideaNames()
 
@@ -210,7 +210,7 @@ describe('the ideas for a new chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Gym time.')
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/chores')
     expect(body).toMatchObject({ hasOptions: true, membersAddOptions: true, basePoints: 5 })
     expect(body.options.map(({ label }) => label)).toEqual(['Push', 'Pull', 'Legs', 'Cardio'])
   })
@@ -230,7 +230,7 @@ describe('adding a chore', () => {
   it('gives a dinner without a list of its own the kinds of dinner', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Lage middag' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Lage middag' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Lage middag')
     const kinds = screen.getByRole('checkbox', { name: 'Ask what the dinner was' })
@@ -240,7 +240,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Lage middag.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toEqual([
       expect.objectContaining({
         basePoints: 2,
         hasOptions: true,
@@ -254,8 +254,8 @@ describe('adding a chore', () => {
   it('a chore that only has the word dinner in it says no to the kinds with one tap', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    const added = { task: { id: 30, name: 'Clean up after dinner' } }
-    routes['POST /api/tasks'] = { status: 201, body: added }
+    const added = { chore: { id: 30, name: 'Clean up after dinner' } }
+    routes['POST /api/chores'] = { status: 201, body: added }
 
     await user.type(await screen.findByLabelText('Name'), 'Clean up after dinner')
     await user.type(screen.getByLabelText('Points'), '2')
@@ -263,7 +263,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Clean up after dinner.')
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/chores')
     expect(body).toMatchObject({ basePoints: 2, hasOptions: false })
     expect(body).not.toHaveProperty('withKinds')
   })
@@ -286,7 +286,7 @@ describe('adding a chore', () => {
   it('sends a fixed-points chore in one POST, then closes and says what it added', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), ' Vacuum ')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Kitchen')
@@ -297,23 +297,23 @@ describe('adding a chore', () => {
 
     expect(await findMessage('status', 'Added Vacuum.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toEqual([
       {
         name: 'Vacuum',
         categoryId: 1,
         priority: 'high',
-        requiresComment: true,
+        requiresNote: true,
         basePoints: 3,
         hasOptions: false,
       },
     ])
   })
 
-  it('makes a group that is not there yet with the first chore in it', async () => {
+  it('makes a category that is not there yet with the first chore in it', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
     routes['POST /api/categories'] = { status: 201, body: { category: { id: 7, name: 'Pets' } } }
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Feed the cat' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Feed the cat' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Feed the cat')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Pets')
@@ -323,10 +323,10 @@ describe('adding a chore', () => {
 
     await findMessage('status', 'Added Feed the cat.')
     expect(sentBodies(fetchMock, 'POST', '/api/categories')).toEqual([{ name: 'Pets' }])
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toMatchObject([{ categoryId: 7 }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toMatchObject([{ categoryId: 7 }])
   })
 
-  it('makes that group and the chore only once when an answer gets lost', async () => {
+  it('makes that category and the chore only once when an answer gets lost', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
     routes['POST /api/categories'] = () => {
@@ -337,7 +337,7 @@ describe('adding a chore', () => {
       }
       throw new TypeError('Failed to fetch')
     }
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Feed the cat' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Feed the cat' } } }
     await user.type(await screen.findByLabelText('Name'), 'Feed the cat')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Pets')
     await user.type(screen.getByLabelText('Points'), '1')
@@ -348,10 +348,10 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Feed the cat.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toMatchObject([{ categoryId: 7 }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toMatchObject([{ categoryId: 7 }])
   })
 
-  it('has only groups to pick in a home without rooms, the usual ones first', async () => {
+  it('has only categories to pick in a home without rooms, the usual ones first', async () => {
     const { routes, user } = setUp()
     routes['GET /api/categories'] = {
       body: { categories: [{ id: 2, name: 'Garden' }, kitchen, { id: 5, name: 'trash' }] },
@@ -379,20 +379,20 @@ describe('adding a chore', () => {
   it('sends "Other" as no category', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
     await user.type(screen.getByLabelText('Points'), '0')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Vacuum.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0].categoryId).toBeNull()
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')[0].categoryId).toBeNull()
   })
 
   it('sends a chore with a list, where a name without points gets the points of the chore', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Vacuum' } } }
 
     await openNewList(user)
     await user.type(screen.getByLabelText('Name'), 'Gym')
@@ -404,7 +404,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Vacuum.')
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/chores')
     // The chore's own points are kept for the day when everyone may add to the list.
     expect(body).toMatchObject({ hasOptions: true, membersAddOptions: false, basePoints: 6 })
     expect(body.options).toEqual([
@@ -416,19 +416,19 @@ describe('adding a chore', () => {
   it('sends a chore where everyone adds to the list with an empty list, but only then', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 31, name: 'Make dinner' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 31, name: 'Make dinner' } } }
 
     await openNewList(user, '2')
     await user.type(screen.getByLabelText('Name'), 'Make dinner')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     expect(await findMessage('alert', 'Put at least one name on the list.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
 
     await user.click(screen.getByLabelText('Everyone can add to the list, like a new dish'))
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     await findMessage('status', 'Added Make dinner.')
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    const [body] = sentBodies(fetchMock, 'POST', '/api/chores')
     expect(body).toMatchObject({ hasOptions: true, membersAddOptions: true, basePoints: 2 })
     expect(body.options).toEqual([])
   })
@@ -444,7 +444,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     expect(await findMessage('alert', 'Put at least one name on the list.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
   })
 
   it('starts with the name, and shows the list to pick from only after a tap', async () => {
@@ -509,25 +509,25 @@ describe('adding a chore', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Give the chore a name.')
 
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
   })
 
   it('takes at most 100 points, to keep the points fair', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = { status: 201, body: { task: { id: 30, name: 'Vacuum' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { id: 30, name: 'Vacuum' } } }
 
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
     await user.type(screen.getByLabelText('Points'), '101')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     expect(screen.getByLabelText('Points')).toBeInvalid()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
 
     await user.clear(screen.getByLabelText('Points'))
     await user.type(screen.getByLabelText('Points'), '100')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     await findMessage('status', 'Added Vacuum.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0].basePoints).toBe(100)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')[0].basePoints).toBe(100)
   })
 
   it('takes at most 100 points for an option', async () => {
@@ -543,7 +543,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     expect(screen.getByLabelText('Points 1')).toBeInvalid()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
   })
 
   it('refuses two options with the same name, also in other case and with spaces', async () => {
@@ -559,7 +559,7 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
 
     expect(await findMessage('alert', '"push" is on the list already.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
   })
 
   it('marks the option field that is wrong, for screen readers', async () => {
@@ -628,13 +628,13 @@ describe('adding a chore', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Points')).toHaveValue(typed)
     expect(screen.getByLabelText('Points')).toBeInvalid()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(0)
   })
 
   it('sends the same id when the answer got lost and the person tries again', async () => {
     const { routes, fetchMock, user } = setUp()
     await openNewSheet(user)
-    routes['POST /api/tasks'] = () => {
+    routes['POST /api/chores'] = () => {
       throw new TypeError('Failed to fetch')
     }
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
@@ -642,11 +642,11 @@ describe('adding a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     await findMessage('alert', "Can't reach ChoreLog")
 
-    routes['POST /api/tasks'] = { status: 201, body: { task: { ...dishes, name: 'Vacuum' } } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: { ...dishes, name: 'Vacuum' } } }
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
     await findMessage('status', 'Added Vacuum.')
 
-    const [first, retry] = sentIds(fetchMock, '/api/tasks')
+    const [first, retry] = sentIds(fetchMock, '/api/chores')
     expect(first).toBeTruthy()
     expect(retry).toBe(first)
   })
@@ -655,7 +655,7 @@ describe('adding a chore', () => {
     const { routes, user } = setUp()
     await openNewSheet(user)
     let answer
-    routes['POST /api/tasks'] = () => new Promise((resolve) => (answer = resolve))
+    routes['POST /api/chores'] = () => new Promise((resolve) => (answer = resolve))
     await user.type(await screen.findByLabelText('Name'), 'Vacuum')
     await user.type(screen.getByLabelText('Points'), '3')
     await user.click(screen.getByRole('button', { name: 'Add chore' }))
@@ -664,7 +664,7 @@ describe('adding a chore', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add a chore to Kitchen' }))
     await user.type(await screen.findByLabelText('Name'), 'Windows')
-    answer({ status: 201, body: { task: { ...dishes, id: 12, name: 'Vacuum' } } })
+    answer({ status: 201, body: { chore: { ...dishes, id: 12, name: 'Vacuum' } } })
 
     expect(await findMessage('status', 'Added Vacuum.')).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Windows')
@@ -675,11 +675,11 @@ describe('editing a chore', () => {
   it('opens with the saved values and sends only what changed, in one PATCH', async () => {
     const { routes, fetchMock, user } = setUp()
     await openEditSheet(user, 'Dishes')
-    routes['PATCH /api/tasks/10'] = { body: { task: dishes } }
+    routes['PATCH /api/chores/10'] = { body: { chore: dishes } }
 
     const name = await screen.findByLabelText('Name')
     expect(name).toHaveValue('Dishes')
-    expect(screen.getByLabelText('Where is it done?')).toHaveValue('group 1')
+    expect(screen.getByLabelText('Where is it done?')).toHaveValue('category 1')
     expect(screen.getByLabelText('Medium ×2')).toBeChecked()
     await user.clear(screen.getByLabelText('Points'))
     await user.type(screen.getByLabelText('Points'), '5')
@@ -688,7 +688,7 @@ describe('editing a chore', () => {
 
     expect(await findMessage('status', 'Saved Dishes. It is under Other now.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10')).toEqual([
       { categoryId: null, basePoints: 5 },
     ])
   })
@@ -696,11 +696,11 @@ describe('editing a chore', () => {
   it('keeps the typed text when the list fails to load again', async () => {
     const { routes, user } = setUp()
     await openEditSheet(user, 'Gym')
-    routes['PATCH /api/tasks/11'] = { status: 404, body: { error: 'This chore is gone already.' } }
+    routes['PATCH /api/chores/11'] = { status: 404, body: { error: 'This chore is gone already.' } }
     const name = await screen.findByRole('textbox', { name: 'Name' })
     await user.type(name, ' at home')
 
-    routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is down.' } }
+    routes['GET /api/chores'] = { status: 503, body: { error: 'The database is down.' } }
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await findMessage('alert', 'This chore is gone already.')
 
@@ -710,7 +710,7 @@ describe('editing a chore', () => {
 
   it('opens the names of the list over the form, and "Done" goes back to what was typed', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['PATCH /api/tasks/11/options/5'] = { body: { option: {} } }
+    routes['PATCH /api/chores/11/options/5'] = { body: { option: {} } }
     await openEditSheet(user, 'Gym')
     await user.type(await screen.findByLabelText('Name'), ' at home')
 
@@ -727,10 +727,10 @@ describe('editing a chore', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(screen.getByLabelText('Name')).toHaveValue('Gym at home')
     expect(screen.getByRole('button', { name: 'Change the names' })).toHaveFocus()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11/options/5')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11/options/5')).toEqual([
       { label: 'Push day' },
     ])
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11')).toEqual([])
   })
 
   it('has no button for names on a chore without a list', async () => {
@@ -766,7 +766,7 @@ describe('editing a chore', () => {
     const { routes, user } = setUp()
     await openEditSheet(user, 'Dishes')
     let answer
-    routes['PATCH /api/tasks/10'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/chores/10'] = () => new Promise((resolve) => (answer = resolve))
     await user.type(await screen.findByLabelText('Name'), ' and pans')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -783,10 +783,10 @@ describe('editing a chore', () => {
 
   it('shows the error and loads again on "Try again"', async () => {
     const { routes, user } = setUp()
-    routes['GET /api/tasks'] = { status: 503, body: { error: 'The database is not available.' } }
+    routes['GET /api/chores'] = { status: 503, body: { error: 'The database is not available.' } }
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    routes['GET /api/tasks'] = { body: { tasks: [dishes] } }
+    routes['GET /api/chores'] = { body: { chores: [dishes] } }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     await openEditSheet(user, 'Dishes')
 
@@ -794,7 +794,7 @@ describe('editing a chore', () => {
     expect(within(sheet).getByLabelText('Name')).toHaveValue('Dishes')
   })
 
-  it('says so when the groups did not load, and keeps the chore editable', async () => {
+  it('says so when the categories did not load, and keeps the chore editable', async () => {
     const { routes, user } = setUp()
     routes['GET /api/categories'] = {
       status: 503,
@@ -810,7 +810,7 @@ describe('editing a chore', () => {
     expect(await screen.findByRole('option', { name: 'Kitchen' })).toBeInTheDocument()
   })
 
-  it('shows the group of the chore also when the groups did not load', async () => {
+  it('shows the category of the chore also when the categories did not load', async () => {
     const laundry = { id: 4, name: 'Laundry' }
     const { routes, user } = setUp([{ ...dishes, category: laundry }, gym])
     routes['GET /api/rooms'] = { body: flatHome }
@@ -820,7 +820,7 @@ describe('editing a chore', () => {
     await findMessage('alert', 'the other groups did not load')
     const where = screen.getByLabelText('Where is it done?')
     expect(where).toHaveDisplayValue('Laundry')
-    // A group that the home does not have yet cannot be made now.
+    // A category that the home does not have yet cannot be made now.
     const choices = within(where).getAllByRole('option')
     expect(choices.map((option) => option.textContent)).toEqual([
       'Whole home',
@@ -835,8 +835,8 @@ describe('editing a chore', () => {
   it('says so when someone else archived the chore meanwhile', async () => {
     const { routes, user } = setUp()
     await openEditSheet(user, 'Dishes')
-    routes['PATCH /api/tasks/10'] = { status: 404, body: { error: 'This chore is gone already.' } }
-    routes['GET /api/tasks'] = { body: { tasks: [gym] } }
+    routes['PATCH /api/chores/10'] = { status: 404, body: { error: 'This chore is gone already.' } }
+    routes['GET /api/chores'] = { body: { chores: [gym] } }
     await user.type(await screen.findByLabelText('Name'), ' and pans')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -864,13 +864,13 @@ describe('editing a chore', () => {
     await user.click(await screen.findByRole('button', { name: 'Add a chore to Kitchen' }))
 
     const sheet = screen.getByRole('dialog', { name: 'Add a chore' })
-    expect(within(sheet).getByLabelText('Where is it done?')).toHaveValue('group 1')
+    expect(within(sheet).getByLabelText('Where is it done?')).toHaveValue('category 1')
   })
 
   it('lets everyone add to the list of a chore, at points the admin sets', async () => {
     const { routes, fetchMock, user } = setUp()
     await openEditSheet(user, 'Gym')
-    routes['PATCH /api/tasks/11'] = { body: { task: gym } }
+    routes['PATCH /api/chores/11'] = { body: { chore: gym } }
 
     const everyone = await screen.findByLabelText('Everyone can add to the list, like a new dish')
     // Only the options have points until then.
@@ -882,7 +882,7 @@ describe('editing a chore', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await findMessage('status', 'Saved Gym.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11')).toEqual([
       { membersAddOptions: true, basePoints: 2 },
     ])
   })

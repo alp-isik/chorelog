@@ -54,7 +54,7 @@ describe('apiRequest', () => {
       })),
     )
 
-    const error = await apiRequest('/tasks').catch((e) => e)
+    const error = await apiRequest('/chores').catch((e) => e)
 
     expect(error.status).toBe(502)
     expect(error.message).toBe('ChoreLog is not answering. Try again later.')
@@ -63,7 +63,7 @@ describe('apiRequest', () => {
   it('gives status 0 when the server cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
-    const error = await apiRequest('/tasks').catch((e) => e)
+    const error = await apiRequest('/chores').catch((e) => e)
 
     expect(error.status).toBe(0)
     expect(error.message).toBe("Can't reach ChoreLog. Check your connection.")
@@ -83,7 +83,7 @@ describe('apiRequest', () => {
     const handlers = mockAuthHandlers()
     mockFetchAnswer(401, { error: 'Invalid or expired token.' })
 
-    await apiRequest('/tasks').catch(() => {})
+    await apiRequest('/chores').catch(() => {})
 
     expect(handlers.onUnauthorized).toHaveBeenCalledOnce()
   })
@@ -104,7 +104,7 @@ describe('apiRequest', () => {
       }),
     )
 
-    const error = await apiRequest('/tasks').catch((e) => e)
+    const error = await apiRequest('/chores').catch((e) => e)
 
     expect(error.status).toBe(401)
     expect(handlers.onUnauthorized).not.toHaveBeenCalled()
@@ -114,7 +114,7 @@ describe('apiRequest', () => {
     const handlers = mockAuthHandlers()
     mockFetchAnswer(401, { error: 'You are not logged in.' })
 
-    await apiRequest('/tasks').catch(() => {})
+    await apiRequest('/chores').catch(() => {})
 
     expect(handlers.onUnauthorized).toHaveBeenCalledOnce()
   })
@@ -124,7 +124,7 @@ describe('apiRequest', () => {
     const handlers = mockAuthHandlers()
     mockFetchAnswer(403, { error: 'Admin access required.' })
 
-    await apiRequest('/tasks/archived').catch(() => {})
+    await apiRequest('/chores/archived').catch(() => {})
 
     expect(handlers.onForbidden).toHaveBeenCalledOnce()
     expect(handlers.onUnauthorized).not.toHaveBeenCalled()
@@ -147,7 +147,7 @@ describe('the time limit', () => {
     vi.stubGlobal('fetch', vi.fn(neverAnswers))
 
     const failed = vi.fn()
-    apiRequest('/tasks').catch(failed)
+    apiRequest('/chores').catch(failed)
     await vi.advanceTimersByTimeAsync(14 * 1000)
     expect(failed).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
@@ -170,7 +170,7 @@ describe('the time limit', () => {
     )
 
     const failed = vi.fn()
-    apiRequest('/tasks').catch(failed)
+    apiRequest('/chores').catch(failed)
     await vi.advanceTimersByTimeAsync(15 * 1000)
 
     expect(failed.mock.calls[0][0].message).toBe('ChoreLog did not answer in time. Try again.')

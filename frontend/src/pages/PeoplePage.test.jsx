@@ -39,17 +39,17 @@ function setUp({
   path = '/people',
   trialEndsAt = null,
 }) {
-  const me = { ...alpInFlat, role, group: { ...alpInFlat.group, timeZone, trialEndsAt } }
+  const me = { ...alpInFlat, role, household: { ...alpInFlat.household, timeZone, trialEndsAt } }
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: me } },
     // The member actions. The page loads the people again after them.
-    'DELETE /api/group/members/3': { body: {} },
-    'PATCH /api/group/members/3/role': { body: {} },
-    'POST /api/group/members/3/make-owner': { body: {} },
-    'GET /api/group': {
+    'DELETE /api/household/members/3': { body: {} },
+    'PATCH /api/household/members/3/role': { body: {} },
+    'POST /api/household/members/3/make-owner': { body: {} },
+    'GET /api/household': {
       body: {
-        group: {
+        household: {
           id: 3,
           name: 'Flat 4B',
           timeZone,
@@ -191,13 +191,16 @@ describe('the People page', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    const works = routes['GET /api/group']
-    routes['GET /api/group'] = { status: 503, body: { error: 'The database is not available.' } }
+    const works = routes['GET /api/household']
+    routes['GET /api/household'] = {
+      status: 503,
+      body: { error: 'The database is not available.' },
+    }
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /^Alp/ })).toBeInTheDocument()
 
-    routes['GET /api/group'] = works
+    routes['GET /api/household'] = works
     // One reason, also for the colors, which nobody can pick now.
     expect(screen.getByRole('radio', { name: 'Pink' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -219,11 +222,11 @@ describe('the People page', () => {
     expect(
       samRow.getByText(/Remove Sam from the household\?.*The old invite link stops working\./),
     ).toBeInTheDocument()
-    const groupLoads = loads(fetchMock, '/api/group')
+    const householdLoads = loads(fetchMock, '/api/household')
     await user.click(samRow.getByRole('button', { name: 'Remove' }))
 
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
-    expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(1)
+    await waitFor(() => expect(loads(fetchMock, '/api/household')).toBe(householdLoads + 1))
+    expect(sentBodies(fetchMock, 'DELETE', '/api/household/members/3')).toHaveLength(1)
   })
 
   it('closes the person and loads the people again after a member is removed, and moves the focus to the heading of the list without a jump', async () => {
@@ -232,13 +235,13 @@ describe('the People page', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
     const samRow = await openActions(user, 'Sam')
-    const groupLoads = loads(fetchMock, '/api/group')
+    const householdLoads = loads(fetchMock, '/api/household')
     const focus = vi.spyOn(HTMLElement.prototype, 'focus')
 
     await user.click(samRow.getByRole('button', { name: 'Remove' }))
     await user.click(samRow.getByRole('button', { name: 'Remove' }))
 
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
+    await waitFor(() => expect(loads(fetchMock, '/api/household')).toBe(householdLoads + 1))
     expect(manageButton('Sam')).toHaveAttribute('aria-expanded', 'false')
     const heading = screen.getByRole('heading', { level: 2, name: 'Flat 4B' })
     expect(heading).toHaveFocus()
@@ -269,18 +272,20 @@ describe('the People page', () => {
     )
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
     expect(samRow.getByText(/Make Sam an admin\?/)).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household/members/3/role')).toHaveLength(0)
     const meLoads = loads(fetchMock, '/api/auth/me')
-    const groupLoads = loads(fetchMock, '/api/group')
-    routes['GET /api/group'].body.group.members = [
+    const householdLoads = loads(fetchMock, '/api/household')
+    routes['GET /api/household'].body.household.members = [
       { id: 1, username: 'Alp', role: 'owner' },
       { ...sam, role: 'admin' },
       kim,
     ]
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
 
-    await waitFor(() => expect(loads(fetchMock, '/api/group')).toBe(groupLoads + 1))
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group/members/3/role')).toEqual([{ role: 'admin' }])
+    await waitFor(() => expect(loads(fetchMock, '/api/household')).toBe(householdLoads + 1))
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household/members/3/role')).toEqual([
+      { role: 'admin' },
+    ])
     await waitFor(() => expect(row('Sam')).toHaveTextContent('SamAdmin'))
     expect(await findMessage('status', 'Sam is an admin now.')).toBeInTheDocument()
     // Sam's role is not in Alp's user.
@@ -325,7 +330,7 @@ describe('the People page', () => {
     await user.click(samRow.getByRole('button', { name: 'Make owner' }))
 
     await waitFor(() => expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1))
-    expect(sentBodies(fetchMock, 'POST', '/api/group/members/3/make-owner')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/household/members/3/make-owner')).toHaveLength(1)
   })
 
   it('cancels a picked action without a request, back to the actions', async () => {
@@ -339,7 +344,7 @@ describe('the People page', () => {
     await user.click(samRow.getByRole('button', { name: 'Cancel' }))
 
     expect(samRow.queryByText(/Remove Sam from the household\?/)).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/group/members/3')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/household/members/3')).toHaveLength(0)
     expect(samRow.getByRole('button', { name: 'Make admin' })).toHaveFocus()
   })
 
@@ -348,8 +353,8 @@ describe('the People page', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
-    routes['DELETE /api/group/members/3'] = () => {
-      routes['GET /api/group'].body.group.members = [mia, { ...alpInFlat, role: 'admin' }]
+    routes['DELETE /api/household/members/3'] = () => {
+      routes['GET /api/household'].body.household.members = [mia, { ...alpInFlat, role: 'admin' }]
       return { status: 404, body: { error: 'That person is not in your household.' } }
     }
     const samRow = await openActions(user, 'Sam')
@@ -365,8 +370,8 @@ describe('the People page', () => {
       role: 'owner',
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
     })
-    routes['POST /api/group/members/3/make-owner'] = () => {
-      routes['GET /api/group'].body.group.members = [
+    routes['POST /api/household/members/3/make-owner'] = () => {
+      routes['GET /api/household'].body.household.members = [
         { id: 1, username: 'Alp', role: 'admin' },
         { ...sam, role: 'owner' },
       ]
@@ -394,7 +399,8 @@ describe('the People page', () => {
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam],
     })
     let answer
-    routes['PATCH /api/group/members/3/role'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/household/members/3/role'] = () =>
+      new Promise((resolve) => (answer = resolve))
     const samRow = await openActions(user, 'Sam')
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
@@ -415,7 +421,8 @@ describe('the People page', () => {
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam, kim],
     })
     let answer
-    routes['PATCH /api/group/members/3/role'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/household/members/3/role'] = () =>
+      new Promise((resolve) => (answer = resolve))
     const samRow = await openActions(user, 'Sam')
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
@@ -434,7 +441,8 @@ describe('the People page', () => {
       members: [{ id: 1, username: 'Alp', role: 'owner' }, sam, kim],
     })
     let answer
-    routes['PATCH /api/group/members/3/role'] = () => new Promise((resolve) => (answer = resolve))
+    routes['PATCH /api/household/members/3/role'] = () =>
+      new Promise((resolve) => (answer = resolve))
     const samRow = await openActions(user, 'Sam')
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
     await user.click(samRow.getByRole('button', { name: 'Make admin' }))
@@ -453,8 +461,8 @@ describe('the People page', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
-    routes['DELETE /api/group/members/3'] = () => {
-      routes['GET /api/group'].body.group.members = [mia, { ...alpInFlat, role: 'admin' }]
+    routes['DELETE /api/household/members/3'] = () => {
+      routes['GET /api/household'].body.household.members = [mia, { ...alpInFlat, role: 'admin' }]
       throw new TypeError('Failed to fetch')
     }
     const samRow = await openActions(user, 'Sam')
@@ -472,8 +480,8 @@ describe('the People page', () => {
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }, sam],
     })
     const failed = { status: 503, body: { error: 'The database is down.' } }
-    routes['DELETE /api/group/members/3'] = failed
-    routes['POST /api/group/invite-code'] = failed
+    routes['DELETE /api/household/members/3'] = failed
+    routes['POST /api/household/invite-code'] = failed
     const samRow = await openActions(user, 'Sam')
     await user.click(samRow.getByRole('button', { name: 'Remove' }))
     await user.click(samRow.getByRole('button', { name: 'Remove' }))
@@ -496,14 +504,14 @@ describe('inviting someone', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
+    routes['POST /api/household/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
     await openInvite(user)
     expect(screen.getByText('ABCD2345')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     // The button that opened the question is gone: the focus is on the question.
     expect(screen.getByText(/The old one stops working at once/)).toHaveFocus()
-    routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
+    routes['GET /api/household'].body.household.inviteCode = 'WXYZ6789'
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
 
     expect(await screen.findByText('WXYZ6789')).toBeInTheDocument()
@@ -516,8 +524,8 @@ describe('inviting someone', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    routes['POST /api/group/invite-code'] = () => {
-      routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
+    routes['POST /api/household/invite-code'] = () => {
+      routes['GET /api/household'].body.household.inviteCode = 'WXYZ6789'
       throw new TypeError('Failed to fetch')
     }
     await openInvite(user)
@@ -547,7 +555,7 @@ describe('inviting someone', () => {
       role: 'admin',
       members: [mia, { id: 1, username: 'Alp', role: 'admin' }],
     })
-    routes['POST /api/group/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
+    routes['POST /api/household/invite-code'] = { body: { inviteCode: 'WXYZ6789' } }
 
     await openInvite(user)
     await user.click(screen.getByRole('button', { name: 'Share invite' }))
@@ -558,7 +566,7 @@ describe('inviting someone', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
-    routes['GET /api/group'].body.group.inviteCode = 'WXYZ6789'
+    routes['GET /api/household'].body.household.inviteCode = 'WXYZ6789'
     await user.click(screen.getByRole('button', { name: 'Make a new code' }))
     await screen.findByText('WXYZ6789')
     await user.click(screen.getByRole('button', { name: 'Share invite' }))
@@ -629,7 +637,10 @@ describe('a role that someone else changed', () => {
   it('shows at once to a new admin, who reads it once', async () => {
     const { routes, user } = setUp({ members: [mia, { id: 1, username: 'Alp', role: 'member' }] })
     await screen.findByText('To invite someone, ask Mia.')
-    routes['GET /api/group'].body.group.members = [mia, { id: 1, username: 'Alp', role: 'admin' }]
+    routes['GET /api/household'].body.household.members = [
+      mia,
+      { id: 1, username: 'Alp', role: 'admin' },
+    ]
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'admin' } } }
 
     await user.click(screen.getByRole('link', { name: 'People' }))
@@ -679,7 +690,7 @@ describe('leaving the household', () => {
       role: 'owner',
       members: [{ ...alp, role: 'owner' }],
     })
-    routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
+    routes['POST /api/household/leave'] = { body: { message: 'You have left the household.' } }
 
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
 
@@ -688,37 +699,43 @@ describe('leaving the household', () => {
         /^Leave Flat 4B\? You are the last one here, so Flat 4B is deleted for good, with all its chores, logs and notes/,
       ),
     ).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/leave')).toEqual([])
     routes['GET /api/auth/me'] = { body: { user: alpAlone } }
     await user.click(screen.getByRole('button', { name: 'Leave and delete it' }))
 
     expect(
       await screen.findByRole('heading', { name: 'Your household' }),
     ).toHaveAccessibleDescription('You left Flat 4B.')
-    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([{ deletesHousehold: true }])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/leave')).toEqual([
+      { deletesHousehold: true },
+    ])
   })
 
   it('a member who just became the last one reads the other question before anything is deleted', async () => {
     const { routes, fetchMock, user } = setUp({ members: [mia, alp] })
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
     const last = { ...alp, role: 'owner' }
-    routes['POST /api/group/leave'] = {
+    routes['POST /api/household/leave'] = {
       status: 409,
       body: { error: 'You are the last one in Flat 4B now. Nothing is deleted yet.' },
     }
-    routes['GET /api/group'] = { body: { group: { ...alpInFlat.group, members: [last] } } }
+    routes['GET /api/household'] = {
+      body: { household: { ...alpInFlat.household, members: [last] } },
+    }
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'owner' } } }
 
     await user.click(screen.getByRole('button', { name: 'Leave household' }))
 
     expect(await findMessage('alert', 'Nothing is deleted yet.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Leave and delete it' })).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/leave')).toEqual([{ deletesHousehold: false }])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/leave')).toEqual([
+      { deletesHousehold: false },
+    ])
   })
 
   it('clears the error of a failed leave on "Cancel", and gives the focus back', async () => {
     const { routes, user } = setUp({ members: [mia, alp] })
-    routes['POST /api/group/leave'] = { status: 503, body: { error: 'The database is down.' } }
+    routes['POST /api/household/leave'] = { status: 503, body: { error: 'The database is down.' } }
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
     await user.click(screen.getByRole('button', { name: 'Leave household' }))
     expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
@@ -731,7 +748,7 @@ describe('leaving the household', () => {
 
   it('leaves after the confirm step and goes to the start page', async () => {
     const { routes, user } = setUp({ members: [mia, alp] })
-    routes['POST /api/group/leave'] = { body: { message: 'You have left the household.' } }
+    routes['POST /api/household/leave'] = { body: { message: 'You have left the household.' } }
 
     await user.click(await screen.findByRole('button', { name: 'Leave household' }))
     expect(screen.getByText(/Leave Flat 4B\?/)).toHaveFocus()
@@ -746,12 +763,12 @@ describe('leaving the household', () => {
 
 describe('joining another household', () => {
   const alp = { id: 1, username: 'Alp', role: 'member' }
-  const JOIN = '/api/group/join'
+  const JOIN = '/api/household/join'
   const beachHouse = { body: { household: { name: 'Beach House', isMine: false } } }
   const inBeachHouse = {
     ...alpInFlat,
-    groupId: 9,
-    group: { ...alpInFlat.group, id: 9, name: 'Beach House' },
+    householdId: 9,
+    household: { ...alpInFlat.household, id: 9, name: 'Beach House' },
   }
 
   // Opens the field, types the code and goes on.
@@ -764,10 +781,12 @@ describe('joining another household', () => {
 
   it('asks with both names, then opens Chores of the new one', async () => {
     const { routes, fetchMock, user } = setUp({ members: [mia, alp] })
-    routes['GET /api/group/invite/ABCD2345'] = beachHouse
-    routes['POST /api/group/join'] = () => {
+    routes['GET /api/household/invite/ABCD2345'] = beachHouse
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: inBeachHouse } }
-      return { body: { message: 'You have joined Beach House.', group: inBeachHouse.group } }
+      return {
+        body: { message: 'You have joined Beach House.', household: inBeachHouse.household },
+      }
     }
 
     await sendCode(user, 'abcd-2345')
@@ -794,8 +813,8 @@ describe('joining another household', () => {
       role: 'owner',
       members: [{ ...alp, role: 'owner' }],
     })
-    routes['GET /api/group/invite/WXYZ6789'] = beachHouse
-    routes['POST /api/group/join'] = { status: 503, body: { error: 'The database is down.' } }
+    routes['GET /api/household/invite/WXYZ6789'] = beachHouse
+    routes['POST /api/household/join'] = { status: 503, body: { error: 'The database is down.' } }
 
     await sendCode(user, 'WXYZ6789')
 
@@ -814,8 +833,8 @@ describe('joining another household', () => {
 
   it('sees that it worked when only the answer got lost', async () => {
     const { routes, user } = setUp({ members: [mia, alp] })
-    routes['GET /api/group/invite/ABCD2345'] = beachHouse
-    routes['POST /api/group/join'] = () => {
+    routes['GET /api/household/invite/ABCD2345'] = beachHouse
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: inBeachHouse } }
       throw new TypeError('Failed to fetch')
     }
@@ -829,11 +848,11 @@ describe('joining another household', () => {
 
   it('says at the field that a code is too short, wrong, or of this household', async () => {
     const { routes, fetchMock, user } = setUp({ members: [mia, alp] })
-    routes['GET /api/group/invite/ZZZZ9999'] = {
+    routes['GET /api/household/invite/ZZZZ9999'] = {
       status: 404,
       body: { error: 'No household has this invite code.' },
     }
-    routes['GET /api/group/invite/ABCD2345'] = {
+    routes['GET /api/household/invite/ABCD2345'] = {
       body: { household: { name: 'Flat 4B', isMine: true } },
     }
     const code = () => screen.getByLabelText('Invite code')
@@ -858,7 +877,7 @@ describe('joining another household', () => {
 
   it('closes on "Cancel", gives the focus back and forgets the code', async () => {
     const { routes, user } = setUp({ members: [mia, alp] })
-    routes['GET /api/group/invite/ABCD2345'] = beachHouse
+    routes['GET /api/household/invite/ABCD2345'] = beachHouse
     await sendCode(user, 'ABCD2345')
     await screen.findByText(/^Leave Flat 4B and join Beach House/)
 
@@ -879,7 +898,7 @@ describe('joining another household', () => {
     const actions = await openActions(user, 'Sam')
     expect(screen.queryByLabelText('Invite code')).not.toBeInTheDocument()
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'admin' } } }
-    routes['GET /api/group'].body.group.members = [
+    routes['GET /api/household'].body.household.members = [
       { ...alp, role: 'admin' },
       { ...sam, role: 'owner' },
     ]

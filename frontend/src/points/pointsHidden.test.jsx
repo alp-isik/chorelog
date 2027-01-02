@@ -14,9 +14,9 @@ const now = new Date().toISOString()
 const alp = { id: 1, username: 'Alp', role: 'owner', color: 'blue' }
 const mia = { id: 2, username: 'Mia', role: 'member', color: 'green' }
 const owner = { ...alpInFlat, role: 'owner' }
-const withoutPoints = { ...owner, group: { ...owner.group, pointsHidden: true } }
+const withoutPoints = { ...owner, household: { ...owner.household, pointsHidden: true } }
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 4,
@@ -24,7 +24,7 @@ const chore = (id, name, fields) => ({
   priority: 'medium',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: { id: 5, name: 'Kitchen' },
   options: [],
   roomScope: 'none',
@@ -41,31 +41,31 @@ const option = (id, label, points) => ({
   followsPoints: false,
   lastLoggedAt: null,
 })
-const dishes = chore(10, 'Dishes')
-const vacuum = chore(11, 'Vacuum', { roomScope: 'home', roomPoints: 1, category: null })
-const toilet = chore(12, 'Clean the toilet', {
+const dishes = makeChore(10, 'Dishes')
+const vacuum = makeChore(11, 'Vacuum', { roomScope: 'home', roomPoints: 1, category: null })
+const toilet = makeChore(12, 'Clean the toilet', {
   roomScope: 'kind',
   roomKind: 'bathroom',
   category: null,
 })
-const trash = chore(13, 'Trash', {
+const trash = makeChore(13, 'Trash', {
   hasOptions: true,
   options: [option(31, 'Paper', 1), option(32, 'Glass', 3)],
 })
-const gym = chore(14, 'Gym', { basePoints: 0 })
-const tasks = [dishes, vacuum, toilet, trash, gym]
+const gym = makeChore(14, 'Gym', { basePoints: 0 })
+const chores = [dishes, vacuum, toilet, trash, gym]
 
-const log = (task, fields) => ({
+const log = (chore, fields) => ({
   id: 50,
-  task,
+  chore,
   user: alp,
   option: null,
   quantity: 1,
-  comment: null,
+  note: null,
   rooms: [],
   basePoints: 4,
   pointsEarned: 8,
-  completedAt: now,
+  doneAt: now,
   createdAt: now,
   ...fields,
 })
@@ -92,22 +92,22 @@ const lastDays = Array.from({ length: 10 }, (_, index) => ({
 
 function setUp({ user = withoutPoints, path = '/', more = {} } = {}) {
   markLogin()
-  const group = { ...user.group, inviteCode: 'CDFH2345', members: [alp, mia] }
+  const household = { ...user.household, inviteCode: 'CDFH2345', members: [alp, mia] }
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/group': { body: { group } },
-    'GET /api/tasks': { body: { tasks } },
-    'GET /api/tasks/archived': { body: { tasks: [chore(15, 'Iron the shirts')] } },
+    'GET /api/household': { body: { household } },
+    'GET /api/chores': { body: { chores } },
+    'GET /api/chores/archived': { body: { chores: [makeChore(15, 'Iron the shirts')] } },
     'GET /api/categories': { body: { categories: [{ id: 5, name: 'Kitchen' }] } },
     'GET /api/rooms': { body: houseWithFloors },
-    'GET /api/completions/page': { body: { completions: [log(dishes)], next: null } },
-    'GET /api/tasks/10/completions?period=all': {
-      body: { completions: [log(dishes)], next: null },
+    'GET /api/logs/page': { body: { logs: [log(dishes)], next: null } },
+    'GET /api/chores/10/logs?period=all': {
+      body: { logs: [log(dishes)], next: null },
     },
-    'GET /api/tasks/10/completions?period=day': {
-      body: { completions: [log(dishes)], next: null },
+    'GET /api/chores/10/logs?period=day': {
+      body: { logs: [log(dishes)], next: null },
     },
-    'GET /api/tasks/12/completions': { body: { completions: [], next: null } },
+    'GET /api/chores/12/logs': { body: { logs: [], next: null } },
     'GET /api/stats?period=all': {
       body: { ...numbers, chores: [{ id: 10, name: 'Dishes', times: 3, people: timesOf }] },
     },
@@ -125,7 +125,7 @@ function setUp({ user = withoutPoints, path = '/', more = {} } = {}) {
       body: {
         ...numbers,
         room: { id: 1, name: 'Kitchen', floorName: 'Downstairs', inWholeHome: true },
-        tasks: [{ id: 11, name: 'Vacuum', times: 3, lastLoggedAt: now, people: timesOf }],
+        chores: [{ id: 11, name: 'Vacuum', times: 3, lastLoggedAt: now, people: timesOf }],
       },
     },
     ...more,
@@ -215,14 +215,14 @@ describe('a household that hides its points', () => {
   })
 
   it('says in a row when the chore was done last, or who did it today', async () => {
-    const doneToday = chore(10, 'Dishes', {
+    const doneToday = makeChore(10, 'Dishes', {
       lastLoggedAt: now,
       lastLoggedBy: { id: 2, username: 'Mia' },
       peopleToday: [{ id: 2, username: 'Mia', times: 1 }],
     })
     const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-    const old = chore(14, 'Gym', { lastLoggedAt: twoDaysAgo })
-    setUp({ more: { 'GET /api/tasks': { body: { tasks: [doneToday, old] } } } })
+    const old = makeChore(14, 'Gym', { lastLoggedAt: twoDaysAgo })
+    setUp({ more: { 'GET /api/chores': { body: { chores: [doneToday, old] } } } })
 
     expect(await findButton('Log Dishes')).toHaveAccessibleDescription(/done today by Mia/)
     expect(button('Log Dishes')).not.toHaveAccessibleDescription(/Last done/)
@@ -232,11 +232,11 @@ describe('a household that hides its points', () => {
   it('logs and takes back a chore with no word about points', async () => {
     const { user } = setUp({
       more: {
-        'POST /api/tasks/10/complete': {
+        'POST /api/chores/10/logs': {
           status: 201,
-          body: { completion: log(dishes), sameDay: null },
+          body: { log: log(dishes), sameDay: null },
         },
-        'DELETE /api/completions/50': { status: 204, body: null },
+        'DELETE /api/logs/50': { status: 204, body: null },
       },
     })
 
@@ -273,7 +273,7 @@ describe('a household that hides its points', () => {
   it('has no points in edit mode, and an edit keeps the ones that are there', async () => {
     const { user, fetchMock } = setUp({
       path: '/admin',
-      more: { 'PATCH /api/tasks/10': { body: { task: dishes } } },
+      more: { 'PATCH /api/chores/10': { body: { chore: dishes } } },
     })
 
     await user.click(await findButton('Edit Dishes'))
@@ -283,7 +283,9 @@ describe('a household that hides its points', () => {
     await user.click(button('Save'))
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([{ name: 'Dishes by hand' }]),
+      expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10')).toEqual([
+        { name: 'Dishes by hand' },
+      ]),
     )
     await user.click(screen.getByRole('radio', { name: 'Archived' }))
     expect(await screen.findByText('Iron the shirts')).toBeInTheDocument()
@@ -293,7 +295,7 @@ describe('a household that hides its points', () => {
   it('gives a new chore the points of a quick job, also each name on its list', async () => {
     const { user, fetchMock } = setUp({
       path: '/admin',
-      more: { 'POST /api/tasks': { status: 201, body: { task: chore(16, 'Sort it') } } },
+      more: { 'POST /api/chores': { status: 201, body: { chore: makeChore(16, 'Sort it') } } },
     })
 
     await user.click((await screen.findAllByRole('button', { name: /^Add a chore/ }))[0])
@@ -303,8 +305,8 @@ describe('a household that hides its points', () => {
     expectNoPoints()
     await user.click(button('Add chore'))
 
-    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(1))
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[0]).toMatchObject({
+    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(1))
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')[0]).toMatchObject({
       name: 'Sort it',
       basePoints: 1,
       priority: 'low',
@@ -319,10 +321,10 @@ describe('the switch for the points', () => {
       user: owner,
       path: '/people/settings',
       more: {
-        'PATCH /api/group': ({ body }) => {
-          const group = { ...owner.group, ...JSON.parse(body) }
-          routes['GET /api/auth/me'] = { body: { user: { ...owner, group } } }
-          return { body: { group } }
+        'PATCH /api/household': ({ body }) => {
+          const household = { ...owner.household, ...JSON.parse(body) }
+          routes['GET /api/auth/me'] = { body: { user: { ...owner, household } } }
+          return { body: { household } }
         },
       },
     })
@@ -338,7 +340,7 @@ describe('the switch for the points', () => {
     expect(await findMessage('status', 'Points are on.')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Points' })).toBeInTheDocument()
     expect(box).toBeChecked()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([
       { pointsHidden: true },
       { pointsHidden: false },
     ])
@@ -348,7 +350,7 @@ describe('the switch for the points', () => {
     const { user } = setUp({
       user: owner,
       path: '/people/settings',
-      more: { 'PATCH /api/group': { status: 500, body: { error: 'Something went wrong.' } } },
+      more: { 'PATCH /api/household': { status: 500, body: { error: 'Something went wrong.' } } },
     })
 
     const box = await screen.findByRole('checkbox', { name: 'Points' })

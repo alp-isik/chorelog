@@ -17,7 +17,7 @@ import { cookieOf } from '../e2e/app-steps.js'
 export const NOW = '2026-12-17T19:30:00+01:00'
 const TIME_ZONE = 'Europe/Oslo'
 // Nothing in the invented logs is for the balcony, and the page of the rooms shows all of them.
-const BALCONY_LOG = { chore: 'Tidy up', person: 'ida', completedAt: '2026-12-13T13:10:00+01:00' }
+const BALCONY_LOG = { chore: 'Tidy up', person: 'ida', doneAt: '2026-12-13T13:10:00+01:00' }
 
 async function ask(apiURL, cookie, method, path, body) {
   const answer = await fetch(`${apiURL}/api${path}`, {
@@ -42,10 +42,10 @@ async function register(apiURL, username) {
   return cookieOf(await ask(apiURL, '', 'POST', '/auth/register', account))
 }
 
-async function addDishes(apiURL, cookie, taskId, labels) {
+async function addDishes(apiURL, cookie, choreId, labels) {
   const ids = {}
   for (const label of labels) {
-    const { option } = await send(apiURL, cookie, 'POST', `/tasks/${taskId}/options`, { label })
+    const { option } = await send(apiURL, cookie, 'POST', `/chores/${choreId}/options`, { label })
     ids[label] = option.id
   }
   return ids
@@ -69,42 +69,44 @@ export async function fillHousehold(apiURL) {
   for (const [person, name] of Object.entries(PEOPLE)) {
     cookies[person] = await register(apiURL, name)
   }
-  const { group } = await send(apiURL, cookies.nora, 'POST', '/group', {
+  const { household } = await send(apiURL, cookies.nora, 'POST', '/household', {
     name: HOUSEHOLD_NAME,
     timeZone: TIME_ZONE,
     starterChores: true,
   })
   for (const person of ['elias', 'ida']) {
-    await send(apiURL, cookies[person], 'POST', '/group/join', { inviteCode: group.inviteCode })
+    await send(apiURL, cookies[person], 'POST', '/household/join', {
+      inviteCode: household.inviteCode,
+    })
   }
 
   const { category } = await send(apiURL, cookies.nora, 'POST', '/categories', {
     name: CATS.category,
   })
   for (const chore of CATS.chores) {
-    await send(apiURL, cookies.nora, 'POST', '/tasks', { ...chore, categoryId: category.id })
+    await send(apiURL, cookies.nora, 'POST', '/chores', { ...chore, categoryId: category.id })
   }
   const { floors, rooms } = await send(apiURL, cookies.nora, 'PUT', '/rooms', { floors: FLOORS })
   const floorIds = Object.fromEntries(floors.map(({ id, name }) => [name, id]))
-  const { tasks } = await send(apiURL, cookies.nora, 'GET', '/tasks')
-  const chores = Object.fromEntries(tasks.map((task) => [task.name, task]))
+  const { chores } = await send(apiURL, cookies.nora, 'GET', '/chores')
+  const choresByName = Object.fromEntries(chores.map((chore) => [chore.name, chore]))
 
-  const dishIds = await addDishes(apiURL, cookies.nora, chores['Make dinner'].id, DISHES)
+  const dishIds = await addDishes(apiURL, cookies.nora, choresByName['Make dinner'].id, DISHES)
   for (const log of exampleLogs(new Date(NOW), TIME_ZONE)) {
-    const chore = chores[log.chore]
-    await send(apiURL, cookies[log.person], 'POST', `/tasks/${chore.id}/complete`, {
-      completedAt: log.completedAt,
+    const chore = choresByName[log.chore]
+    await send(apiURL, cookies[log.person], 'POST', `/chores/${chore.id}/logs`, {
+      doneAt: log.doneAt,
       selectedOptionId: dishIds[log.dish],
       roomIds: roomIdsOf(chore, floorIds[log.floor], rooms),
     })
   }
-  const { chore, person, completedAt } = BALCONY_LOG
+  const { chore, person, doneAt } = BALCONY_LOG
   const balcony = rooms.find(({ kind }) => kind === 'balcony')
-  await send(apiURL, cookies[person], 'POST', `/tasks/${chores[chore].id}/complete`, {
-    completedAt,
+  await send(apiURL, cookies[person], 'POST', `/chores/${choresByName[chore].id}/logs`, {
+    doneAt,
     roomIds: [balcony.id],
   })
 
-  const choreIds = Object.fromEntries(tasks.map(({ name, id }) => [name, id]))
+  const choreIds = Object.fromEntries(chores.map(({ name, id }) => [name, id]))
   return { cookie: cookies.nora, choreIds }
 }

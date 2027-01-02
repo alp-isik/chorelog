@@ -66,7 +66,7 @@ export function NewNameChips({ ideas, busy, onIdea, ownLabel, ownOpen, onOpenOwn
 function NameButton({
   option,
   className,
-  task,
+  chore,
   timeZone,
   usualPoints,
   quantity,
@@ -81,7 +81,7 @@ function NameButton({
   const points =
     !showPoints || option.points === usualPoints
       ? null
-      : pointsText(pointsFor(task, option, quantity, roomCount))
+      : pointsText(pointsFor(chore, option, quantity, roomCount))
   const lastDay =
     !hasArrow && option.lastLoggedAt ? shortDayText(option.lastLoggedAt, timeZone) : null
   const facts = [points, lastDay].filter(Boolean)

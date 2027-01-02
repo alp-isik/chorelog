@@ -21,7 +21,7 @@ const LAUNDRY_ROOM = { roomScope: 'kind', roomKind: 'laundry-room' }
 const BEDROOM = { roomScope: 'kind', roomKind: 'bedroom' }
 
 // A new household can start with this basic list: what most homes have. What only some have is an
-// idea in the form of a new chore (frontend/src/admin/newChoreIdeas.js).
+// idea in the form of a new chore (frontend/src/editmode/newChoreIdeas.js).
 const STARTER_CHORES = [
   {
     category: 'Kitchen',

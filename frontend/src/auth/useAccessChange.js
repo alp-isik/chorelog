@@ -10,14 +10,14 @@ import { isAdmin } from './roles'
 const LAST_ACCESS = 'chorelog.lastAccess'
 
 // "You are not in Flat 4B any more, so that was not saved.", or null when nothing was taken
-// away. before: { role, group }, or undefined for a person who is new on this phone.
+// away. before: { role, household }, or undefined for a person who is new on this phone.
 function lostAccessText(before, user, changeRefused) {
-  if (!before?.group) {
+  if (!before?.household) {
     return null
   }
   const end = changeRefused ? ', so that was not saved.' : '.'
-  if (before.group.id !== user.group?.id) {
-    return `You are not in ${before.group.name} any more${end}`
+  if (before.household.id !== user.household?.id) {
+    return `You are not in ${before.household.name} any more${end}`
   }
   if (isAdmin(before) && !isAdmin(user)) {
     return `You are not an admin any more${end}`
@@ -27,7 +27,11 @@ function lostAccessText(before, user, changeRefused) {
 
 // "You are an admin now.", or null when the person has no higher role than before.
 function newRoleText(before, user) {
-  if (!before?.group || before.group.id !== user.group?.id || before.role === user.role) {
+  if (
+    !before?.household ||
+    before.household.id !== user.household?.id ||
+    before.role === user.role
+  ) {
     return null
   }
   if (user.role === 'owner') {
@@ -55,10 +59,10 @@ export function useAccessChange() {
     // Another tab can log in as someone else.
     const isSamePerson = lastUser.current?.id === user.id
     const before = isSamePerson ? lastUser.current : readFromPhone(LAST_ACCESS, user.id)
-    const isNewHousehold = user.group !== null && before?.group?.id !== user.group.id
+    const isNewHousehold = user.household !== null && before?.household?.id !== user.household.id
     let text = lostAccessText(before, user, changeRefused.current)
-    if (isLeaving.current && before?.group && !user.group) {
-      text = `You left ${before.group.name}.`
+    if (isLeaving.current && before?.household && !user.household) {
+      text = `You left ${before.household.name}.`
     }
     // They went to another household. "You joined ..." says it.
     if (isLeaving.current && isNewHousehold) {
@@ -77,7 +81,7 @@ export function useAccessChange() {
     lastUser.current = user
     changeRefused.current = false
     isLeaving.current = false
-    keepOnPhone(LAST_ACCESS, user.id, { role: user.role, group: user.group })
+    keepOnPhone(LAST_ACCESS, user.id, { role: user.role, household: user.household })
   }
 
   // The API refused a change: the next words say that it was not saved.

@@ -30,7 +30,7 @@ export default function DayForm({
   const [error, setError] = useActionError()
   const todayKey = today(timeZone)
   const day = picked.when === 'today' ? todayKey : picked.day
-  const isSameDay = day === dayKey(new Date(log.completedAt), timeZone)
+  const isSameDay = day === dayKey(new Date(log.doneAt), timeZone)
 
   useEffect(() => {
     question.current.focus({ preventScroll: true })

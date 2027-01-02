@@ -13,7 +13,7 @@ import ErrorMessage from '../messages/ErrorMessage'
 // onArchive and onBringBack run the API call, and throw when it failed. isNew, onShown: see
 // useNewInView. onPick(row): a tap on the row or its box. isPicked: the box is ticked.
 export default function EditRow({
-  task,
+  chore,
   detail,
   sharedRooms,
   isArchived,
@@ -33,9 +33,9 @@ export default function EditRow({
 
   function changeArchived() {
     if (isArchived) {
-      save(onBringBack, `Could not bring back ${task.name}.`)
+      save(onBringBack, `Could not bring back ${chore.name}.`)
     } else {
-      save(onArchive, `Could not archive ${task.name}.`)
+      save(onArchive, `Could not archive ${chore.name}.`)
     }
   }
 
@@ -46,7 +46,7 @@ export default function EditRow({
     <li
       ref={row}
       tabIndex={-1}
-      data-pick={isArchived ? undefined : task.id}
+      data-pick={isArchived ? undefined : chore.id}
       className={`@container pick-row pick-row-low ${isPicked ? 'row-picked' : ''}`}
     >
       <div className="relative flex flex-wrap items-center justify-end gap-2">
@@ -58,7 +58,7 @@ export default function EditRow({
                 type="checkbox"
                 checked={isPicked}
                 onChange={() => onPick(row.current)}
-                aria-label={`Pick ${task.name}`}
+                aria-label={`Pick ${chore.name}`}
               />
             )}
           </span>
@@ -71,7 +71,7 @@ export default function EditRow({
               tabIndex={-1}
               className="block font-marker text-lg font-bold break-words"
             >
-              {task.name}
+              {chore.name}
             </span>
             <span className="block text-muted">
               <span className="block">{isArchived ? 'Archived' : detail}</span>
@@ -83,7 +83,7 @@ export default function EditRow({
           <button
             type="button"
             onClick={onEdit}
-            aria-label={`Edit ${task.name}`}
+            aria-label={`Edit ${chore.name}`}
             title="Edit"
             className="button-icon"
           >
@@ -95,7 +95,7 @@ export default function EditRow({
           type="button"
           onClick={changeArchived}
           aria-disabled={saving}
-          aria-label={`${action} ${task.name}`}
+          aria-label={`${action} ${chore.name}`}
           title={isArchived ? undefined : action}
           className={isArchived ? 'button-outline' : 'button-icon'}
         >

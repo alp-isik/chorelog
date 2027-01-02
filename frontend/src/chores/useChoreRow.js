@@ -25,7 +25,7 @@ import { useRowLog } from './useRowLog'
 //   withFields: the three dots opened it, and they are for the fields.
 // - rowLog: the log and the undo, from useRowLog.
 export function useChoreRow({
-  task,
+  chore,
   name,
   hereRooms,
   isInAll,
@@ -37,14 +37,14 @@ export function useChoreRow({
   onSheetOpen,
 }) {
   const home = useHome()
-  const thisRow = { task, hereRooms, isInAll }
+  const thisRow = { chore, hereRooms, isInAll }
   const refs = { row: useRef(null), check: useRef(null), messages: useRef(null) }
   const [sheetOpen, setSheetOpen] = useState(false)
   const [withFields, setWithFields] = useState(false)
   // The log that waits for another room, when a tap here asked for its words.
   const [askedFor, setAskedFor] = useState(null)
   const rowLog = useRowLog({
-    task,
+    chore,
     user,
     refs,
     isForRow: (roomIds) => isSentForRow(thisRow, roomIds),
@@ -58,12 +58,12 @@ export function useChoreRow({
 
   // On a floor with two bathrooms, "Clean the toilet" asks which one too.
   const asksRoom = hereRooms
-    ? task.roomScope === 'kind' && hereRooms.length > 1
-    : asksWhichRoom(task, home)
-  const opensSheet = task.hasOptions || task.requiresComment || asksRoom
+    ? chore.roomScope === 'kind' && hereRooms.length > 1
+    : asksWhichRoom(chore, home)
+  const opensSheet = chore.hasOptions || chore.requiresNote || asksRoom
   const isSilent =
     notLogged !== null && askedFor !== notLogged.body && isSaidInOtherRow(thisRow, notLogged, home)
-  const isOfToday = (log) => dayKey(new Date(log.completedAt), user.group.timeZone) === todayKey
+  const isOfToday = (log) => dayKey(new Date(log.doneAt), user.household.timeZone) === todayKey
   // A log for an earlier day leaves today open.
   const fillsCheck = lastLog !== null && isOfToday(lastLog) && isSavedForRow(thisRow, lastLog)
 
@@ -112,9 +112,9 @@ export function useChoreRow({
 
   return {
     // The same chore stands under the other bathroom too: its check says which one.
-    choreName: isInAll && hereRooms ? `${task.name}: ${placeWords(hereRooms, home)}` : name,
+    choreName: isInAll && hereRooms ? `${chore.name}: ${placeWords(hereRooms, home)}` : name,
     isOfToday,
-    myLogs: (task.myLogsToday ?? []).filter(isOfToday),
+    myLogs: (chore.myLogsToday ?? []).filter(isOfToday),
     waitingText: notLogged && !isSilent ? notLoggedWords(thisRow, notLogged, home) : null,
     refs,
     check: {

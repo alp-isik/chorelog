@@ -18,7 +18,7 @@ import {
 // The answer to a start.
 const started = {
   status: 201,
-  body: { group: { ...alpInFlat.group, inviteCode: 'K7MQ4XP2' } },
+  body: { household: { ...alpInFlat.household, inviteCode: 'K7MQ4XP2' } },
 }
 
 // The app with a user in no household. routes: more fake answers, or others.
@@ -80,7 +80,7 @@ describe('household start page', () => {
     const { user } = setUp({
       path: '/start?code=ABCD2345',
       routes: {
-        'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
+        'GET /api/household/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
       },
     })
 
@@ -97,7 +97,7 @@ describe('household start page', () => {
     setUp({
       path: '/start?code=ABCD2345',
       routes: {
-        'GET /api/group/invite/ABCD2345': {
+        'GET /api/household/invite/ABCD2345': {
           status: 404,
           body: { error: 'No household has this invite code.' },
         },
@@ -111,9 +111,9 @@ describe('household start page', () => {
 
   it('takes a code in small letters with a dash, and opens the household', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['POST /api/group/join'] = () => {
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
-      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+      return { body: { message: 'You have joined Flat 4B.', household: alpInFlat.household } }
     }
 
     await user.type(await openJoin(user), 'abcd-2345')
@@ -121,13 +121,15 @@ describe('household start page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
     expect(await findMessage('status', 'You joined Flat 4B.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([{ inviteCode: 'ABCD2345' }])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([
+      { inviteCode: 'ABCD2345' },
+    ])
   })
 
   it('shows the error for a wrong code and stays on the page', async () => {
     const { user } = setUp({
       routes: {
-        'POST /api/group/join': {
+        'POST /api/household/join': {
           status: 404,
           body: { error: 'No household has this invite code.' },
         },
@@ -147,12 +149,12 @@ describe('household start page', () => {
 
   it('does not stay on "Joining…" when the join worked but the user did not load', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/group/join'] = () => {
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = {
         status: 503,
         body: { error: 'The database is not available.' },
       }
-      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+      return { body: { message: 'You have joined Flat 4B.', household: alpInFlat.household } }
     }
 
     await user.type(await openJoin(user), 'ABCD2345')
@@ -166,8 +168,8 @@ describe('household start page', () => {
 
   // The first try worked, but its answer got lost: the API refuses the second one.
   it.each([
-    ['join', 'Invite code', 'ABCD2345', 'Join household', '/api/group/join'],
-    ['start', 'Household name', 'Flat 4B', 'Start household', '/api/group'],
+    ['join', 'Invite code', 'ABCD2345', 'Join household', '/api/household/join'],
+    ['start', 'Household name', 'Flat 4B', 'Start household', '/api/household'],
   ])(
     'opens the household on a second try to %s it after a lost answer',
     async (form, label, text, button, url) => {
@@ -191,7 +193,7 @@ describe('household start page', () => {
   it('trims a pasted code with spaces around it before it counts the 8 characters', async () => {
     const { fetchMock, user } = setUp({
       routes: {
-        'POST /api/group/join': {
+        'POST /api/household/join': {
           status: 404,
           body: { error: 'No household has this invite code.' },
         },
@@ -204,7 +206,7 @@ describe('household start page', () => {
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([
+      expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([
         { inviteCode: 'ABCD2345' },
       ]),
     )
@@ -212,19 +214,21 @@ describe('household start page', () => {
 
   it('fills the code from a join link, and joins only after a tap', async () => {
     const { routes, fetchMock, user } = setUp({ path: '/start?code=abcd2345' })
-    routes['POST /api/group/join'] = () => {
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
-      return { body: { message: 'You have joined Flat 4B.', group: alpInFlat.group } }
+      return { body: { message: 'You have joined Flat 4B.', household: alpInFlat.household } }
     }
 
     expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCD2345')
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([])
 
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
     expect(await findMessage('status', 'You joined Flat 4B.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([{ inviteCode: 'ABCD2345' }])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([
+      { inviteCode: 'ABCD2345' },
+    ])
   })
 
   it('puts markup from a join link in the field as text, and refuses it', async () => {
@@ -236,7 +240,7 @@ describe('household start page', () => {
     await user.click(screen.getByRole('button', { name: 'Join household' }))
 
     expect(field).toHaveAccessibleDescription('The code has 8 letters and digits.')
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([])
   })
 
   it('keeps the code from a join link through a login', async () => {
@@ -267,7 +271,7 @@ describe('household start page', () => {
           status: 201,
           body: { user: { id: 1, username: 'Alp' } },
         },
-        'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
+        'GET /api/household/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
       },
     })
 
@@ -287,7 +291,7 @@ describe('household start page', () => {
       path: '/start?code=ABCD2345',
       isLoggedIn: false,
       routes: {
-        'GET /api/group/invite/ABCD2345': {
+        'GET /api/household/invite/ABCD2345': {
           status: 404,
           body: { error: 'No household has this invite code.' },
         },
@@ -299,7 +303,7 @@ describe('household start page', () => {
   })
 
   it('shares the join link from the page of a new household', async () => {
-    const { user } = setUp({ routes: { 'POST /api/group': started } })
+    const { user } = setUp({ routes: { 'POST /api/household': started } })
 
     await user.type(await openStart(user), 'Flat 4B')
     await user.click(screen.getByRole('button', { name: 'Start household' }))
@@ -321,7 +325,7 @@ describe('household start page', () => {
 
     expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(field).toHaveAccessibleDescription('The code has 8 letters and digits.')
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([])
   })
 
   it('refuses a blank household name without calling the API', async () => {
@@ -334,12 +338,12 @@ describe('household start page', () => {
     expect(await findMessage('alert', 'Give the household a name.')).toBeInTheDocument()
     expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(field).toHaveAccessibleDescription('Give the household a name.')
-    expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household')).toEqual([])
   })
 
   it('starts a household, asks for its rooms, shows the invite code, then opens the household', async () => {
     const { routes, fetchMock, user } = setUp()
-    routes['POST /api/group'] = () => {
+    routes['POST /api/household'] = () => {
       routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'owner' } } }
       return started
     }
@@ -353,7 +357,7 @@ describe('household start page', () => {
     expect(sentBodies(fetchMock, 'PUT', '/api/rooms')).toEqual([])
     expect(await screen.findByRole('heading', { name: 'Flat 4B is ready' })).toHaveFocus()
     expect(screen.getByText('K7MQ4XP2')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/household')).toEqual([
       {
         name: 'Flat 4B',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -375,7 +379,7 @@ describe('household start page', () => {
 
   it('keeps the invite code when the household does not load on continue', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/group'] = () => {
+    routes['POST /api/household'] = () => {
       routes['GET /api/auth/me'] = () => {
         throw new TypeError('Failed to fetch')
       }
@@ -395,7 +399,7 @@ describe('household start page', () => {
   })
 
   it('starts a household with the chores of the pets that were tapped', async () => {
-    const { fetchMock, user } = setUp({ routes: { 'POST /api/group': started } })
+    const { fetchMock, user } = setUp({ routes: { 'POST /api/household': started } })
 
     await user.type(await openStart(user), 'Flat 4B')
     expect(screen.getByRole('group', { name: 'Do you have pets?' })).toHaveAccessibleDescription(
@@ -407,21 +411,21 @@ describe('household start page', () => {
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
     await screen.findByRole('heading', { name: 'Which rooms do you have?' })
-    expect(sentBodies(fetchMock, 'POST', '/api/group')[0]).toMatchObject({
+    expect(sentBodies(fetchMock, 'POST', '/api/household')[0]).toMatchObject({
       starterChores: true,
       pets: ['cat'],
     })
   })
 
   it('starts a household with no chores when the tick box is cleared', async () => {
-    const { fetchMock, user } = setUp({ routes: { 'POST /api/group': started } })
+    const { fetchMock, user } = setUp({ routes: { 'POST /api/household': started } })
 
     await user.type(await openStart(user), 'Flat 4B')
     await user.click(screen.getByRole('checkbox', { name: 'Start with common chores' }))
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 
     await screen.findByRole('heading', { name: 'Which rooms do you have?' })
-    expect(sentBodies(fetchMock, 'POST', '/api/group')[0].starterChores).toBe(false)
+    expect(sentBodies(fetchMock, 'POST', '/api/household')[0].starterChores).toBe(false)
   })
 })
 
@@ -453,7 +457,7 @@ describe('Back in the setup', () => {
 
   it('goes from the rooms to the household, which is made', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/group'] = () => {
+    routes['POST /api/household'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
       return started
     }
@@ -469,7 +473,7 @@ describe('Back in the setup', () => {
 
 describe('the rooms of a new household', () => {
   async function openRooms(routes) {
-    const page = setUp({ routes: { 'POST /api/group': started, ...routes } })
+    const page = setUp({ routes: { 'POST /api/household': started, ...routes } })
     await page.user.type(await openStart(page.user), 'Flat 4B')
     await page.user.click(screen.getByRole('button', { name: 'Start household' }))
     await screen.findByRole('heading', { name: 'Which rooms do you have?' })
@@ -588,7 +592,7 @@ describe('delete account, in no household', () => {
   })
 
   it('is not there right after a start, when the user is in a household', async () => {
-    const { user } = setUp({ routes: { 'POST /api/group': started } })
+    const { user } = setUp({ routes: { 'POST /api/household': started } })
     await user.type(await openStart(user), 'Flat 4B')
     await user.click(screen.getByRole('button', { name: 'Start household' }))
 

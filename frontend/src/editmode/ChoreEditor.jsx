@@ -29,11 +29,11 @@ import { usePickedChores } from './usePickedChores'
 // onChanged loads the chores again, and gets a message when one says what was done.
 // onAdded gets a new chore, and the heading that it stands under when that is not the one of the button.
 // onMissingAdded gets the chore added from a search with no match.
-// newTaskId: the chore that was added just now, or null. Its row comes into view, and then
+// newChoreId: the chore that was added just now, or null. Its row comes into view, and then
 // onNewShown runs. onShowWholeHome picks the whole home in the row.
 // onFocusLost moves the focus on when the focused button went away with its row or heading.
 export default function ChoreEditor({
-  tasks,
+  chores,
   search,
   view,
   archivedHere,
@@ -43,7 +43,7 @@ export default function ChoreEditor({
   onChanged,
   onAdded,
   onMissingAdded,
-  newTaskId,
+  newChoreId,
   onNewShown,
   onShowWholeHome,
   onFocusLost,
@@ -52,7 +52,7 @@ export default function ChoreEditor({
   const home = useHome()
   // Of a chore (see ChoreSheet), or { mode: 'room', room, floorId } and { mode: 'floor', floor }.
   const [sheet, setSheet] = useState(initialSheet)
-  const { shownTasks, isArchived } = archivedHere
+  const { shownChores, isArchived } = archivedHere
   const { floors, rooms } = home
   // A room or a floor was saved, and the list does not show it yet.
   const isPlaceSaved = useRef(false)
@@ -75,7 +75,7 @@ export default function ChoreEditor({
   }, [floors, rooms])
 
   const { list, pickedIds, togglePick, handlePickedSaved } = usePickedChores({
-    tasks,
+    chores,
     onFocusLost,
     moveLostFocus,
   })
@@ -112,11 +112,11 @@ export default function ChoreEditor({
     moveLostFocus()
   }
 
-  function handleAdded(task, otherPlace) {
+  function handleAdded(chore, otherPlace) {
     closeSheet(sheet)
     // The save may have made a category.
     categories.reload()
-    onAdded(task, otherPlace)
+    onAdded(chore, otherPlace)
   }
 
   function handleSaved(name, movedTo) {
@@ -134,24 +134,24 @@ export default function ChoreEditor({
 
   // room: the one that the rows stand under, between other rooms. A new chore of two bathrooms comes
   // into view under the first one that shows.
-  function rowsOf(rowTasks, detail, room = null) {
+  function rowsOf(rowChores, detail, room = null) {
     const isShown = ({ floorId }) => view === 'all' || floorView({ id: floorId }) === view
-    const isHere = (task) => !room || roomsForChore(task, home).find(isShown).id === room.id
+    const isHere = (chore) => !room || roomsForChore(chore, home).find(isShown).id === room.id
     return (
       <ul className="card-rows divide-y-2 divide-ink/15">
-        {rowTasks.map((task) => (
+        {rowChores.map((chore) => (
           <EditRow
-            key={task.id}
-            task={task}
-            detail={detail(task)}
-            sharedRooms={sharedRoomsText(task, home)}
-            onEdit={() => setSheet({ mode: 'edit', taskId: task.id })}
-            isArchived={isArchived(task.id)}
-            isPicked={pickedIds.includes(task.id)}
-            onPick={(row) => togglePick(task, row)}
-            onArchive={() => archive(task)}
-            onBringBack={() => bringBack(task)}
-            isNew={task.id === newTaskId && isHere(task)}
+            key={chore.id}
+            chore={chore}
+            detail={detail(chore)}
+            sharedRooms={sharedRoomsText(chore, home)}
+            onEdit={() => setSheet({ mode: 'edit', choreId: chore.id })}
+            isArchived={isArchived(chore.id)}
+            isPicked={pickedIds.includes(chore.id)}
+            onPick={(row) => togglePick(chore, row)}
+            onArchive={() => archive(chore)}
+            onBringBack={() => bringBack(chore)}
+            isNew={chore.id === newChoreId && isHere(chore)}
             onShown={onNewShown}
           />
         ))}
@@ -170,7 +170,7 @@ export default function ChoreEditor({
     return (
       <ChoreSheet
         sheet={sheet}
-        tasks={tasks}
+        chores={chores}
         timeZone={timeZone}
         categories={categories}
         onAdded={handleAdded}
@@ -189,8 +189,8 @@ export default function ChoreEditor({
         <ArchivedChores search={search} isOwner={isOwner} save={save} />
       ) : (
         <EditList
-          tasks={tasks}
-          shownTasks={shownTasks}
+          chores={chores}
+          shownChores={shownChores}
           categories={categories.data?.categories}
           home={home}
           search={search}
@@ -204,9 +204,9 @@ export default function ChoreEditor({
           onShowWholeHome={onShowWholeHome}
         />
       )}
-      {view !== 'archived' && shownTasks.length > 0 && (
+      {view !== 'archived' && shownChores.length > 0 && (
         <PickedChores
-          picked={shownTasks.filter(({ id }) => pickedIds.includes(id))}
+          picked={shownChores.filter(({ id }) => pickedIds.includes(id))}
           categories={categories}
           onArchive={archivePicked}
           onSaved={handlePickedSaved}

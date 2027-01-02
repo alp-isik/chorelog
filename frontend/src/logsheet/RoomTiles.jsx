@@ -4,26 +4,37 @@
 import { pointsFor, pointsLabel, pointsText } from '../chores/chorePoints'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useShowsPoints } from '../points/pointsShown'
+import { roomKindName } from '../rooms/kindName'
 import { daysAgoText } from '../time/time'
 
+// The line under the title, over the tiles. dayText: see pickedDayText.
+export function WhichRoom({ roomKind, dayText }) {
+  return (
+    <p className="text-muted">
+      <span className="font-bold text-ink">Which {roomKindName(roomKind)}?</span> Tap one to log it
+      {dayText}.
+    </p>
+  )
+}
+
 // places, problem: see useWhere. quantity: the picked amount. onTap gets the place.
-export default function RoomTiles({ task, timeZone, places, quantity, busy, problem, onTap }) {
+export default function RoomTiles({ chore, timeZone, places, quantity, busy, problem, onTap }) {
   const showPoints = useShowsPoints()
 
   function lastDay({ rooms }) {
     if (rooms.length > 1) {
       return null
     }
-    const last = task.lastByRoom?.find(({ roomId }) => roomId === rooms[0].id)
-    return last ? daysAgoText(last.completedAt, timeZone) : null
+    const last = chore.lastByRoom?.find(({ roomId }) => roomId === rooms[0].id)
+    return last ? daysAgoText(last.doneAt, timeZone) : null
   }
 
   function worth({ rooms }) {
     if (!showPoints) {
       return null
     }
-    const points = pointsFor(task, null, quantity, rooms.length)
-    return points === 0 ? pointsLabel(task, rooms.length) : pointsText(points)
+    const points = pointsFor(chore, null, quantity, rooms.length)
+    return points === 0 ? pointsLabel(chore, rooms.length) : pointsText(points)
   }
 
   return (

@@ -1,6 +1,7 @@
 // The log sheet of a row of a chore (ChoreRow, SmallChoreRow) or of the dinner note, while it is open.
 
 import { isAdmin } from '../auth/roles'
+import CorrectSheet from '../logsheet/CorrectSheet'
 import LogSheet from '../logsheet/LogSheet'
 import { pointsOfListedLog } from './chorePoints'
 
@@ -12,7 +13,7 @@ export default function RowSheet({
   rowLog,
   myLogs,
   isOfToday,
-  task,
+  chore,
   hereRooms,
   user,
   correction = null,
@@ -33,38 +34,54 @@ export default function RowSheet({
 
   async function handlePick(option) {
     const answer = await correction.onPick(option)
-    if (answer?.completion) {
+    if (answer?.log) {
       sheet.closeWhenDone()
     }
   }
 
   // log: one of myLogs.
   async function handleUndo(log) {
-    if (await undo({ ...log, task, pointsEarned: pointsOfListedLog(task, log) })) {
+    if (await undo({ ...log, chore, pointsEarned: pointsOfListedLog(chore, log) })) {
       sheet.closeWhenDone()
     }
   }
 
+  const shared = {
+    chore,
+    timeZone: user.household.timeZone,
+    canEdit: isAdmin(user),
+    myLogs,
+    othersLogs: chore.othersToday?.filter(isOfToday),
+    undoing,
+    onUndo: handleUndo,
+    onListChanged,
+    onClose: sheet.close,
+  }
+
+  if (correction) {
+    return (
+      <CorrectSheet
+        {...shared}
+        log={correction.log}
+        kind={correction.kind}
+        changing={sending || correction.changing}
+        error={sending ? null : error?.text}
+        onPick={handlePick}
+      />
+    )
+  }
+
   return (
     <LogSheet
-      task={task}
-      timeZone={user.group.timeZone}
-      start={correction ? { ...correction.log, option: correction.kind } : notLogged?.asLog}
+      {...shared}
+      start={notLogged?.asLog}
       withFields={sheet.withFields}
-      canEdit={isAdmin(user)}
       hereRooms={hereRooms}
-      sending={sending || correction?.changing}
-      error={sending ? null : (error?.text ?? (correction ? null : notLogged?.text))}
+      sending={sending}
+      error={sending ? null : (error?.text ?? notLogged?.text)}
       onLog={handleLog}
-      onCorrect={correction && handlePick}
       onChangeLog={changeLog}
       onUndoLog={undo}
-      myLogs={myLogs}
-      othersLogs={task.othersToday?.filter(isOfToday)}
-      undoing={undoing}
-      onUndo={handleUndo}
-      onListChanged={onListChanged}
-      onClose={sheet.close}
     />
   )
 }

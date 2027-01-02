@@ -20,8 +20,8 @@ const nora = {
   username: 'Nora',
   role: 'owner',
   color: 'blue',
-  groupId: 9,
-  group: {
+  householdId: 9,
+  household: {
     id: 9,
     name: 'The Treehouse',
     timeZone: 'Europe/Oslo',
@@ -29,7 +29,7 @@ const nora = {
   },
 }
 const household = {
-  ...nora.group,
+  ...nora.household,
   inviteCode: null,
   members: [nora, { id: 8, username: 'Elias', role: 'member', color: 'green' }],
 }
@@ -39,7 +39,7 @@ function setUp(path, routes = {}) {
   const allRoutes = {
     'POST /api/auth/trial': { status: 201, body: { user: { id: 7 } } },
     'GET /api/auth/me': { body: { user: nora } },
-    'GET /api/group': { body: { group: household } },
+    'GET /api/household': { body: { household: household } },
     ...routes,
   }
   const fetchMock = mockApi(allRoutes)
@@ -84,7 +84,7 @@ describe('the button', () => {
 
   it('is not there for someone with an invite', async () => {
     setUp('/register?code=BCDFGHJK', {
-      'GET /api/group/invite/BCDFGHJK': { body: { household: { name: 'Flat 4B' } } },
+      'GET /api/household/invite/BCDFGHJK': { body: { household: { name: 'Flat 4B' } } },
     })
 
     expect(await screen.findByText('You are invited to Flat 4B')).toBeInTheDocument()
@@ -153,7 +153,7 @@ describe('"Make an account" in the note', () => {
     ...nora,
     username: 'Işık',
     email: 'isik@test.com',
-    group: { ...nora.group, trialEndsAt: null },
+    household: { ...nora.household, trialEndsAt: null },
   }
   const KEEP = 'POST /api/auth/keep-trial'
   const REGISTER = 'POST /api/auth/register'
@@ -254,35 +254,35 @@ describe('"Make an account" in the note', () => {
   })
 
   it('shows nothing of the invented logs in "Your usual" after it', async () => {
-    const chore = (id, name) => ({
+    const makeChore = (id, name) => ({
       id,
       name,
       basePoints: 3,
       priority: 'low',
       hasOptions: false,
-      requiresComment: false,
+      requiresNote: false,
       category: null,
       options: [],
     })
-    const [cats, dishes] = [chore(1, 'Feed the cats'), chore(2, 'Dishes')]
-    const plants = chore(3, 'Water the plants')
-    const invented = [cats, cats, dishes, dishes, plants, plants].map((task, index) => ({
+    const [cats, dishes] = [makeChore(1, 'Feed the cats'), makeChore(2, 'Dishes')]
+    const plants = makeChore(3, 'Water the plants')
+    const invented = [cats, cats, dishes, dishes, plants, plants].map((chore, index) => ({
       id: index + 1,
-      task,
+      chore,
       user: { id: nora.id, username: 'Nora' },
       quantity: 1,
-      completedAt: new Date().toISOString(),
+      doneAt: new Date().toISOString(),
     }))
     localStorage.setItem('chorelog.hadLogin', 'yes')
     const routes = {
-      'GET /api/tasks': { body: { tasks: [cats, dishes, plants] } },
-      'GET /api/completions?days=30': { body: { completions: invented } },
+      'GET /api/chores': { body: { chores: [cats, dishes, plants] } },
+      'GET /api/logs?days=30': { body: { logs: invented } },
     }
     const app = openTrial('/', { ...routes, 'GET /api/rooms': { body: flatHome } })
     expect(await screen.findByRole('heading', { name: 'Your usual' })).toBeInTheDocument()
     app.routes[KEEP] = () => {
       app.routes['GET /api/auth/me'] = { body: { user: real } }
-      app.routes['GET /api/completions?days=30'] = { body: { completions: [] } }
+      app.routes['GET /api/logs?days=30'] = { body: { logs: [] } }
       return { body: { user: { id: 7 } } }
     }
 
@@ -473,9 +473,9 @@ describe('the end', () => {
   })
 
   it('is in the day and time of the household', () => {
-    const group = { trialEndsAt: '2026-12-25T23:30:00Z', timeZone: 'Europe/Oslo' }
+    const nextHome = { trialEndsAt: '2026-12-25T23:30:00Z', timeZone: 'Europe/Oslo' }
 
-    expect(trialEndText(group, '2026-12-25')).toMatch(/^tomorrow at (00:30|12:30.AM)$/)
-    expect(trialEndText(group, '2026-12-26')).toMatch(/^today at (00:30|12:30.AM)$/)
+    expect(trialEndText(nextHome, '2026-12-25')).toMatch(/^tomorrow at (00:30|12:30.AM)$/)
+    expect(trialEndText(nextHome, '2026-12-26')).toMatch(/^today at (00:30|12:30.AM)$/)
   })
 })

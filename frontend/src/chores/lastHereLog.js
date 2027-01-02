@@ -1,13 +1,13 @@
 // Who did a chore last in some rooms: a picked room or floor, or every room that the chore is for.
-// From the API: lastByRoom has the newest log of each room, { roomId, completedAt, userId, username,
+// From the API: lastByRoom has the newest log of each room, { roomId, doneAt, userId, username,
 // others }. others: who else did it there on that day, [{ userId, username }].
 
-const isOneLog = (a, b) => a.completedAt === b.completedAt && a.userId === b.userId
+const isOneLog = (a, b) => a.doneAt === b.doneAt && a.userId === b.userId
 
 // The newest log of each of these rooms where the chore was ever done.
-export function logsIn(task, rooms) {
+export function logsIn(chore, rooms) {
   const ids = new Set(rooms.map(({ id }) => id))
-  return (task.lastByRoom ?? []).filter(({ roomId }) => ids.has(roomId))
+  return (chore.lastByRoom ?? []).filter(({ roomId }) => ids.has(roomId))
 }
 
 // Null: nobody ever did it here. Else the first that fits:
@@ -15,10 +15,8 @@ export function logsIn(task, rooms) {
 // - { lastDay: logs }: the same for an earlier day, when one log is the newest one of every room.
 // - { part: { count, of } }: today only some of the rooms, such as 1 of 10.
 // - { isEveryRoom }: the rooms have other newest logs, or some have none, and today there was none.
-export function lastHere(task, rooms, isOfToday) {
-  const logs = logsIn(task, rooms).toSorted(
-    (a, b) => new Date(b.completedAt) - new Date(a.completedAt),
-  )
+export function lastHere(chore, rooms, isOfToday) {
+  const logs = logsIn(chore, rooms).toSorted((a, b) => new Date(b.doneAt) - new Date(a.doneAt))
   if (logs.length === 0) {
     return null
   }
@@ -42,13 +40,13 @@ export function lastLogOf({ lastLoggedAt, lastLoggedBy, lastLoggedOthers = [] })
     return null
   }
   const { id: userId, username } = lastLoggedBy
-  return { completedAt: lastLoggedAt, userId, username, others: lastLoggedOthers }
+  return { doneAt: lastLoggedAt, userId, username, others: lastLoggedOthers }
 }
 
 // Who did it today in all rooms of these logs, and how often: [{ name, times }], you first. Two logs
 // of the whole home are 2 times, a log for each of its rooms is 1. logs: doneToday of lastHere.
-export function peopleOfToday(task, logs, user) {
-  const { myLogsToday = [], othersToday = [] } = task
+export function peopleOfToday(chore, logs, user) {
+  const { myLogsToday = [], othersToday = [] } = chore
   return peopleOfDay(logs, user).map(({ userId, name }) => {
     // By the id: two people can have the same name.
     const theirs =

@@ -8,7 +8,7 @@ import { markOf } from '../people/markOf'
 import ColorPicker from './ColorPicker'
 import TimeOff from './TimeOff'
 
-// household, daysOff: the loaded /group and /days-off (useFetch). isOffToday: said as in the list of
+// household, daysOff: the loaded /household and /days-off (useFetch). isOffToday: said as in the list of
 // the others.
 export default function YouCard({ household, daysOff, isOffToday }) {
   const { user } = useAuth()

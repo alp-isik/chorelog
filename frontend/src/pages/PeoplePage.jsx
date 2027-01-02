@@ -37,7 +37,7 @@ export default function PeoplePage() {
   const homeHeading = useRef(null)
   const household = useHousehold()
   const daysOff = useFetch('/days-off')
-  const todayKey = today(user.group.timeZone)
+  const todayKey = today(user.household.timeZone)
   const offToday = (daysOff.data?.daysOff ?? [])
     .filter(({ from, to }) => from <= todayKey && to >= todayKey)
     .map(({ userId }) => userId)
@@ -46,12 +46,12 @@ export default function PeoplePage() {
     daysOff.reload()
   })
   const { showBriefly } = useMessages()
-  const members = household.data?.group.members
+  const members = household.data?.household.members
   const isAlone = members?.length === 1
   // The people of a trial are invented: none of them needs a role.
   const canMakeAdmins =
     user.role === 'owner' &&
-    !user.group.trialEndsAt &&
+    !user.household.trialEndsAt &&
     members?.some((member) => member.role === 'member')
   const leaveRow = useRef(null)
   // An owner with others at home comes here from an invite, to hand over first (InvitePage).
@@ -105,7 +105,7 @@ export default function PeoplePage() {
           </p>
         )}
         {isAdmin(user) && <InviteButton household={household} />}
-        {!user.group.trialEndsAt && (
+        {!user.household.trialEndsAt && (
           <div ref={leaveRow}>
             <JoinOtherRow
               members={members}
@@ -153,7 +153,7 @@ export default function PeoplePage() {
 
         <div className="page-main">
           <section className="page-card pb-[16px]">
-            <CardHeading ref={homeHeading}>{user.group.name}</CardHeading>
+            <CardHeading ref={homeHeading}>{user.household.name}</CardHeading>
             <Reloading on={household.changing}>{peopleAtHome()}</Reloading>
           </section>
         </div>

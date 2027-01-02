@@ -13,14 +13,14 @@ const owner = { ...alpInFlat, role: 'owner' }
 const HOUR = 60 * 60 * 1000
 const daysAgo = (days) => new Date(Date.now() - days * 24 * HOUR).toISOString()
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 1,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
   roomScope: 'none',
@@ -31,42 +31,42 @@ const chore = (id, name, fields) => ({
   ...fields,
 })
 const inKind = (roomKind) => ({ roomScope: 'kind', roomKind })
-const inGroup = (id, name) => ({ category: { id, name, picture: null } })
-const lastIn = (roomId, completedAt, username = 'Linn', others = []) => ({
+const inCategory = (id, name) => ({ category: { id, name, picture: null } })
+const lastIn = (roomId, doneAt, username = 'Linn', others = []) => ({
   roomId,
-  completedAt,
+  doneAt,
   userId: username === 'Alp' ? 1 : 2,
   username,
   others,
 })
 
-const vacuum = chore(10, 'Vacuum', { roomScope: 'home', basePoints: 4, roomPoints: 1 })
-const toilet = chore(11, 'Clean the toilet', { ...inKind('bathroom'), basePoints: 2 })
-const dishes = chore(12, 'Dishes', { ...inKind('kitchen'), ...inGroup(1, 'Kitchen') })
-const plants = chore(13, 'Water the plants', { roomScope: 'room', roomId: 6 })
-const car = chore(14, 'Wash the car', inGroup(2, 'Car'))
-const wash = chore(15, 'Start a wash', inGroup(3, 'Laundry'))
-const food = chore(16, 'Buy food', inGroup(4, 'Shopping'))
-const lamp = chore(17, 'Fix a lamp')
+const vacuum = makeChore(10, 'Vacuum', { roomScope: 'home', basePoints: 4, roomPoints: 1 })
+const toilet = makeChore(11, 'Clean the toilet', { ...inKind('bathroom'), basePoints: 2 })
+const dishes = makeChore(12, 'Dishes', { ...inKind('kitchen'), ...inCategory(1, 'Kitchen') })
+const plants = makeChore(13, 'Water the plants', { roomScope: 'room', roomId: 6 })
+const car = makeChore(14, 'Wash the car', inCategory(2, 'Car'))
+const wash = makeChore(15, 'Start a wash', inCategory(3, 'Laundry'))
+const food = makeChore(16, 'Buy food', inCategory(4, 'Shopping'))
+const lamp = makeChore(17, 'Fix a lamp')
 const allChores = [lamp, car, food, wash, plants, dishes, toilet, vacuum]
 
-function setUp({ home = houseWithFloors, tasks = allChores, more = {} } = {}) {
+function setUp({ home = houseWithFloors, chores = allChores, more = {} } = {}) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: owner } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: home },
     ...more,
   }
-  for (const task of tasks) {
-    routes[`POST /api/tasks/${task.id}/complete`] = ({ body }) => logAnswer(task, home, body)
+  for (const chore of chores) {
+    routes[`POST /api/chores/${chore.id}/logs`] = ({ body }) => logAnswer(chore, home, body)
   }
   const fetchMock = mockApi(routes)
   renderApp('/')
   return { routes, fetchMock, user: userEvent.setup() }
 }
 
-function logAnswer(task, home, body) {
+function logAnswer(chore, home, body) {
   const { roomIds = [] } = JSON.parse(body)
   const rooms = home.rooms
     .filter(({ id }) => roomIds.includes(id))
@@ -76,24 +76,24 @@ function logAnswer(task, home, body) {
       floorName: home.floors.find((floor) => floor.id === floorId)?.name ?? null,
     }))
   const now = new Date().toISOString()
-  const completion = {
+  const log = {
     id: 50,
-    task,
+    chore,
     user: { id: 1, username: 'Alp', color: 'blue' },
     option: null,
     quantity: 1,
-    comment: null,
-    completedAt: now,
+    note: null,
+    doneAt: now,
     createdAt: now,
     rooms,
-    pointsEarned: (task.roomPoints ?? task.basePoints) * Math.max(rooms.length, 1),
+    pointsEarned: (chore.roomPoints ?? chore.basePoints) * Math.max(rooms.length, 1),
   }
-  return { status: 201, body: { completion, sameDay: null } }
+  return { status: 201, body: { log, sameDay: null } }
 }
 
 const button = (name) => screen.getByRole('button', { name })
-const choices = (group) =>
-  within(screen.getByRole('group', { name: group }))
+const choices = (household) =>
+  within(screen.getByRole('group', { name: household }))
     .getAllByRole('radio')
     .map((radio) => radio.closest('label').textContent)
 const words = () =>
@@ -283,7 +283,7 @@ describe('the row over the chores', () => {
     await screen.findByRole('radio', { name: 'Upstairs office' })
     await user.click(button('Upstairs'))
     await user.click(button(/^Log Clean the toilet/))
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([{ roomIds: [7] }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toEqual([{ roomIds: [7] }])
     await screen.findByRole('button', { name: /^Undo/ })
     expect(markedWord()).toHaveTextContent('Upstairs')
   })
@@ -304,7 +304,7 @@ describe('the row over the chores', () => {
   })
 
   it('has the categories in a home without rooms', async () => {
-    setUp({ home: { floors: [], rooms: [] }, tasks: [dishes, car, lamp] })
+    setUp({ home: { floors: [], rooms: [] }, chores: [dishes, car, lamp] })
     await screen.findByRole('radio', { name: 'Car' })
     expect(choices('Show chores')).toEqual([
       'All',
@@ -357,7 +357,7 @@ describe('the row over the chores', () => {
   })
 
   it('has the same room under "All" again after Back', async () => {
-    const { user } = setUp({ more: { 'GET /api/tasks/10/stats': { status: 500, body: {} } } })
+    const { user } = setUp({ more: { 'GET /api/chores/10/stats': { status: 500, body: {} } } })
     await pick(user, 'Upstairs office')
     await user.click(row('Vacuum'))
     await waitFor(() => expect(pickedRoom()).toBeNull())
@@ -404,7 +404,7 @@ it('keeps an open log sheet when the rooms change under it, and moves the row af
 })
 
 describe('all chores', () => {
-  it('stand by floor: the whole home, each floor with its rooms, then the groups', async () => {
+  it('stand by floor: the whole home, each floor with its rooms, then the categories', async () => {
     setUp()
     await screen.findByRole('heading', { name: 'Whole home' })
     expect(headings()).toEqual(['Whole home', 'Downstairs', 'Upstairs', 'Everything else'])
@@ -429,8 +429,8 @@ describe('all chores', () => {
 
   it('keep the side of their room on a wide window when edit mode starts', async () => {
     const user = userEvent.setup()
-    const withEmptyGroup = [{ id: 9, name: 'Balcony plants', picture: null }]
-    setUp({ more: { 'GET /api/categories': { body: { categories: withEmptyGroup } } } })
+    const withEmptyCategory = [{ id: 9, name: 'Balcony plants', picture: null }]
+    setUp({ more: { 'GET /api/categories': { body: { categories: withEmptyCategory } } } })
     await screen.findByRole('heading', { name: 'Downstairs' })
     const sides = () =>
       [...document.querySelectorAll('[data-place]')]
@@ -466,7 +466,7 @@ describe('all chores', () => {
     )
 
     await findMessage('status', 'Logged Clean the toilet: Upstairs bathroom, +2 pts')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([{ roomIds: [7] }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toEqual([{ roomIds: [7] }])
     expect(button('Undo Clean the toilet: Upstairs bathroom')).toBeInTheDocument()
     expect(button('More for Clean the toilet: Downstairs bathroom')).toBeInTheDocument()
   })
@@ -479,7 +479,7 @@ describe('all chores', () => {
     await screen.findByRole('button', { name: 'Undo Clean the toilet: Upstairs bathroom' })
     await user.click(button('Log Clean the toilet: Downstairs bathroom'))
     await screen.findByRole('button', { name: 'Undo Clean the toilet: Downstairs bathroom' })
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toEqual([
       { roomIds: [7] },
       { roomIds: [4] },
     ])
@@ -487,7 +487,7 @@ describe('all chores', () => {
 
   it('fill no other row while a log is on its way', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/tasks/11/complete'] = () => new Promise(() => {})
+    routes['POST /api/chores/11/logs'] = () => new Promise(() => {})
     await user.click(
       await screen.findByRole('button', { name: 'Log Clean the toilet: Upstairs bathroom' }),
     )
@@ -497,7 +497,7 @@ describe('all chores', () => {
 
   it('say who did it today in that bathroom, and nothing of another day', async () => {
     const lastByRoom = [lastIn(4, daysAgo(3)), lastIn(7, new Date().toISOString())]
-    setUp({ tasks: [vacuum, { ...toilet, lastByRoom }] })
+    setUp({ chores: [vacuum, { ...toilet, lastByRoom }] })
     await screen.findByRole('heading', { name: 'Upstairs' })
     const [downstairs, upstairs] = screen.getAllByRole('link', { name: /^Clean the toilet/ })
     expect(downstairs).not.toHaveTextContent('Linn')
@@ -511,7 +511,7 @@ describe('all chores', () => {
       lastIn(4, daysAgo(7), 'Linn', [kim, you]),
       lastIn(7, new Date().toISOString(), 'Linn', [you]),
     ]
-    const { user } = setUp({ tasks: [vacuum, { ...toilet, lastByRoom }] })
+    const { user } = setUp({ chores: [vacuum, { ...toilet, lastByRoom }] })
     await screen.findByRole('heading', { name: 'Upstairs' })
     const [, upstairs] = screen.getAllByRole('link', { name: /^Clean the toilet/ })
     expect(upstairs).toHaveTextContent(/done here today by You, Linn$/)
@@ -534,13 +534,13 @@ describe('all chores', () => {
   it('ask for the bathroom in "Your usual"', async () => {
     const logs = [1, 2, 3].map((day) => ({
       id: day,
-      task: toilet,
+      chore: toilet,
       user: { id: 1, username: 'Alp', color: 'blue' },
-      completedAt: daysAgo(day),
+      doneAt: daysAgo(day),
       quantity: 1,
     }))
     const { user } = setUp({
-      more: { 'GET /api/completions?days=30': { body: { completions: logs } } },
+      more: { 'GET /api/logs?days=30': { body: { logs: logs } } },
     })
     await screen.findByRole('heading', { name: /^(Your usual|Usual at home)$/ })
     await user.click(button('Log Clean the toilet'))
@@ -577,18 +577,18 @@ describe('the chores of the whole home, under each room', () => {
   const checkOf = (words) => screen.getByRole('button', { name: inRoom(words) })
   const smallRow = (words) => checkOf(words).closest('li')
   const loseConnection = (routes) => {
-    routes['POST /api/tasks/10/complete'] = () => {
+    routes['POST /api/chores/10/logs'] = () => {
       throw new TypeError('Failed to fetch')
     }
   }
 
   it('log only that room with one tap, and Undo takes the place of the check', async () => {
     const { fetchMock, user } = setUp({
-      more: { 'DELETE /api/completions/50': { status: 204, body: null } },
+      more: { 'DELETE /api/logs/50': { status: 204, body: null } },
     })
     await user.click(await screen.findByRole('button', { name: 'Log Vacuum: Upstairs office' }))
     await findMessage('status', 'Logged Vacuum: Upstairs office, +1 pt')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{ roomIds: [6] }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')).toEqual([{ roomIds: [6] }])
 
     const undo = button('Undo Vacuum: Upstairs office')
     expect(undo).toHaveFocus()
@@ -612,7 +612,7 @@ describe('the chores of the whole home, under each room', () => {
 
   it('fill only the check of the tapped room while the log is on its way', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = () => new Promise(() => {})
+    routes['POST /api/chores/10/logs'] = () => new Promise(() => {})
     await user.click(await screen.findByRole('button', { name: 'Log Vacuum: Downstairs kitchen' }))
     expect(document.querySelectorAll('.button-check-done')).toHaveLength(1)
     expect(checkOf('Downstairs kitchen')).toHaveClass('button-check-done')
@@ -620,7 +620,7 @@ describe('the chores of the whole home, under each room', () => {
 
   it('fill none of the rooms while a log of the whole home is on its way', async () => {
     const { routes, user } = setUp()
-    routes['POST /api/tasks/10/complete'] = () => new Promise(() => {})
+    routes['POST /api/chores/10/logs'] = () => new Promise(() => {})
     await user.click(await screen.findByRole('button', { name: 'Log Vacuum' }))
     expect(document.querySelectorAll('.button-check-done')).toHaveLength(1)
     expect(button('Log Vacuum')).toHaveClass('button-check-done')
@@ -630,7 +630,7 @@ describe('the chores of the whole home, under each room', () => {
     const now = new Date().toISOString()
     const lastByRoom = [lastIn(1, now), lastIn(2, now, 'Alp'), lastIn(5, daysAgo(3))]
     lastByRoom.push(lastIn(7, now, 'Linn', [{ userId: 1, username: 'Alp' }]))
-    setUp({ tasks: [{ ...vacuum, lastByRoom }, lamp] })
+    setUp({ chores: [{ ...vacuum, lastByRoom }, lamp] })
     await screen.findByRole('heading', { name: 'Upstairs' })
     expect(checkOf('Downstairs kitchen')).toHaveAccessibleDescription(
       /^done here today by Linn ?, \d/,
@@ -644,11 +644,11 @@ describe('the chores of the whole home, under each room', () => {
   })
 
   it('have no points when the household shows none', async () => {
-    const group = { ...owner.group, pointsHidden: true }
+    const household = { ...owner.household, pointsHidden: true }
     const lastByRoom = [lastIn(5, daysAgo(3))]
     setUp({
-      tasks: [{ ...vacuum, lastByRoom }, lamp],
-      more: { 'GET /api/auth/me': { body: { user: { ...owner, group } } } },
+      chores: [{ ...vacuum, lastByRoom }, lamp],
+      more: { 'GET /api/auth/me': { body: { user: { ...owner, household } } } },
     })
     await screen.findByRole('heading', { name: 'Upstairs' })
     expect(checkOf('Upstairs bedroom')).toHaveAccessibleDescription('3 days ago')
@@ -656,18 +656,18 @@ describe('the chores of the whole home, under each room', () => {
   })
 
   it('ask what it was when the chore has a list, for that room', async () => {
-    const wipe = chore(30, 'Wipe', {
+    const wipe = makeChore(30, 'Wipe', {
       roomScope: 'home',
       roomPoints: 1,
       hasOptions: true,
       options: [{ id: 1, label: 'Shelves', points: 1, isActive: true, followsPoints: true }],
     })
-    const { fetchMock, user } = setUp({ tasks: [wipe, lamp] })
+    const { fetchMock, user } = setUp({ chores: [wipe, lamp] })
     await user.click(await screen.findByRole('button', { name: 'Log Wipe: Upstairs bedroom' }))
     const sheet = within(screen.getByRole('dialog'))
     await user.click(sheet.getByRole('button', { name: /^Shelves/ }))
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/30/complete')).toMatchObject([
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/30/logs')).toMatchObject([
         { roomIds: [5], selectedOptionId: 1 },
       ]),
     )
@@ -675,7 +675,7 @@ describe('the chores of the whole home, under each room', () => {
 
   it('say "Not logged" only under the tapped room, and another one says where it is for', async () => {
     const { routes, fetchMock, user } = setUp()
-    const works = routes['POST /api/tasks/10/complete']
+    const works = routes['POST /api/chores/10/logs']
     loseConnection(routes)
     await user.click(await screen.findByRole('button', { name: 'Log Vacuum: Upstairs office' }))
     await findMessage('alert', 'Not logged')
@@ -686,13 +686,13 @@ describe('the chores of the whole home, under each room', () => {
     expect(within(smallRow('Upstairs bedroom')).getByText(/Not logged/)).toHaveTextContent(
       'It is for: Upstairs office.',
     )
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')).toHaveLength(1)
 
-    routes['POST /api/tasks/10/complete'] = works
+    routes['POST /api/chores/10/logs'] = works
     await user.click(button('Try again Vacuum: Upstairs office'))
     await findMessage('status', 'Logged Vacuum: Upstairs office, +1 pt')
     expect(screen.queryByText(/Not logged/)).not.toBeInTheDocument()
-    const sent = sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')
+    const sent = sentBodies(fetchMock, 'POST', '/api/chores/10/logs')
     expect(sent.map(({ roomIds }) => roomIds)).toEqual([[6], [6]])
   })
 
@@ -702,7 +702,7 @@ describe('the chores of the whole home, under each room', () => {
     await user.click(await screen.findByRole('button', { name: 'Log Vacuum: Upstairs office' }))
     await findMessage('alert', 'Not logged')
     const asked = () =>
-      fetchMock.mock.calls.filter(([path]) => /\/tasks\/10\/complete\//.test(path)).length
+      fetchMock.mock.calls.filter(([path]) => /\/chores\/10\/logs\/sent\//.test(path)).length
     const before = asked()
     act(() => window.dispatchEvent(new Event('online')))
     await waitFor(() => expect(asked()).toBe(before + 1))
@@ -733,7 +733,7 @@ describe('what belongs to no room', () => {
   })
 
   it('has the whole home, also in a home with no other chores', async () => {
-    const { user } = setUp({ tasks: [vacuum, chore(20, 'Dust', { roomScope: 'home' })] })
+    const { user } = setUp({ chores: [vacuum, makeChore(20, 'Dust', { roomScope: 'home' })] })
     await pick(user, 'Whole home')
     expect(headings()).toEqual(['Whole home'])
   })
@@ -774,19 +774,19 @@ describe('a picked room', () => {
   })
 
   it('says so when it has no chores', async () => {
-    const { user } = setUp({ tasks: [car, lamp] })
+    const { user } = setUp({ chores: [car, lamp] })
     await pick(user, 'Upstairs office')
     expect(screen.getByText('No chores here yet.')).toBeInTheDocument()
   })
 
   it('offers no Vacuum in a place outside, and says that it has no chores yet', async () => {
     const outside = (id, name) => ({ id, name, kind: null, floorId: null, inWholeHome: false })
-    const mow = chore(18, 'Mow the lawn', { roomScope: 'room', roomId: 8 })
+    const mow = makeChore(18, 'Mow the lawn', { roomScope: 'room', roomId: 8 })
     const home = {
       floors: [],
       rooms: [...flatHome.rooms, outside(8, 'Garden'), outside(9, 'Barn')],
     }
-    const { user } = setUp({ home, tasks: [vacuum, mow] })
+    const { user } = setUp({ home, chores: [vacuum, mow] })
 
     await pick(user, 'Garden')
     expect(headings()).toEqual(['Garden'])
@@ -804,7 +804,10 @@ describe('a picked room', () => {
       floors: [],
       rooms: [room(1, 'Bedroom', 'bedroom'), room(2, "Kids' room", 'kids-room')],
     }
-    const { user } = setUp({ home, tasks: [chore(19, 'Change the bed sheets', inKind('bedroom'))] })
+    const { user } = setUp({
+      home,
+      chores: [makeChore(19, 'Change the bed sheets', inKind('bedroom'))],
+    })
     await screen.findByRole('heading', { name: "Kids' room" })
     expect(headings()).toEqual(['Bedroom', "Kids' room"])
 
@@ -817,13 +820,13 @@ describe('a picked room', () => {
 
   it('logs only there with one tap, says so, and Undo takes it back', async () => {
     const { fetchMock, user } = setUp({
-      more: { 'DELETE /api/completions/50': { status: 204, body: null } },
+      more: { 'DELETE /api/logs/50': { status: 204, body: null } },
     })
     await pick(user, 'Downstairs living room')
     await user.click(button('Log Vacuum'))
 
     await findMessage('status', /^Logged Vacuum: .*living room.*, \+1 pt$/i)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{ roomIds: [2] }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')).toEqual([{ roomIds: [2] }])
 
     // The kitchen was not vacuumed: its check is open, and there is nothing to undo.
     await pick(user, 'Downstairs kitchen')
@@ -836,7 +839,7 @@ describe('a picked room', () => {
 
   it('says who did it last here, and nothing of another room', async () => {
     const lastByRoom = [lastIn(1, new Date().toISOString(), 'Alp'), lastIn(2, daysAgo(3), 'Linn')]
-    const { user } = setUp({ tasks: [{ ...vacuum, lastByRoom }, dishes] })
+    const { user } = setUp({ chores: [{ ...vacuum, lastByRoom }, dishes] })
     await pick(user, 'Downstairs kitchen')
     expect(row('Vacuum')).toHaveTextContent(/done here today by You, \d/)
 
@@ -848,8 +851,8 @@ describe('a picked room', () => {
 
   it('stays the room of a log with no answer, also when another one shows', async () => {
     const { routes, fetchMock, user } = setUp()
-    const works = routes['POST /api/tasks/10/complete']
-    routes['POST /api/tasks/10/complete'] = () => {
+    const works = routes['POST /api/chores/10/logs']
+    routes['POST /api/chores/10/logs'] = () => {
       throw new TypeError('Failed to fetch')
     }
     await pick(user, 'Downstairs living room')
@@ -858,24 +861,24 @@ describe('a picked room', () => {
 
     await pick(user, 'Downstairs kitchen')
     await findMessage('alert', /Not logged.* It is for: .*living room/i)
-    routes['POST /api/tasks/10/complete'] = works
+    routes['POST /api/chores/10/logs'] = works
     await user.click(button('Try again Vacuum'))
     await findMessage('status', /^Logged Vacuum: .*living room/i)
-    const sent = sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')
+    const sent = sentBodies(fetchMock, 'POST', '/api/chores/10/logs')
     expect(sent.map(({ roomIds }) => roomIds)).toEqual([[2], [2]])
   })
 
   it('keeps its check open after a log for another room, with Undo for that log', async () => {
     const { routes, user } = setUp()
-    const works = routes['POST /api/tasks/10/complete']
-    routes['POST /api/tasks/10/complete'] = () => {
+    const works = routes['POST /api/chores/10/logs']
+    routes['POST /api/chores/10/logs'] = () => {
       throw new TypeError('Failed to fetch')
     }
     await pick(user, 'Downstairs living room')
     await user.click(button('Log Vacuum'))
     await findMessage('alert', 'Not logged')
     await pick(user, 'Downstairs kitchen')
-    routes['POST /api/tasks/10/complete'] = works
+    routes['POST /api/chores/10/logs'] = works
     await user.click(button('Try again Vacuum'))
 
     expect(await screen.findByRole('button', { name: /^Undo/ })).toBeInTheDocument()
@@ -895,8 +898,8 @@ describe('a chore that was done in some rooms today', () => {
   const earlier = new Date(Date.now() - 1000).toISOString()
   const all = [1, 2, 3, 4, 5, 6, 7]
   // As the API has a chore with these last logs.
-  const doneIn = (task, lastByRoom) => ({
-    ...task,
+  const doneIn = (chore, lastByRoom) => ({
+    ...chore,
     lastByRoom,
     lastLoggedAt: now,
     lastLoggedBy: { id: 2, username: 'Linn' },
@@ -907,7 +910,7 @@ describe('a chore that was done in some rooms today', () => {
 
   it('says how many of all rooms, with no name, over all people', async () => {
     const lastByRoom = [lastIn(1, now), lastIn(2, now, 'Alp'), lastIn(5, daysAgo(2))]
-    setUp({ tasks: [doneIn(vacuum, lastByRoom), dishes] })
+    setUp({ chores: [doneIn(vacuum, lastByRoom), dishes] })
     const vacuumRow = await findRow('Vacuum')
     expect(vacuumRow).toHaveTextContent(/7 pts, 2 of 7 rooms today$/)
     expect(vacuumRow).not.toHaveTextContent(/Linn|You/)
@@ -916,7 +919,7 @@ describe('a chore that was done in some rooms today', () => {
   it('has the check and the names when the whole home was done, in one log or room by room', async () => {
     const byTwo = all.map((id) => (id < 3 ? lastIn(id, now, 'Alp') : lastIn(id, earlier)))
     setUp({
-      tasks: [
+      chores: [
         doneIn(
           vacuum,
           all.map((id) => lastIn(id, now)),
@@ -930,14 +933,14 @@ describe('a chore that was done in some rooms today', () => {
 
   it('says how often when somebody did the whole home more than once', async () => {
     const lastByRoom = all.map((id) => lastIn(id, now, 'Alp', [{ userId: 2, username: 'Linn' }]))
-    const logOf = (ids) => ({ quantity: 1, completedAt: now, rooms: ids.map((id) => ({ id })) })
+    const logOf = (ids) => ({ quantity: 1, doneAt: now, rooms: ids.map((id) => ({ id })) })
     const myLogsToday = [
       { ...logOf(all), id: 1 },
       { ...logOf(all), id: 2 },
       { ...logOf([4]), id: 3 },
     ]
     const othersToday = [{ ...logOf(all), id: 4, userId: 2, username: 'Linn' }]
-    setUp({ tasks: [{ ...doneIn(vacuum, lastByRoom), myLogsToday, othersToday }, dishes] })
+    setUp({ chores: [{ ...doneIn(vacuum, lastByRoom), myLogsToday, othersToday }, dishes] })
 
     expect(await findRow('Vacuum')).toHaveTextContent(/done today by You 2×, Linn$/)
     // One of the rooms was done once more.
@@ -954,11 +957,11 @@ describe('a chore that was done in some rooms today', () => {
       userId,
       username: 'Linn',
       quantity: 1,
-      completedAt: now,
+      doneAt: now,
       rooms,
     })
     const othersToday = [logOf(1, 2), logOf(2, 2), logOf(3, 3)]
-    setUp({ tasks: [{ ...doneIn(vacuum, lastByRoom), othersToday }, dishes] })
+    setUp({ chores: [{ ...doneIn(vacuum, lastByRoom), othersToday }, dishes] })
 
     expect(await findRow('Vacuum')).toHaveTextContent(/done today by Linn 2×, Linn$/)
   })
@@ -967,11 +970,11 @@ describe('a chore that was done in some rooms today', () => {
     const lastByRoom = [lastIn(1, now), lastIn(2, now), lastIn(3, now)]
     setUp({
       home: flatHome,
-      tasks: [doneIn(vacuum, lastByRoom.slice(0, 2)), lamp],
+      chores: [doneIn(vacuum, lastByRoom.slice(0, 2)), lamp],
     })
     expect(await findRow('Vacuum')).toHaveTextContent('done today by Linn')
     cleanup()
-    setUp({ home: flatHome, tasks: [doneIn(vacuum, lastByRoom.slice(2)), lamp] })
+    setUp({ home: flatHome, chores: [doneIn(vacuum, lastByRoom.slice(2)), lamp] })
     expect(await findRow('Vacuum')).toHaveTextContent(/2 pts, 2 rooms$/)
   })
 
@@ -980,7 +983,7 @@ describe('a chore that was done in some rooms today', () => {
       ...houseWithFloors,
       rooms: houseWithFloors.rooms.map((room) => (room.id === 7 ? { ...room, floorId: 1 } : room)),
     }
-    const { user } = setUp({ home, tasks: [doneIn(toilet, inBoth(now, daysAgo(1))), vacuum] })
+    const { user } = setUp({ home, chores: [doneIn(toilet, inBoth(now, daysAgo(1))), vacuum] })
     const rows = await screen.findAllByRole('link', { name: /^Clean the toilet/ })
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent(/done here today by Linn, \d/)
@@ -993,22 +996,22 @@ describe('a chore that was done in some rooms today', () => {
   })
 
   it('says only who did it for a chore with one room, and in a home without rooms', async () => {
-    setUp({ tasks: [doneIn(dishes, [lastIn(1, now)]), vacuum] })
+    setUp({ chores: [doneIn(dishes, [lastIn(1, now)]), vacuum] })
     expect(await findRow('Dishes')).toHaveTextContent('done today by Linn')
     cleanup()
-    setUp({ home: { floors: [], rooms: [] }, tasks: [doneIn(vacuum, []), lamp] })
+    setUp({ home: { floors: [], rooms: [] }, chores: [doneIn(vacuum, []), lamp] })
     expect(await findRow('Vacuum')).toHaveTextContent('done today by Linn')
   })
 })
 
 describe('not done in a while', () => {
   const done = (ids, day) => ids.map((id) => lastIn(id, daysAgo(day)))
-  const withLogs = (task, lastByRoom) => ({
-    ...task,
+  const withLogs = (chore, lastByRoom) => ({
+    ...chore,
     lastByRoom,
     lastLoggedAt:
       lastByRoom
-        .map(({ completedAt }) => completedAt)
+        .map(({ doneAt }) => doneAt)
         .sort()
         .at(-1) ?? null,
   })
@@ -1016,16 +1019,16 @@ describe('not done in a while', () => {
     screen.getAllByRole('button', { name: /^Log / }).map((one) => one.getAttribute('aria-label'))
 
   it('keeps a chore while one of its rooms waits, and one tap logs what the row says', async () => {
-    const task = withLogs(vacuum, [...done([1], 1), ...done([2], 9)])
-    const { routes, fetchMock, user } = setUp({ tasks: [task, lamp] })
+    const chore = withLogs(vacuum, [...done([1], 1), ...done([2], 9)])
+    const { routes, fetchMock, user } = setUp({ chores: [chore, lamp] })
     await pick(user, 'Not done in a while')
     expect(row('Vacuum')).toHaveTextContent(/6 pts, 6 rooms left$/)
 
     const after = withLogs(vacuum, done([1, 2, 3, 4, 5, 6, 7], 0))
-    routes['GET /api/tasks'] = { body: { tasks: [after, lamp] } }
+    routes['GET /api/chores'] = { body: { chores: [after, lamp] } }
     await user.click(button('Log Vacuum'))
     await findMessage('status', /^Logged Vacuum: .*, \+6 pts$/)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')).toEqual([
       { roomIds: [2, 3, 4, 5, 6, 7] },
     ])
     // The row stays in its place, with Undo.
@@ -1034,7 +1037,7 @@ describe('not done in a while', () => {
   })
 
   it('names the last room that waits, and has no chore that was done in every room', async () => {
-    const tasks = [
+    const chores = [
       withLogs(vacuum, done([1, 2, 3, 4, 5, 6], 2)),
       withLogs({ ...vacuum, id: 20, name: 'Mop' }, done([1, 2, 3, 4, 5, 6, 7], 2)),
       withLogs(toilet, done([4], 3)),
@@ -1043,7 +1046,7 @@ describe('not done in a while', () => {
         ...done([7], 9),
       ]),
     ]
-    const { fetchMock, user } = setUp({ tasks })
+    const { fetchMock, user } = setUp({ chores })
     await pick(user, 'Not done in a while')
     // The oldest log of a room that waits comes first.
     expect(order()).toEqual(['Log Dust', 'Log Vacuum', 'Log Clean the toilet'])
@@ -1052,23 +1055,21 @@ describe('not done in a while', () => {
 
     await user.click(button('Log Clean the toilet'))
     await findMessage('status', 'Logged Clean the toilet: Upstairs bathroom, +2 pts')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toEqual([{ roomIds: [7] }])
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toEqual([{ roomIds: [7] }])
   })
 
   it('logs the whole home when all of it waits', async () => {
-    const tasks = [withLogs(vacuum, done([1, 2, 3, 4, 5, 6, 7], 9)), withLogs(toilet, [])]
-    const { fetchMock, user } = setUp({ tasks })
+    const chores = [withLogs(vacuum, done([1, 2, 3, 4, 5, 6, 7], 9)), withLogs(toilet, [])]
+    const { fetchMock, user } = setUp({ chores })
     await pick(user, 'Not done in a while')
     expect(row('Vacuum')).toHaveTextContent('Last done 9 days ago')
     expect(screen.getByRole('heading', { name: 'Never logged' })).toBeInTheDocument()
     await user.click(button('Log Vacuum'))
-    await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/10/complete')).toEqual([{}]),
-    )
+    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/chores/10/logs')).toEqual([{}]))
   })
 
   it('says the same in edit mode', async () => {
-    const { user } = setUp({ tasks: [withLogs(vacuum, done([1, 2], 1)), lamp] })
+    const { user } = setUp({ chores: [withLogs(vacuum, done([1, 2], 1)), lamp] })
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     await pick(user, 'Not done in a while')
     expect(screen.getByText('5 rooms left')).toBeInTheDocument()
@@ -1084,19 +1085,19 @@ describe('the message after a log that somebody else did too', () => {
     id,
     userId: person.id,
     username: person.username,
-    completedAt: now,
+    doneAt: now,
     rooms: roomsOf(ids),
   })
 
   // Logs Vacuum in the whole home, or in one room of a floor. othersToday: what the list had.
   // people: who did it that day. myLastAt: your own log before in the same rooms.
   async function logAfter(othersToday, { room, people = [ingrid], myLastAt = null } = {}) {
-    const { routes, user } = setUp({ tasks: [{ ...vacuum, othersToday }, lamp] })
-    routes['POST /api/tasks/10/complete'] = ({ body }) => {
+    const { routes, user } = setUp({ chores: [{ ...vacuum, othersToday }, lamp] })
+    routes['POST /api/chores/10/logs'] = ({ body }) => {
       const roomIds = room ? JSON.parse(body).roomIds : [1, 2, 3, 4, 5, 6, 7]
-      const { completion } = logAnswer(vacuum, houseWithFloors, JSON.stringify({ roomIds })).body
-      const sameDay = { people, completedAt: now, myLastAt }
-      return { status: 201, body: { completion: { ...completion, isWholeHome: !room }, sameDay } }
+      const { log } = logAnswer(vacuum, houseWithFloors, JSON.stringify({ roomIds })).body
+      const sameDay = { people, doneAt: now, myLastAt }
+      return { status: 201, body: { log: { ...log, isWholeHome: !room }, sameDay } }
     }
     // The pick of the time before is still on, and a second tap would take it off.
     if (room && !(await screen.findByRole('radio', { name: room })).checked) {

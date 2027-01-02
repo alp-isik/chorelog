@@ -111,8 +111,8 @@ export default function ChoreFields({
 
       <CheckboxField
         label="Needs a note when logged"
-        checked={values.requiresComment}
-        onChange={(checked) => onChange('requiresComment', checked)}
+        checked={values.requiresNote}
+        onChange={(checked) => onChange('requiresNote', checked)}
       />
     </>
   )

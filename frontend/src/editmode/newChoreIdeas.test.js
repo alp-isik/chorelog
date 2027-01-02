@@ -25,7 +25,7 @@ describe('the ideas for a new chore', () => {
     expect(ideasKey(inRoom(1), [], homeOf(room(1, name)))).toBe(key)
   })
 
-  it('a kind of room and a group have their own', () => {
+  it('a kind of room and a category have their own', () => {
     const categories = [
       { id: 4, name: 'Cats' },
       { id: 5, name: 'Band practice' },

@@ -24,7 +24,7 @@ describe('the arrow in the tab that a form opened', () => {
     vi.stubGlobal('close', vi.fn())
     vi.stubGlobal('closed', canClose)
     mockApi({
-      'GET /api/group/invite/ABCD2345': {
+      'GET /api/household/invite/ABCD2345': {
         body: { household: { name: 'Flat 4B', isMine: false } },
       },
     })

@@ -9,7 +9,7 @@ import { useFirstLogTip } from '../points/useFirstLogTip'
 import { useMonthWinner } from '../points/useMonthWinner'
 import { useUsualChores } from './useUsualChores'
 
-// tasks: the chores of the household, or undefined while they load.
+// chores: the chores of the household, or undefined while they load.
 //
 // Returns:
 // - points: from useFetch, with no data in a household that hides them. period, setPeriod: their period.
@@ -18,13 +18,13 @@ import { useUsualChores } from './useUsualChores'
 // - hasTip: the tip on how to log shows (useFirstLogTip). winnerText: see useMonthWinner.
 // - loading: for one or more of these, the list must wait.
 // - reload(): loads the points, the people and the winner again. "Your usual" stays for this visit.
-export function useOverList(tasks, user) {
+export function useOverList(chores, user) {
   const [period, setPeriod] = useNotePeriod(user.id)
   const showPoints = showsPoints(user)
-  const points = useFetch(showPoints ? `/group/points?period=${period}` : null)
+  const points = useFetch(showPoints ? `/household/points?period=${period}` : null)
   // The points have the people too. Without them, a member still reads who can add a chore.
-  const household = useFetch(showPoints || isAdmin(user) ? null : '/group')
-  const usual = useUsualChores(tasks, user)
+  const household = useFetch(showPoints || isAdmin(user) ? null : '/household')
+  const usual = useUsualChores(chores, user)
   const tip = useFirstLogTip(points, usual, user.id)
   const winner = useMonthWinner(user, points.data?.members.length)
 
@@ -38,7 +38,7 @@ export function useOverList(tasks, user) {
     points,
     period,
     setPeriod,
-    members: points.data?.members ?? household.data?.group.members,
+    members: points.data?.members ?? household.data?.household.members,
     usual,
     hasTip: tip.isShown,
     winnerText: winner.text,

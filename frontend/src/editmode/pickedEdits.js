@@ -7,13 +7,13 @@ import { NO_PLACE } from '../rooms/places'
 import { choreValues } from './choreInput'
 
 // "Dishes" or "3 chores"
-export function namesOf(tasks) {
-  return tasks.length === 1 ? tasks[0].name : `${tasks.length} chores`
+export function namesOf(chores) {
+  return chores.length === 1 ? chores[0].name : `${chores.length} chores`
 }
 
-export function archivedText(tasks) {
-  const them = tasks.length === 1 ? 'it' : 'them'
-  return `Archived ${namesOf(tasks)}. To find ${them} later, tap the pencil, then Archived.`
+export function archivedText(chores) {
+  const them = chores.length === 1 ? 'it' : 'them'
+  return `Archived ${namesOf(chores)}. To find ${them} later, tap the pencil, then Archived.`
 }
 
 // The message after a change. sent: the chores that it was for. changed: the ones that were still there.
@@ -33,26 +33,26 @@ export function changedText(sent, changed, text) {
 // of it goes along, also what the chore has already: another admin can have moved it since the list
 // loaded. A chore that goes to a room keeps its category, and one in a home without rooms keeps its room for
 // the day when the rooms come, as in the form of one chore.
-export function moveEdit(task, place, home) {
+export function moveEdit(chore, place, home) {
   const { categoryId, roomScope, roomKind, roomId } = { ...NO_PLACE, ...place }
   const room = { roomScope, roomKind, roomId }
   const category = { categoryId: categoryId === '' ? null : Number(categoryId) }
   if (home.rooms.length === 0) {
-    return { id: task.id, ...category }
+    return { id: chore.id, ...category }
   }
   if (roomScope === 'none') {
-    return { id: task.id, ...category, ...room }
+    return { id: chore.id, ...category, ...room }
   }
   if (roomScope !== 'home') {
-    return { id: task.id, ...room, roomPoints: null }
+    return { id: chore.id, ...room, roomPoints: null }
   }
-  const roomPoints = task.roomScope === 'home' ? task.roomPoints : roomPointsOf(task)
-  return { id: task.id, ...room, roomPoints }
+  const roomPoints = chore.roomScope === 'home' ? chore.roomPoints : roomPointsOf(chore)
+  return { id: chore.id, ...room, roomPoints }
 }
 
 // The points for one room that a chore has, or gets in the whole home.
-function roomPointsOf(task) {
-  return Number(choreValues(task).roomPoints)
+function roomPointsOf(chore) {
+  return Number(choreValues(chore).roomPoints)
 }
 
 const isOfOneRoom = (roomScope) => roomScope === 'kind' || roomScope === 'room'
@@ -60,20 +60,20 @@ const isOfOneRoom = (roomScope) => roomScope === 'kind' || roomScope === 'room'
 // What a move does to the points, or null. A chore of the whole home has points for one room, and its
 // logs in rooms count with them, also when it is of no room now. A move to one room drops them. In a
 // home without rooms, a move changes only the category.
-export function moveNote(tasks, { roomScope }, home) {
+export function moveNote(chores, { roomScope }, home) {
   if (home.rooms.length === 0) {
     return null
   }
   const isWholeHome = roomScope === 'home'
-  const withOtherPoints = tasks.filter(
-    (task) => canSetPoints(task) && roomPointsOf(task) !== task.basePoints,
+  const withOtherPoints = chores.filter(
+    (chore) => canSetPoints(chore) && roomPointsOf(chore) !== chore.basePoints,
   )
-  const changesPastLogs = withOtherPoints.some((task) =>
+  const changesPastLogs = withOtherPoints.some((chore) =>
     isWholeHome
-      ? isOfOneRoom(task.roomScope)
-      : isOfOneRoom(roomScope) && (task.roomPoints ?? null) !== null,
+      ? isOfOneRoom(chore.roomScope)
+      : isOfOneRoom(roomScope) && (chore.roomPoints ?? null) !== null,
   )
-  const changing = withOtherPoints.filter((task) => (task.roomScope === 'home') !== isWholeHome)
+  const changing = withOtherPoints.filter((chore) => (chore.roomScope === 'home') !== isWholeHome)
   if (changing.length === 0) {
     return changesPastLogs
       ? 'Past logs change: each room in them gives the points of the chore then.'
@@ -81,11 +81,11 @@ export function moveNote(tasks, { roomScope }, home) {
   }
   const pastLogs = changesPastLogs ? ' Past logs change too.' : ''
   // With the priority, as the row of the chore shows them.
-  const worth = (task, points) => pointsText(points * PRIORITY_MULTIPLIERS[task.priority])
+  const worth = (chore, points) => pointsText(points * PRIORITY_MULTIPLIERS[chore.priority])
   const [first, ...others] = changing
-  const who = tasks.length === 1 ? 'it' : others.length === 0 ? first.name : null
+  const who = chores.length === 1 ? 'it' : others.length === 0 ? first.name : null
   if (isWholeHome) {
-    const points = new Set(changing.map((task) => worth(task, roomPointsOf(task))))
+    const points = new Set(changing.map((chore) => worth(chore, roomPointsOf(chore))))
     const what = points.size === 1 ? [...points][0] : 'its own points'
     return `The points change too: ${who ?? 'a chore that is new in the whole home'} gives ${what} for each room. You can change that with Points.${pastLogs}`
   }
@@ -96,25 +96,25 @@ export function moveNote(tasks, { roomScope }, home) {
 }
 
 // Only a chore with points of its own can get others. On a fixed list, each name has its own.
-export function canSetPoints(task) {
-  return usesOwnPoints(task, task.hasOptions)
+export function canSetPoints(chore) {
+  return usesOwnPoints(chore, chore.hasOptions)
 }
 
 // points: as text. For a chore of the whole home they are the ones of one room.
-export function pointsEdit(task, points, home) {
-  return { id: task.id, [pointsFieldOf(task, home)]: Number(points) }
+export function pointsEdit(chore, points, home) {
+  return { id: chore.id, [pointsFieldOf(chore, home)]: Number(points) }
 }
 
 // What the points do not change, or mean something else for: one line for the sheet, or null.
-export function pointsNote(tasks, home) {
-  const fixed = tasks.filter((task) => !canSetPoints(task))
-  const open = tasks.filter(canSetPoints)
+export function pointsNote(chores, home) {
+  const fixed = chores.filter((chore) => !canSetPoints(chore))
+  const open = chores.filter(canSetPoints)
   if (open.length === 0) {
-    return tasks.length === 1
-      ? `Each name on the list of ${tasks[0].name} has its own points. Change them with the pencil.`
+    return chores.length === 1
+      ? `Each name on the list of ${chores[0].name} has its own points. Change them with the pencil.`
       : 'Each name on the lists of these chores has its own points. Change them with the pencil.'
   }
-  const wholeHome = open.filter((task) => pointsFieldOf(task, home) === 'roomPoints')
+  const wholeHome = open.filter((chore) => pointsFieldOf(chore, home) === 'roomPoints')
   const hasOwnNames = open.some(({ options }) =>
     options.some(({ isActive, followsPoints }) => isActive !== false && !followsPoints),
   )
@@ -129,6 +129,6 @@ export function pointsNote(tasks, home) {
 }
 
 // The points before the priority, as each chore has its own.
-export function pointsSavedText(tasks, points) {
-  return `Set the points of ${namesOf(tasks)} to ${pointsText(Number(points))}.`
+export function pointsSavedText(chores, points) {
+  return `Set the points of ${namesOf(chores)} to ${pointsText(Number(points))}.`
 }

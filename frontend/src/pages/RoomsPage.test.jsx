@@ -17,8 +17,8 @@ const floors = [
   { id: 2, name: 'Upstairs' },
 ]
 
-function lastLog(taskName, days, { id, username }) {
-  return { taskName, completedAt: daysAgo(days), userId: id, username }
+function lastLog(choreName, days, { id, username }) {
+  return { choreName, doneAt: daysAgo(days), userId: id, username }
 }
 
 const roomsWithLast = [
@@ -40,7 +40,7 @@ function kitchenStats(changes = {}) {
       { ...alp, isMember: true, lastLoggedAt: daysAgo(1), times: 2 },
       { ...mia, isMember: true, lastLoggedAt: daysAgo(3), times: 3 },
     ],
-    tasks: [
+    chores: [
       {
         id: 18,
         name: 'Vacuum',
@@ -68,7 +68,7 @@ const vacuumStats = {
   options: [],
   days: [{ day: '2026-12-18', people: [] }],
 }
-const noLogs = { body: { completions: [], next: null } }
+const noLogs = { body: { logs: [], next: null } }
 
 function setUp({
   path = '/history/rooms',
@@ -81,13 +81,15 @@ function setUp({
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members } } },
+    'GET /api/household': {
+      body: { household: { ...alpInFlat.household, inviteCode: null, members } },
+    },
     'GET /api/rooms': { body: home },
     'GET /api/rooms/stats': { body: { ...home, hasOlderLogs } },
     'GET /api/rooms/4/stats?period=all': { body: stats },
     'GET /api/stats/chores/18?period=all': { body: vacuumStats },
-    'GET /api/tasks/18/completions?period=all': noLogs,
-    'GET /api/tasks/18/completions?period=day': noLogs,
+    'GET /api/chores/18/logs?period=all': noLogs,
+    'GET /api/chores/18/logs?period=day': noLogs,
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -111,7 +113,7 @@ describe('the way to the rooms', () => {
       path: '/history?person=2&chart=all',
       routes: {
         'GET /api/stats/chart?period=all': { body: emptyChart({ period: 'all' }) },
-        'GET /api/completions/page?userId=2': noLogs,
+        'GET /api/logs/page?userId=2': noLogs,
       },
     })
 
@@ -156,7 +158,7 @@ describe('the list of rooms', () => {
     setUp({ routes: { 'GET /api/rooms/stats': { body: together } } })
 
     expect(await roomRows()).toHaveLength(3)
-    expect(floorNames()).toEqual([alpInFlat.group.name])
+    expect(floorNames()).toEqual([alpInFlat.household.name])
   })
 
   it('says that logs from before the rooms are not in it, while a room has none', async () => {
@@ -174,7 +176,7 @@ describe('the list of rooms', () => {
     setUp({ home: { floors: [], rooms: onOneFloor } })
 
     expect(await roomRows()).toHaveLength(3)
-    expect(floorNames()).toEqual([alpInFlat.group.name])
+    expect(floorNames()).toEqual([alpInFlat.household.name])
   })
 
   it('does not say who did it to someone who lives alone', async () => {
@@ -192,7 +194,7 @@ describe('the list of rooms', () => {
   })
 
   it('has the time for a log of today', async () => {
-    const now = { ...lastLog('Vacuum', 0, mia), completedAt: new Date().toISOString() }
+    const now = { ...lastLog('Vacuum', 0, mia), doneAt: new Date().toISOString() }
     setUp({ home: { floors: [], rooms: [{ ...onOneFloor[0], last: now }] } })
 
     const row = await screen.findByRole('link', { name: /^Kitchen/ })
@@ -283,7 +285,7 @@ describe('the page of a room', () => {
   })
 
   it('loads another period, also an empty one', async () => {
-    const week = kitchenStats({ period: 'week', since: daysAgo(1), times: 0, tasks: [] })
+    const week = kitchenStats({ period: 'week', since: daysAgo(1), times: 0, chores: [] })
     week.people = week.people.map((person) => ({ ...person, times: 0 }))
     const { fetchMock, user } = setUp({
       path: '/history/rooms/4',
@@ -323,7 +325,7 @@ describe('the page of a room', () => {
     const room = { ...kitchenStats().room, isActive: false }
     setUp({
       path: '/history/rooms/4',
-      stats: kitchenStats({ room, times: 0, people: [], tasks: [] }),
+      stats: kitchenStats({ room, times: 0, people: [], chores: [] }),
     })
 
     expect(await screen.findByText('Nothing logged yet.')).toBeInTheDocument()

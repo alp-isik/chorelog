@@ -2,7 +2,7 @@
 // the first 3 places, in the order the steps stand from left to right. A tie shares a
 // place, so more than 3 people can stand there.
 
-// members: [{ id, username, points }], highest first, from /group/points. Gives
+// members: [{ id, username, points }], highest first, from /household/points. Gives
 // them back with their place.
 export function podiumPeople(members) {
   const scorers = members.filter((member) => member.points > 0)

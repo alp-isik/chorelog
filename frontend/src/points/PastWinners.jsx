@@ -14,7 +14,7 @@ import CardHeading from '../components/CardHeading'
 const FIRST_MONTHS = 3
 const MORE_MONTHS = 12
 
-// winners: the loaded /group/winners (useFetch). members: the people in the household, for
+// winners: the loaded /household/winners (useFetch). members: the people in the household, for
 // their colors and letters.
 export default function PastWinners({ winners, members }) {
   return (

@@ -8,7 +8,7 @@ import { daysText, streakText } from './words'
 
 const NOT_LOADED = { streak: 0, longest: 0, days: null }
 
-// streak: { streak, longest, days } from /group/streaks, or undefined while it loads:
+// streak: { streak, longest, days } from /household/streaks, or undefined while it loads:
 // then no day and no prize yet, in their full size, so nothing jumps. isInCard: the title is the one
 // of the card around it.
 export default function StreakAndPrizes({ streak: loaded, title, isInCard = false }) {

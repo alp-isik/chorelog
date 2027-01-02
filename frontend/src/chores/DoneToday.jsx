@@ -7,33 +7,33 @@ import { makeTimeFormat } from '../time/time'
 import { Done, DoneRooms, PartToday } from './DoneWords'
 import { nameAndTimes } from './lastHereLog'
 
-export default function DoneToday({ task, user, today }) {
+export default function DoneToday({ chore, user, today }) {
   if (!today) {
     return null
   }
   if (today.part) {
-    return <PartToday task={task} part={today.part} />
+    return <PartToday chore={chore} part={today.part} />
   }
   if (today.logs) {
-    return <DoneRooms task={task} logs={today.logs} user={user} spoken="done today by" />
+    return <DoneRooms chore={chore} logs={today.logs} user={user} spoken="done today by" />
   }
   const nameOf = (person) => (person.id === user.id ? 'You' : person.username)
-  const times = task.peopleToday.reduce((total, person) => total + person.times, 0)
+  const times = chore.peopleToday.reduce((total, person) => total + person.times, 0)
 
   if (times > 1) {
     // A long line is cut at its end, and you look for yourself.
     const isYou = (person) => person.id === user.id
-    const youFirst = task.peopleToday.toSorted((a, b) => isYou(b) - isYou(a))
+    const youFirst = chore.peopleToday.toSorted((a, b) => isYou(b) - isYou(a))
     const people = youFirst.map((person) =>
       nameAndTimes({ name: nameOf(person), times: person.times }),
     )
     return <Done names={people.join(', ')} spoken={`done ${times} times today:`} />
   }
-  const time = makeTimeFormat(undefined, user.group.timeZone)
+  const time = makeTimeFormat(undefined, user.household.timeZone)
   return (
     <Done
-      names={nameOf(task.lastLoggedBy)}
-      time={time.format(new Date(task.lastLoggedAt))}
+      names={nameOf(chore.lastLoggedBy)}
+      time={time.format(new Date(chore.lastLoggedAt))}
       spoken="done today by"
     />
   )

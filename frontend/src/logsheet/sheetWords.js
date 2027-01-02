@@ -17,6 +17,13 @@ export function loggedWorth(points, quantity) {
   return `${worthText(points, quantity)}.`
 }
 
+// Under the title with the pencil on. list: what useNameList returns.
+export function editText({ hasKinds, kind }) {
+  return hasKinds && !kind
+    ? 'Open a kind to change its dishes.'
+    : 'Tap one to change it. Dashed: tap to add.'
+}
+
 // "Which pasta?" over the dishes of a kind. "Other" is no name of a dish.
 export function whichText(kind, isOther) {
   return isOther ? 'Which one?' : `Which ${inSentence(kind.label)}?`
@@ -24,12 +31,12 @@ export function whichText(kind, isOther) {
 
 // "4 pts. Pick one for yesterday." usualPoints: what the names here are worth before the
 // priority, or null when they differ. dayText: see pickedDayText. roomCount: see pointsFor.
-export function pickText(task, usualPoints, quantity, dayText, roomCount) {
+export function pickText(chore, usualPoints, quantity, dayText, roomCount) {
   const pick = `Pick one${dayText}.`
   if (usualPoints === null) {
     return pick
   }
-  const worth = pointsFor(task, { points: usualPoints }, quantity, roomCount)
+  const worth = pointsFor(chore, { points: usualPoints }, quantity, roomCount)
   return `${worthText(worth, quantity)}. ${pick}`
 }
 
@@ -51,7 +58,7 @@ export function detailsText({ quantity, note }, dayText) {
 // open kind. onlyWay: there is nothing to pick. showPoints: no line says them. roomName: the room
 // of a removed log ("Log upstairs"), or nothing.
 export function buttonText(
-  task,
+  chore,
   option,
   { isPicked, onlyWay, showPoints, quantity, roomCount, roomName, dayText },
 ) {
@@ -63,6 +70,6 @@ export function buttonText(
   } else if (roomName) {
     words = `Log ${inSentence(roomName)}`
   }
-  const earned = showPoints ? earnedLabel(pointsFor(task, option, quantity, roomCount)) : null
+  const earned = showPoints ? earnedLabel(pointsFor(chore, option, quantity, roomCount)) : null
   return [`${words}${dayText}`, earned].filter(Boolean).join(', ')
 }

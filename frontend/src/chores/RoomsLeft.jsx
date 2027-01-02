@@ -6,10 +6,10 @@ import { roomsLeftText } from '../rooms/roomsWord'
 import { useHome } from '../rooms/useHome'
 import { Words } from './DoneWords'
 
-export default function RoomsLeft({ task, rooms }) {
+export default function RoomsLeft({ chore, rooms }) {
   const home = useHome()
   if (rooms.length > 1) {
-    return <Words>{roomsLeftText(task, rooms, home)}</Words>
+    return <Words>{roomsLeftText(chore, rooms, home)}</Words>
   }
   // Next to a long name, "left" goes to a second line that does not show: the name needs the room.
   return (

@@ -26,7 +26,7 @@ export default function LogOutRow() {
         <button
           ref={openButton}
           type="button"
-          onClick={user.group.trialEndsAt ? open : handleLogOut}
+          onClick={user.household.trialEndsAt ? open : handleLogOut}
           className="button-row"
         >
           Log out

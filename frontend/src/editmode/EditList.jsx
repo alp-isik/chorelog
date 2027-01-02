@@ -21,14 +21,14 @@ import { placeOfRooms } from './chorePlaces'
 import HomeEditor from './HomeEditor'
 import RoomsWay from './RoomsWay'
 
-// tasks: the chores of the API. shownTasks: with the ones archived just now (useArchivedHere).
+// chores: the chores of the API. shownChores: with the ones archived just now (useArchivedHere).
 // categories: undefined until they have loaded. home: what useHome returns. view: see ChoreEditor, but not
-// 'archived'. rowsOf(tasks, detail, room) draws the rows of some chores, and detail(task) gives the small text
+// 'archived'. rowsOf(chores, detail, room) draws the rows of some chores, and detail(chore) gives the small text
 // of a row. onOpen gets the sheet to open. onSaveCategory(category, changes), onDeleteCategory(category),
 // onMissingAdded, onShowWholeHome: see ChoreEditor.
 export default function EditList({
-  tasks,
-  shownTasks,
+  chores,
+  shownChores,
   categories,
   home,
   search,
@@ -49,20 +49,20 @@ export default function EditList({
     onOpen({ mode: 'new', ...startsIn })
   }
 
-  function pointsDetail(task) {
-    return tapPointsLabel(task, home)
+  function pointsDetail(chore) {
+    return tapPointsLabel(chore, home)
   }
 
-  function lastDoneDetail(task) {
-    const rooms = whatWaits(task, home, timeZone)?.rooms
+  function lastDoneDetail(chore) {
+    const rooms = whatWaits(chore, home, timeZone)?.rooms
     return rooms
-      ? roomsLeftText(task, rooms, home)
-      : lastDoneText(lastLoggedIn(task, home), timeZone)
+      ? roomsLeftText(chore, rooms, home)
+      : lastDoneText(lastLoggedIn(chore, home), timeZone)
   }
 
   function listByLastLog() {
     const { logged, neverLogged } = notDoneInAWhile(
-      findChores(shownTasks, search, home).found,
+      findChores(shownChores, search, home).found,
       home,
       timeZone,
     )
@@ -88,8 +88,8 @@ export default function EditList({
 
   function foundChores() {
     const { found, close } = findChores(
-      shownTasks.filter(
-        (task) => view !== 'noPoints' || isJustCounted(task, roomsInOneTap(task, home)),
+      shownChores.filter(
+        (chore) => view !== 'noPoints' || isJustCounted(chore, roomsInOneTap(chore, home)),
       ),
       search,
       home,
@@ -107,11 +107,11 @@ export default function EditList({
     if (home.rooms.length > 0) {
       return (
         <HomeEditor
-          tasks={shownTasks}
+          chores={shownChores}
           categories={categories}
           home={home}
           view={view}
-          rowsOf={(rowTasks, room) => rowsOf(rowTasks, detailOfRow, room)}
+          rowsOf={(rowChores, room) => rowsOf(rowChores, detailOfRow, room)}
           cardOf={cardOf}
           onAddChore={(room) => openNewChore({ place: placeOfRooms([room]) })}
           onOpen={onOpen}
@@ -119,7 +119,7 @@ export default function EditList({
         />
       )
     }
-    const shownCategories = withEmptyCategories(shownTasks, categories)
+    const shownCategories = withEmptyCategories(shownChores, categories)
     const picked = shownCategories.find(({ id }) => id === view)
     if (picked) {
       return <Cards cards={[cardOf(picked)]} isAlone />
@@ -131,7 +131,7 @@ export default function EditList({
         ) : (
           <RoomsWay />
         )}
-        {shownTasks.length === 0 && <p className="mt-4 text-lg text-muted">No chores yet.</p>}
+        {shownChores.length === 0 && <p className="mt-4 text-lg text-muted">No chores yet.</p>}
         {shownCategories.length > 0 && (
           <Cards
             cards={shownCategories.map((category) => cardOf(category))}
@@ -152,7 +152,7 @@ export default function EditList({
           <p className="text-lg text-muted">No chores match.</p>
         )}
         {view === 'all' && !isPlaceName(search, home) && (
-          <AddChore tasks={tasks} name={search.trim()} onAdded={onMissingAdded} />
+          <AddChore chores={chores} name={search.trim()} onAdded={onMissingAdded} />
         )}
       </div>
     )
@@ -175,7 +175,7 @@ export default function EditList({
         ) : (
           <CategoryHeading name={group.name} picture={group.picture} level={level} />
         )}
-        {group.tasks.length > 0 && rowsOf(group.tasks, detailOfRow)}
+        {group.chores.length > 0 && rowsOf(group.chores, detailOfRow)}
         {canAdd && (
           <AddChoreButton
             headingName={isOther ? undefined : group.name}
@@ -189,8 +189,8 @@ export default function EditList({
     return {
       id: group.id,
       place: group.id,
-      rows: group.tasks.length,
-      isOnlyInEdit: group.tasks.length === 0,
+      rows: group.chores.length,
+      isOnlyInEdit: group.chores.length === 0,
       content,
     }
   }

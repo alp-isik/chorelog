@@ -30,7 +30,7 @@ import { withLog } from './useLogPages'
 function groupByDay(logs, timeZone) {
   const groups = []
   for (const log of logs) {
-    const day = dayKey(new Date(log.completedAt), timeZone)
+    const day = dayKey(new Date(log.doneAt), timeZone)
     if (groups.at(-1)?.day !== day) {
       groups.push({ day, logs: [] })
     }
@@ -62,7 +62,7 @@ export default function LogBook({
   holds = () => true,
 }) {
   const { logs, hasMore } = pages
-  const { timeZone } = user.group
+  const { timeZone } = user.household
   const [error, setError] = useActionError()
   const [moreError, setMoreError] = useActionError()
   const [loadingMore, setLoadingMore] = useState(false)
@@ -75,16 +75,16 @@ export default function LogBook({
   const [pickedIds, setPickedIds] = useState([])
   const picked = logs.filter((log) => pickedIds.includes(log.id) && canRemove(log, user))
   // Loaded when edit mode starts, so after a remove the button is there at once.
-  const chores = useFetch(editing || removedLog ? '/tasks' : null)
+  const chores = useFetch(editing || removedLog ? '/chores' : null)
   const { showBriefly } = useMessages()
   const tellIfGone = useTellIfGone()
   const home = useHome()
   const rows = useRef({})
   const isGone = useIsGone()
 
-  const taskOf = (log) => chores.data?.tasks.find((task) => task.id === log.task.id)
-  const againTask = removedLog && taskOf(removedLog)
-  const shownLogs = againTask ? withLog(logs, removedLog) : logs
+  const choreOf = (log) => chores.data?.chores.find((chore) => chore.id === log.chore.id)
+  const againChore = removedLog && choreOf(removedLog)
+  const shownLogs = againChore ? withLog(logs, removedLog) : logs
 
   // The crossed-out pencil takes an open form or question along. React draws again at once, before
   // anything of this one shows.
@@ -100,9 +100,9 @@ export default function LogBook({
     setRemovedLog(null)
   }
 
-  // An archived chore can't be logged either: it is not in the list of chores (againTask).
+  // An archived chore can't be logged either: it is not in the list of chores (againChore).
   function canLogAgain(log) {
-    const day = dayKey(new Date(log.completedAt), timeZone)
+    const day = dayKey(new Date(log.doneAt), timeZone)
     return log.user.id === user.id && isLogDay(day, timeZone)
   }
 
@@ -126,7 +126,7 @@ export default function LogBook({
       takeOut(log, await removeLog(log, user, home))
     } catch (deleteError) {
       setError({ logId: log.id, ...actionError(deleteError) })
-      tellIfGone(`Could not remove ${log.task.name}.`, deleteError)
+      tellIfGone(`Could not remove ${log.chore.name}.`, deleteError)
     }
     setBusyId(null)
   }
@@ -139,14 +139,14 @@ export default function LogBook({
     setBusyId(log.id)
     try {
       const body = { day }
-      const answer = await apiRequest(`/completions/${log.id}`, { method: 'PATCH', body })
-      putOnNewDay(log, answer.completion)
+      const answer = await apiRequest(`/logs/${log.id}`, { method: 'PATCH', body })
+      putOnNewDay(log, answer.log)
     } catch (moveError) {
       if (moveError.status === 404) {
         takeGoneOut(log, moveError.message)
       } else {
         setError({ logId: log.id, ...actionError(moveError) })
-        tellIfGone(`Could not move ${log.task.name}.`, moveError)
+        tellIfGone(`Could not move ${log.chore.name}.`, moveError)
       }
       // It may be saved all the same.
       if (isNoAnswer(moveError)) {
@@ -192,7 +192,7 @@ export default function LogBook({
       setRemovedLog(offersAgain ? log : null)
       pages.remove(log)
     })
-    focusLog(offersAgain && taskOf(log) ? log : neighborOf(log))
+    focusLog(offersAgain && choreOf(log) ? log : neighborOf(log))
     showBriefly(text)
     // The sheet says when each dish was logged last: not the removed log.
     chores.reload()
@@ -314,7 +314,7 @@ export default function LogBook({
                       key={log.id}
                       ref={setRow}
                       log={log}
-                      task={againTask}
+                      chore={againChore}
                       user={user}
                       onLogged={handleLoggedAgain}
                       onFailed={handleAgainFailed}
@@ -334,7 +334,7 @@ export default function LogBook({
                     editing={editing}
                     open={openRow?.id === log.id ? openRow.part : null}
                     busy={busyId !== null}
-                    canLogAgain={canLogAgain(log) && Boolean(taskOf(log))}
+                    canLogAgain={canLogAgain(log) && Boolean(choreOf(log))}
                     isPicked={pickedIds.includes(log.id)}
                     onPick={() => togglePick(log)}
                     error={error?.logId === log.id ? error.text : null}

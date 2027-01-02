@@ -9,17 +9,17 @@ import { PlusIcon } from '../components/icons'
 import { NO_PLACE } from '../rooms/places'
 import ChoreSheet from './ChoreSheet'
 
-// tasks: the chores of the list. name, category ({ id, name }) and place: what the form starts with, all can be
+// chores: the chores of the list. name, category ({ id, name }) and place: what the form starts with, all can be
 // left out. place: where the chore is done, in the fields of a chore. onAdded gets the new chore, and moves the
 // focus on: the button of a search goes away with it.
-export default function AddChore({ tasks, name, category, place = NO_PLACE, onAdded }) {
+export default function AddChore({ chores, name, category, place = NO_PLACE, onAdded }) {
   // The open sheet (see ChoreSheet), or null. A new object each time, so a slow
   // save closes only its own sheet.
   const [sheet, setSheet] = useState(null)
 
-  function handleAdded(task) {
+  function handleAdded(chore) {
     flushSync(() => setSheet((current) => (current === sheet ? null : current)))
-    onAdded(task)
+    onAdded(chore)
   }
 
   return (
@@ -36,7 +36,7 @@ export default function AddChore({ tasks, name, category, place = NO_PLACE, onAd
       {sheet && (
         <AddSheet
           sheet={sheet}
-          tasks={tasks}
+          chores={chores}
           onAdded={handleAdded}
           onClose={() => setSheet(null)}
         />

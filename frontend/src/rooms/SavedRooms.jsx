@@ -15,14 +15,14 @@ import { useHome } from './useHome'
 
 // "Vacuum is 5 pts now, 1 for each room.", or null: after the first rooms, a chore of the whole home
 // counts each of them, and its number on Chores is another one than before.
-function newPointsText(tasks, home) {
+function newPointsText(chores, home) {
   const count = wholeHome(home).length
-  const changed = tasks.find(
-    (task) =>
-      task.roomScope === 'home' &&
-      !task.hasOptions &&
+  const changed = chores.find(
+    (chore) =>
+      chore.roomScope === 'home' &&
+      !chore.hasOptions &&
       count > 0 &&
-      pointsFor(task, null, 1, count) !== pointsFor(task, null),
+      pointsFor(chore, null, 1, count) !== pointsFor(chore, null),
   )
   if (!changed) {
     return null
@@ -33,8 +33,8 @@ function newPointsText(tasks, home) {
 
 async function readNewPoints(home) {
   try {
-    const { tasks } = await apiRequest('/tasks')
-    return newPointsText(tasks, home)
+    const { chores } = await apiRequest('/chores')
+    return newPointsText(chores, home)
   } catch {
     // The rooms are saved: that is what the message must say.
     return null

@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, emptyChart, findMessage, mockApi, renderApp } from '../test/helpers'
-import { dayKey } from '../time/time'
+import { dayKey, daysBefore, noonIn, today } from '../time/time'
 import { forgetNotLogged } from './sendLog'
 
 const ZONE = 'Europe/Oslo'
@@ -23,7 +23,7 @@ const makeChore = (id, name) => ({
   basePoints: 2,
   priority: 'low',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 })
@@ -41,29 +41,26 @@ let server
 function makeServer() {
   const state = { net: 'on', user: alpInFlat, logs: [], sent: 0, asked: 0 }
 
-  function add(
-    task,
-    { requestId, quantity = 1, comment = null, completedAt, secondsAgo = 0 } = {},
-  ) {
+  function add(chore, { requestId, quantity = 1, note = null, doneAt, secondsAgo = 0 } = {}) {
     const user = { id: state.user.id, username: state.user.username }
     const now = new Date(Date.now() - secondsAgo * SECOND).toISOString()
-    const log = { id: state.logs.length + 1, task, option: null, quantity, comment, user }
+    const log = { id: state.logs.length + 1, chore, option: null, quantity, note, user }
     Object.assign(log, { pointsEarned: 2 * quantity, createdAt: now, requestId })
-    log.completedAt = completedAt ?? now
+    log.doneAt = doneAt ?? now
     state.logs.push(log)
     return log
   }
-  const isMine = (log, task) => log.user.id === state.user.id && log.task.id === task.id
-  const sentLog = (task, requestId) =>
-    state.logs.find((log) => isMine(log, task) && log.requestId === requestId)
-  const isToday = (log) => dayKey(new Date(log.completedAt), ZONE) === dayKey(new Date(), ZONE)
+  const isMine = (log, chore) => log.user.id === state.user.id && log.chore.id === chore.id
+  const sentLog = (chore, requestId) =>
+    state.logs.find((log) => isMine(log, chore) && log.requestId === requestId)
+  const isToday = (log) => dayKey(new Date(log.doneAt), ZONE) === dayKey(new Date(), ZONE)
 
-  function listed(task) {
-    const mine = state.logs.filter((log) => isMine(log, task) && isToday(log)).at(-1) ?? null
+  function listed(chore) {
+    const mine = state.logs.filter((log) => isMine(log, chore) && isToday(log)).at(-1) ?? null
     const people = mine ? [{ id: mine.user.id, username: mine.user.username, times: 1 }] : []
     return {
-      ...task,
-      lastLoggedAt: mine?.completedAt ?? null,
+      ...chore,
+      lastLoggedAt: mine?.doneAt ?? null,
       lastLoggedBy: mine?.user ?? null,
       peopleToday: people,
       myLogsToday: mine ? [mine] : [],
@@ -82,13 +79,13 @@ function makeServer() {
   }
   const routes = {
     'GET /api/auth/me': online(() => ({ body: { user: state.user } })),
-    'GET /api/tasks': online(() => ({ body: { tasks: [dishes, vacuum].map(listed) } })),
-    'GET /api/completions?days=30': online(() => ({
-      body: { completions: state.usual ?? [] },
+    'GET /api/chores': online(() => ({ body: { chores: [dishes, vacuum].map(listed) } })),
+    'GET /api/logs?days=30': online(() => ({
+      body: { logs: state.usual ?? [] },
     })),
   }
-  for (const task of [dishes, vacuum]) {
-    routes[`POST /api/tasks/${task.id}/complete`] = online(async ({ body }) => {
+  for (const chore of [dishes, vacuum]) {
+    routes[`POST /api/chores/${chore.id}/logs`] = online(async ({ body }) => {
       state.sent += 1
       const input = JSON.parse(body)
       if (state.net === 'hang') {
@@ -97,24 +94,24 @@ function makeServer() {
           state.getLost = () => reject(new TypeError('Failed to fetch'))
         })
       }
-      const completion = sentLog(task, input.requestId) ?? add(task, input)
+      const log = sentLog(chore, input.requestId) ?? add(chore, input)
       if (state.net === 'lost') {
         noAnswer()
       }
       if (state.net === 'hang saved') {
         await new Promise(() => {})
       }
-      return { status: 201, body: { completion, sameDay: null } }
+      return { status: 201, body: { log, sameDay: null } }
     })
-    routes[`GET /api/tasks/${task.id}/complete/:requestId`] = online((_, url) => {
+    routes[`GET /api/chores/${chore.id}/logs/sent/:requestId`] = online((_, url) => {
       state.asked += 1
-      return { body: { completion: sentLog(task, url.split('/').at(-1)) ?? null, sameDay: null } }
+      return { body: { log: sentLog(chore, url.split('/').at(-1)) ?? null, sameDay: null } }
     })
   }
   return Object.assign(state, { routes, add, saveLastTry })
 }
 
-const daysOf = (logs) => logs.map((log) => dayKey(new Date(log.completedAt), ZONE))
+const daysOf = (logs) => logs.map((log) => dayKey(new Date(log.doneAt), ZONE))
 const goOnline = () => act(async () => void window.dispatchEvent(new Event('online')))
 const words = () => screen.findByText(WORDS)
 const noWords = () => waitFor(() => expect(screen.queryByText(WORDS)).not.toBeInTheDocument())
@@ -171,7 +168,7 @@ it('stays when the phone is online again and another log works, and sends nothin
   await screen.findByRole('button', { name: 'Undo Vacuum' })
 
   expect(screen.getByText('Not logged: no connection.')).toBeInTheDocument()
-  expect(server.logs.map((log) => log.task.name)).toEqual(['Vacuum'])
+  expect(server.logs.map((log) => log.chore.name)).toEqual(['Vacuum'])
 })
 
 it('is there again after another tab', async () => {
@@ -322,10 +319,10 @@ it('stays after its sheet closes, and opens again with what it holds', async () 
 function makeUsual() {
   server.usual = [1, 2, 3].map((id) => ({
     id: 100 + id,
-    task: { id: 10, name: 'Dishes' },
+    chore: { id: 10, name: 'Dishes' },
     option: null,
     user: { id: 1, username: 'Alp' },
-    completedAt: new Date(Date.now() - id * 24 * 60 * MINUTE).toISOString(),
+    doneAt: new Date(Date.now() - id * 24 * 60 * MINUTE).toISOString(),
     createdAt: new Date(Date.now() - id * 24 * 60 * MINUTE).toISOString(),
   }))
 }
@@ -354,9 +351,9 @@ it('says so in both rows when its sheet closed before it failed, and goes from b
   await user.click((await screen.findAllByRole('button', { name: 'More for Dishes' }))[0])
   const sheet = within(await screen.findByRole('dialog'))
   await user.click(sheet.getByRole('radio', { name: 'Yesterday' }))
-  const post = server.routes['POST /api/tasks/10/complete']
+  const post = server.routes['POST /api/chores/10/logs']
   let fail
-  server.routes['POST /api/tasks/10/complete'] = () =>
+  server.routes['POST /api/chores/10/logs'] = () =>
     new Promise((_, reject) => (fail = () => reject(new TypeError('Failed to fetch'))))
   await logIt(user, sheet)
   await user.click(sheet.getByRole('button', { name: 'Close' }))
@@ -366,7 +363,7 @@ it('says so in both rows when its sheet closed before it failed, and goes from b
   await user.click(screen.getByRole('link', { name: 'Chores' }))
   await waitFor(() => expect(screen.getAllByText(WORDS)).toHaveLength(2))
 
-  server.routes['POST /api/tasks/10/complete'] = post
+  server.routes['POST /api/chores/10/logs'] = post
   await user.click(screen.getAllByRole('button', { name: 'Try again Dishes' })[1])
 
   await noWords()
@@ -420,7 +417,7 @@ it('goes away when the API refuses the log, with its reason', async () => {
   const user = await failOneLog()
 
   server.net = 'on'
-  server.routes['POST /api/tasks/10/complete'] = { status: 400, body: { error: 'Too old.' } }
+  server.routes['POST /api/chores/10/logs'] = { status: 400, body: { error: 'Too old.' } }
   await tryAgain(user)
 
   expect(await screen.findByText('Too old.')).toBeInTheDocument()
@@ -432,7 +429,7 @@ it('stays when the server is down, and says so', async () => {
   screen.getByRole('button', { name: 'Try again Dishes' }).focus()
 
   server.net = 'on'
-  server.routes['POST /api/tasks/10/complete'] = { status: 503 }
+  server.routes['POST /api/chores/10/logs'] = { status: 503 }
   await tryAgain(user)
 
   expect(
@@ -444,7 +441,7 @@ it('stays when the server is down, and says so', async () => {
 it('is not what the row says when only an undo failed', async () => {
   const user = await failOneLog()
   server.net = 'on'
-  server.routes['DELETE /api/completions/1'] = noAnswer
+  server.routes['DELETE /api/logs/1'] = noAnswer
   await tryAgain(user)
   await user.click(await screen.findByRole('button', { name: 'Undo Dishes' }))
 
@@ -454,12 +451,12 @@ it('is not what the row says when only an undo failed', async () => {
 
 it('"Log it again" with a lost answer is one log, and the row goes', async () => {
   const yesterday = new Date(Date.now() - 24 * 60 * MINUTE).toISOString()
-  const old = server.add(dishes, { completedAt: yesterday })
-  server.routes['GET /api/tasks/10'] = { body: { task: dishes } }
-  server.routes['GET /api/completions/page'] = () => ({
-    body: { completions: server.logs.filter((log) => !log.isGone), next: null },
+  const old = server.add(dishes, { doneAt: yesterday })
+  server.routes['GET /api/chores/10'] = { body: { chore: dishes } }
+  server.routes['GET /api/logs/page'] = () => ({
+    body: { logs: server.logs.filter((log) => !log.isGone), next: null },
   })
-  server.routes[`DELETE /api/completions/${old.id}`] = () => {
+  server.routes[`DELETE /api/logs/${old.id}`] = () => {
     old.isGone = true
     return { body: {} }
   }
@@ -573,7 +570,7 @@ it('counts as logged when the page loads again before the answer came', async ()
 })
 
 it('does not stay when the API refuses the first try', async () => {
-  server.routes['POST /api/tasks/10/complete'] = { status: 429, body: { error: 'Too many.' } }
+  server.routes['POST /api/chores/10/logs'] = { status: 429, body: { error: 'Too many.' } }
   renderApp('/')
   await userEvent.click(await screen.findByRole('button', { name: 'Log Dishes' }))
 
@@ -627,7 +624,7 @@ it('keeps the time of the first tap when "Try again" comes later', async () => {
   await tryAgain(user)
 
   await noWords()
-  expect(server.logs.map((log) => log.completedAt)).toEqual(['2026-12-23T16:59:00.000Z'])
+  expect(server.logs.map((log) => log.doneAt)).toEqual(['2026-12-23T16:59:00.000Z'])
 })
 
 it('moves the page only to the row that was tapped, and not when the page opens', async () => {
@@ -650,6 +647,23 @@ it('moves the page only to the row that was tapped, and not when the page opens'
   expect(scrolledTo).toHaveLength(1)
 })
 
+it('keeps its day and its note when it waits since the fields had other names', async () => {
+  const requestId = 'a-log-from-before'
+  const completedAt = noonIn(daysBefore(today(ZONE), 2), ZONE).toISOString()
+  const body = { quantity: 2, comment: 'Twice', completedAt }
+  const old = { requestId, body, tappedAt: Date.now() - SECOND, sentAt: null, reason: '' }
+  localStorage.setItem(ON_PHONE, JSON.stringify({ 1: { 10: old } }))
+  renderApp('/')
+  await words()
+  await tryAgain(userEvent.setup())
+
+  await noWords()
+  expect(server.logs).toMatchObject([
+    { requestId, quantity: 2, note: 'Twice', doneAt: completedAt },
+  ])
+  expect(server.lastTry).toEqual({ quantity: 2, note: 'Twice', doneAt: completedAt, requestId })
+})
+
 // What the phone holds for one chore, when something else wrote there. good: a real one.
 const BROKEN = {
   'a text': () => 'abc',
@@ -658,7 +672,7 @@ const BROKEN = {
   'no body': (good) => ({ ...good, body: undefined }),
   'an id that is a number': (good) => ({ ...good, requestId: 5 }),
   'an amount in words': (good) => ({ ...good, body: { quantity: 'many' } }),
-  'a day that is no day': (good) => ({ ...good, body: { completedAt: 'zzz' } }),
+  'a day that is no day': (good) => ({ ...good, body: { doneAt: 'zzz' } }),
   'a tap at no time': (good) => ({ ...good, tappedAt: 'zzz' }),
   'a tap at a time too far away': (good) => ({ ...good, tappedAt: 1e20 }),
   'a reason that is no text': (good) => ({ ...good, reason: {} }),

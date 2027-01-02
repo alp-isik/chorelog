@@ -33,7 +33,7 @@ export default function LogOutButtons() {
       <CardHeading id={titleId}>Account</CardHeading>
       <div className="divide-y-2 divide-ink/15">
         <LogOutRow />
-        {!user.group.trialEndsAt && !isOpen && (
+        {!user.household.trialEndsAt && !isOpen && (
           <button ref={openButton} type="button" onClick={open} className="button-row">
             Log out everywhere
             <ForwardIcon />
