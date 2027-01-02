@@ -1,8 +1,9 @@
-// The days that History shows: a week, a month or a year around a day, or all time. The pick is in the
-// address (?chart=month&day=2026-07-01), so Back and a reload keep it. No pick: this month.
+// The period that History shows: a week, a month or a year around any day, or all time. The pick is in
+// the address (?chart=month&day=2026-07-01), so Back and a reload keep it. No pick: this month. The
+// other pages have usePeriod (period/period.js), which has no older week or month to step to.
 
 import { useLocation, useSearchParams } from 'react-router'
-import { PERIODS } from '../period/period'
+import { isDayInYears, PERIODS } from '../period/period'
 import { dateInWords, dayBefore, daysBefore, noonOf, yearIfOther } from '../time/time'
 
 const KINDS = ['all', 'year', 'month', 'week']
@@ -15,12 +16,6 @@ const JUST_ENDED = { lastMonth: 'month', lastWeek: 'week' }
 export const CHART_CHOICES = Object.entries(PERIODS).filter(
   ([value]) => KINDS.includes(value) || Object.hasOwn(JUST_ENDED, value),
 )
-
-const DAY = /^2\d{3}-\d{2}-\d{2}$/
-
-function isRealDay(day) {
-  return DAY.test(day) && !isNaN(noonOf(day)) && noonOf(day).toISOString().startsWith(day)
-}
 
 // { from, to }: the first and the last day. All time has no limits: null.
 export function daysOf(kind, day) {
@@ -58,7 +53,7 @@ function askedIn(params, todayKey) {
   if (!KINDS.includes(chart)) {
     return { chart: null, day: null }
   }
-  return { chart, day: isRealDay(day) && day <= todayKey ? day : null }
+  return { chart, day: isDayInYears(day) && day <= todayKey ? day : null }
 }
 
 // The last day of the week or month before this one, as the arrow back gives it.
@@ -68,7 +63,7 @@ function lastDayBeforeThis(kind, todayKey) {
 
 // Returns { kind, day, from, to, isNow, justEnded, asked, pick }. day: null when today is in the
 // days. justEnded: 'lastWeek' or 'lastMonth' when the days are that one, or null.
-export function useChartSpan(todayKey) {
+export function useChartPeriod(todayKey) {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const asked = askedIn(params, todayKey)
@@ -121,7 +116,7 @@ export function rangeText({ from, to }, todayKey, month = 'short') {
 }
 
 // The heading: "This month", "Last month", "July", "July 2025", "2025" or "6 to 12 Jul".
-export function spanTitle({ kind, from, to, isNow, justEnded }, todayKey) {
+export function periodTitle({ kind, from, to, isNow, justEnded }, todayKey) {
   if (isNow) {
     return PERIODS[kind]
   }

@@ -8,22 +8,30 @@ import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
-import LoadFailed from '../messages/LoadFailed'
 import NotFound from '../messages/NotFound'
 import NothingYet from '../messages/NothingYet'
 import { isOver, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
+import { nameWithPlace } from '../rooms/choreGroups'
 import { nameOnFloor } from '../rooms/placeText'
 import { useHome } from '../rooms/useHome'
 import { chorePageFromRoom } from '../stats/chorePage'
 import { SharesOfNames, SharesOfPeople } from '../stats/ChoreShares'
-import { roomShares } from '../stats/roomShares'
 import { EMPTY_TEXTS } from '../stats/words'
 import '../layout/page-columns.css'
 import '../stats/stats-wide.css'
+
+// The answer of GET /rooms/:id/stats in the shape that ChoreShares draws: the chores done in the
+// room take the place of the names on the list of a chore. A chore with the name of another one in
+// this list has its place too. home: what useHome returns.
+function roomShares(stats, home) {
+  const options = stats.tasks.map((task) => ({ ...task, label: nameWithPlace(task, home) }))
+  return { ...stats, options }
+}
 
 export default function RoomStatsPage() {
   const { user } = useAuth()
@@ -60,11 +68,8 @@ export default function RoomStatsPage() {
   }
 
   function chores() {
-    if (stats.error) {
-      return <LoadFailed error={stats.error} onRetry={stats.reload} />
-    }
-    if (stats.loading || home.isLoading) {
-      return <p className="text-muted">Loading…</p>
+    if (stats.error || stats.loading || home.isLoading) {
+      return <LoadingOrFailed load={stats} />
     }
     return (
       <Reloading on={stats.changing}>

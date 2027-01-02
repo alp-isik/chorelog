@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { BackIcon, ForwardIcon } from '../components/icons'
 import StepButton from '../components/StepButton'
-import { daysOf } from '../stats/chartSpan'
+import { daysOf } from '../stats/chartPeriod'
 import { dateInWords, dayBefore, dayName, daysBefore, noonOf, yearIfOther } from '../time/time'
 import './days-calendar.css'
 

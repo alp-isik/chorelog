@@ -2,7 +2,7 @@
 // the months of a year, which open with a tap.
 
 import { dateInWords, noonOf } from '../time/time'
-import { daysOf } from './chartSpan'
+import { daysOf } from './chartPeriod'
 import { yearLabels } from './chartShape'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

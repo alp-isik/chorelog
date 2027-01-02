@@ -14,6 +14,7 @@ import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
 import { GearIcon } from '../components/icons'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Reloading from '../components/Reloading'
 import JoinOtherRow from '../household/JoinOtherRow'
 import LeaveRow from '../household/LeaveRow'
@@ -24,7 +25,6 @@ import InviteButton from '../invite/InviteButton'
 import { codeInSearch } from '../invite/joinLink'
 import AppHeader from '../layout/AppHeader'
 import HeadingArt from '../layout/HeadingArt'
-import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
 import { today } from '../time/time'
 import '../household/people-wide.css'
@@ -79,11 +79,8 @@ export default function PeoplePage() {
   }
 
   function peopleAtHome() {
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
-    if (household.loading) {
-      return <p className="mt-part text-muted">Loading…</p>
+    if (household.error || household.loading) {
+      return <LoadingOrFailed load={household} loadingClassName="mt-part" />
     }
     return (
       <>

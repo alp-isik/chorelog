@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hasDot, joinedAt, yearLabels } from './chartShape'
-import { daysOf, rangeText, spanTitle } from './chartSpan'
+import { daysOf, rangeText, periodTitle } from './chartPeriod'
 
 describe('the dot of a day off', () => {
   const person = { times: [0, 0, 2, 0], daysOff: [4, 3, 7, 0] }
@@ -37,6 +37,8 @@ describe('the days', () => {
   it('names them in short, with the year when it is another one', () => {
     const week = { from: '2025-07-07', to: '2025-07-13' }
     expect(rangeText(week, '2026-12-23')).toMatch(/^(7 to 13 Jul 2025|Jul 7 to 13, 2025)$/)
-    expect(spanTitle({ kind: 'year', from: '2025-01-01', isNow: false }, '2026-12-23')).toBe('2025')
+    expect(periodTitle({ kind: 'year', from: '2025-01-01', isNow: false }, '2026-12-23')).toBe(
+      '2025',
+    )
   })
 })

@@ -12,6 +12,7 @@ import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
 import { EditBar, EditSwitch } from '../components/EditMode'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import { useHousehold } from '../household/useHousehold'
@@ -20,13 +21,12 @@ import HeadingArt from '../layout/HeadingArt'
 import { canRemoveSome, hasPencil } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
-import LoadFailed from '../messages/LoadFailed'
 import NothingYet from '../messages/NothingYet'
 import StatusMessage from '../messages/StatusMessage'
 import { usePerson } from '../people/usePerson'
 import { useHome } from '../rooms/useHome'
-import ChartPeriod from '../stats/ChartPeriod'
-import { listSearch, spanTitle, useChartSpan } from '../stats/chartSpan'
+import ChartPeriodHeading from '../stats/ChartPeriodHeading'
+import { listSearch, periodTitle, useChartPeriod } from '../stats/chartPeriod'
 import ChoreChart from '../stats/ChoreChart'
 import { EMPTY_TEXTS, emptyPastText, personEmptyText } from '../stats/words'
 import { dayKey, today } from '../time/time'
@@ -45,16 +45,16 @@ function logsPath(person, { from, to }) {
   return query.size > 0 ? `/completions/page?${query}` : '/completions/page'
 }
 
-export default function StatsPage() {
+export default function HistoryPage() {
   const { user } = useAuth()
   const todayKey = today(user.group.timeZone)
   const heading = usePageTitle('History')
   const household = useHousehold()
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
-  const span = useChartSpan(todayKey)
-  const chart = useFetch(chartPath(span))
-  const logs = useLogPages(logsPath(person, span))
+  const period = useChartPeriod(todayKey)
+  const chart = useFetch(chartPath(period))
+  const logs = useLogPages(logsPath(person, period))
   const [editOn, setEditOn] = useState(false)
   const canEdit = hasPencil(logs, user, person)
   const editing = editOn && canEdit
@@ -77,25 +77,25 @@ export default function StatsPage() {
   })
 
   // This list with its picks, for the way back.
-  const back = `/history${listSearch(person, span.asked)}`
+  const back = `/history${listSearch(person, period.asked)}`
 
-  function isInSpan(log) {
+  function isInChartPeriod(log) {
     const day = dayKey(new Date(log.completedAt), user.group.timeZone)
-    return span.kind === 'all' || (day >= span.from && day <= span.to)
+    return period.kind === 'all' || (day >= period.from && day <= period.to)
   }
 
   const pickedName = members?.find((member) => member.id === person)?.username
 
   function emptyMessage() {
     const isYou = person === user.id
-    const period = span.justEnded ?? span.kind
-    let text = EMPTY_TEXTS[period]
-    if (!span.isNow && !span.justEnded) {
-      text = emptyPastText(span.kind, spanTitle(span, todayKey), pickedName, isYou)
+    const shownPeriod = period.justEnded ?? period.kind
+    let text = EMPTY_TEXTS[shownPeriod]
+    if (!period.isNow && !period.justEnded) {
+      text = emptyPastText(period.kind, periodTitle(period, todayKey), pickedName, isYou)
     } else if (person) {
-      text = personEmptyText(pickedName, isYou, period)
+      text = personEmptyText(pickedName, isYou, shownPeriod)
     }
-    const canLog = span.isNow && (!person || isYou)
+    const canLog = period.isNow && (!person || isYou)
     return (
       <section className="page-card">
         <CardHeading>Logs</CardHeading>
@@ -105,11 +105,8 @@ export default function StatsPage() {
   }
 
   function chartContent() {
-    if (chart.error) {
-      return <LoadFailed error={chart.error} onRetry={chart.reload} />
-    }
-    if (chart.loading) {
-      return <p className="mt-part text-muted">Loading…</p>
+    if (chart.error || chart.loading) {
+      return <LoadingOrFailed load={chart} loadingClassName="mt-part" />
     }
     return (
       <Reloading on={chart.changing}>
@@ -119,7 +116,7 @@ export default function StatsPage() {
           userId={user.id}
           picked={person}
           onPick={pickPerson}
-          onOpenMonth={(day) => span.pick('month', day)}
+          onOpenMonth={(day) => period.pick('month', day)}
         />
       </Reloading>
     )
@@ -127,19 +124,16 @@ export default function StatsPage() {
 
   function logsContent() {
     // The picks stay when the logs do not load: those of another person may.
-    if (logs.error) {
-      return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
-    if (logs.loading) {
-      return <p className="text-muted">Loading…</p>
+    if (logs.error || logs.loading) {
+      return <LoadingOrFailed load={logs} />
     }
     return (
       <Reloading on={logs.changing || home.changing}>
         <LogBook
           // Another list starts without an error or an open question.
-          key={logsPath(person, span)}
+          key={logsPath(person, period)}
           pages={logs}
-          holds={isInSpan}
+          holds={isInChartPeriod}
           user={user}
           members={members}
           heading={heading}
@@ -157,22 +151,19 @@ export default function StatsPage() {
   }
 
   function content() {
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
     // Loading again when it is open: the person is in another household now.
-    if (!isOpen || household.loading) {
-      return <p className="mt-group text-muted">Loading…</p>
+    if (household.error || !isOpen || household.loading) {
+      return <LoadingOrFailed load={household} loadingClassName="mt-group" />
     }
     return (
       <div className="page-columns">
         <div className="page-side page-side-stays">
           <section className="page-card">
-            <ChartPeriod
-              span={span}
+            <ChartPeriodHeading
+              period={period}
               todayKey={todayKey}
               // The first day is the same in the chart of before, so a quick press never passes it.
-              hasEarlier={!chart.error && chart.data?.firstDay < span.from}
+              hasEarlier={!chart.error && chart.data?.firstDay < period.from}
             />
             {chartContent()}
             {members.length > 1 && (
@@ -184,7 +175,10 @@ export default function StatsPage() {
               />
             )}
             <div className="flex flex-wrap gap-x-8">
-              <PageLink to={`/history/how-often${listSearch(person, span.asked)}`} state={{ back }}>
+              <PageLink
+                to={`/history/how-often${listSearch(person, period.asked)}`}
+                state={{ back }}
+              >
                 See how often
               </PageLink>
               {hasRooms && (

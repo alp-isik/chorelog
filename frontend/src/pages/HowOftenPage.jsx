@@ -8,11 +8,11 @@ import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Reloading from '../components/Reloading'
 import { useHousehold } from '../household/useHousehold'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
-import LoadFailed from '../messages/LoadFailed'
 import NothingYet from '../messages/NothingYet'
 import PersonPicker from '../people/PersonPicker'
 import { usePerson } from '../people/usePerson'
@@ -20,7 +20,7 @@ import { isOver, periodText, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import { nameWithPlace } from '../rooms/choreGroups'
 import { useHome } from '../rooms/useHome'
-import { listSearch, useChartSpan } from '../stats/chartSpan'
+import { listSearch, useChartPeriod } from '../stats/chartPeriod'
 import ChoreCounts from '../stats/ChoreCounts'
 import { EMPTY_TEXTS, choresDoneText, comparisonText, personEmptyText } from '../stats/words'
 import { today } from '../time/time'
@@ -50,7 +50,7 @@ export default function HowOftenPage() {
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
   // Only for the way back: the days that History showed.
-  const { asked } = useChartSpan(today(user.group.timeZone))
+  const { asked } = useChartPeriod(today(user.group.timeZone))
   const period = usePeriod(user.group.timeZone, {
     rememberAs: 'chorelog.howOften',
     userId: user.id,
@@ -85,11 +85,8 @@ export default function HowOftenPage() {
   }
 
   function counts() {
-    if (stats.error) {
-      return <LoadFailed error={stats.error} onRetry={stats.reload} />
-    }
-    if (stats.loading || home.isLoading) {
-      return <p className="text-muted">Loading…</p>
+    if (stats.error || stats.loading || home.isLoading) {
+      return <LoadingOrFailed load={stats} />
     }
     return (
       <Reloading on={stats.changing}>
@@ -112,11 +109,8 @@ export default function HowOftenPage() {
   }
 
   function content() {
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
-    if (household.loading) {
-      return <p className="mt-group text-muted">Loading…</p>
+    if (household.error || household.loading) {
+      return <LoadingOrFailed load={household} loadingClassName="mt-group" />
     }
     const hasTotal = data && !stats.error && !home.isLoading && total > 0
     return (

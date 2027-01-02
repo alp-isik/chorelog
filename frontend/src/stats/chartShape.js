@@ -1,7 +1,7 @@
 // The shape of the chart on History: where each line stands, how tall it is, and the same in words.
 
 import { dateInWords, noonOf, yearIfOther } from '../time/time'
-import { rangeText } from './chartSpan'
+import { rangeText } from './chartPeriod'
 
 export const HEIGHT = 44
 // The lines have round ends: they start this far down, so an end touches the floor.
