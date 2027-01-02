@@ -4,16 +4,16 @@
 import { useState } from 'react'
 import LoggedToday, { OthersToday } from './LoggedToday'
 
-// othersLogs, myLogs, hereRooms, undoing, onUndo: see LogSheet. kindLog: what useKindLog returns.
-// showsKindLog: that log is saved or on its way. onUndoKindLog takes it back.
+// othersLogs, myLogs, hereRooms, undoing, onUndo: see LogSheet. kindLog: what useKindLog returns, or
+// nothing in a sheet that logs no kinds. showsKindLog: that log is saved or on its way. onUndoKindLog takes it back.
 export default function SheetLogs({
   task,
   timeZone,
   othersLogs,
   myLogs,
-  hereRooms,
-  kindLog,
-  showsKindLog,
+  hereRooms = null,
+  kindLog = null,
+  showsKindLog = false,
   busy,
   undoing,
   onUndo,
@@ -43,7 +43,7 @@ export default function SheetLogs({
           onUndo={onUndoKindLog}
         />
       )}
-      {kindLog.wish === null &&
+      {!kindLog?.wish &&
         myLogs
           .filter(isHere)
           .map((log) => (

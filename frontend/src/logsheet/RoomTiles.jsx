@@ -4,7 +4,18 @@
 import { pointsFor, pointsLabel, pointsText } from '../chores/chorePoints'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useShowsPoints } from '../points/pointsShown'
+import { roomKindName } from '../rooms/kindName'
 import { daysAgoText } from '../time/time'
+
+// The line under the title, over the tiles. dayText: see pickedDayText.
+export function WhichRoom({ roomKind, dayText }) {
+  return (
+    <p className="text-muted">
+      <span className="font-bold text-ink">Which {roomKindName(roomKind)}?</span> Tap one to log it
+      {dayText}.
+    </p>
+  )
+}
 
 // places, problem: see useWhere. quantity: the picked amount. onTap gets the place.
 export default function RoomTiles({ task, timeZone, places, quantity, busy, problem, onTap }) {
