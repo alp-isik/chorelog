@@ -810,6 +810,20 @@ describe('a chore with one level', () => {
     expect(button('Upstairs')).toBeInTheDocument()
   })
 
+  it('is logged after the pencil, also with a new name still in its field', async () => {
+    const { fetchMock, user } = setUp({ user: admin, chores: [vacuum] })
+
+    await openMore(user, vacuum)
+    await user.click(button('Edit list'))
+    await user.click(button('Your own'))
+    await user.keyboard('Upstairs')
+    await user.click(button('Stop editing'))
+    await user.click(button(/^Log it, \+4\spts$/))
+
+    await waitFor(() => expect(logsOf(fetchMock, vacuum)).toEqual([{ quantity: 1 }]))
+    expect(addsOf(fetchMock, vacuum)).toEqual([])
+  })
+
   it('a list that is still empty asks everyone for its first name', async () => {
     const empty = { ...vacuum, hasOptions: true, membersAddOptions: true }
     const { user } = setUp({ chores: [empty] })

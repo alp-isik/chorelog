@@ -36,7 +36,8 @@ function usualPointsOf(chore, options, { kind, isFixed, hasKinds }) {
 // - usualPoints: see usualPointsOf, or null in a household that hides the points.
 // - editing, toggleEditing: the pencil. changedName, setChangedName: the name that the small sheet
 //   changes, or null.
-// - mayAdd: a new name can be added. isNewTyped: the typed one is not on the list.
+// - mayAdd: a new name can be added. isNewTyped: the field for one shows, and the typed one is not on
+//   the list.
 // - add(label) returns the new name, or null. addOnly(label): with the pencil, so it logs nothing.
 // - handleNameChanged(text): the small sheet is done. message: what the list says about a change.
 export function useNameList(
@@ -68,7 +69,10 @@ export function useNameList(
   // give any chore a list. On a list that is still empty, everyone adds the first name.
   const mayAdd = editing || (!isFixed && (!nothingToPick || chore.hasOptions))
   const isNewTyped =
-    ownOpen && typed.trim() !== '' && !options.some((option) => isSameLabel(option.label, typed))
+    mayAdd &&
+    ownOpen &&
+    typed.trim() !== '' &&
+    !options.some((option) => isSameLabel(option.label, typed))
 
   // Where a new name goes. In a kind: under it. On the first screen of a dinner the API
   // picks the kind by the words, and in edit mode the name is a new kind.
