@@ -119,7 +119,7 @@ describe('you', () => {
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, username: 'Alpi' } } }
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    // The Save button goes away: the focus moves to the heading of the household.
+    // The Save button goes away: the focus moves to the heading of its group.
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 2, name: 'You' })).toHaveFocus(),
     )

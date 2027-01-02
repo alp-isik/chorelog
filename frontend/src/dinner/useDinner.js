@@ -12,7 +12,7 @@ function findDinner(chores) {
   return chores.find((chore) => chore.hasOptions && listHasKinds(activeOptions(chore))) ?? null
 }
 
-// chores: those of the household, or nothing yet. isOn: the note has a place. Returns { chore, yesterday, loading,
+// chores: undefined while they load. isOn: the note has a place. Returns { chore, yesterday, loading,
 // reload }. yesterday: the logs, the newest first, or null when they did not load.
 export function useDinner(chores, timeZone, isOn) {
   const day = dayBefore(useToday(timeZone))
