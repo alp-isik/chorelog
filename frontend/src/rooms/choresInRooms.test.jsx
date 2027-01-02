@@ -853,6 +853,23 @@ describe('the form of a chore', () => {
     expect(await screen.findByText('Each room gives 1 × 1 (priority) = 1 pt.')).toBeInTheDocument()
   })
 
+  it('asks for no logs to change the names', async () => {
+    const mine = makeLog(vacuum, houseWithFloors, [1, 2], { doneAt: YESTERDAY })
+    const mop = {
+      ...vacuum,
+      hasOptions: true,
+      membersAddOptions: true,
+      options: [{ id: 5, label: 'Wet', points: 4, followsPoints: true, isActive: true }],
+      lastByRoom: lastIn(mine),
+    }
+    const { fetchMock, user } = setUp({ chores: [mop] })
+    await openForm(user, 'Vacuum')
+    await user.click(button('Change the names'))
+    await screen.findByRole('button', { name: 'Edit Wet' })
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain(VACUUM_URL)
+  })
+
   it('can make it a chore of one kind of room, or of none', async () => {
     const { fetchMock, user } = setUp({
       more: { 'PATCH /api/chores/10': { body: { chore: vacuum } } },

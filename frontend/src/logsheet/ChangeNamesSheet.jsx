@@ -2,16 +2,17 @@
 // It is the log sheet with the pencil always on: it logs nothing, and "Done" goes back to the form.
 
 import { ofOneRoom } from '../chores/chorePoints'
+import { roomsInOneTap } from '../rooms/roomsOfChore'
+import { useHome } from '../rooms/useHome'
 import SheetWithNames from './SheetWithNames'
 import { editText } from './sheetWords'
 import SteadyLine from './SteadyLine'
 import { useNameList } from './useNameList'
-import { useWhere } from './useWhere'
 
 // onListChanged loads the chores again after a change to the list.
 export default function ChangeNamesSheet({ chore, timeZone, onListChanged, onClose }) {
   // Only for the points on the names: in rooms, a name gives those of one room.
-  const { roomCount } = useWhere(chore, null, null)
+  const roomCount = roomsInOneTap(chore, useHome())
   const shownChore = roomCount > 0 ? ofOneRoom(chore) : chore
   const list = useNameList(shownChore, {
     isFixed: shownChore.hasOptions && !shownChore.membersAddOptions,
