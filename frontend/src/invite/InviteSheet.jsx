@@ -5,10 +5,10 @@ import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import ConfirmStep from '../components/ConfirmStep'
 import { ForwardIcon } from '../components/icons'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Sheet from '../components/Sheet'
 import { useOpenPart } from '../components/useOpenPart'
 import ErrorMessage from '../messages/ErrorMessage'
-import LoadFailed from '../messages/LoadFailed'
 import StatusMessage from '../messages/StatusMessage'
 import { useStatusText } from '../messages/useStatusText'
 import InviteCode from './InviteCode'
@@ -17,11 +17,8 @@ import ShareInvite from './ShareInvite'
 // household: the loaded /group (useFetch).
 export default function InviteSheet({ household, onClose }) {
   function content() {
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
-    if (household.loading) {
-      return <p className="mt-2 text-muted">Loading…</p>
+    if (household.error || household.loading) {
+      return <LoadingOrFailed load={household} loadingClassName="mt-2" />
     }
     const { name, inviteCode } = household.data.group
     // No code: the role changed to member just now, and the page follows soon.

@@ -12,6 +12,7 @@ import { useOpenTabTap } from '../browser/useOpenTabTap'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
 import { EditBar, EditSwitch } from '../components/EditMode'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import PageLink from '../components/PageLink'
 import Reloading from '../components/Reloading'
 import { useHousehold } from '../household/useHousehold'
@@ -20,7 +21,6 @@ import HeadingArt from '../layout/HeadingArt'
 import { canRemoveSome, hasPencil } from '../logbook/canRemove'
 import LogBook from '../logbook/LogBook'
 import { useLogPages } from '../logbook/useLogPages'
-import LoadFailed from '../messages/LoadFailed'
 import NothingYet from '../messages/NothingYet'
 import StatusMessage from '../messages/StatusMessage'
 import { usePerson } from '../people/usePerson'
@@ -105,11 +105,8 @@ export default function HistoryPage() {
   }
 
   function chartContent() {
-    if (chart.error) {
-      return <LoadFailed error={chart.error} onRetry={chart.reload} />
-    }
-    if (chart.loading) {
-      return <p className="mt-part text-muted">Loading…</p>
+    if (chart.error || chart.loading) {
+      return <LoadingOrFailed load={chart} loadingClassName="mt-part" />
     }
     return (
       <Reloading on={chart.changing}>
@@ -127,11 +124,8 @@ export default function HistoryPage() {
 
   function logsContent() {
     // The picks stay when the logs do not load: those of another person may.
-    if (logs.error) {
-      return <LoadFailed error={logs.error} onRetry={logs.reload} />
-    }
-    if (logs.loading) {
-      return <p className="text-muted">Loading…</p>
+    if (logs.error || logs.loading) {
+      return <LoadingOrFailed load={logs} />
     }
     return (
       <Reloading on={logs.changing || home.changing}>
@@ -157,12 +151,9 @@ export default function HistoryPage() {
   }
 
   function content() {
-    if (household.error) {
-      return <LoadFailed error={household.error} onRetry={household.reload} />
-    }
     // Loading again when it is open: the person is in another household now.
-    if (!isOpen || household.loading) {
-      return <p className="mt-group text-muted">Loading…</p>
+    if (household.error || !isOpen || household.loading) {
+      return <LoadingOrFailed load={household} loadingClassName="mt-group" />
     }
     return (
       <div className="page-columns">

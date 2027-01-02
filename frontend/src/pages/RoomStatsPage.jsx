@@ -8,10 +8,10 @@ import { useAuth } from '../auth/useAuth'
 import { useKeptScroll } from '../browser/keptPlace'
 import { usePageTitle } from '../browser/usePageTitle'
 import CardHeading from '../components/CardHeading'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Reloading from '../components/Reloading'
 import AppHeader from '../layout/AppHeader'
 import PageHeading from '../layout/PageHeading'
-import LoadFailed from '../messages/LoadFailed'
 import NotFound from '../messages/NotFound'
 import NothingYet from '../messages/NothingYet'
 import { isOver, usePeriod } from '../period/period'
@@ -68,11 +68,8 @@ export default function RoomStatsPage() {
   }
 
   function chores() {
-    if (stats.error) {
-      return <LoadFailed error={stats.error} onRetry={stats.reload} />
-    }
-    if (stats.loading || home.isLoading) {
-      return <p className="text-muted">Loading…</p>
+    if (stats.error || stats.loading || home.isLoading) {
+      return <LoadingOrFailed load={stats} />
     }
     return (
       <Reloading on={stats.changing}>

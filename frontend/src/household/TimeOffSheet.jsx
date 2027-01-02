@@ -11,9 +11,9 @@ import { useIsGone } from '../browser/useIsGone'
 import CancelButton from '../components/CancelButton'
 import ConfirmStep from '../components/ConfirmStep'
 import { TrashIcon } from '../components/icons'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import Sheet from '../components/Sheet'
 import ErrorMessage from '../messages/ErrorMessage'
-import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
 import { useShowsPoints } from '../points/pointsShown'
 import { rangeText } from '../stats/chartPeriod'
@@ -102,11 +102,8 @@ export default function TimeOffSheet({ daysOff, onClose }) {
   }
 
   function savedDays() {
-    if (daysOff.error) {
-      return <LoadFailed error={daysOff.error} onRetry={daysOff.reload} />
-    }
-    if (daysOff.loading) {
-      return <p className="mt-3 text-muted">Loading…</p>
+    if (daysOff.error || daysOff.loading) {
+      return <LoadingOrFailed load={daysOff} loadingClassName="mt-3" />
     }
     return (
       <>

@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { pointsText } from '../chores/chorePoints'
 import { FoldIcon } from '../components/icons'
-import LoadFailed from '../messages/LoadFailed'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import PersonMark from '../people/PersonMark'
 import { today } from '../time/time'
 import { monthText } from './words'
@@ -26,11 +26,8 @@ export default function PastWinners({ winners, members }) {
 }
 
 function Content({ winners, members }) {
-  if (winners.error) {
-    return <LoadFailed error={winners.error} onRetry={winners.reload} />
-  }
-  if (winners.loading) {
-    return <p className="mt-part text-muted">Loading…</p>
+  if (winners.error || winners.loading) {
+    return <LoadingOrFailed load={winners} loadingClassName="mt-part" />
   }
   const { months, timeZone } = winners.data
   if (months.length === 0) {
