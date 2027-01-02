@@ -5,7 +5,7 @@ import { buttonText } from './sheetWords'
 
 // option: the name that it logs, or null. words: see buttonText. isMain: blue, as there is no better
 // next step. isHeld: it can't log now. inert: the pencil is on.
-export function LogButton({ chore, option, words, isMain, isHeld, sending, inert, onLog }) {
+export function SheetLogButton({ chore, option, words, isMain, isHeld, sending, inert, onLog }) {
   return (
     <button
       type="button"

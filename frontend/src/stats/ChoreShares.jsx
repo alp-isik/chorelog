@@ -74,7 +74,7 @@ function whoDidIt(stats, members, userId) {
 }
 
 // Who did it: how often it was done, and the share of each person.
-// stats: the answer of GET /stats/chores/:id, or of a room in the same shape (roomShares.js).
+// stats: the answer of GET /stats/chores/:id, or of a room in the same shape (RoomStatsPage.jsx).
 // userId: the person who looks. showsTimeToday: see timesOfToday. The page of a chore has "Last done"
 // for that.
 export function SharesOfPeople({ stats, members, userId, showsTimeToday = false }) {

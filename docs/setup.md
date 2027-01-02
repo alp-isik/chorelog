@@ -107,6 +107,7 @@ module.exports = { up };
 
 - **One change in each file.** MySQL can't take back a change of a table: when a file fails halfway, its first part stays, and the next start runs the whole file again.
 - **Never change a file that ran already.** Add a new one.
+- **No way back:** after a start, older code can stop at its start with "The table ...". Copy the database first (`mysqldump`) when you may need the older code again.
 - **Two starts at the same moment** are fine: the second one waits up to a minute for the first.
 - **"The table ... has no column ...":** the model has a column that no migration makes. Or the database is from before the migrations: then empty it.
 

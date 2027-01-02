@@ -1,7 +1,7 @@
 // The one sheet for a log with more to say than one tap: the check of a chore with a list or a
 // needed note, and "⋯" on every chore. From top to bottom: the logs of today (SheetLogs),
 // where it was done (WhereCard), the fields (LogDetails), the names (SheetNames) or the rooms
-// (RoomTiles), and a button that logs without a closer name (LogButton). What each tap does: useSheetLog.
+// (RoomTiles), and a button that logs without a closer name (SheetLogButton). What each tap does: useSheetLog.
 // The names and the pencil are the same as in the two sheets that log nothing new: CorrectSheet and
 // ChangeNamesSheet.
 //
@@ -22,7 +22,7 @@
 import { pointsFor } from '../chores/chorePoints'
 import StatusMessage from '../messages/StatusMessage'
 import { useShowsPoints } from '../points/pointsShown'
-import { KindLogButton, LogButton } from './LogButton'
+import { KindLogButton, SheetLogButton } from './SheetButtons'
 import LogDetails from './LogDetails'
 import { nameOfKind, OTHER_KIND } from './nameOrder'
 import PickLine from './PickLine'
@@ -130,7 +130,7 @@ export default function LogSheet({
       dayText,
     }
     return (
-      <LogButton
+      <SheetLogButton
         chore={shownChore}
         option={buttonName}
         words={words}
