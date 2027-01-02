@@ -1,30 +1,32 @@
 // A sheet over the page, from the bottom of the screen, or on a wide window in the middle: a native modal
-// <dialog>, so the page behind it can't be reached and the focus stays in
-// the sheet. It opens when it is drawn, and the part that draws it closes
-// it with onClose: the close button, Escape, a tap outside the sheet and the
-// phone's Back (sheetHistory.js). When the person typed something, the sheet
-// asks first. The focus goes back to the button that opened it, if that is
-// still on the page; else the part that draws it moves the focus on.
+// <dialog>, so the page behind it can't be reached and the focus stays in the sheet. It opens when it is
+// drawn, and the part that draws it closes it with onClose: the close button, Escape, a tap outside the
+// sheet and the phone's Back (backSteps.js). When the person typed something, the sheet asks first. The
+// focus goes back to the button that opened it, if that is still on the page; else the part that draws it
+// moves the focus on.
 //
-// A sheet with steps (the log sheet) is tall: it has one height, and its heading and
-// its last button stay in view, so nothing in it moves from one step to the next. A sheet stands on
-// the bottom of the screen, so one that grows moves all that is in it: a full one has no room to grow.
-// A small sheet can open on top of it: events of that one are not for this one.
+// A sheet with steps (the log sheet) is tall: it has one height, and its heading and its last button stay
+// in view, so nothing in it moves from one step to the next. A sheet stands on the bottom of the screen,
+// so one that grows moves all that is in it: a full one has no room to grow. A small sheet can open on top
+// of it: events of that one are not for this one.
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { addBackStep } from '../browser/backSteps'
 import ConfirmStep from './ConfirmStep'
 import { BackIcon, CloseIcon } from './icons'
-import { addSheetStep } from './sheetHistory'
 import './sheet-wide.css'
 
-// full: as high as a sheet can be, from the start. tall: one height for every step, and only the part in the middle scrolls. onBack: an
-// arrow before the title. titleRef: to move the focus to the title. tools: a button beside
-// the cross. line: under the title. footer: the last button. keepsFooter: it stays in sight also
-// where all of the sheet scrolls, on a low screen or with large text. A form can have its last button in
-// a .sheet-footer of its own, as its last part. toast: a message over the
-// sheet, outside the part that scrolls, which would hide it. keepsText: the part that draws it saves
-// what was typed when it closes, so there is nothing to ask.
+// tall: one height for every step, and only the part in the middle scrolls.
+// full: as high as a sheet can be, from the start.
+// titleRef: to move the focus to the title.
+// onBack: what an arrow before the title does. Without it there is no arrow.
+// tools: a button beside the cross. line: what stands under the title.
+// footer: the last button. A form can have it in a .sheet-footer of its own, as its last part.
+// keepsFooter: the footer stays in sight also where all of the sheet scrolls, on a low screen or with
+// large text.
+// toast: a message over the sheet, outside the part that scrolls, which would hide it.
+// keepsText: the part that draws it saves what was typed when it closes, so there is nothing to ask.
 export default function Sheet({
   title,
   onClose,
@@ -74,9 +76,9 @@ export default function Sheet({
     const opener = document.activeElement
     const element = dialog.current
     element.showModal()
-    const removeSheetStep = addSheetStep(() => handleBack())
+    const removeBackStep = addBackStep(() => handleBack())
     return () => {
-      removeSheetStep()
+      removeBackStep()
       element.close()
       if (opener?.isConnected) {
         opener.focus({ preventScroll: true })

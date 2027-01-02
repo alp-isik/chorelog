@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useBackStep } from '../components/sheetHistory'
+import { useBackStep } from '../browser/backSteps'
 import { opensNames } from './nameOrder'
 
 // The id of the kind that the sheet opens on, or null for the first screen. pickedId: the name

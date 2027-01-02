@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest'
 async function openPage() {
   vi.resetModules()
   const listen = vi.spyOn(window, 'addEventListener')
-  const { useBackStep, useStepKeepsAddress } = await import('./sheetHistory')
+  const { useBackStep, useStepKeepsAddress } = await import('./backSteps')
   const listeners = listen.mock.calls.filter(([type]) => type === 'popstate')
   listen.mockRestore()
 

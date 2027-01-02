@@ -3,9 +3,9 @@
 // ("Stop editing"). On a phone, Back turns it off too.
 
 import { useImperativeHandle, useRef } from 'react'
+import { useBackStep, useStepKeepsAddress } from '../browser/backSteps'
 import { useIsWide } from '../browser/useIsWide'
 import { PencilIcon, PencilOffIcon } from './icons'
-import { useBackStep, useStepKeepsAddress } from './sheetHistory'
 
 // The row over the list, with the switch at its end. While edit mode is on, it stays at the top
 // of the screen, so the switch is never far. It takes the same height in both modes, so nothing

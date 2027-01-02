@@ -39,7 +39,7 @@ HTMLDialogElement.prototype.close = function close() {
 
 afterEach(async () => {
   cleanup()
-  // What was open gives its step for Back back a moment later (sheetHistory.js). In the next test, that
+  // What was open gives its step for Back back a moment later (backSteps.js). In the next test, that
   // would be a tap on Back.
   await vi.waitUntil(() => !window.history.state?.sheetStep)
   vi.restoreAllMocks()

@@ -107,7 +107,7 @@ window.addEventListener('popstate', handlePopState)
 settle()
 
 // A sheet calls this when it opens. Returns the function to call when it closes, in any way.
-export function addSheetStep(onBack) {
+export function addBackStep(onBack) {
   openSteps.push(onBack)
   // Later, not now: React's StrictMode opens, closes and opens a sheet at once.
   queueMicrotask(settle)
@@ -124,7 +124,7 @@ export function useBackStep(isOpen, onBack) {
     if (!isOpen) {
       return
     }
-    return addSheetStep(() => {
+    return addBackStep(() => {
       handleBack()
       return false
     })

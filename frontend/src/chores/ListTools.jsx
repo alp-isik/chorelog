@@ -4,7 +4,7 @@
 
 import { EditBar, EditSwitch } from '../components/EditMode'
 import { CloseIcon, SearchIcon } from '../components/icons'
-import { useBackStep } from '../components/sheetHistory'
+import { useBackStep } from '../browser/backSteps'
 import StatusMessage from '../messages/StatusMessage'
 import './board.css'
 
