@@ -8,7 +8,7 @@ import { CODE_LENGTH } from '../api/limits'
 import { useFetch } from '../api/useFetch'
 
 export function useInvite(code) {
-  const path = code ? `/group/invite/${encodeURIComponent(code)}` : null
+  const path = code ? `/household/invite/${encodeURIComponent(code)}` : null
   const { data, error, loading, reload } = useFetch(path, { refreshOnReturn: false })
   const name = data?.household.name ?? null
   const stopped = error?.status === 404

@@ -29,7 +29,7 @@ async function typeTwice(user, password, again = password) {
 describe('asking for a link', () => {
   it('takes the email along from the login page, and says the same for every email', async () => {
     const { fetchMock, user } = open('/login?code=ABCD2345', {
-      'GET /api/group/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
+      'GET /api/household/invite/ABCD2345': { body: { household: { name: 'Flat 4B' } } },
       'POST /api/auth/forgot-password': { status: 202, body: { message: 'x' } },
     })
     await user.type(await screen.findByLabelText('Email'), 'alp@test.com')

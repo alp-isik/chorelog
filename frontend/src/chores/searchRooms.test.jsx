@@ -8,14 +8,14 @@ import { markLogin } from '../auth/loginMark'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 import { houseWithFloors } from '../test/homes'
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 1,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
   roomScope: 'none',
@@ -25,20 +25,20 @@ const chore = (id, name, fields) => ({
   lastByRoom: [],
   ...fields,
 })
-const vacuum = chore(10, 'Vacuum', { roomScope: 'home', roomPoints: 1 })
-const toilet = chore(11, 'Clean the toilet', { roomScope: 'kind', roomKind: 'bathroom' })
-const plants = chore(12, 'Water the plants')
-const paper = chore(13, 'Refill toilet paper', { roomScope: 'room', roomId: 7 })
+const vacuum = makeChore(10, 'Vacuum', { roomScope: 'home', roomPoints: 1 })
+const toilet = makeChore(11, 'Clean the toilet', { roomScope: 'kind', roomKind: 'bathroom' })
+const plants = makeChore(12, 'Water the plants')
+const paper = makeChore(13, 'Refill toilet paper', { roomScope: 'room', roomId: 7 })
 
-function setUp({ tasks = [vacuum, toilet, plants], role = 'owner', home = houseWithFloors } = {}) {
+function setUp({ chores = [vacuum, toilet, plants], role = 'owner', home = houseWithFloors } = {}) {
   markLogin()
   const fetchMock = mockApi({
     'GET /api/auth/me': { body: { user: { ...alpInFlat, role } } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: home },
     'GET /api/categories': { body: { categories: [] } },
-    'POST /api/tasks': { status: 201, body: { task: paper } },
-    'PATCH /api/tasks/13': { body: { task: paper } },
+    'POST /api/chores': { status: 201, body: { chore: paper } },
+    'PATCH /api/chores/13': { body: { chore: paper } },
   })
   renderApp('/')
   return { fetchMock, user: userEvent.setup() }
@@ -147,8 +147,8 @@ describe('a new chore from one bathroom of two', () => {
     await user.type(screen.getByLabelText('Points'), '1')
     expect(screen.getByText('Each log gives 1 × 1 = 1 pt.')).toBeInTheDocument()
     await user.click(button('Add chore'))
-    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(1))
-    const [body] = sentBodies(fetchMock, 'POST', '/api/tasks')
+    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(1))
+    const [body] = sentBodies(fetchMock, 'POST', '/api/chores')
     expect(body).toMatchObject({ roomScope: 'room', roomId: 7 })
     expect(body).not.toHaveProperty('offeredRoomId')
   })
@@ -186,7 +186,7 @@ describe('a new chore from one bathroom of two', () => {
 
 describe('a chore of one bathroom of two', () => {
   it('stands only in that room, and under its name in a search', async () => {
-    const { user } = setUp({ tasks: [vacuum, toilet, paper] })
+    const { user } = setUp({ chores: [vacuum, toilet, paper] })
     expect(await screen.findAllByRole('button', { name: 'Log Refill toilet paper' })).toHaveLength(
       1,
     )
@@ -204,7 +204,7 @@ describe('a chore of one bathroom of two', () => {
   })
 
   it('shows its room when it is edited, and keeps it on offer after another pick', async () => {
-    const { fetchMock, user } = setUp({ tasks: [vacuum, toilet, paper] })
+    const { fetchMock, user } = setUp({ chores: [vacuum, toilet, paper] })
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     await user.click(await screen.findByRole('button', { name: 'Edit Refill toilet paper' }))
     await screen.findByLabelText('Name')
@@ -215,7 +215,7 @@ describe('a chore of one bathroom of two', () => {
     await user.selectOptions(where(), 'Any bathroom')
     await user.click(button('Save'))
     await findMessage('status', 'Saved Refill toilet paper. It is under Bathroom now.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/13')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/13')).toEqual([
       { roomScope: 'kind', roomKind: 'bathroom', roomId: null, roomPoints: null },
     ])
   })
@@ -233,12 +233,12 @@ describe('a new chore with the name of one that is there', () => {
 
     await user.type(screen.getByLabelText('Points'), '1')
     await user.click(button('Add chore'))
-    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(1))
+    await waitFor(() => expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(1))
   })
 
   it('says in how many places when there are more, and nothing after another name', async () => {
-    const second = chore(14, 'Water the plants', { roomScope: 'kind', roomKind: 'office' })
-    const { user } = setUp({ tasks: [vacuum, plants, second] })
+    const second = makeChore(14, 'Water the plants', { roomScope: 'kind', roomKind: 'office' })
+    const { user } = setUp({ chores: [vacuum, plants, second] })
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     await user.click(await screen.findByRole('button', { name: 'Add a chore to Upstairs office' }))
     await user.type(screen.getByLabelText('Name'), 'Water the plants')
@@ -248,7 +248,7 @@ describe('a new chore with the name of one that is there', () => {
   })
 
   it('names no place in a list that has no headings', async () => {
-    const { user } = setUp({ tasks: [plants], home: { floors: [], rooms: [] } })
+    const { user } = setUp({ chores: [plants], home: { floors: [], rooms: [] } })
     await user.click(await screen.findByRole('button', { name: 'Add a chore' }))
     await user.type(screen.getByLabelText('Name'), 'Water the plants')
     await findMessage('status', 'You have this already.')

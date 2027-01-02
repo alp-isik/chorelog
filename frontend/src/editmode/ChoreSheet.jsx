@@ -1,7 +1,7 @@
 // Admin: the sheet over the chore list to add or edit a chore, so the place in the list stays.
 //
-// sheet: { mode: 'new', name, category, place } or { mode: 'edit', taskId }. What a new chore
-// starts with can be left out (see NewChoreForm). tasks: the chores of the list. The one to edit comes
+// sheet: { mode: 'new', name, category, place } or { mode: 'edit', choreId }. What a new chore
+// starts with can be left out (see NewChoreForm). chores: the chores of the list. The one to edit comes
 // from it, so the sheet knows when it is gone.
 
 import Sheet from '../components/Sheet'
@@ -13,7 +13,7 @@ import NewChoreForm from './NewChoreForm'
 // onListChanged loads the chores again. timeZone: the household's.
 export default function ChoreSheet({
   sheet,
-  tasks,
+  chores,
   timeZone,
   categories,
   onAdded,
@@ -35,7 +35,7 @@ export default function ChoreSheet({
           category={sheet.category ?? null}
           place={sheet.place}
           name={sheet.name ?? ''}
-          tasks={tasks}
+          chores={chores}
           onAdded={onAdded}
         />
       </Sheet>
@@ -51,8 +51,8 @@ export default function ChoreSheet({
     )
   }
 
-  const task = tasks.find((candidate) => candidate.id === sheet.taskId)
-  if (!task) {
+  const chore = chores.find((candidate) => candidate.id === sheet.choreId)
+  if (!chore) {
     return (
       <Sheet title="Edit chore" onClose={onClose}>
         <p className="mt-4 text-lg">Not here. It may be archived.</p>
@@ -60,11 +60,11 @@ export default function ChoreSheet({
     )
   }
   return (
-    <Sheet keepsFooter title={task.name} onClose={onClose}>
+    <Sheet keepsFooter title={chore.name} onClose={onClose}>
       <CategoriesFailed categories={categories} />
       <EditChoreForm
-        key={task.id}
-        task={task}
+        key={chore.id}
+        chore={chore}
         timeZone={timeZone}
         categories={categoryList}
         onSaved={onSaved}

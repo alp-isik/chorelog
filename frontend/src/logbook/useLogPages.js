@@ -1,6 +1,6 @@
 // A list of logs that loads page by page, newest first:
 // { logs, hasMore, error, loading, changing, reload, loadMore, remove, add, move }.
-// path: an API route that answers { completions, next }.
+// path: an API route that answers { logs, next }.
 
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -10,7 +10,7 @@ import { useKeptState } from '../browser/keptPlace'
 
 const NONE_OPENED = { path: null, count: 0 }
 
-// The page of logs after a place in the list: { completions, next }.
+// The page of logs after a place in the list: { logs, next }.
 function loadPage(path, after) {
   const join = path.includes('?') ? '&' : '?'
   return apiRequest(`${path}${join}after=${after}`)
@@ -22,7 +22,7 @@ async function loadPages(path, after, count) {
   let next = after
   for (let loaded = 0; loaded < count && next !== null; loaded += 1) {
     const page = await loadPage(path, next)
-    logs = [...logs, ...page.completions]
+    logs = [...logs, ...page.logs]
     next = page.next
   }
   return { logs, next }
@@ -30,7 +30,7 @@ async function loadPages(path, after, count) {
 
 // By the time it was done, then by the id, like the API.
 function isNewer(log, other) {
-  const later = new Date(log.completedAt) - new Date(other.completedAt)
+  const later = new Date(log.doneAt) - new Date(other.doneAt)
   return later > 0 || (later === 0 && log.id > other.id)
 }
 
@@ -72,7 +72,7 @@ export function useLogPages(path) {
     }
   }, [mustReopen, path, first.data, openCount, setOpened])
 
-  let logs = first.data?.completions ?? []
+  let logs = first.data?.logs ?? []
   let next = first.data?.next ?? null
   // Is it still the same answer? A reload makes a new object, also with the same logs in it.
   if (first.data && more.first === first.data) {
@@ -82,7 +82,7 @@ export function useLogPages(path) {
   for (const { log, isHere } of added.filter((one) => one.first === first.data)) {
     const loaded = logs.find((other) => other.id === log.id)
     // "Show more" brought it after the change.
-    if (isHere && loaded?.completedAt === log.completedAt) {
+    if (isHere && loaded?.doneAt === log.doneAt) {
       continue
     }
     const others = logs.filter((other) => other !== loaded)
@@ -101,11 +101,11 @@ export function useLogPages(path) {
       setOpened({ path, count: openCount + 1 })
       setMore((shown) => ({
         first: first.data,
-        logs: [...(shown.first === first.data ? shown.logs : []), ...page.completions],
+        logs: [...(shown.first === first.data ? shown.logs : []), ...page.logs],
         next: page.next,
       }))
     })
-    return page.completions[0] ?? null
+    return page.logs[0] ?? null
   }
 
   // Takes a deleted log out of the list. No reload: each page that "Show more" opened would

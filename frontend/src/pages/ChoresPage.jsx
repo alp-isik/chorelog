@@ -11,8 +11,8 @@
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import ChoreEditor from '../admin/ChoreEditor'
-import { useNoChoresEver } from '../admin/useNoChoresEver'
+import ChoreEditor from '../editmode/ChoreEditor'
+import { useNoChoresEver } from '../editmode/useNoChoresEver'
 import { useFetch } from '../api/useFetch'
 import PageArt from '../art/PageArt'
 import { isAdmin } from '../auth/roles'
@@ -49,8 +49,8 @@ export default function ChoresPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Chores')
   const canEdit = isAdmin(user)
-  const tasks = useFetch('/tasks')
-  const overList = useOverList(tasks.data?.tasks, user)
+  const chores = useFetch('/chores')
+  const overList = useOverList(chores.data?.chores, user)
   const { showBriefly } = useMessages()
   const isWide = useIsWide()
   const search = useChoreSearch({ hasFixedField: isWide })
@@ -58,19 +58,19 @@ export default function ChoresPage() {
   const home = useHome()
   const editMode = useEditMode(canEdit)
   // The chore that was added just now, until its row shows.
-  const [newTaskId, setNewTaskId] = useState(null)
+  const [newChoreId, setNewChoreId] = useState(null)
   const editSwitch = useRef(null)
-  const dinner = useDinner(tasks.data?.tasks, user.group.timeZone, isWide)
-  const noChoresEver = useNoChoresEver(tasks.data?.tasks, canEdit)
-  const restLoading = tasks.loading || overList.loading || noChoresEver.loading
+  const dinner = useDinner(chores.data?.chores, user.household.timeZone, isWide)
+  const noChoresEver = useNoChoresEver(chores.data?.chores, canEdit)
+  const restLoading = chores.loading || overList.loading || noChoresEver.loading
   const waitsForRooms = useWaitForRooms(home.isLoading, restLoading)
   const loading = restLoading || waitsForRooms
   // One chore needs no choice, but in edit mode the row has the way to the archived ones.
   const canPick = editMode.isOn
-    ? tasks.data !== null && !noChoresEver.isEmpty
-    : tasks.data?.tasks.length > 1
+    ? chores.data !== null && !noChoresEver.isEmpty
+    : chores.data?.chores.length > 1
   const choreView = useChoreView({
-    tasks: tasks.data?.tasks,
+    chores: chores.data?.chores,
     home,
     isEditing: editMode.isOn,
     canPick,
@@ -86,7 +86,7 @@ export default function ChoresPage() {
   // row, and the rooms.
   function reloadList() {
     overList.reload()
-    tasks.reload()
+    chores.reload()
     home.reload()
     dinner.reload()
   }
@@ -102,25 +102,25 @@ export default function ChoresPage() {
     if (text) {
       showBriefly(text)
     }
-    tasks.reload()
+    chores.reload()
   }
 
   // The new chore stands under its heading, which can be far up the list: its row comes into view
   // (useNewInView), also when only another room or category showed. otherPlace: the heading that it
   // stands under, when the form in edit mode started with another one.
-  function handleAdded(task, otherPlace) {
+  function handleAdded(chore, otherPlace) {
     const where = otherPlace ? ` It is under ${otherPlace}.` : ''
-    handleEdited(`Added ${task.name}.${where}`)
-    setNewTaskId(task.id)
-    choreView.showNew(task)
+    handleEdited(`Added ${chore.name}.${where}`)
+    setNewChoreId(chore.id)
+    choreView.showNew(chore)
   }
 
   // Added from a search with no match.
-  function handleMissingAdded(task) {
+  function handleMissingAdded(chore) {
     if (search.closeAfterAdd()) {
-      handleAdded(task)
+      handleAdded(chore)
     } else {
-      handleEdited(`Added ${task.name}.`)
+      handleEdited(`Added ${chore.name}.`)
     }
   }
 
@@ -140,13 +140,13 @@ export default function ChoresPage() {
 
   // It waits for the points over it, so it does not move. In edit mode nobody logs.
   function dinnerContent() {
-    if (loading || dinner.loading || !dinner.task || editMode.isOn) {
+    if (loading || dinner.loading || !dinner.chore || editMode.isOn) {
       return null
     }
     return (
       <DinnerNote
-        key={dinner.task.id}
-        task={dinner.task}
+        key={dinner.chore.id}
+        chore={dinner.chore}
         yesterday={dinner.yesterday}
         user={user}
         onLogged={handleLogged}
@@ -157,34 +157,34 @@ export default function ChoresPage() {
   }
 
   function choresContent() {
-    if (tasks.error) {
-      return <LoadFailed error={tasks.error} onRetry={tasks.reload} />
+    if (chores.error) {
+      return <LoadFailed error={chores.error} onRetry={chores.reload} />
     }
     if (loading) {
       return <p className="mt-group text-muted">Loading chores…</p>
     }
-    const allTasks = tasks.data.tasks
+    const allChores = chores.data.chores
     if (editMode.isOn) {
       return (
         <ChoreEditor
-          tasks={allTasks}
+          chores={allChores}
           search={search.text}
           view={view}
           archivedHere={choreView.archivedHere}
-          timeZone={user.group.timeZone}
+          timeZone={user.household.timeZone}
           isOwner={user.role === 'owner'}
           initialSheet={editMode.startSheet}
           onChanged={handleEdited}
           onAdded={handleAdded}
           onMissingAdded={handleMissingAdded}
-          newTaskId={newTaskId}
-          onNewShown={() => setNewTaskId(null)}
+          newChoreId={newChoreId}
+          onNewShown={() => setNewChoreId(null)}
           onShowWholeHome={() => goToPlace('home')}
           onFocusLost={() => editSwitch.current?.focus({ preventScroll: true })}
         />
       )
     }
-    if (allTasks.length === 0) {
+    if (allChores.length === 0) {
       return (
         <NoChoresYet
           canEdit={canEdit}
@@ -195,7 +195,7 @@ export default function ChoresPage() {
     }
     return (
       <ChoresToLog
-        tasks={allTasks}
+        chores={allChores}
         user={user}
         members={overList.members}
         canEdit={canEdit}
@@ -203,8 +203,8 @@ export default function ChoresPage() {
         view={view}
         canPick={canPick}
         usual={overList.usual}
-        newTaskId={newTaskId}
-        onNewShown={() => setNewTaskId(null)}
+        newChoreId={newChoreId}
+        onNewShown={() => setNewChoreId(null)}
         onLogged={handleLogged}
         onListChanged={reloadList}
         onFocusLost={focusHeading}
@@ -219,7 +219,7 @@ export default function ChoresPage() {
     <PointsOverList
       overList={overList}
       userId={user.id}
-      showTip={overList.hasTip && tasks.data?.tasks.length > 0 && !editMode.isOn}
+      showTip={overList.hasTip && chores.data?.chores.length > 0 && !editMode.isOn}
       isTall={isWide}
     />
   )
@@ -240,7 +240,7 @@ export default function ChoresPage() {
       <div className="board-main">
         <ListTools
           heading={heading}
-          hasChores={tasks.data?.tasks.length > 0}
+          hasChores={chores.data?.chores.length > 0}
           search={search}
           editMode={
             canEdit ? { isOn: editMode.isOn, onToggle: toggleEditing, button: editSwitch } : null
@@ -253,15 +253,15 @@ export default function ChoresPage() {
         {/* The row sticks as long as this part is in sight, and that is all of the list. 6px: the row
             would cover the focus ring of the search field. */}
         <div className={`${canPick ? 'place-list' : ''} ${isSearchInRow ? 'mt-[6px]' : ''}`}>
-          {!loading && !tasks.error && canPick && (
+          {!loading && !chores.error && canPick && (
             <PlaceChoices
               choreView={choreView}
-              tasks={tasks.data.tasks}
+              chores={chores.data.chores}
               home={home}
               isWide={isWide}
             />
           )}
-          <Reloading on={tasks.changing || home.changing}>{choresContent()}</Reloading>
+          <Reloading on={chores.changing || home.changing}>{choresContent()}</Reloading>
         </div>
       </div>
       {isWide && (

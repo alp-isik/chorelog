@@ -8,18 +8,18 @@ import { markLogin } from '../auth/loginMark'
 import { alpInFlat, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 import { flatHome, houseWithFloors } from '../test/homes'
 
-const VACUUM_URL = '/api/tasks/10/complete'
-const TOILET_URL = '/api/tasks/11/complete'
+const VACUUM_URL = '/api/chores/10/logs'
+const TOILET_URL = '/api/chores/11/logs'
 const owner = { ...alpInFlat, role: 'owner' }
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 4,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
   roomScope: 'none',
@@ -27,8 +27,8 @@ const chore = (id, name, fields) => ({
   roomPoints: null,
   ...fields,
 })
-const vacuum = chore(10, 'Vacuum', { roomScope: 'home', roomPoints: 1 })
-const toilet = chore(11, 'Clean the toilet', {
+const vacuum = makeChore(10, 'Vacuum', { roomScope: 'home', roomPoints: 1 })
+const toilet = makeChore(11, 'Clean the toilet', {
   basePoints: 2,
   roomScope: 'kind',
   roomKind: 'bathroom',
@@ -45,16 +45,16 @@ function roomsOf(home, ids) {
     }))
 }
 
-function makeLog(task, home, ids, fields) {
-  const basePoints = ids.length > 0 ? (task.roomPoints ?? task.basePoints) : task.basePoints
+function makeLog(chore, home, ids, fields) {
+  const basePoints = ids.length > 0 ? (chore.roomPoints ?? chore.basePoints) : chore.basePoints
   return {
     id: 50,
-    task,
+    chore,
     user: { id: 1, username: 'Alp', color: 'blue' },
     option: null,
     quantity: 1,
-    comment: null,
-    completedAt: new Date().toISOString(),
+    note: null,
+    doneAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
     rooms: roomsOf(home, ids),
     isWholeHome:
@@ -69,29 +69,29 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const YESTERDAY = new Date(Date.now() - DAY_MS).toISOString()
 const LAST_WEEK = new Date(Date.now() - 7 * DAY_MS).toISOString()
 
-// The rooms of a log in lastByRoom, as GET /api/tasks has them.
-function lastIn({ rooms, completedAt, user }) {
+// The rooms of a log in lastByRoom, as GET /api/chores has them.
+function lastIn({ rooms, doneAt, user }) {
   return rooms.map(({ id }) => ({
     roomId: id,
-    completedAt,
+    doneAt,
     userId: user.id,
     username: user.username,
     others: [],
   }))
 }
 
-function setUp({ home = houseWithFloors, tasks = [vacuum, toilet], path = '/', more = {} } = {}) {
+function setUp({ home = houseWithFloors, chores = [vacuum, toilet], path = '/', more = {} } = {}) {
   markLogin()
   const wholeHome = home.rooms.filter((room) => room.inWholeHome).map(({ id }) => id)
   const answerLog =
-    (task) =>
+    (chore) =>
     ({ body }) => {
-      const { roomIds = task.roomScope === 'home' ? wholeHome : [] } = JSON.parse(body)
-      return { status: 201, body: { completion: makeLog(task, home, roomIds), sameDay: null } }
+      const { roomIds = chore.roomScope === 'home' ? wholeHome : [] } = JSON.parse(body)
+      return { status: 201, body: { log: makeLog(chore, home, roomIds), sameDay: null } }
     }
   const routes = {
     'GET /api/auth/me': { body: { user: owner } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: home },
     'GET /api/categories': { body: { categories: [] } },
     [`POST ${VACUUM_URL}`]: answerLog(vacuum),
@@ -160,16 +160,16 @@ describe('a chore of the whole home', () => {
 
   it('offers the rooms of your last day with one tap, also after someone did the rest', async () => {
     const allButBedroom = [1, 2, 3, 4, 6, 7]
-    const mine = makeLog(vacuum, houseWithFloors, allButBedroom, { id: 60, completedAt: LAST_WEEK })
+    const mine = makeLog(vacuum, houseWithFloors, allButBedroom, { id: 60, doneAt: LAST_WEEK })
     const others = makeLog(vacuum, houseWithFloors, [5], {
       id: 61,
-      completedAt: YESTERDAY,
+      doneAt: YESTERDAY,
       user: { id: 2, username: 'Mia', color: 'red' },
     })
     const { fetchMock, user } = setUp({
-      tasks: [{ ...vacuum, lastByRoom: [...lastIn(mine), ...lastIn(others)] }],
+      chores: [{ ...vacuum, lastByRoom: [...lastIn(mine), ...lastIn(others)] }],
       more: {
-        'GET /api/tasks/10/completions': { body: { completions: [others, mine], next: null } },
+        'GET /api/chores/10/logs': { body: { logs: [others, mine], next: null } },
       },
     })
     await openVacuum(user)
@@ -193,12 +193,12 @@ describe('a chore of the whole home', () => {
 
   it('offers all rooms of that day, also from two logs', async () => {
     const at = (hour) => `${YESTERDAY.slice(0, 10)}T${hour}:00:00.000Z`
-    const first = makeLog(vacuum, houseWithFloors, [1, 2], { id: 60, completedAt: at('10') })
-    const second = makeLog(vacuum, houseWithFloors, [5], { id: 61, completedAt: at('11') })
+    const first = makeLog(vacuum, houseWithFloors, [1, 2], { id: 60, doneAt: at('10') })
+    const second = makeLog(vacuum, houseWithFloors, [5], { id: 61, doneAt: at('11') })
     const { user } = setUp({
-      tasks: [{ ...vacuum, lastByRoom: [...lastIn(first), ...lastIn(second)] }],
+      chores: [{ ...vacuum, lastByRoom: [...lastIn(first), ...lastIn(second)] }],
       more: {
-        'GET /api/tasks/10/completions': { body: { completions: [second, first], next: null } },
+        'GET /api/chores/10/logs': { body: { logs: [second, first], next: null } },
       },
     })
     await openVacuum(user)
@@ -216,10 +216,10 @@ describe('a chore of the whole home', () => {
       [1, 2, 3, 4, 5, 6, 7],
       [5, 6, 7],
     ]) {
-      const mine = makeLog(vacuum, houseWithFloors, ids, { completedAt: LAST_WEEK })
+      const mine = makeLog(vacuum, houseWithFloors, ids, { doneAt: LAST_WEEK })
       const { user } = setUp({
-        tasks: [{ ...vacuum, lastByRoom: lastIn(mine) }],
-        more: { 'GET /api/tasks/10/completions': { body: { completions: [mine], next: null } } },
+        chores: [{ ...vacuum, lastByRoom: lastIn(mine) }],
+        more: { 'GET /api/chores/10/logs': { body: { logs: [mine], next: null } } },
       })
       await openVacuum(user)
       await screen.findByText('All 7 rooms, 1 pt each.')
@@ -230,23 +230,23 @@ describe('a chore of the whole home', () => {
   })
 
   it('holds a place for them only until a tap, when the answer has none', async () => {
-    const mine = makeLog(vacuum, houseWithFloors, [5, 6, 7], { id: 60, completedAt: LAST_WEEK })
+    const mine = makeLog(vacuum, houseWithFloors, [5, 6, 7], { id: 60, doneAt: LAST_WEEK })
     const others = makeLog(vacuum, houseWithFloors, [5], {
       id: 61,
-      completedAt: YESTERDAY,
+      doneAt: YESTERDAY,
       user: { id: 2, username: 'Mia', color: 'red' },
     })
     let answer
     const { user } = setUp({
-      tasks: [{ ...vacuum, lastByRoom: lastIn(mine).slice(1).concat(lastIn(others)) }],
+      chores: [{ ...vacuum, lastByRoom: lastIn(mine).slice(1).concat(lastIn(others)) }],
       more: {
-        'GET /api/tasks/10/completions': () => new Promise((resolve) => (answer = resolve)),
+        'GET /api/chores/10/logs': () => new Promise((resolve) => (answer = resolve)),
       },
     })
     await openVacuum(user)
     expect(await screen.findByText('Same as last time')).toHaveClass('invisible')
 
-    await act(async () => answer({ body: { completions: [others, mine], next: null } }))
+    await act(async () => answer({ body: { logs: [others, mine], next: null } }))
     // Nothing moves by itself.
     expect(screen.getByText('Same as last time')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'Pick rooms' }))
@@ -291,12 +291,12 @@ describe('a chore of the whole home', () => {
   // myLastAt is your last log in all of these rooms: the API compares them.
   it('says "You already did it" only when it was in the same room', async () => {
     const at = new Date(Date.now() - 1000).toISOString()
-    const bedroom = makeLog(vacuum, houseWithFloors, [5], { id: 60, completedAt: at })
+    const bedroom = makeLog(vacuum, houseWithFloors, [5], { id: 60, doneAt: at })
     const again = (ids) => ({
       status: 201,
       body: {
-        completion: makeLog(vacuum, houseWithFloors, ids),
-        sameDay: { people: [], completedAt: at, myLastAt: ids.includes(5) ? at : null },
+        log: makeLog(vacuum, houseWithFloors, ids),
+        sameDay: { people: [], doneAt: at, myLastAt: ids.includes(5) ? at : null },
       },
     })
     for (const [ids, words] of [
@@ -304,7 +304,7 @@ describe('a chore of the whole home', () => {
       [[5], /^Logged Vacuum: Upstairs bedroom, \+1 pt\. You already did it (at|today)/],
     ]) {
       const { user } = setUp({
-        tasks: [{ ...vacuum, myLogsToday: [bedroom] }],
+        chores: [{ ...vacuum, myLogsToday: [bedroom] }],
         more: { [`POST ${VACUUM_URL}`]: again(ids) },
       })
       await user.click(await screen.findByRole('button', { name: 'Log Vacuum' }))
@@ -404,7 +404,7 @@ describe('a log with no answer', () => {
       expect(sentBodies(fetchMock, 'POST', VACUUM_URL)[1]).toMatchObject({
         quantity: 2,
         roomIds: [5, 6, 7],
-        comment: 'Under the beds',
+        note: 'Under the beds',
       }),
     )
   })
@@ -477,9 +477,9 @@ describe('a log with no answer', () => {
 describe('a chore of one kind of room', () => {
   it('asks which one when there are two, and a tap logs it', async () => {
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    const last = makeLog(toilet, houseWithFloors, [7], { completedAt: yesterday })
+    const last = makeLog(toilet, houseWithFloors, [7], { doneAt: yesterday })
     const { fetchMock, user } = setUp({
-      tasks: [vacuum, { ...toilet, lastByRoom: lastIn(last) }],
+      chores: [vacuum, { ...toilet, lastByRoom: lastIn(last) }],
     })
     await searchToilet(user)
 
@@ -518,7 +518,7 @@ describe('a chore of one kind of room', () => {
       hasOptions: true,
       options: [{ id: 5, label: 'Quick', points: 1, isActive: true, parentId: null }],
     }
-    const { fetchMock, user } = setUp({ tasks: [vacuum, withList] })
+    const { fetchMock, user } = setUp({ chores: [vacuum, withList] })
     await searchToilet(user)
     await user.click(button('Log Clean the toilet'))
     await user.click(button(/^Quick/))
@@ -554,21 +554,21 @@ describe('the sheet while the rooms are not known', () => {
   })
 
   it('does not hold a chore that is done in no room', async () => {
-    const dishes = chore(12, 'Dishes')
+    const dishes = makeChore(12, 'Dishes')
     const { fetchMock, user } = setUp({
-      tasks: [dishes],
+      chores: [dishes],
       more: {
         'GET /api/rooms': down,
-        'POST /api/tasks/12/complete': {
+        'POST /api/chores/12/logs': {
           status: 201,
-          body: { completion: makeLog(dishes, flatHome, []), sameDay: null },
+          body: { log: makeLog(dishes, flatHome, []), sameDay: null },
         },
       },
     })
     await user.click(await screen.findByRole('button', { name: 'More for Dishes' }))
     await user.click(button(/^Log it, /))
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(1),
     )
   })
 
@@ -578,8 +578,8 @@ describe('the sheet while the rooms are not known', () => {
       path: '/history',
       more: {
         'GET /api/rooms': down,
-        'GET /api/completions/page': { body: { completions: [upstairs], next: null } },
-        'DELETE /api/completions/52': { status: 204, body: null },
+        'GET /api/logs/page': { body: { logs: [upstairs], next: null } },
+        'DELETE /api/logs/52': { status: 204, body: null },
       },
     })
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
@@ -605,8 +605,8 @@ describe('the logs on History', () => {
     const { fetchMock, user } = setUp({
       path: '/history',
       more: {
-        'GET /api/completions/page': { body: { completions: [upstairs, whole, old], next: null } },
-        'DELETE /api/completions/52': { status: 204, body: null },
+        'GET /api/logs/page': { body: { logs: [upstairs, whole, old], next: null } },
+        'DELETE /api/logs/52': { status: 204, body: null },
       },
     })
 
@@ -636,10 +636,10 @@ describe('the form of a chore', () => {
   }
 
   it('has the rooms of this home, and says what the whole home gives', async () => {
-    const trash = chore(12, 'Trash')
+    const trash = makeChore(12, 'Trash')
     const { fetchMock, user } = setUp({
-      tasks: [trash],
-      more: { 'PATCH /api/tasks/12': { body: { task: trash } } },
+      chores: [trash],
+      more: { 'PATCH /api/chores/12': { body: { chore: trash } } },
     })
     await openForm(user, 'Trash')
     const where = screen.getByLabelText('Where is it done?')
@@ -667,7 +667,7 @@ describe('the form of a chore', () => {
     await user.click(button('Save'))
 
     await findMessage('status', 'Saved Trash. It is under Whole home now.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/12')).toEqual([
       { roomScope: 'home', roomKind: null, roomId: null, roomPoints: 2 },
     ])
   })
@@ -687,11 +687,11 @@ describe('the form of a chore', () => {
 
   it.each([
     ['from the whole home', { roomScope: 'home' }],
-    ['from a group, after the whole home', { roomScope: 'none' }],
+    ['from a category, after the whole home', { roomScope: 'none' }],
   ])('warns when a move to one room gives past logs other points: %s', async (_, place) => {
     const hobby = { id: 8, name: 'Hobby room', kind: null, floorId: null, inWholeHome: true }
     const home = { ...flatHome, rooms: [...flatHome.rooms, hobby] }
-    const { user } = setUp({ home, tasks: [{ ...vacuum, ...place }] })
+    const { user } = setUp({ home, chores: [{ ...vacuum, ...place }] })
     await openForm(user, 'Vacuum')
     const warning = /^Past logs change too: each room in them/
     expect(screen.queryByText(warning)).not.toBeInTheDocument()
@@ -708,14 +708,14 @@ describe('the form of a chore', () => {
 
   it('keeps the points for one room when it has no room any more, for its past logs', async () => {
     const { fetchMock, user } = setUp({
-      more: { 'PATCH /api/tasks/10': { body: { task: vacuum } } },
+      more: { 'PATCH /api/chores/10': { body: { chore: vacuum } } },
     })
     await openForm(user, 'Vacuum')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Other')
     await user.click(button('Save'))
 
     await findMessage('status', 'Saved Vacuum.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10')).toEqual([
       { roomScope: 'none', roomKind: null, roomId: null },
     ])
   })
@@ -723,24 +723,24 @@ describe('the form of a chore', () => {
   it('sends the whole place for another room of the same kind, as the chore can have moved meanwhile', async () => {
     const { fetchMock, user } = setUp({
       home: flatHome,
-      more: { 'PATCH /api/tasks/11': { body: { task: toilet } } },
+      more: { 'PATCH /api/chores/11': { body: { chore: toilet } } },
     })
     await openForm(user, 'Clean the toilet')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Kitchen')
     await user.click(button('Save'))
 
     await findMessage('status', /^Saved Clean the toilet/)
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11')).toEqual([
       { roomScope: 'kind', roomKind: 'kitchen', roomId: null, roomPoints: null },
     ])
   })
 
-  it('takes a room of your own, and offers no group with the name of a room', async () => {
+  it('takes a room of your own, and offers no category with the name of a room', async () => {
     const hobby = { id: 8, name: 'Hobby room', kind: null, floorId: null, inWholeHome: true }
     const { fetchMock, user } = setUp({
       home: { ...flatHome, rooms: [...flatHome.rooms, hobby] },
       more: {
-        'PATCH /api/tasks/11': { body: { task: toilet } },
+        'PATCH /api/chores/11': { body: { chore: toilet } },
         'GET /api/categories': {
           body: {
             categories: [
@@ -760,7 +760,7 @@ describe('the form of a chore', () => {
     await user.selectOptions(where, 'Hobby room')
     await user.click(button('Save'))
     await findMessage('status', 'Saved Clean the toilet. It is under Hobby room now.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11')).toEqual([
       { roomScope: 'room', roomId: 8, roomKind: null, roomPoints: null },
     ])
   })
@@ -770,10 +770,10 @@ describe('the form of a chore', () => {
   const refused = { status: 400, body: { error: GONE } }
 
   it('asks for another place when the room of a new chore is gone, and keeps the rest', async () => {
-    const weed = chore(12, 'Weed')
+    const weed = makeChore(12, 'Weed')
     const { routes, fetchMock, user } = setUp({
       home: { ...flatHome, rooms: [...flatHome.rooms, garden] },
-      more: { 'POST /api/tasks': refused },
+      more: { 'POST /api/chores': refused },
     })
     await user.click(await screen.findByRole('button', { name: 'Add a chore' }))
     await user.type(screen.getByLabelText('Name'), 'Weed')
@@ -790,14 +790,14 @@ describe('the form of a chore', () => {
     await user.click(button('Add chore'))
     expect(where).toHaveFocus()
     expect(where).toHaveAccessibleDescription('Pick where it is done.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')).toHaveLength(1)
 
-    routes['POST /api/tasks'] = { status: 201, body: { task: weed } }
+    routes['POST /api/chores'] = { status: 201, body: { chore: weed } }
     await user.selectOptions(where, 'Kitchen')
     expect(where).not.toHaveAccessibleDescription()
     await user.click(button('Add chore'))
     await findMessage('status', 'Added Weed.')
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks')[1]).toMatchObject({
+    expect(sentBodies(fetchMock, 'POST', '/api/chores')[1]).toMatchObject({
       name: 'Weed',
       basePoints: 3,
       roomScope: 'kind',
@@ -808,7 +808,7 @@ describe('the form of a chore', () => {
   it('asks for another place when the new room of an old chore is gone, also with no rooms left', async () => {
     const { routes, fetchMock, user } = setUp({
       home: { ...flatHome, rooms: [garden] },
-      more: { 'PATCH /api/tasks/11': refused },
+      more: { 'PATCH /api/chores/11': refused },
     })
     await openForm(user, 'Clean the toilet')
     const where = screen.getByLabelText('Where is it done?')
@@ -818,17 +818,17 @@ describe('the form of a chore', () => {
 
     await waitFor(() => expect(where).toHaveDisplayValue('Pick a place'))
     expect(where).toHaveAccessibleDescription(GONE)
-    routes['PATCH /api/tasks/11'] = { body: { task: toilet } }
+    routes['PATCH /api/chores/11'] = { body: { chore: toilet } }
     await user.selectOptions(where, 'Other')
     await user.click(button('Save'))
     await findMessage('status', 'Saved Clean the toilet.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')[1]).toMatchObject({ roomScope: 'none' })
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/11')[1]).toMatchObject({ roomScope: 'none' })
   })
 
   it('has "Bathroom" once when the own room of the chore is the only bathroom now', async () => {
     const { user } = setUp({
       home: { floors: [], rooms: [{ ...garden, name: 'Bathroom', kind: 'bathroom' }] },
-      tasks: [chore(12, 'Scrub', { roomScope: 'room', roomId: 9 })],
+      chores: [makeChore(12, 'Scrub', { roomScope: 'room', roomId: 9 })],
     })
     await openForm(user, 'Scrub')
     const where = screen.getByLabelText('Where is it done?')
@@ -845,7 +845,7 @@ describe('the form of a chore', () => {
       membersAddOptions: true,
       options: [{ id: 5, label: 'Wet', points: 4, followsPoints: true, isActive: true }],
     }
-    const { user } = setUp({ tasks: [mop] })
+    const { user } = setUp({ chores: [mop] })
     await openForm(user, 'Mop')
     await user.click(button('Change the names'))
     await user.click(await screen.findByRole('button', { name: 'Edit Wet' }))
@@ -855,7 +855,7 @@ describe('the form of a chore', () => {
 
   it('can make it a chore of one kind of room, or of none', async () => {
     const { fetchMock, user } = setUp({
-      more: { 'PATCH /api/tasks/10': { body: { task: vacuum } } },
+      more: { 'PATCH /api/chores/10': { body: { chore: vacuum } } },
     })
     await openForm(user, 'Vacuum')
     await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Any bathroom')
@@ -863,7 +863,7 @@ describe('the form of a chore', () => {
     await user.click(button('Save'))
 
     await findMessage('status', 'Saved Vacuum.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10')).toEqual([
       { roomScope: 'kind', roomKind: 'bathroom', roomId: null, roomPoints: null },
     ])
   })

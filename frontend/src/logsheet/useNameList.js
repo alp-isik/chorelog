@@ -15,12 +15,12 @@ import { useSheetScreen } from './useSheetScreen'
 
 // What the names on this screen are worth, before the priority, or null when they differ. The
 // points of the chore itself count only where a log needs no name.
-function usualPointsOf(task, options, { kind, isFixed, hasKinds }) {
+function usualPointsOf(chore, options, { kind, isFixed, hasKinds }) {
   if (kind) {
     return kind.points
   }
   if (!isFixed || hasKinds) {
-    return task.basePoints
+    return chore.basePoints
   }
   const [first] = options
   return options.every((option) => option.points === first.points) ? first.points : null
@@ -40,16 +40,16 @@ function usualPointsOf(task, options, { kind, isFixed, hasKinds }) {
 // - add(label) returns the new name, or null. addOnly(label): with the pencil, so it logs nothing.
 // - handleNameChanged(text): the small sheet is done. message: what the list says about a change.
 export function useNameList(
-  task,
+  chore,
   { isFixed, startId = null, startsEditing = false, isBusy = false, onLeave, onListChanged },
 ) {
   const showPoints = useShowsPoints()
-  const options = activeOptions(task)
+  const options = activeOptions(chore)
   // Counted when the sheet opens: no name changes its place while it is open.
   const [uses] = useState(() => countUses(options))
   const [editing, setEditing] = useState(startsEditing)
   const [changedName, setChangedName] = useState(null)
-  const { adding, addError, setAddError, add: addName } = useAddName(task, onListChanged)
+  const { adding, addError, setAddError, add: addName } = useAddName(chore, onListChanged)
   const screen = useSheetScreen(options, startId, () => {
     onLeave?.()
     setAddError(null)
@@ -61,12 +61,12 @@ export function useNameList(
   const busy = adding || isBusy
   const hasKinds = listHasKinds(options)
   const names = kind ? namesUnder(kind, options, uses) : firstNames(options, uses)
-  const ideas = isFixed ? [] : freeIdeas(task, options, kind)
+  const ideas = isFixed ? [] : freeIdeas(chore, options, kind)
   const isEmpty = names.length === 0 && ideas.length === 0
   const nothingToPick = isEmpty && !kind
   // A new name says nothing on a chore like Vacuum. With the pencil it is there, so an admin can
   // give any chore a list. On a list that is still empty, everyone adds the first name.
-  const mayAdd = editing || (!isFixed && (!nothingToPick || task.hasOptions))
+  const mayAdd = editing || (!isFixed && (!nothingToPick || chore.hasOptions))
   const isNewTyped =
     ownOpen && typed.trim() !== '' && !options.some((option) => isSameLabel(option.label, typed))
 
@@ -121,7 +121,7 @@ export function useNameList(
     hasKinds,
     isEmpty,
     nothingToPick,
-    usualPoints: showPoints ? usualPointsOf(task, options, { kind, isFixed, hasKinds }) : null,
+    usualPoints: showPoints ? usualPointsOf(chore, options, { kind, isFixed, hasKinds }) : null,
     editing,
     toggleEditing: () => setEditing((on) => !on),
     editSwitch,

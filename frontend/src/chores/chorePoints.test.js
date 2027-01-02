@@ -11,26 +11,22 @@ describe('the sum of a log', () => {
   const chore = { basePoints: 3, priority: 'medium' }
 
   it.each([
-    ['of the chore', { task: chore, option: null, quantity: 1, pointsEarned: 6 }, '+6 pts'],
-    [
-      'of the pick',
-      { task: chore, option: { points: 5 }, quantity: 1, pointsEarned: 10 },
-      '+10 pts',
-    ],
+    ['of the chore', { chore, option: null, quantity: 1, pointsEarned: 6 }, '+6 pts'],
+    ['of the pick', { chore, option: { points: 5 }, quantity: 1, pointsEarned: 10 }, '+10 pts'],
     [
       'with an amount',
-      { task: chore, option: null, quantity: 2, pointsEarned: 12 },
+      { chore, option: null, quantity: 2, pointsEarned: 12 },
       '2 × 6 pts = +12 pts',
     ],
     [
       'for 1 point',
-      { task: { basePoints: 1, priority: 'low' }, option: null, quantity: 1, pointsEarned: 1 },
+      { chore: { basePoints: 1, priority: 'low' }, option: null, quantity: 1, pointsEarned: 1 },
       '+1 pt',
     ],
     [
       'in seven rooms',
       {
-        task: { basePoints: 4, roomPoints: 1, priority: 'low' },
+        chore: { basePoints: 4, roomPoints: 1, priority: 'low' },
         option: null,
         quantity: 1,
         rooms: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id })),
@@ -41,13 +37,13 @@ describe('the sum of a log', () => {
     ],
     [
       'in one room',
-      { task: chore, option: null, quantity: 1, rooms: [{ id: 1 }], pointsEarned: 6 },
+      { chore, option: null, quantity: 1, rooms: [{ id: 1 }], pointsEarned: 6 },
       '+6 pts',
     ],
     [
       'in two rooms, twice',
       {
-        task: chore,
+        chore,
         option: null,
         quantity: 2,
         rooms: [{ id: 1 }, { id: 2 }],
@@ -58,7 +54,7 @@ describe('the sum of a log', () => {
     [
       'of an old log without rooms',
       {
-        task: { ...chore, roomPoints: 1 },
+        chore: { ...chore, roomPoints: 1 },
         option: null,
         quantity: 1,
         rooms: [],
@@ -72,13 +68,13 @@ describe('the sum of a log', () => {
 
   it('is not there for a log that is only counted', () => {
     const gym = { basePoints: 0, priority: 'high' }
-    expect(pointsSum({ task: gym, option: null, quantity: 1, pointsEarned: 0 })).toBeNull()
+    expect(pointsSum({ chore: gym, option: null, quantity: 1, pointsEarned: 0 })).toBeNull()
   })
 })
 
 describe('what the priority does to the points, in words', () => {
   const logOf = (priority, basePoints, pointsEarned = 1) => ({
-    task: { priority },
+    chore: { priority },
     basePoints,
     pointsEarned,
   })

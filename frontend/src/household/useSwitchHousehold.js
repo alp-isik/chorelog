@@ -14,7 +14,7 @@ export function useSwitchHousehold({ code, name, members, onRefused }) {
   const { user, switchHousehold } = useAuth()
   const navigate = useNavigate()
   const { error, saving, save } = useSave()
-  const oldName = user.group.name
+  const oldName = user.household.name
   const deletesHousehold = isLastOne(members)
 
   async function leaveAndJoin() {

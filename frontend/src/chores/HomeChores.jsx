@@ -14,8 +14,8 @@ import SmallChoreRow from './SmallChoreRow'
 
 // usual: the card of "Your usual" (Cards.jsx), or null. view: 'all', a floor (floorView) or REST. rowProps:
 // see ChoreList.
-export default function HomeChores({ tasks, home, usual, view, rowProps }) {
-  const { whole, floors, others } = choresByFloor(tasks, home)
+export default function HomeChores({ chores, home, usual, view, rowProps }) {
+  const { whole, floors, others } = choresByFloor(chores, home)
   const isAll = view === 'all'
   const showRest = isAll || view === REST
   const shownFloors = floors.filter((floor) => isAll || floorView(floor) === view)
@@ -51,20 +51,24 @@ export default function HomeChores({ tasks, home, usual, view, rowProps }) {
 }
 
 // The whole home, a room or a category as a card (Cards.jsx). inEveryRoom: only of a room, see choresByFloor.
-function cardOf({ id, name, picture, chores, inEveryRoom = [] }, level, rowProps) {
+function cardOf({ id, name, picture, choreRows, inEveryRoom = [] }, level, rowProps) {
   return {
     id,
     place: id,
-    rows: chores.length,
+    rows: choreRows.length,
     smallRows: inEveryRoom.length,
     content: (
       <>
         <CategoryHeading name={name} picture={picture} level={level} />
-        {chores.length > 0 && <PlaceRows chores={chores} rowProps={rowProps} />}
+        {choreRows.length > 0 && <PlaceRows choreRows={choreRows} rowProps={rowProps} />}
         {inEveryRoom.length > 0 && (
-          <SmallRows chores={inEveryRoom} isUnderRows={chores.length > 0} rowProps={rowProps} />
+          <SmallRows
+            choreRows={inEveryRoom}
+            isUnderRows={choreRows.length > 0}
+            rowProps={rowProps}
+          />
         )}
-        {chores.length + inEveryRoom.length === 0 && (
+        {choreRows.length + inEveryRoom.length === 0 && (
           <p className="pb-2 text-lg text-muted">No chores yet.</p>
         )}
       </>
@@ -73,14 +77,14 @@ function cardOf({ id, name, picture, chores, inEveryRoom = [] }, level, rowProps
 }
 
 // Two next to each other where they fit, four in a wide card, and one with large text on a phone.
-function SmallRows({ chores, isUnderRows, rowProps: { newest, ...rowProps } }) {
+function SmallRows({ choreRows, isUnderRows, rowProps: { newest, ...rowProps } }) {
   return (
     <div
       className={`small-rows-box pb-1 ${isUnderRows ? 'border-t-2 border-ink/15 pt-1.5' : 'pt-2'}`}
     >
       <ul className="small-rows">
-        {chores.map(({ task, rooms }) => (
-          <SmallChoreRow key={task.id} task={newest(task)} rooms={rooms} {...rowProps} />
+        {choreRows.map(({ chore, rooms }) => (
+          <SmallChoreRow key={chore.id} chore={newest(chore)} rooms={rooms} {...rowProps} />
         ))}
       </ul>
     </div>

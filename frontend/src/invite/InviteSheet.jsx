@@ -14,13 +14,13 @@ import { useStatusText } from '../messages/useStatusText'
 import InviteCode from './InviteCode'
 import ShareInvite from './ShareInvite'
 
-// household: the loaded /group (useFetch).
+// household: the loaded /household (useFetch).
 export default function InviteSheet({ household, onClose }) {
   function content() {
     if (household.error || household.loading) {
       return <LoadingOrFailed load={household} loadingClassName="mt-2" />
     }
-    const { name, inviteCode } = household.data.group
+    const { name, inviteCode } = household.data.household
     // No code: the role changed to member just now, and the page follows soon.
     if (!inviteCode) {
       return null
@@ -54,7 +54,7 @@ function NewCode({ onChanged }) {
 
   async function handleNewCode() {
     const made = await save(
-      () => apiRequest('/group/invite-code', { method: 'POST' }),
+      () => apiRequest('/household/invite-code', { method: 'POST' }),
       'Could not make a new code.',
     )
     if (made) {

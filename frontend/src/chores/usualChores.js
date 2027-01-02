@@ -23,20 +23,20 @@ function timesDone(logs) {
 // [{ id, name, times }], a tie by name. minLogs: a chore with fewer logs is left out.
 export function usualChores(logs, now = new Date(), minLogs = USUAL_MIN_LOGS) {
   const since = now.getTime() - USUAL_DAYS * DAY_MS
-  const logsByTask = new Map()
+  const logsByChore = new Map()
   for (const log of logs) {
-    if (new Date(log.completedAt).getTime() < since) {
+    if (new Date(log.doneAt).getTime() < since) {
       continue
     }
-    const taskLogs = logsByTask.get(log.task.id) ?? []
-    logsByTask.set(log.task.id, [...taskLogs, log])
+    const choreLogs = logsByChore.get(log.chore.id) ?? []
+    logsByChore.set(log.chore.id, [...choreLogs, log])
   }
-  return [...logsByTask.values()]
-    .filter((taskLogs) => taskLogs.length >= minLogs)
-    .map((taskLogs) => ({
-      id: taskLogs[0].task.id,
-      name: taskLogs[0].task.name,
-      times: timesDone(taskLogs),
+  return [...logsByChore.values()]
+    .filter((choreLogs) => choreLogs.length >= minLogs)
+    .map((choreLogs) => ({
+      id: choreLogs[0].chore.id,
+      name: choreLogs[0].chore.name,
+      times: timesDone(choreLogs),
     }))
     .sort((a, b) => b.times - a.times || a.name.localeCompare(b.name))
 }
@@ -63,10 +63,10 @@ export function keepPlaces(usual, lastIds) {
 
 // The group on top for one person: { ids, isYours }, all of its chores in their order. Your
 // own come first. isYours: false while the household's chores fill it up.
-// logs: of the whole household. taskIds: the chores on the list now, so one that was archived
+// logs: of the whole household. choreIds: the chores on the list now, so one that was archived
 // takes no place. lastIds: the order of the last visit. now: the start of the visit.
-export function usualForPerson(logs, taskIds, userId, lastIds, now) {
-  const isOnList = (chore) => taskIds.includes(chore.id)
+export function usualForPerson(logs, choreIds, userId, lastIds, now) {
+  const isOnList = (chore) => choreIds.includes(chore.id)
   const myLogs = logs.filter((log) => log.user.id === userId)
   const own = keepPlaces(usualChores(myLogs, now).filter(isOnList), lastIds).map(({ id }) => id)
   if (own.length >= ENOUGH_OWN) {

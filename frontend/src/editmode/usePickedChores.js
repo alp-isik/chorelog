@@ -5,9 +5,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-// tasks: the chores of the API. onFocusLost moves the focus on. moveLostFocus does it only when nothing
+// chores: the chores of the API. onFocusLost moves the focus on. moveLostFocus does it only when nothing
 // has the focus any more.
-export function usePickedChores({ tasks, onFocusLost, moveLostFocus }) {
+export function usePickedChores({ chores, onFocusLost, moveLostFocus }) {
   const [pickedIds, setPickedIds] = useState([])
   const list = useRef(null)
   const lastPickedRow = useRef(null)
@@ -15,15 +15,15 @@ export function usePickedChores({ tasks, onFocusLost, moveLostFocus }) {
   const isSaved = useRef(false)
 
   // The row with the focus can go away: to another room, or out of "No points".
-  const handleTasksLoaded = useEffectEvent(() => {
+  const handleChoresLoaded = useEffectEvent(() => {
     if (isSaved.current) {
       isSaved.current = false
       moveLostFocus()
     }
   })
   useEffect(() => {
-    handleTasksLoaded()
-  }, [tasks])
+    handleChoresLoaded()
+  }, [chores])
 
   const dropHiddenPicks = useEffectEvent(() => {
     const shows = (id) => list.current.querySelector(`[data-pick="${id}"]`) !== null
@@ -35,10 +35,10 @@ export function usePickedChores({ tasks, onFocusLost, moveLostFocus }) {
     dropHiddenPicks()
   })
 
-  function togglePick(task, row) {
+  function togglePick(chore, row) {
     lastPickedRow.current = row
     setPickedIds((ids) =>
-      ids.includes(task.id) ? ids.filter((id) => id !== task.id) : [...ids, task.id],
+      ids.includes(chore.id) ? ids.filter((id) => id !== chore.id) : [...ids, chore.id],
     )
   }
 
@@ -46,7 +46,7 @@ export function usePickedChores({ tasks, onFocusLost, moveLostFocus }) {
   function handlePickedSaved(saved) {
     isSaved.current = true
     flushSync(() =>
-      setPickedIds((ids) => ids.filter((id) => !saved.some((task) => task.id === id))),
+      setPickedIds((ids) => ids.filter((id) => !saved.some((chore) => chore.id === id))),
     )
     if (document.activeElement !== document.body) {
       return

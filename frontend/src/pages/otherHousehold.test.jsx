@@ -6,8 +6,8 @@ import { expect, it } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, findMessage, mockApi, renderApp } from '../test/helpers'
 
-const treehouse = { ...alpInFlat.group, id: 99, name: 'Treehouse' }
-const noLogs = { body: { completions: [], next: null } }
+const treehouse = { ...alpInFlat.household, id: 99, name: 'Treehouse' }
+const noLogs = { body: { logs: [], next: null } }
 const noNumbers = { period: 'all', since: null, until: null, timeZone: 'Europe/Oslo', times: 0 }
 const days = Array.from({ length: 10 }, (_, index) => ({ day: `2026-12-1${index}`, people: [] }))
 
@@ -23,8 +23,8 @@ const answers = {
       days,
     },
   },
-  'GET /api/tasks/18/completions?period=all': noLogs,
-  'GET /api/tasks/18/completions?period=day': noLogs,
+  'GET /api/chores/18/logs?period=all': noLogs,
+  'GET /api/chores/18/logs?period=day': noLogs,
 }
 
 it.each([
@@ -45,7 +45,7 @@ it.each([
   await act(() => new Promise((done) => setTimeout(done, 50)))
 
   // The user comes at once, and all the rest is slow.
-  const user = { ...alpInFlat, groupId: 99, group: treehouse }
+  const user = { ...alpInFlat, householdId: 99, household: treehouse }
   fetchMock.mockImplementation((url) =>
     url === '/api/auth/me'
       ? Promise.resolve({ ok: true, status: 200, json: async () => ({ user }) })

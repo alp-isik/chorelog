@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { alpInFlat, mockApi, onAComputer, onAPhone, renderApp } from '../test/helpers'
 import { flatHome, houseWithFloors } from '../test/homes'
 
-function chore(id, name, changes) {
+function makeChore(id, name, changes) {
   return {
     id,
     name,
     basePoints: 2,
     priority: 'medium',
     hasOptions: false,
-    requiresComment: false,
+    requiresNote: false,
     category: null,
     roomScope: 'none',
     roomKind: null,
@@ -30,11 +30,11 @@ function chore(id, name, changes) {
 }
 
 const ofKind = (roomKind) => ({ roomScope: 'kind', roomKind })
-const tasks = [
-  chore(1, 'Dishes', ofKind('kitchen')),
-  chore(2, 'Scrub the sink', ofKind('bathroom')),
-  chore(3, 'Clear the desk', ofKind('office')),
-  chore(4, 'Water the plants', { category: { id: 9, name: 'Plants', picture: null } }),
+const chores = [
+  makeChore(1, 'Dishes', ofKind('kitchen')),
+  makeChore(2, 'Scrub the sink', ofKind('bathroom')),
+  makeChore(3, 'Clear the desk', ofKind('office')),
+  makeChore(4, 'Water the plants', { category: { id: 9, name: 'Plants', picture: null } }),
 ]
 
 let routes
@@ -44,7 +44,7 @@ beforeEach(() => {
   localStorage.setItem('chorelog.login', '1')
   routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks } },
+    'GET /api/chores': { body: { chores } },
     'GET /api/rooms': { body: houseWithFloors },
   }
 })
@@ -181,17 +181,17 @@ describe('the search on a wide window', () => {
   })
 
   it('keeps the found chores after a log in a narrower window, and "Show all chores" shows the rest', async () => {
-    routes['POST /api/tasks/4/complete'] = {
+    routes['POST /api/chores/4/logs'] = {
       status: 201,
       body: {
-        completion: {
+        log: {
           id: 50,
-          task: { id: 4, name: 'Water the plants', roomScope: 'none' },
+          chore: { id: 4, name: 'Water the plants', roomScope: 'none' },
           user: { id: 1, username: 'Alp' },
           option: null,
           quantity: 1,
           pointsEarned: 4,
-          completedAt: new Date().toISOString(),
+          doneAt: new Date().toISOString(),
           rooms: [],
         },
         sameDay: null,

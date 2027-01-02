@@ -18,23 +18,23 @@ export function WhichRoom({ roomKind, dayText }) {
 }
 
 // places, problem: see useWhere. quantity: the picked amount. onTap gets the place.
-export default function RoomTiles({ task, timeZone, places, quantity, busy, problem, onTap }) {
+export default function RoomTiles({ chore, timeZone, places, quantity, busy, problem, onTap }) {
   const showPoints = useShowsPoints()
 
   function lastDay({ rooms }) {
     if (rooms.length > 1) {
       return null
     }
-    const last = task.lastByRoom?.find(({ roomId }) => roomId === rooms[0].id)
-    return last ? daysAgoText(last.completedAt, timeZone) : null
+    const last = chore.lastByRoom?.find(({ roomId }) => roomId === rooms[0].id)
+    return last ? daysAgoText(last.doneAt, timeZone) : null
   }
 
   function worth({ rooms }) {
     if (!showPoints) {
       return null
     }
-    const points = pointsFor(task, null, quantity, rooms.length)
-    return points === 0 ? pointsLabel(task, rooms.length) : pointsText(points)
+    const points = pointsFor(chore, null, quantity, rooms.length)
+    return points === 0 ? pointsLabel(chore, rooms.length) : pointsText(points)
   }
 
   return (

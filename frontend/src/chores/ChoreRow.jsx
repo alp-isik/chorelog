@@ -32,7 +32,7 @@ import { useChoreRow } from './useChoreRow'
 // showLastDone: "Last done 12 days ago" in place of the points, when no rooms are picked. A household
 // that hides the points has it on every chore that was not done today.
 // saysPlace: the list has no heading of the place, so a chore with the name of another one says it.
-// user, onLogged, onListChanged, onFocusLost, newTaskId, onNewShown: see ChoreList. onSheetOpen gets true when the
+// user, onLogged, onListChanged, onFocusLost, newChoreId, onNewShown: see ChoreList. onSheetOpen gets true when the
 // log sheet of the row opens, and false when it closes. hereRooms: the rooms of this chore
 // in the picked room or on the picked floor: one tap logs only there. Left out while no place is picked.
 // namesRooms: no heading says hereRooms, so the name does: "Vacuum: Downstairs", in "Your usual".
@@ -40,7 +40,7 @@ import { useChoreRow } from './useChoreRow'
 // isInGroup: the row stands in a picked group, and a chore with no rooms says who did it last.
 // isInAll: a row between the ones of all rooms. With hereRooms: "Clean the toilet" of this bathroom.
 export default function ChoreRow({
-  task,
+  chore,
   showLastDone = false,
   saysPlace = false,
   hereRooms = null,
@@ -53,14 +53,14 @@ export default function ChoreRow({
   onLogged,
   onListChanged,
   onFocusLost,
-  newTaskId,
+  newChoreId,
   onNewShown,
   onSheetOpen,
 }) {
   const home = useHome()
   const name = rowName()
   const row = useChoreRow({
-    task,
+    chore,
     name,
     hereRooms,
     isInAll,
@@ -75,13 +75,13 @@ export default function ChoreRow({
   const { lastLog } = rowLog
   const nameLink = useRef(null)
   const detailId = useId()
-  useNewInView(task.id === newTaskId, nameLink, onNewShown)
+  useNewInView(chore.id === newChoreId, nameLink, onNewShown)
 
   function rowName() {
     if (hereRooms && namesRooms) {
-      return `${task.name}: ${placeWords(hereRooms, home)}`
+      return `${chore.name}: ${placeWords(hereRooms, home)}`
     }
-    return saysPlace ? nameWithPlace(task, home) : task.name
+    return saysPlace ? nameWithPlace(chore, home) : chore.name
   }
 
   return (
@@ -94,7 +94,7 @@ export default function ChoreRow({
       >
         <Link
           ref={nameLink}
-          {...chorePageFromList(task)}
+          {...chorePageFromList(chore)}
           className="row-words -ml-2 min-h-11 min-w-0 flex-1 @max-[14rem]:basis-full rounded-lg py-2 pl-2 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker active:bg-ink/10"
         >
           <span className="block font-marker text-lg font-bold break-words">{name}</span>{' '}
@@ -106,7 +106,7 @@ export default function ChoreRow({
             className="relative flex h-lh gap-x-3 overflow-hidden whitespace-nowrap text-muted @max-[14rem]:h-[2lh] @max-[14rem]:flex-col"
           >
             <Detail
-              task={task}
+              chore={chore}
               hereRooms={hereRooms}
               namesRooms={namesRooms}
               showLastDone={showLastDone}
@@ -173,7 +173,7 @@ export default function ChoreRow({
         rowLog={rowLog}
         myLogs={myLogs}
         isOfToday={isOfToday}
-        task={task}
+        chore={chore}
         hereRooms={hereRooms}
         user={user}
         onListChanged={onListChanged}
@@ -185,7 +185,7 @@ export default function ChoreRow({
 // The line under the name: the points or when it was done last, and who did it. The props: see ChoreRow.
 // asksRoom, isOfToday: from useChoreRow.
 function Detail({
-  task,
+  chore,
   hereRooms,
   namesRooms,
   showLastDone,
@@ -199,41 +199,41 @@ function Detail({
   const home = useHome()
   // The heading over the row says where, and the row who did it last there.
   const isUnderPlace = hereRooms !== null && !namesRooms
-  const today = isUnderPlace ? null : howMuchToday(task, home, isOfToday, hereRooms)
+  const today = isUnderPlace ? null : howMuchToday(chore, home, isOfToday, hereRooms)
   // With no points, the row says when it was done last, or nothing more on a chore of today.
   const showPoints = showsPoints(user)
-  const saysWhoLast = isInGroup && !today && roomsToCount(task, home).length === 0
+  const saysWhoLast = isInGroup && !today && roomsToCount(chore, home).length === 0
   const saysLastDone = !isUnderPlace && !saysWhoLast && (showLastDone || (!showPoints && !today))
 
   return (
     <>
       {saysLastDone && (
         <span className="shrink-0">
-          {lastDoneText(lastLoggedIn(task, home, hereRooms), user.group.timeZone)}
+          {lastDoneText(lastLoggedIn(chore, home, hereRooms), user.household.timeZone)}
         </span>
       )}
       {showPoints && !saysLastDone && (
         <span className={`shrink-0 ${isUnderPlace ? 'row-points-here' : 'row-points'}`}>
           <TapPoints
-            task={task}
+            chore={chore}
             hereCount={hereRooms && (asksRoom ? 1 : hereRooms.length)}
             saysCount={namesRooms}
             today={today}
           />
         </span>
       )}
-      {isWhatIsLeft && <RoomsLeft task={task} rooms={hereRooms} />}
+      {isWhatIsLeft && <RoomsLeft chore={chore} rooms={hereRooms} />}
       {isUnderPlace && !isWhatIsLeft && (
         <LastHere
-          task={task}
+          chore={chore}
           rooms={hereRooms}
           onlyToday={isInAll && showPoints}
           user={user}
           isOfToday={isOfToday}
         />
       )}
-      {saysWhoLast && <LastInGroup task={task} user={user} />}
-      {!isUnderPlace && !showLastDone && <DoneToday task={task} user={user} today={today} />}
+      {saysWhoLast && <LastInGroup chore={chore} user={user} />}
+      {!isUnderPlace && !showLastDone && <DoneToday chore={chore} user={user} today={today} />}
     </>
   )
 }

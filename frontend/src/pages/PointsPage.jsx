@@ -39,14 +39,14 @@ export default function PointsPage() {
   const { user } = useAuth()
   const heading = usePageTitle('Points')
   const isWide = useIsWide()
-  const period = usePeriod(user.group.timeZone, {
+  const period = usePeriod(user.household.timeZone, {
     rememberAs: POINTS_PERIOD,
     userId: user.id,
     start: FIRST_POINTS_PERIOD,
   })
-  const points = useFetch(`/group/points?${period.query}`)
-  const streaks = useFetch('/group/streaks')
-  const winners = useFetch('/group/winners')
+  const points = useFetch(`/household/points?${period.query}`)
+  const streaks = useFetch('/household/streaks')
+  const winners = useFetch('/household/winners')
   // The errors from before the last reload of the page. Until its answer, their parts say
   // "Loading…".
   const [oldErrors, setOldErrors] = useState([])
@@ -177,7 +177,7 @@ export default function PointsPage() {
   )
 }
 
-// streaks: the loaded /group/streaks (useFetch).
+// streaks: the loaded /household/streaks (useFetch).
 function YourStreak({ streaks, userId }) {
   return (
     <section className="page-card pb-3">

@@ -3,8 +3,8 @@
 import { podiumPeople } from '../art/podiumPeople'
 import PointsRow from './PointsRow'
 
-// members: [{ id, username, color, points }], highest first, from /group/points.
-// streaks: [{ id, streak, days }] from /group/streaks, or undefined while they load. onOpen gets
+// members: [{ id, username, color, points }], highest first, from /household/points.
+// streaks: [{ id, streak, days }] from /household/streaks, or undefined while they load. onOpen gets
 // the person whose row was tapped.
 export default function PointsList({ members, streaks, userId, onOpen }) {
   // 0 when nobody has points yet: then nobody is on top.

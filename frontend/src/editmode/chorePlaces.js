@@ -74,7 +74,7 @@ export function whereChoices(values, categories, home) {
   const others = inCategoryOrder([...shown, ...missing], fixedNames).map(({ id, name, isNew }) =>
     isNew
       ? categoryChoice(`new ${name}`, name, { ...noPlace, newCategory: name })
-      : categoryChoice(`group ${id}`, name, { ...noPlace, categoryId: String(id) }),
+      : categoryChoice(`category ${id}`, name, { ...noPlace, categoryId: String(id) }),
   )
   return { rooms, others: [...others, categoryChoice('other', 'Other', noPlace)] }
 }
@@ -88,7 +88,7 @@ export function choiceKey(values, home) {
   if (values.newCategory) {
     return `new ${values.newCategory}`
   }
-  return values.categoryId === '' ? 'other' : `group ${values.categoryId}`
+  return values.categoryId === '' ? 'other' : `category ${values.categoryId}`
 }
 
 // The heading that a chore with these values stands under.

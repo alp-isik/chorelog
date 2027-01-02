@@ -12,7 +12,7 @@ import { daysText, streakText } from './words'
 const PLACE_NAMES = { 1: '1st place', 2: '2nd place', 3: '3rd place' }
 
 // top: the most points in the list. place: 1 to 3 on the podium. streak: { streak, days } from
-// /group/streaks, or undefined when it is not there (yet): the line keeps its room.
+// /household/streaks, or undefined when it is not there (yet): the line keeps its room.
 export default function PointsRow({ member, members, top, isMe, place, streak, onOpen }) {
   // Alone, nobody is ahead of anybody.
   const isTop = members.length > 1 && top > 0 && member.points === top

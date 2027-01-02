@@ -33,11 +33,11 @@ function zoneOptions(current) {
 // onSaved gets what was saved, in words, and moves the focus on.
 export default function HouseholdForms({ onSaved }) {
   const { user, refreshUser } = useAuth()
-  const { group } = user
+  const { household } = user
 
   // Only the field that changed, so two admins can change one each.
   async function saveHousehold(changes, message) {
-    await apiRequest('/group', { method: 'PATCH', body: changes })
+    await apiRequest('/household', { method: 'PATCH', body: changes })
     onSaved(message)
     await refreshUser()
   }
@@ -46,13 +46,13 @@ export default function HouseholdForms({ onSaved }) {
     <div className="mt-part space-y-4">
       <NameForm
         label="Household name"
-        name={group.name}
+        name={household.name}
         maxLength={MAX_NAME}
         emptyText="Give the household a name."
         onSave={(name) => saveHousehold({ name }, 'Saved the household name.')}
       />
       <TimeZoneForm
-        savedZone={group.timeZone}
+        savedZone={household.timeZone}
         onSave={(timeZone) => saveHousehold({ timeZone }, 'Saved the time zone.')}
       />
       <PointsSwitch user={user} refreshUser={refreshUser} />
@@ -123,7 +123,7 @@ function PointsSwitch({ user, refreshUser }) {
     }
     setPicked(isOn)
     const saved = await save(
-      () => apiRequest('/group', { method: 'PATCH', body: { pointsHidden: !isOn } }),
+      () => apiRequest('/household', { method: 'PATCH', body: { pointsHidden: !isOn } }),
       'Could not change the points.',
     )
     if (saved) {

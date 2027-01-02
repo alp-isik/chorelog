@@ -8,8 +8,8 @@ import { markLogin } from '../auth/loginMark'
 import { alpInFlat, emptyChart, findMessage, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const HOUR_MS = 60 * 60 * 1000
-const PAGE = '/api/completions/page'
-const REMOVE = '/api/completions/remove'
+const PAGE = '/api/logs/page'
+const REMOVE = '/api/logs/remove'
 const alp = { id: 1, username: 'Alp', role: 'member' }
 const mia = { id: 2, username: 'Mia', role: 'owner' }
 const admin = { ...alpInFlat, role: 'admin' }
@@ -18,13 +18,13 @@ function makeLog(id, name, person, hoursAgo = id) {
   const at = new Date(Date.now() - hoursAgo * HOUR_MS).toISOString()
   return {
     id,
-    task: { id: id + 100, name, basePoints: 2, priority: 'medium' },
+    chore: { id: id + 100, name, basePoints: 2, priority: 'medium' },
     option: null,
     quantity: 1,
-    comment: null,
+    note: null,
     user: { id: person.id, username: person.username },
     pointsEarned: 4,
-    completedAt: at,
+    doneAt: at,
     createdAt: at,
   }
 }
@@ -38,7 +38,7 @@ const LOGS = [
 
 async function setUp({ user = admin, logs = LOGS, next = null, routes: extra = {} } = {}) {
   markLogin()
-  const group = { ...user.group, inviteCode: null, members: [alp, mia] }
+  const household = { ...user.household, inviteCode: null, members: [alp, mia] }
   const person = { isMember: true, joinedOn: '2026-01-01', times: [1], daysOff: [0] }
   const chart = emptyChart({
     period: 'all',
@@ -49,10 +49,10 @@ async function setUp({ user = admin, logs = LOGS, next = null, routes: extra = {
   })
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/group': { body: { group } },
-    [`GET ${PAGE}`]: { body: { completions: logs, next } },
+    'GET /api/household': { body: { household } },
+    [`GET ${PAGE}`]: { body: { logs, next } },
     'GET /api/stats/chart?period=all': { body: chart },
-    [`POST ${REMOVE}`]: { body: { message: 'Completions deleted.' } },
+    [`POST ${REMOVE}`]: { body: { message: 'Logs deleted.' } },
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -124,8 +124,8 @@ it.each([
 })
 
 it('says nothing of points in a household that hides them', async () => {
-  const group = { ...admin.group, pointsHidden: true }
-  const { user } = await setUp({ user: { ...admin, group } })
+  const household = { ...admin.household, pointsHidden: true }
+  const { user } = await setUp({ user: { ...admin, household } })
 
   await pick(user, 'Dust', 'Mop')
   await user.click(removeButton())
@@ -208,7 +208,7 @@ it('clears the ticks with the crossed-out pencil', async () => {
 
 it('clears the ticks for another person', async () => {
   const { user } = await setUp({
-    routes: { [`GET ${PAGE}?userId=2`]: { body: { completions: [LOGS[1]], next: null } } },
+    routes: { [`GET ${PAGE}?userId=2`]: { body: { logs: [LOGS[1]], next: null } } },
   })
   await pick(user, 'Mop')
   const chart = screen.getByRole('list', { name: 'Chores of everyone' })
@@ -223,7 +223,7 @@ it('keeps the ticks when "Show more" brings older logs, and takes both', async (
   const older = makeLog(9, 'Windows', alp)
   const { fetchMock, user } = await setUp({
     next: 'x_4',
-    routes: { [`GET ${PAGE}?after=x_4`]: { body: { completions: [older], next: null } } },
+    routes: { [`GET ${PAGE}?after=x_4`]: { body: { logs: [older], next: null } } },
   })
   await pick(user, 'Dust')
   await user.click(screen.getByRole('button', { name: 'Show more' }))

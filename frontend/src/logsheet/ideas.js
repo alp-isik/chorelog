@@ -50,7 +50,7 @@ export function ideasForChore(choreName) {
 
 // The ideas for one screen of the sheet, without what is on the list already. kind: the open
 // one, or null on the first screen, where a dinner shows only its kinds.
-export function freeIdeas(task, options, kind) {
+export function freeIdeas(chore, options, kind) {
   const isFree = (name) => !options.some((option) => isSameLabel(option.label, name))
   if (kind) {
     const dishes = options.filter((option) => option.parentId === kind.id)
@@ -58,5 +58,5 @@ export function freeIdeas(task, options, kind) {
     const ideas = KIND_IDEAS[kind.kindKey] ?? []
     return ideas.filter(isFree).slice(0, room)
   }
-  return listHasKinds(options) ? [] : ideasForChore(task.name).filter(isFree)
+  return listHasKinds(options) ? [] : ideasForChore(chore.name).filter(isFree)
 }

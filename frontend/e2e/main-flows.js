@@ -300,7 +300,7 @@ export function mainFlows(face, ownFlows) {
 
       let joins = 0
       memberPage.on('request', (request) => {
-        if (request.url().endsWith('/api/group/join')) {
+        if (request.url().endsWith('/api/household/join')) {
           joins += 1
         }
       })
@@ -385,7 +385,7 @@ export function mainFlows(face, ownFlows) {
     assert.equal(await shownPoints(ownerPage, OWNER), 0)
   })
 
-  step('a deleted group comes back with its first new chore', async ({ ownerPage }) => {
+  step('a deleted category comes back with its first new chore', async ({ ownerPage }) => {
     await openTab(ownerPage, 'Chores')
     await press(ownerPage.getByRole('button', { name: 'Edit list' }))
     await press(ownerPage.getByRole('button', { name: 'Delete Shopping' }))
@@ -427,7 +427,7 @@ export function mainFlows(face, ownFlows) {
     async ({ memberPage }) => {
       let logs = 0
       memberPage.on('request', (request) => {
-        if (request.method() === 'POST' && request.url().endsWith('/complete')) {
+        if (request.method() === 'POST' && request.url().endsWith('/logs')) {
           logs += 1
         }
       })

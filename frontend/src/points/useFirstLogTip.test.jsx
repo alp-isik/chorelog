@@ -7,7 +7,7 @@ import { markLogin } from '../auth/loginMark'
 import { alpInFlat, mockApi, renderApp, sentBodies } from '../test/helpers'
 
 const TIP = 'Tap the check to log a chore, the three dots for yesterday.'
-const POINTS = 'GET /api/group/points?period=month'
+const POINTS = 'GET /api/household/points?period=month'
 
 const dishes = {
   id: 10,
@@ -15,7 +15,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 }
@@ -36,18 +36,18 @@ function setUp({ mine = 0, mias = 0, longest = 0, logs = [] }) {
   })
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks: [dishes] } },
-    'GET /api/completions?days=30': { body: { completions: logs } },
-    'GET /api/group/streaks': {
+    'GET /api/chores': { body: { chores: [dishes] } },
+    'GET /api/logs?days=30': { body: { logs: logs } },
+    'GET /api/household/streaks': {
       body: { timeZone: 'Europe/Oslo', members: [{ id: 1, streak: 0, longest, days: [] }] },
     },
     [POINTS]: pointsOf(mine),
-    'POST /api/tasks/10/complete': () => {
+    'POST /api/chores/10/logs': () => {
       routes[POINTS] = pointsOf(4)
-      const completedAt = new Date().toISOString()
+      const doneAt = new Date().toISOString()
       return {
         status: 201,
-        body: { completion: { id: 9, task: dishes, option: null, pointsEarned: 4, completedAt } },
+        body: { log: { id: 9, chore: dishes, option: null, pointsEarned: 4, doneAt } },
       }
     },
   }
@@ -101,5 +101,5 @@ it('asks nothing more of the API when the points or the logs show a log of yours
   const { fetchMock } = setUp({ mine: 4 })
 
   expect(await findNote()).not.toHaveTextContent(TIP)
-  expect(sentBodies(fetchMock, 'GET', '/api/group/streaks')).toHaveLength(0)
+  expect(sentBodies(fetchMock, 'GET', '/api/household/streaks')).toHaveLength(0)
 })

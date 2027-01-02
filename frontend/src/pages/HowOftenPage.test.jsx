@@ -51,11 +51,13 @@ function setUp({ path = '/history/how-often?period=week', routes = {} } = {}) {
   markLogin()
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members } } },
+    'GET /api/household': {
+      body: { household: { ...alpInFlat.household, inviteCode: null, members } },
+    },
     'GET /api/stats?period=all': { body: allStats },
     'GET /api/stats?period=month': { body: monthStats },
     'GET /api/stats?period=week': { body: weekStats },
-    'GET /api/completions/page?userId=2': { body: { completions: [], next: null } },
+    'GET /api/logs/page?userId=2': { body: { logs: [], next: null } },
     ...routes,
   }
   const fetchMock = mockApi(allRoutes)
@@ -351,9 +353,9 @@ describe('the page of a chore', () => {
   const choreRoutes = {
     'GET /api/stats/chores/10?period=month': { body: dishesStats },
     'GET /api/stats/chores/10?period=week': { body: { ...dishesStats, period: 'week' } },
-    'GET /api/tasks/10/completions?period=month': { body: { completions: [], next: null } },
-    'GET /api/tasks/10/completions?period=week': { body: { completions: [], next: null } },
-    'GET /api/tasks/10/completions?period=day': { body: { completions: [], next: null } },
+    'GET /api/chores/10/logs?period=month': { body: { logs: [], next: null } },
+    'GET /api/chores/10/logs?period=week': { body: { logs: [], next: null } },
+    'GET /api/chores/10/logs?period=day': { body: { logs: [], next: null } },
   }
 
   it('a row opens the page of the chore with the picked period, and back keeps it and the person', async () => {

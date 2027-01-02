@@ -7,11 +7,11 @@ import { isLogDay } from './logInput'
 
 let kept = { owner: null, day: null }
 
-// completedAt: of a log that was saved. A log for today or yesterday changes nothing: those have
+// doneAt: of a log that was saved. A log for today or yesterday changes nothing: those have
 // their own buttons.
-export function keepLateDay(user, completedAt) {
-  const { timeZone } = user.group
-  const day = dayKey(new Date(completedAt), timeZone)
+export function keepLateDay(user, doneAt) {
+  const { timeZone } = user.household
+  const day = dayKey(new Date(doneAt), timeZone)
   if (isLate(day, timeZone)) {
     kept = { owner: ownerOf(user), day }
   }
@@ -20,7 +20,7 @@ export function keepLateDay(user, completedAt) {
 // The day like "2026-12-10", or null.
 export function lateDayOf(user) {
   const isTheirs = kept.owner === ownerOf(user)
-  return isTheirs && isLate(kept.day, user.group.timeZone) ? kept.day : null
+  return isTheirs && isLate(kept.day, user.household.timeZone) ? kept.day : null
 }
 
 function isLate(day, timeZone) {

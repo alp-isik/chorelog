@@ -19,7 +19,7 @@ export function daysText(days) {
 }
 
 // "12 days in a row", or for 0: "No streak now". On a day off with no log: "12 days in a row, waits".
-// person: { streak, days } from /group/streaks. Today is the last of the days.
+// person: { streak, days } from /household/streaks. Today is the last of the days.
 export function streakText({ streak, days }) {
   if (streak === 0) {
     return 'No streak now'

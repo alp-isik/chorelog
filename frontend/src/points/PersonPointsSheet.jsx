@@ -13,9 +13,9 @@ import StreakAndPrizes from './StreakAndPrizes'
 import { EMPTY_TEXTS } from './words'
 
 // query: the period, as part of the API address (usePeriod). streaks: the loaded
-// /group/streaks (useFetch).
+// /household/streaks (useFetch).
 export default function PersonPointsSheet({ person, streaks, query, onClose }) {
-  const top = useFetch(`/group/members/${person.id}/top-chores?${query}`)
+  const top = useFetch(`/household/members/${person.id}/top-chores?${query}`)
 
   return (
     <Sheet title={person.username} onClose={onClose}>

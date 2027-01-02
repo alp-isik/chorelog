@@ -12,9 +12,9 @@ async function openDelete(members) {
   markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group': {
+    'GET /api/household': {
       body: {
-        group: {
+        household: {
           id: 3,
           name: 'Flat 4B',
           timeZone: 'Europe/Oslo',

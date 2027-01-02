@@ -47,11 +47,11 @@ export default function HowOftenPage() {
   const heading = usePageTitle('How often')
   const household = useHousehold()
   const home = useHome()
-  const members = household.data?.group.members
+  const members = household.data?.household.members
   const [person, pickPerson] = usePerson(members)
   // Only for the way back: the days that History showed.
-  const { asked } = useChartPeriod(today(user.group.timeZone))
-  const period = usePeriod(user.group.timeZone, {
+  const { asked } = useChartPeriod(today(user.household.timeZone))
+  const period = usePeriod(user.household.timeZone, {
     rememberAs: 'chorelog.howOften',
     userId: user.id,
   })

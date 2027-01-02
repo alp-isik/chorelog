@@ -8,20 +8,20 @@ import { useToday } from '../time/useToday'
 
 // The chore with the kinds of dinner on its list, or null. Not by its name alone: "Clean up after
 // dinner" is no dinner, and one without a list has nothing to pick.
-function findDinner(tasks) {
-  return tasks.find((task) => task.hasOptions && listHasKinds(activeOptions(task))) ?? null
+function findDinner(chores) {
+  return chores.find((chore) => chore.hasOptions && listHasKinds(activeOptions(chore))) ?? null
 }
 
-// tasks: the chores, or nothing yet. isOn: the note has a place. Returns { task, yesterday, loading,
+// chores: those of the household, or nothing yet. isOn: the note has a place. Returns { chore, yesterday, loading,
 // reload }. yesterday: the logs, the newest first, or null when they did not load.
-export function useDinner(tasks, timeZone, isOn) {
+export function useDinner(chores, timeZone, isOn) {
   const day = dayBefore(useToday(timeZone))
-  const task = isOn && tasks ? findDinner(tasks) : null
-  const logs = useFetch(task && `/tasks/${task.id}/completions?from=${day}&to=${day}`)
+  const chore = isOn && chores ? findDinner(chores) : null
+  const logs = useFetch(chore && `/chores/${chore.id}/logs?from=${day}&to=${day}`)
   return {
-    task,
+    chore,
     // Another day or another chore still has the old logs until the new ones are there.
-    yesterday: logs.changing || logs.error ? null : (logs.data?.completions ?? null),
+    yesterday: logs.changing || logs.error ? null : (logs.data?.logs ?? null),
     loading: logs.loading,
     reload: logs.reload,
   }

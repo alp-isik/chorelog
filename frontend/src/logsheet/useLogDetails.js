@@ -7,7 +7,7 @@ import { focusWrongField } from '../components/focusWrongField'
 import { checkDetails, detailsOfLog, pickedDayText } from './logInput'
 
 // start: the log to log again, or nothing. startsOpen: the fields are open from the start.
-export function useLogDetails(task, timeZone, { start, startsOpen }) {
+export function useLogDetails(chore, timeZone, { start, startsOpen }) {
   const [details, setDetails] = useState(() => detailsOfLog(start, timeZone))
   const [open, setOpen] = useState(startsOpen)
   // What checkDetails found at the last tap, or null.
@@ -26,7 +26,7 @@ export function useLogDetails(task, timeZone, { start, startsOpen }) {
   // False when the note or the day has a problem: it shows, with the fields open and the focus
   // in the wrong one.
   function check() {
-    const wrong = checkDetails(task, details, timeZone)
+    const wrong = checkDetails(chore, details, timeZone)
     if (!wrong) {
       setProblem(null)
       return true
@@ -45,7 +45,7 @@ export function useLogDetails(task, timeZone, { start, startsOpen }) {
 
   // They stay open while something in them is still missing.
   function closeIfFine() {
-    if (checkDetails(task, details, timeZone) === null) {
+    if (checkDetails(chore, details, timeZone) === null) {
       setOpen(false)
     }
   }

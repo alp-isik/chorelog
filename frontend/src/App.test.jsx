@@ -194,8 +194,8 @@ describe('login and guards', () => {
     await screen.findByRole('heading', { level: 1, name: 'Chores' })
 
     const ended = { status: 401, body: { error: 'Invalid or expired token.' } }
-    routes['GET /api/tasks'] = ended
-    routes['GET /api/completions/page'] = ended
+    routes['GET /api/chores'] = ended
+    routes['GET /api/logs/page'] = ended
     await userEvent.setup().click(screen.getByRole('link', { name: 'History' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()

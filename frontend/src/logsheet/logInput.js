@@ -25,14 +25,14 @@ const START = { quantity: 1, note: '', when: 'today', day: '' }
 
 // The values to start with: for a new log, or the ones that log the same again. log: nothing,
 // one of the API, or one that did not get there (asLog in chores/notLogged.js). That one has no
-// completedAt when it is for now.
+// doneAt when it is for now.
 export function detailsOfLog(log, timeZone) {
   if (!log) {
     return START
   }
-  const { quantity, comment, completedAt } = log
-  const day = completedAt ? dayKey(new Date(completedAt), timeZone) : today(timeZone)
-  const details = { quantity, note: comment ?? '', loggedAt: completedAt }
+  const { quantity, note, doneAt } = log
+  const day = doneAt ? dayKey(new Date(doneAt), timeZone) : today(timeZone)
+  const details = { quantity, note: note ?? '', loggedAt: doneAt }
   if (day === today(timeZone)) {
     return { ...START, ...details }
   }
@@ -40,8 +40,8 @@ export function detailsOfLog(log, timeZone) {
 }
 
 // The first problem as { text, field }, or null. timeZone: the household's.
-export function checkDetails(task, details, timeZone) {
-  if (task.requiresComment && !details.note.trim()) {
+export function checkDetails(chore, details, timeZone) {
+  if (chore.requiresNote && !details.note.trim()) {
     return { field: 'note', text: 'This chore needs a note.' }
   }
   return checkDay(details, timeZone)
@@ -75,21 +75,21 @@ export function pickedDayText(details, timeZone) {
   return forDay(details.day, timeZone)
 }
 
-// The log's body, without the option. A log for today has no completedAt:
+// The log's body, without the option. A log for today has no doneAt:
 // the API takes the time of now, so it is never in the future. An earlier day
 // is sent as noon of that day in the household's time zone. A removed log that is logged again
 // on its own day keeps its time.
 export function detailsBody(details, timeZone) {
   const body = { quantity: details.quantity }
   if (details.note.trim()) {
-    body.comment = details.note.trim()
+    body.note = details.note.trim()
   }
   const todayKey = today(timeZone)
   const day = details.when === 'today' ? todayKey : details.day
   if (details.loggedAt && dayKey(new Date(details.loggedAt), timeZone) === day) {
-    body.completedAt = details.loggedAt
+    body.doneAt = details.loggedAt
   } else if (day !== todayKey) {
-    body.completedAt = noonIn(day, timeZone).toISOString()
+    body.doneAt = noonIn(day, timeZone).toISOString()
   }
   return body
 }

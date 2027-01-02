@@ -34,8 +34,8 @@ function leftOutText({ id, rooms }, home) {
 
 // "All 7 rooms, 1 pt each.", or "Downstairs living room, 1 pt." The names on a list can have other
 // points, so a chore with a list has none here.
-function roomsText(task, { place, isEmpty }, quantity, home, showPoints) {
-  const points = task.hasOptions || !showPoints ? 0 : pointsFor(task, null, quantity, 1)
+function roomsText(chore, { place, isEmpty }, quantity, home, showPoints) {
+  const points = chore.hasOptions || !showPoints ? 0 : pointsFor(chore, null, quantity, 1)
   if (isEmpty) {
     return `Tap the rooms you did.${points > 0 ? ` Each gives ${pointsText(points)}.` : ''}`
   }
@@ -50,7 +50,7 @@ function roomsText(task, { place, isEmpty }, quantity, home, showPoints) {
 }
 
 // where: what useWhere returns.
-export default function WhereCard({ ref, task, where, quantity }) {
+export default function WhereCard({ ref, chore, where, quantity }) {
   const home = useHome()
   const showPoints = useShowsPoints()
   const id = useId()
@@ -89,7 +89,7 @@ export default function WhereCard({ ref, task, where, quantity }) {
       {!where.asksOne && !where.problem && (
         <output className="mt-2 block text-muted">
           {[
-            roomsText(task, where, quantity, home, showPoints),
+            roomsText(chore, where, quantity, home, showPoints),
             where.place && leftOutText(where.place, home),
           ]
             .filter(Boolean)

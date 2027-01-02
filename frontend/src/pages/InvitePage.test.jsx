@@ -13,8 +13,8 @@ const LOG_OUT = '/api/auth/logout'
 const inTrial = {
   ...alpInFlat,
   role: 'owner',
-  group: {
-    ...alpInFlat.group,
+  household: {
+    ...alpInFlat.household,
     name: 'The Treehouse',
     trialEndsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   },
@@ -24,7 +24,7 @@ function openLink(user, invite, extra = {}, path = LINK) {
   markLogin({ isTrial: user === inTrial })
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/group/invite/ABCD2345': invite,
+    'GET /api/household/invite/ABCD2345': invite,
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -35,7 +35,7 @@ function openLink(user, invite, extra = {}, path = LINK) {
 const toHouse = { body: { household: { name: 'Beach House', isMine: false } } }
 
 describe('in a trial', () => {
-  const withAccount = { ...alpInFlat, groupId: null, group: null }
+  const withAccount = { ...alpInFlat, householdId: null, household: null }
 
   it('says that joining ends the trial, and ends it only with the new account, with the invite kept', async () => {
     const { routes, fetchMock, user } = openLink(inTrial, toHouse, {
@@ -110,20 +110,24 @@ describe('in a trial', () => {
 describe('in another household', () => {
   const inBeachHouse = {
     ...alpInFlat,
-    groupId: 9,
-    group: { ...alpInFlat.group, id: 9, name: 'Beach House' },
+    householdId: 9,
+    household: { ...alpInFlat.household, id: 9, name: 'Beach House' },
   }
   const me = { id: 1, username: 'Alp', role: 'member' }
   const mia = { id: 2, username: 'Mia', role: 'owner' }
   const flatWith = (...members) => ({
-    'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members } } },
+    'GET /api/household': {
+      body: { household: { ...alpInFlat.household, inviteCode: null, members } },
+    },
   })
 
   it('leaves it and joins with one button', async () => {
     const { routes, fetchMock, user } = openLink(alpInFlat, toHouse, flatWith(me, mia))
-    routes['POST /api/group/join'] = () => {
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: inBeachHouse } }
-      return { body: { message: 'You have joined Beach House.', group: inBeachHouse.group } }
+      return {
+        body: { message: 'You have joined Beach House.', household: inBeachHouse.household },
+      }
     }
 
     expect(
@@ -131,12 +135,12 @@ describe('in another household', () => {
         'Leave Flat 4B and join Beach House? Your logs stay, but you leave the points list.',
       ),
     ).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([])
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Leave and join' }))
 
     expect(await screen.findByRole('heading', { name: 'Chores' })).toBeInTheDocument()
     expect(await findMessage('status', 'You joined Beach House.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/group/join')).toEqual([
+    expect(sentBodies(fetchMock, 'POST', '/api/household/join')).toEqual([
       { inviteCode: 'ABCD2345', leavesHousehold: true, deletesHousehold: false },
     ])
   })
@@ -144,7 +148,7 @@ describe('in another household', () => {
   it('a member who just became the last one reads the other question first', async () => {
     const { routes, user } = openLink(alpInFlat, toHouse, flatWith(me, mia))
     const button = await screen.findByRole('button', { name: 'Leave and join' })
-    routes['POST /api/group/join'] = {
+    routes['POST /api/household/join'] = {
       status: 409,
       body: { error: 'You are the last one in Flat 4B now. Nothing is deleted yet.' },
     }
@@ -202,7 +206,7 @@ it('says it when the invite has stopped working', async () => {
 })
 
 it('says it when the link was cut on its way', async () => {
-  const cut = { 'GET /api/group/invite/ABCD234': { status: 404, body: { error: 'No.' } } }
+  const cut = { 'GET /api/household/invite/ABCD234': { status: 404, body: { error: 'No.' } } }
   openLink(alpInFlat, toHouse, cut, '/start?code=ABCD234')
 
   expect(
@@ -218,7 +222,7 @@ it('tries again when the invite did not load', async () => {
   })
 
   expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-  routes['GET /api/group/invite/ABCD2345'] = toHouse
+  routes['GET /api/household/invite/ABCD2345'] = toHouse
   await user.click(screen.getByRole('button', { name: 'Try again' }))
 
   expect(

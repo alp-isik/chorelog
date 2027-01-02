@@ -7,12 +7,12 @@ import { useAuth } from '../auth/useAuth'
 import { PlusIcon } from '../components/icons'
 import InviteSheet from './InviteSheet'
 
-// household: the loaded /group (useFetch).
+// household: the loaded /household (useFetch).
 export default function InviteButton({ household }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
 
-  if (user.group.trialEndsAt) {
+  if (user.household.trialEndsAt) {
     return (
       <p className="border-t-2 border-ink/15 pt-3 text-muted">
         In a trial you can&apos;t invite anyone. With an account, you send a link to the people you

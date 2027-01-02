@@ -5,56 +5,58 @@
 export const PRIORITY_MULTIPLIERS = { low: 1, medium: 2, high: 3 }
 
 // A name on the list with no points of its own, and none of its kind: it gives what the chore gives.
-export function followsChore(task, option) {
-  const kind = task.options.find((other) => other.id === option.parentId)
+export function followsChore(chore, option) {
+  const kind = chore.options.find((other) => other.id === option.parentId)
   return option.followsPoints && (!kind || kind.followsPoints)
 }
 
 // The chore with the points of one room as its own, also for the names that follow them.
-export function ofOneRoom(task) {
-  const basePoints = task.roomPoints ?? task.basePoints
-  const options = task.options.map((option) =>
-    followsChore(task, option) ? { ...option, points: basePoints } : option,
+export function ofOneRoom(chore) {
+  const basePoints = chore.roomPoints ?? chore.basePoints
+  const options = chore.options.map((option) =>
+    followsChore(chore, option) ? { ...option, points: basePoints } : option,
   )
-  return { ...task, basePoints, options }
+  return { ...chore, basePoints, options }
 }
 
 // What one room gives before the priority, or the chore for a log without a room.
-function basePointsOf(task, option, roomCount) {
+function basePointsOf(chore, option, roomCount) {
   if (option) {
     return option.points
   }
-  return roomCount > 0 ? (task.roomPoints ?? task.basePoints) : task.basePoints
+  return roomCount > 0 ? (chore.roomPoints ?? chore.basePoints) : chore.basePoints
 }
 
 // option: the picked one, or null for a log without a pick. roomCount: the rooms of the log, 0
 // for one without a place. Each room gives the points again.
-export function pointsFor(task, option, quantity = 1, roomCount = 0) {
-  const base = basePointsOf(task, option, roomCount)
-  return base * PRIORITY_MULTIPLIERS[task.priority] * quantity * Math.max(roomCount, 1)
+export function pointsFor(chore, option, quantity = 1, roomCount = 0) {
+  const base = basePointsOf(chore, option, roomCount)
+  return base * PRIORITY_MULTIPLIERS[chore.priority] * quantity * Math.max(roomCount, 1)
 }
 
 // What a log of today gave. In the list of chores it has no points and no id of its name.
-export function pointsOfListedLog(task, log) {
+export function pointsOfListedLog(chore, log) {
   const roomCount = log.rooms?.length ?? 0
-  const chore = roomCount > 0 ? ofOneRoom(task) : task
-  const option = chore.options.find(({ label }) => label === log.option?.label) ?? null
-  return pointsFor(chore, option, log.quantity, roomCount)
+  const choreForPoints = roomCount > 0 ? ofOneRoom(chore) : chore
+  const option = choreForPoints.options.find(({ label }) => label === log.option?.label) ?? null
+  return pointsFor(choreForPoints, option, log.quantity, roomCount)
 }
 
 // The options that can be picked for a new log. Archived ones keep their
 // past logs only.
-export function activeOptions(task) {
-  return task.options.filter((option) => option.isActive)
+export function activeOptions(chore) {
+  return chore.options.filter((option) => option.isActive)
 }
 
 // The points of each way to log the chore: one per active option, and the
 // chore's own points where it can be logged without a pick.
 function allPoints(chore, roomCount) {
-  const task = roomCount > 0 ? ofOneRoom(chore) : chore
-  const points = activeOptions(task).map((option) => pointsFor(task, option, 1, roomCount))
-  if (!task.hasOptions || task.membersAddOptions) {
-    points.push(pointsFor(task, null, 1, roomCount))
+  const choreForPoints = roomCount > 0 ? ofOneRoom(chore) : chore
+  const points = activeOptions(choreForPoints).map((option) =>
+    pointsFor(choreForPoints, option, 1, roomCount),
+  )
+  if (!chore.hasOptions || chore.membersAddOptions) {
+    points.push(pointsFor(choreForPoints, null, 1, roomCount))
   }
   return points
 }
@@ -74,12 +76,12 @@ export function earnedLabel(points) {
 
 // What a log gave for one time in one room, before the priority.
 function baseOfLog(log) {
-  return log.basePoints ?? basePointsOf(log.task, log.option, log.rooms?.length ?? 0)
+  return log.basePoints ?? basePointsOf(log.chore, log.option, log.rooms?.length ?? 0)
 }
 
 // Where the points of a log come from, for the page of its chore: "9 rooms × 2 pts = +18 pts", with
 // an amount of 3 "3 × 2 pts = +6 pts", or only "+2 pts". The 2 pts are with the priority in them:
-// priorityText says that once, over all logs. Null for a log worth no points. log: with its task,
+// priorityText says that once, over all logs. Null for a log worth no points. log: with its chore,
 // option and rooms.
 export function pointsSum(log) {
   const total = earnedLabel(log.pointsEarned)
@@ -97,7 +99,7 @@ export function pointsSum(log) {
   if (parts.length === 0) {
     return total
   }
-  const each = baseOfLog(log) * PRIORITY_MULTIPLIERS[log.task.priority]
+  const each = baseOfLog(log) * PRIORITY_MULTIPLIERS[log.chore.priority]
   parts.push(pointsText(each).replace(' ', '\u00a0'))
   return `${parts.join(' × ')} = ${total}`
 }
@@ -112,7 +114,7 @@ const PRIORITY_EFFECTS = {
 // of the logs of the chore.
 export function priorityText(logs) {
   const withPoints = logs.filter((log) => log.pointsEarned > 0)
-  const priority = withPoints[0]?.task.priority
+  const priority = withPoints[0]?.chore.priority
   const effect = PRIORITY_EFFECTS[priority]
   if (!effect) {
     return null
@@ -125,8 +127,8 @@ export function priorityText(logs) {
 }
 
 // A chore worth no points, like the gym or a meal: it is only counted.
-export function isJustCounted(task, roomCount = 0) {
-  if (allPoints(task, roomCount).every((points) => points === 0)) {
+export function isJustCounted(chore, roomCount = 0) {
+  if (allPoints(chore, roomCount).every((points) => points === 0)) {
     return true
   }
   return false
@@ -134,11 +136,11 @@ export function isJustCounted(task, roomCount = 0) {
 
 // "6 pts", "4–8 pts" for a chore whose options are worth different points,
 // or "Just counted" for a chore worth no points. roomCount: the rooms that the log is for.
-export function pointsLabel(task, roomCount = 0) {
-  if (isJustCounted(task, roomCount)) {
+export function pointsLabel(chore, roomCount = 0) {
+  if (isJustCounted(chore, roomCount)) {
     return 'Just counted'
   }
-  const points = allPoints(task, roomCount)
+  const points = allPoints(chore, roomCount)
   const lowest = Math.min(...points)
   const highest = Math.max(...points)
   if (lowest === highest) {

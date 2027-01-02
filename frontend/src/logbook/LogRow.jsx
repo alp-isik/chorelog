@@ -23,10 +23,10 @@ import '../components/pick-rows.css'
 // own page its name says nothing new: "Tacos ×3". mostRooms: see placeOfLog.
 function whatText(log, showChore, home, mostRooms) {
   // Its own page has the place at the top.
-  const task = showChore ? log.task : { ...log.task, sharesName: false }
-  const place = placeOfLog(log, task, home, mostRooms)
+  const chore = showChore ? log.chore : { ...log.chore, sharesName: false }
+  const place = placeOfLog(log, chore, home, mostRooms)
   const details = [log.option?.label, place].filter(Boolean).join(', ')
-  const names = [showChore && log.task.name, details].filter(Boolean)
+  const names = [showChore && log.chore.name, details].filter(Boolean)
   const amount = log.quantity > 1 ? ` ×${log.quantity}` : ''
   return `${names.join(': ')}${amount}`
 }
@@ -66,14 +66,14 @@ export default function LogRow({
   onDelete,
 }) {
   const { pathname, search } = useLocation()
-  const { timeZone } = user.group
+  const { timeZone } = user.household
   const home = useHome()
   const editButton = useRef(null)
   const showPoints = showsPoints(user)
   const isMine = log.user.id === user.id
   const canPick = editing && canRemove(log, user)
   const boxId = useId()
-  const doneAt = new Date(log.completedAt)
+  const doneAt = new Date(log.doneAt)
   const time = hasRealTime(doneAt, timeZone)
     ? makeTimeFormat(undefined, timeZone).format(doneAt)
     : null
@@ -125,14 +125,14 @@ export default function LogRow({
           )}
           {!canPick && showChore && (
             <Link
-              {...chorePageFromLog(log.task, pathname + search)}
+              {...chorePageFromLog(log.chore, pathname + search)}
               className="-mx-2 block rounded-lg px-2 hover:bg-ink/5 focus-visible:outline-3 focus-visible:outline-marker active:bg-ink/10"
             >
               {words}
             </Link>
           )}
           {!canPick && !showChore && words}
-          {log.comment && <p className="mt-1 break-words text-muted italic">{log.comment}</p>}
+          {log.note && <p className="mt-1 break-words text-muted italic">{log.note}</p>}
         </div>
         {/* In edit mode the log of somebody else has no pencil, and its words take that room: it makes up
             for the box. */}

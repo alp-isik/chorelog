@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkDetails, detailsBody, detailsOfLog } from './logInput'
 
 const OSLO = 'Europe/Oslo'
-const dishes = { requiresComment: false }
+const dishes = { requiresNote: false }
 
 function details(changes) {
   return { quantity: 1, note: '', when: 'today', day: '', ...changes }
@@ -21,15 +21,15 @@ describe('the day of a log', () => {
     const picked = details({ when: 'yesterday', day: '2026-12-17' })
 
     expect(checkDetails(dishes, picked, OSLO)).toBeNull()
-    expect(detailsBody(picked, OSLO).completedAt).toBe('2026-12-17T11:00:00.000Z')
+    expect(detailsBody(picked, OSLO).doneAt).toBe('2026-12-17T11:00:00.000Z')
   })
 
   it('keeps the time of a removed log on its own day, and has none on another day', () => {
     // 18:00 in Oslo. The logs were at 16:32 that day, and at 16:32 the day before.
     vi.useFakeTimers({ now: new Date('2026-12-18T17:00:00Z') })
-    const ofToday = detailsOfLog({ quantity: 1, completedAt: '2026-12-18T15:32:00.000Z' }, OSLO)
-    const ofYesterday = detailsOfLog({ quantity: 1, completedAt: '2026-12-17T15:32:00.000Z' }, OSLO)
-    const timeOf = (one) => detailsBody(one, OSLO).completedAt
+    const ofToday = detailsOfLog({ quantity: 1, doneAt: '2026-12-18T15:32:00.000Z' }, OSLO)
+    const ofYesterday = detailsOfLog({ quantity: 1, doneAt: '2026-12-17T15:32:00.000Z' }, OSLO)
+    const timeOf = (one) => detailsBody(one, OSLO).doneAt
 
     expect(timeOf(ofToday)).toBe('2026-12-18T15:32:00.000Z')
     expect(timeOf(ofYesterday)).toBe('2026-12-17T15:32:00.000Z')

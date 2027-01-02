@@ -14,16 +14,16 @@ export const alp = {
   email: 'alp@test.com',
   role: null,
   color: null,
-  groupId: null,
-  group: null,
+  householdId: null,
+  household: null,
 }
 
 export const alpInFlat = {
   ...alp,
   role: 'member',
   color: 'blue',
-  groupId: 3,
-  group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
+  householdId: 3,
+  household: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo' },
 }
 
 // The answer of /stats/chart for a month with one person and nothing done.
@@ -54,15 +54,15 @@ export function emptyChart(changes = {}) {
 // Chores, Points, People and History load these. Tests that don't care about them get empty lists.
 const defaultRoutes = {
   'POST /api/auth/logout': { status: 204, body: null },
-  'GET /api/tasks': { body: { tasks: [] } },
-  'GET /api/tasks/archived': { body: { tasks: [] } },
-  'GET /api/completions/page': { body: { completions: [], next: null } },
+  'GET /api/chores': { body: { chores: [] } },
+  'GET /api/chores/archived': { body: { chores: [] } },
+  'GET /api/logs/page': { body: { logs: [], next: null } },
   'GET /api/stats/chart?period=month': { body: emptyChart() },
   'GET /api/days-off': { body: { daysOff: [] } },
   'GET /api/rooms': { body: { floors: [], rooms: [] } },
-  'GET /api/group': {
+  'GET /api/household': {
     body: {
-      group: {
+      household: {
         id: 3,
         name: 'Flat 4B',
         timeZone: 'Europe/Oslo',
@@ -71,19 +71,19 @@ const defaultRoutes = {
       },
     },
   },
-  'GET /api/group/streaks': { body: { timeZone: 'Europe/Oslo', members: [] } },
-  'GET /api/group/winners': { body: { timeZone: 'Europe/Oslo', months: [] } },
-  'GET /api/completions?days=30': { body: { completions: [] } },
-  'GET /api/group/points?period=all': {
+  'GET /api/household/streaks': { body: { timeZone: 'Europe/Oslo', members: [] } },
+  'GET /api/household/winners': { body: { timeZone: 'Europe/Oslo', months: [] } },
+  'GET /api/logs?days=30': { body: { logs: [] } },
+  'GET /api/household/points?period=all': {
     body: { period: 'all', since: null, timeZone: 'UTC', members: [] },
   },
-  'GET /api/group/points?period=month': {
+  'GET /api/household/points?period=month': {
     body: { period: 'month', since: null, timeZone: 'UTC', members: [] },
   },
 }
 
-const SENT_ID = /\/complete\/\w+$/
-const notSaved = { body: { completion: null, sameDay: null } }
+const SENT_ID = /\/logs\/sent\/\w+$/
+const notSaved = { body: { log: null, sameDay: null } }
 
 // routes: { 'GET /api/auth/me': { status, body } }. An answer can also be a
 // function of the request options, which may return a promise for a slow
@@ -93,11 +93,11 @@ const notSaved = { body: { completion: null, sameDay: null } }
 export function mockApi(routes) {
   // History asks for the logs of its days: they are the same logs, unless a test says others.
   const logsOfDays = (url) =>
-    url.startsWith('/api/completions/page?from=')
-      ? (routes['GET /api/completions/page'] ?? defaultRoutes['GET /api/completions/page'])
+    url.startsWith('/api/logs/page?from=')
+      ? (routes['GET /api/logs/page'] ?? defaultRoutes['GET /api/logs/page'])
       : undefined
   const fetchMock = vi.fn(async (url, options = {}) => {
-    const key = `${options.method ?? 'GET'} ${url.replace(SENT_ID, '/complete/:requestId')}`
+    const key = `${options.method ?? 'GET'} ${url.replace(SENT_ID, '/logs/sent/:requestId')}`
     const route =
       routes[key] ??
       defaultRoutes[key] ??

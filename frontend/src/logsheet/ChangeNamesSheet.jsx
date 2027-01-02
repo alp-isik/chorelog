@@ -9,12 +9,12 @@ import { useNameList } from './useNameList'
 import { useWhere } from './useWhere'
 
 // onListChanged loads the chores again after a change to the list.
-export default function ChangeNamesSheet({ task: chore, timeZone, onListChanged, onClose }) {
+export default function ChangeNamesSheet({ chore, timeZone, onListChanged, onClose }) {
   // Only for the points on the names: in rooms, a name gives those of one room.
   const { roomCount } = useWhere(chore, null, null)
-  const task = roomCount > 0 ? ofOneRoom(chore) : chore
-  const list = useNameList(task, {
-    isFixed: task.hasOptions && !task.membersAddOptions,
+  const shownChore = roomCount > 0 ? ofOneRoom(chore) : chore
+  const list = useNameList(shownChore, {
+    isFixed: shownChore.hasOptions && !shownChore.membersAddOptions,
     startsEditing: true,
     onListChanged,
   })
@@ -22,7 +22,7 @@ export default function ChangeNamesSheet({ task: chore, timeZone, onListChanged,
   return (
     <SheetWithNames
       chore={chore}
-      task={task}
+      shownChore={shownChore}
       timeZone={timeZone}
       list={list}
       roomCount={roomCount}

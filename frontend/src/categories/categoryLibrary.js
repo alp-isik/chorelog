@@ -1,7 +1,7 @@
 // Every painted picture a chore category or a room can have: its file in
 // src/assets/categories/ (named after the category it is for, not what it
 // shows), a short label for the chooser, and its words. An admin can pick the
-// picture (admin/CategoryPicture.jsx). With no pick, a category gets the first
+// picture (editmode/CategoryPicture.jsx). With no pick, a category gets the first
 // picture with a word in its name: a whole word, in any case, also with -s or
 // -es at the end. No word, no picture. Two categories may share a picture.
 // The API has the same names (backend/data/categoryPictures.js).

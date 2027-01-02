@@ -29,13 +29,13 @@ function fieldsOf(label, parentId, points) {
 
 // onDone(text): it is saved or removed, with the words for the message. onListChanged
 // loads the chores again after an error: the change may be saved.
-export default function NameSheet({ task: chore, option, onDone, onListChanged, onClose }) {
+export default function NameSheet({ chore, option, onDone, onListChanged, onClose }) {
   const home = useHome()
   const showPoints = useShowsPoints()
   // In rooms, a name with no points of its own gives those of one room.
-  const task = roomsInOneTap(chore, home) > 0 ? ofOneRoom(chore) : chore
+  const shownChore = roomsInOneTap(chore, home) > 0 ? ofOneRoom(chore) : chore
   // On a fixed list, each name has its own points.
-  const canFollow = task.membersAddOptions
+  const canFollow = shownChore.membersAddOptions
   const startPoints = canFollow && option.followsPoints ? '' : String(option.points)
   const [label, setLabel] = useState(option.label)
   const [parentId, setParentId] = useState(option.parentId)
@@ -45,18 +45,20 @@ export default function NameSheet({ task: chore, option, onDone, onListChanged, 
   const removeButton = useRef(null)
   const id = useId()
   const helpId = `${id}-help`
-  const path = `/tasks/${task.id}/options/${option.id}`
+  const path = `/chores/${chore.id}/options/${option.id}`
 
   const kinds = option.parentId
-    ? task.options.filter((other) => !other.parentId && other.isActive)
+    ? shownChore.options.filter((other) => !other.parentId && other.isActive)
     : []
   const kind = kinds.find((other) => other.id === parentId)
-  const hasNames = task.options.some((other) => other.parentId === option.id && other.isActive)
-  const followed = kind ? kind.points : task.basePoints
+  const hasNames = shownChore.options.some(
+    (other) => other.parentId === option.id && other.isActive,
+  )
+  const followed = kind ? kind.points : shownChore.basePoints
   // "Other" takes the dishes that no word places, so it stays.
   const canRemove = option.kindKey !== OTHER_KIND
   // A fixed list keeps at least one name.
-  const isLast = !canFollow && task.options.filter((other) => other.isActive).length === 1
+  const isLast = !canFollow && shownChore.options.filter((other) => other.isActive).length === 1
   // An empty field follows the kind or the chore.
   const usedPoints = points.trim() === '' && canFollow ? String(followed) : points.trim()
 
@@ -80,7 +82,7 @@ export default function NameSheet({ task: chore, option, onDone, onListChanged, 
   }
 
   function check() {
-    const others = task.options.filter((other) => other.id !== option.id)
+    const others = shownChore.options.filter((other) => other.id !== option.id)
     return checkOption(label, usedPoints) ?? checkLabelIsFree(label, others)
   }
 
@@ -187,7 +189,7 @@ export default function NameSheet({ task: chore, option, onDone, onListChanged, 
               changes past logs.
             </p>
             <output className="mt-3 block font-bold">
-              {nameTotalText(task, usedPoints, home)}
+              {nameTotalText(shownChore, usedPoints, home)}
             </output>
           </div>
         )}

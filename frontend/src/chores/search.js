@@ -35,7 +35,7 @@ export function matchesWords(text, search) {
 }
 
 // The name of a chore, its category and its list. "Feed the pet" is found as "Feed the dog" too. Not by
-// the group Pets: a search for the dog must not show the litter box.
+// the category Pets: a search for the dog must not show the litter box.
 export function textOfChore({ name, category, options }) {
   const labels = activeOptions({ options }).map(({ label }) => label)
   return [name.replace(PET, `$& ${ANIMALS}`), category?.name ?? '', ...labels].join('\n')

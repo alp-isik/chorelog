@@ -5,15 +5,15 @@
 import { isSameLabel } from '../chores/optionNames'
 import { groupsOfHome } from '../rooms/choreGroups'
 
-// The words, or null. name: as typed so far. tasks: the chores of the list.
-export function sameNameText(name, tasks, home) {
-  const same = tasks.filter((task) => isSameLabel(task.name, name))
+// The words, or null. name: as typed so far. chores: the chores of the list.
+export function sameNameText(name, chores, home) {
+  const same = chores.filter((chore) => isSameLabel(chore.name, name))
   if (same.length === 0) {
     return null
   }
-  const groups = groupsOfHome(tasks, home)
+  const groups = groupsOfHome(chores, home)
   const hasHeadings = groups.length > 1 || groups[0].id !== 'none'
-  const found = groups.filter((group) => group.tasks.some((task) => same.includes(task)))
+  const found = groups.filter((group) => group.chores.some((chore) => same.includes(chore)))
   if (!hasHeadings || found.length === 0) {
     return 'You have this already.'
   }

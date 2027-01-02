@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 
 // user: with the household, as useAuth has it. Someone in no household yet will have points.
 export function showsPoints(user) {
-  return !user?.group?.pointsHidden
+  return !user?.household?.pointsHidden
 }
 
 export function useShowsPoints() {

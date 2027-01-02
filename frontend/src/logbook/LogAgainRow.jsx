@@ -15,17 +15,17 @@ import { useMessages, useTellIfGone } from '../messages/messages'
 import { useHome } from '../rooms/useHome'
 import { loggedName, loggedText } from './logMessages'
 
-// ref: the row, which can take the focus. log: the removed one. task: its chore, as the list of
+// ref: the row, which can take the focus. log: the removed one. chore: its chore, as the list of
 // chores has it. onLogged gets the new log. onFailed loads the logs and the chores again.
 // onListChanged loads only the chores.
-export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, onListChanged }) {
+export default function LogAgainRow({ ref, log, chore, user, onLogged, onFailed, onListChanged }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [error, setError] = useActionError()
   const { showBriefly, showProblem } = useMessages()
   const tellIfGone = useTellIfGone()
   const home = useHome()
   // Your log of this chore that is on its way or got no answer, or null: it goes first.
-  const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleLogged })
+  const notLogged = useNotLogged(user, chore, { sheetOpen, onSaved: handleLogged })
   const sending = notLogged?.isOnItsWay === true
   const errorText = error?.text ?? notLogged?.text
 
@@ -45,7 +45,7 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
   function handleLogged(answer) {
     flushSync(closeSheet)
     showBriefly(loggedText(answer, user, home))
-    onLogged(answer.completion)
+    onLogged(answer.log)
   }
 
   async function logAgain(body) {
@@ -54,12 +54,12 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
     }
     setError(null)
     try {
-      handleLogged(await sendLog(user, task, body))
+      handleLogged(await sendLog(user, chore, body))
     } catch (logError) {
       if (logError.status === 404) {
         // Gone: this row goes away with the next list of chores.
         closeSheet()
-        showProblem(`Could not log ${task.name}. ${logError.message}`)
+        showProblem(`Could not log ${chore.name}. ${logError.message}`)
       } else {
         // With no answer, the row says "Not logged", as on Chores.
         if (!isNoAnswer(logError)) {
@@ -68,7 +68,7 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
         if (isOtherHome(logError)) {
           home.reload()
         }
-        tellIfGone(`Could not log ${task.name}.`, logError)
+        tellIfGone(`Could not log ${chore.name}.`, logError)
       }
       onFailed()
     }
@@ -94,8 +94,8 @@ export default function LogAgainRow({ ref, log, task, user, onLogged, onFailed, 
       </div>
       {sheetOpen && (
         <LogSheet
-          task={task}
-          timeZone={user.group.timeZone}
+          chore={chore}
+          timeZone={user.household.timeZone}
           start={notLogged?.asLog ?? log}
           canEdit={isAdmin(user)}
           sending={sending}

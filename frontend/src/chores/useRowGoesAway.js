@@ -11,18 +11,18 @@ import { useHome } from '../rooms/useHome'
 // - keepRefusal(text): why the API refused the last log of the row, until the list and the rooms of now
 //   are here. They can take the row away, and its error with it.
 // - forgetRefusal: the error is gone from the row.
-export function useRowGoesAway(row, task, onFocusLost) {
+export function useRowGoesAway(row, chore, onFocusLost) {
   const { showProblem } = useMessages()
   const { rooms } = useHome()
-  // { text, task, rooms }, with the list and the rooms of the refusal, or null.
+  // { text, chore, rooms }, with the list and the rooms of the refusal, or null.
   const refused = useRef(null)
   const hadFocus = useRef(false)
 
   useEffect(() => {
-    if (refused.current && refused.current.task !== task && refused.current.rooms !== rooms) {
+    if (refused.current && refused.current.chore !== chore && refused.current.rooms !== rooms) {
       refused.current = null
     }
-  }, [task, rooms])
+  }, [chore, rooms])
 
   const handleGone = useEffectEvent(() => {
     if (refused.current) {
@@ -42,7 +42,7 @@ export function useRowGoesAway(row, task, onFocusLost) {
   }, [row])
 
   function keepRefusal(text) {
-    refused.current = { text, task, rooms }
+    refused.current = { text, chore, rooms }
   }
 
   function forgetRefusal() {

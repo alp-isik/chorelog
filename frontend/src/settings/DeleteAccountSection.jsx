@@ -21,10 +21,10 @@ import CardHeading from '../components/CardHeading'
 
 function warningText(user, members) {
   if (isLastOne(members)) {
-    return `Your account closes for good. ${deletedText(user.group.name)}`
+    return `Your account closes for good. ${deletedText(user.household.name)}`
   }
-  if (user.group) {
-    return `Your account closes for good, and you leave ${user.group.name}. Your logs stay there, under the name "Deleted member"${showsPoints(user) ? ', but you leave the points list' : ''}. To only move out, tap "Leave household" on People.`
+  if (user.household) {
+    return `Your account closes for good, and you leave ${user.household.name}. Your logs stay there, under the name "Deleted member"${showsPoints(user) ? ', but you leave the points list' : ''}. To only move out, tap "Leave household" on People.`
   }
   return 'Your account closes for good. Your logs in a household you left stay there, under the name "Deleted member".'
 }
@@ -65,15 +65,15 @@ export default function DeleteAccountSection({ members, onRefused }) {
       <section className="page-card pb-2">
         <DeleteHeading />
         <p className="mt-part break-words text-muted">
-          You own {user.group.name}. To delete your account, make someone else the owner first: tap
-          their name on People.
+          You own {user.household.name}. To delete your account, make someone else the owner first:
+          tap their name on People.
         </p>
         <PageLink to="/people">Go to People</PageLink>
       </section>
     )
   }
 
-  if (!isOpen && !user.group) {
+  if (!isOpen && !user.household) {
     return (
       <button
         ref={openButton}
@@ -98,7 +98,7 @@ export default function DeleteAccountSection({ members, onRefused }) {
   }
 
   return (
-    <section className={user.group ? 'page-card pb-[16px]' : 'card mt-part'}>
+    <section className={user.household ? 'page-card pb-[16px]' : 'card mt-part'}>
       <DeleteHeading />
       <Form
         check={check}

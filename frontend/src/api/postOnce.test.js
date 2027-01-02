@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, sentIds } from '../test/helpers'
 import { postOnce } from './postOnce'
 
-const URL = '/api/tasks/1/complete'
+const URL = '/api/chores/1/logs'
 const lost = () => {
   throw new TypeError('Failed to fetch')
 }
@@ -17,7 +17,7 @@ beforeEach(() => {
   fetchMock = mockApi(routes)
 })
 
-const send = (body = {}) => postOnce('/tasks/1/complete', body).catch(() => {})
+const send = (body = {}) => postOnce('/chores/1/logs', body).catch(() => {})
 const ids = () => sentIds(fetchMock, URL)
 
 describe('postOnce', () => {

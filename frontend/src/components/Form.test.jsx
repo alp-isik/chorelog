@@ -15,7 +15,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   membersAddOptions: false,
   category: kitchen,
   options: [],
@@ -31,10 +31,12 @@ function open(path, me, routes) {
   }
   const fetchMock = mockApi({
     'GET /api/auth/me': { body: { user: me } },
-    'GET /api/tasks': { body: { tasks: [dishes] } },
+    'GET /api/chores': { body: { chores: [dishes] } },
     'GET /api/categories': { body: { categories: [kitchen] } },
-    'GET /api/group': {
-      body: { group: { ...alpInFlat.group, members: [{ id: 1, username: 'Alp', role: 'owner' }] } },
+    'GET /api/household': {
+      body: {
+        household: { ...alpInFlat.household, members: [{ id: 1, username: 'Alp', role: 'owner' }] },
+      },
     },
     ...routes,
   })
@@ -202,7 +204,7 @@ describe('a wrong field', () => {
     expectNothingSent(fetchMock)
   })
 
-  it('in a group of chores', async () => {
+  it('in a category', async () => {
     const { fetchMock, user } = open('/', owner)
     await tap(user, 'Edit list')
 

@@ -7,7 +7,7 @@
 
 import { isAdmin } from '../auth/roles'
 
-// The same as REMOVE_DAYS in the API (backend/services/changeCompletion.js).
+// The same as REMOVE_DAYS in the API (backend/services/changeLog.js).
 const REMOVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 
 function isYoung(log) {

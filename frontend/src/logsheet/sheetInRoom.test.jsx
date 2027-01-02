@@ -10,14 +10,14 @@ import { alpInFlat, mockApi, sentBodies } from '../test/helpers'
 import { houseWithFloors } from '../test/homes'
 import LogSheet from './LogSheet'
 
-const chore = {
+const vacuum = {
   id: 10,
   name: 'Vacuum',
   basePoints: 4,
   priority: 'low',
   hasOptions: false,
   membersAddOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   options: [],
   roomScope: 'home',
   roomKind: null,
@@ -25,7 +25,7 @@ const chore = {
   roomPoints: 1,
 }
 const toilet = {
-  ...chore,
+  ...vacuum,
   id: 11,
   name: 'Clean the toilet',
   roomScope: 'kind',
@@ -40,7 +40,7 @@ function logIn(ids, fields) {
     id: 50,
     option: null,
     quantity: 1,
-    completedAt: new Date().toISOString(),
+    doneAt: new Date().toISOString(),
     isWholeHome: false,
     rooms: roomsOf(...ids).map(({ id, name, floorId }) => ({
       id,
@@ -52,14 +52,14 @@ function logIn(ids, fields) {
 }
 
 // routes: the answers of the API that the test needs.
-function openSheet({ task = chore, home = houseWithFloors, routes = {}, ...props }) {
+function openSheet({ chore = vacuum, home = houseWithFloors, routes = {}, ...props }) {
   const fetchMock = mockApi(routes)
   const onLog = vi.fn()
   render(
     <AuthContext value={{ user: alpInFlat }}>
       <HomeContext value={{ ...home, isKnown: true, isLoading: false, error: null }}>
         <LogSheet
-          task={task}
+          chore={chore}
           timeZone="Europe/Oslo"
           onLog={onLog}
           myLogs={[]}
@@ -150,7 +150,7 @@ describe('the logs of today', () => {
 
 describe('a chore of one kind of room', () => {
   it('asks nothing in one of the two bathrooms, and says which one it is', async () => {
-    const { onLog, user } = openSheet({ task: toilet, hereRooms: roomsOf(7) })
+    const { onLog, user } = openSheet({ chore: toilet, hereRooms: roomsOf(7) })
 
     expect(screen.queryByText('Which bathroom?')).not.toBeInTheDocument()
     expect(screen.getByText('Upstairs bathroom')).toBeInTheDocument()
@@ -161,7 +161,7 @@ describe('a chore of one kind of room', () => {
   it('asks only about the bathrooms of the open floor', () => {
     const guest = { ...roomsOf(7)[0], id: 8, name: 'Guest bathroom' }
     const home = { ...houseWithFloors, rooms: [...houseWithFloors.rooms, guest] }
-    openSheet({ task: toilet, home, hereRooms: [...roomsOf(5, 6, 7), guest] })
+    openSheet({ chore: toilet, home, hereRooms: [...roomsOf(5, 6, 7), guest] })
 
     expect(screen.getByText('Which bathroom?')).toBeInTheDocument()
     expect(button('Bathroom, 4 pts')).toBeInTheDocument()
@@ -175,9 +175,9 @@ describe('a chore with an open list in one of two bathrooms, with no name on it'
   // Its names were all removed, and its logs still have them: so it keeps its list.
   const openList = { ...toilet, hasOptions: true, membersAddOptions: true }
   const routes = {
-    'POST /api/tasks/11/options': { status: 201, body: { option: { id: 70, label: 'Bleach' } } },
+    'POST /api/chores/11/options': { status: 201, body: { option: { id: 70, label: 'Bleach' } } },
   }
-  const addsOf = (fetchMock) => sentBodies(fetchMock, 'POST', '/api/tasks/11/options')
+  const addsOf = (fetchMock) => sentBodies(fetchMock, 'POST', '/api/chores/11/options')
 
   async function typeBleach(user) {
     await user.click(button('Your own'))
@@ -185,7 +185,7 @@ describe('a chore with an open list in one of two bathrooms, with no name on it'
   }
 
   it('asks for the bathroom before it adds a typed name, and then logs both', async () => {
-    const { onLog, fetchMock, user } = openSheet({ task: openList, routes })
+    const { onLog, fetchMock, user } = openSheet({ chore: openList, routes })
 
     await typeBleach(user)
     await user.click(button('Add “Bleach” and log it'))
@@ -202,7 +202,7 @@ describe('a chore with an open list in one of two bathrooms, with no name on it'
   })
 
   it('logs a tapped bathroom with no name while nothing is typed', async () => {
-    const { onLog, user } = openSheet({ task: openList, routes })
+    const { onLog, user } = openSheet({ chore: openList, routes })
     await user.click(button('Your own'))
     await user.click(button('Upstairs, 4 pts'))
     expect(onLog).toHaveBeenCalledWith({ quantity: 1, roomIds: [7] })
@@ -213,7 +213,7 @@ describe('a dinner in one of two kitchens', () => {
   const kind = { points: 4, parentId: null, isActive: true, timesLately: 0, lastLoggedAt: null }
   const pasta = { ...kind, id: 70, label: 'Pasta', kindKey: 'pasta' }
   const dinner = {
-    ...chore,
+    ...vacuum,
     id: 18,
     name: 'Make dinner',
     hasOptions: true,
@@ -227,13 +227,13 @@ describe('a dinner in one of two kitchens', () => {
     { id: 1, name: 'Kitchen', kind: 'kitchen', floorId: null, inWholeHome: true },
     { id: 2, name: 'Cabin kitchen', kind: 'kitchen', floorId: null, inWholeHome: true },
   ]
-  const answer = { completion: { ...logIn([]), option: pasta } }
+  const answer = { log: { ...logIn([]), option: pasta } }
   const radio = (name) => screen.getByRole('radio', { name })
 
   // Opens the sheet and taps Pasta, for the first kitchen. onLog: answers the tap.
   async function logPasta(onLog) {
     const { user } = openSheet({
-      task: dinner,
+      chore: dinner,
       home: { floors: [], rooms: kitchens },
       onLog,
       onChangeLog: vi.fn(),
@@ -266,8 +266,8 @@ describe('a dinner in one of two kitchens', () => {
 
 describe('a chore of one room', () => {
   it('has no "Where": the API knows its room', async () => {
-    const task = { ...toilet, name: 'Tidy the office', roomScope: 'room', roomId: 6 }
-    const { onLog, user } = openSheet({ task })
+    const chore = { ...toilet, name: 'Tidy the office', roomScope: 'room', roomId: 6 }
+    const { onLog, user } = openSheet({ chore })
 
     expect(screen.queryByRole('group', { name: 'Where' })).not.toBeInTheDocument()
     await user.click(button(/^Log it, \+4.pts$/))

@@ -13,7 +13,7 @@ export default function RowSheet({
   rowLog,
   myLogs,
   isOfToday,
-  task,
+  chore,
   hereRooms,
   user,
   correction = null,
@@ -34,24 +34,24 @@ export default function RowSheet({
 
   async function handlePick(option) {
     const answer = await correction.onPick(option)
-    if (answer?.completion) {
+    if (answer?.log) {
       sheet.closeWhenDone()
     }
   }
 
   // log: one of myLogs.
   async function handleUndo(log) {
-    if (await undo({ ...log, task, pointsEarned: pointsOfListedLog(task, log) })) {
+    if (await undo({ ...log, chore, pointsEarned: pointsOfListedLog(chore, log) })) {
       sheet.closeWhenDone()
     }
   }
 
   const shared = {
-    task,
-    timeZone: user.group.timeZone,
+    chore,
+    timeZone: user.household.timeZone,
     canEdit: isAdmin(user),
     myLogs,
-    othersLogs: task.othersToday?.filter(isOfToday),
+    othersLogs: chore.othersToday?.filter(isOfToday),
     undoing,
     onUndo: handleUndo,
     onListChanged,

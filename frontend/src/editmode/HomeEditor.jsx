@@ -13,11 +13,11 @@ import { AddChoreButton, AddFloorButton, AddRoomButton } from './AddButtons'
 import EditPlaceButton from './EditPlaceButton'
 
 // view: 'all', a floor (floorView), REST for what is on no floor, a room (roomView), 'home' or a category.
-// rowsOf(tasks, room) draws the rows of a room, and cardOf(group, level) gives the card (chores/Cards.jsx)
+// rowsOf(chores, room) draws the rows of a room, and cardOf(group, level) gives the card (chores/Cards.jsx)
 // of a category or the whole home. onAddChore(room), onOpen(sheet): see EditList. onShowWholeHome picks the
 // whole home in the row.
 export default function HomeEditor({
-  tasks,
+  chores,
   categories,
   home,
   view,
@@ -27,7 +27,7 @@ export default function HomeEditor({
   onOpen,
   onShowWholeHome,
 }) {
-  const { whole, floors, others } = editByFloor(tasks, categories, home)
+  const { whole, floors, others } = editByFloor(chores, categories, home)
   const isAll = view === 'all'
   const showRest = isAll || view === REST
   const shownFloors = floors.filter((floor) => isAll || floorView(floor) === view)
@@ -56,7 +56,7 @@ export default function HomeEditor({
   }
 
   // isPicked: it stands alone, so its name says the floor.
-  function roomCard({ id, name, picture, chores, inEveryRoom }, level, isPicked = false) {
+  function roomCard({ id, name, picture, choreRows, inEveryRoom }, level, isPicked = false) {
     const room = home.rooms.find((one) => one.id === id)
     const fullName = fullRoomName(room, home)
     const content = (
@@ -69,9 +69,9 @@ export default function HomeEditor({
         >
           <EditPlaceButton name={fullName} onEdit={() => onOpen({ mode: 'room', room })} />
         </CategoryHeading>
-        {chores.length > 0 &&
+        {choreRows.length > 0 &&
           rowsOf(
-            chores.map(({ task }) => task),
+            choreRows.map(({ chore }) => chore),
             isPicked ? null : room,
           )}
         <AddChoreButton headingName={fullName} onClick={() => onAddChore(room)} />
@@ -81,7 +81,7 @@ export default function HomeEditor({
     return {
       id,
       place: roomView(room),
-      rows: chores.length,
+      rows: choreRows.length,
       smallRows: inEveryRoom.length,
       content,
     }
@@ -131,8 +131,8 @@ export default function HomeEditor({
 }
 
 // "Vacuum, Dust and 3 more are under Whole home"
-function underWholeHome(chores) {
-  const [first, second, ...rest] = chores.map(({ task }) => task.name)
+function underWholeHome(choreRows) {
+  const [first, second, ...rest] = choreRows.map(({ chore }) => chore.name)
   if (!second) {
     return `${first} is under Whole home`
   }

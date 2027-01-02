@@ -19,8 +19,8 @@ import MovePickedSheet from './MovePickedSheet'
 import { changedText, namesOf } from './pickedEdits'
 import PickedPointsSheet from './PickedPointsSheet'
 
-// picked: the chores with a tick. categories: from useFetch. onArchive(tasks): archives them, and says
-// it. onSaved(tasks): after a change that worked, their ticks go. onChanged(message): loads the list again.
+// picked: the chores with a tick. categories: from useFetch. onArchive(chores): archives them, and says
+// it. onSaved(chores): after a change that worked, their ticks go. onChanged(message): loads the list again.
 export default function PickedChores({ picked, categories, onArchive, onSaved, onChanged }) {
   const { error, setError, saving, save } = useSave()
   const home = useHome()
@@ -91,14 +91,14 @@ export default function PickedChores({ picked, categories, onArchive, onSaved, o
     }
   }
 
-  // edits: [{ id, ...fields }]. toText(tasks): what was done with the ones that were still there.
+  // edits: [{ id, ...fields }]. toText(chores): what was done with the ones that were still there.
   // A person who closed the sheet meanwhile can be in the next one, with the same ticks: both stay.
   async function sendEdits(edits, toText, isSheetGone) {
     const { ids } = await send(
-      () => apiRequest('/tasks', { method: 'PATCH', body: { tasks: edits } }),
+      () => apiRequest('/chores', { method: 'PATCH', body: { chores: edits } }),
       isSheetGone,
     )
-    const sent = picked.filter((task) => edits.some(({ id }) => id === task.id))
+    const sent = picked.filter((chore) => edits.some(({ id }) => id === chore.id))
     const changed = sent.filter(({ id }) => ids.includes(id))
     if (!isSheetGone.current) {
       flushSync(() => setSheet(null))
@@ -126,7 +126,7 @@ export default function PickedChores({ picked, categories, onArchive, onSaved, o
     )
   }
 
-  const sheetProps = { tasks: picked, onSend: sendEdits, onClose: closeSheet }
+  const sheetProps = { chores: picked, onSend: sendEdits, onClose: closeSheet }
 
   return (
     <>

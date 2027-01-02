@@ -36,7 +36,7 @@ it('knows the whole name of a room or a floor, not a part of it', () => {
   }
 })
 
-const isFoundChore = (task, search) => findChores([task], search, home).found.length > 0
+const isFoundChore = (chore, search) => findChores([chore], search, home).found.length > 0
 
 it('finds a chore of the guest toilet by its room and by "bathroom"', () => {
   const paper = { name: 'Refill paper', options: [], roomScope: 'room', roomId: 8 }

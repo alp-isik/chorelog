@@ -42,12 +42,12 @@ export function isPlaceName(text, home) {
 
 // { found, close }, see searchItems. By the name of its place too: "bathroom" finds all chores that stand
 // under Bathroom, and the ones of the guest toilet.
-export function findChores(tasks, search, home) {
-  return searchItems(tasks, (task) => textWithPlace(task, home), search)
+export function findChores(chores, search, home) {
+  return searchItems(chores, (chore) => textWithPlace(chore, home), search)
 }
 
-function textWithPlace(task, home) {
-  const place = placeOfChore(task, home)
+function textWithPlace(chore, home) {
+  const place = placeOfChore(chore, home)
   const names = place ? [place.name, kindNameOf(place.oneOfKind)] : []
-  return [textOfChore(task), ...names].join('\n')
+  return [textOfChore(chore), ...names].join('\n')
 }

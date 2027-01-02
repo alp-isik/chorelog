@@ -46,7 +46,7 @@ export default function StartPage() {
 
   // So the guards know the household when the person goes back from its first pages. After those show:
   // earlier, the guards would send the person past them.
-  const isNewToUser = Boolean(newHousehold) && !user.groupId
+  const isNewToUser = Boolean(newHousehold) && !user.householdId
   const learnHousehold = useEffectEvent(() => refreshUser())
   useEffect(() => {
     if (isNewToUser) {
@@ -75,7 +75,7 @@ export default function StartPage() {
   async function goToHousehold() {
     setContinueError(null)
     const freshUser = await refreshUser()
-    if (!freshUser?.groupId) {
+    if (!freshUser?.householdId) {
       setContinueError('Your household did not load. Try again.')
       return
     }

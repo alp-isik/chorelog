@@ -40,7 +40,7 @@ export default function HouseholdLayout() {
     return { showBriefly, showProblem: setProblem, dropProblem }
   }, [showBriefly])
   const [sidePlace, setSidePlace] = useState(null)
-  const { name } = user.group
+  const { name } = user.household
   const home = useLoadedHome()
 
   useEffect(() => {

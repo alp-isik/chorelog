@@ -81,7 +81,7 @@
 }
 
 /* A picture in a small tile of the chooser for a category
-   (admin/CategoryPicture.jsx): it fits the tile, whatever its shape. */
+   (editmode/CategoryPicture.jsx): it fits the tile, whatever its shape. */
 .picture-tile {
   display: grid;
   place-items: center;

@@ -12,8 +12,8 @@ const ofLog = (home, ...ids) =>
 
 const vacuum = { roomScope: 'home' }
 const toilet = { roomScope: 'kind', roomKind: 'bathroom' }
-const placeOf = (rooms, home, task = vacuum) =>
-  placeOfLog({ rooms, isWholeHome: false }, task, home)
+const placeOf = (rooms, home, chore = vacuum) =>
+  placeOfLog({ rooms, isWholeHome: false }, chore, home)
 
 describe('where a chore was done', () => {
   it.each([

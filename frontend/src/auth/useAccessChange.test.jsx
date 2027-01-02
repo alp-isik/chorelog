@@ -18,7 +18,7 @@ const dishes = {
   basePoints: 2,
   priority: 'medium',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 }
@@ -27,7 +27,7 @@ function setUp(user, extra = {}, path = '/') {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/tasks': { body: { tasks: [dishes] } },
+    'GET /api/chores': { body: { chores: [dishes] } },
     'GET /api/categories': { body: { categories: [] } },
     ...extra,
   }
@@ -38,13 +38,13 @@ function setUp(user, extra = {}, path = '/') {
 
 // The household that the phone remembers for a person.
 function lastHousehold(userId) {
-  return JSON.parse(localStorage.getItem(LAST_ACCESS))[userId]?.group.name
+  return JSON.parse(localStorage.getItem(LAST_ACCESS))[userId]?.household.name
 }
 
 describe('someone who was removed', () => {
   it('reads it on the start page, and that the log was not saved', async () => {
     const { routes, user } = setUp(alpInFlat, {
-      'POST /api/tasks/10/complete': refused('Create or join a household first.'),
+      'POST /api/chores/10/logs': refused('Create or join a household first.'),
     })
     const check = await screen.findByRole('button', { name: 'Log Dishes' })
     routes['GET /api/auth/me'] = { body: { user: alp } }
@@ -59,7 +59,7 @@ describe('someone who was removed', () => {
   it('reads it when the app opens a day later', async () => {
     localStorage.setItem(
       LAST_ACCESS,
-      JSON.stringify({ 1: { role: 'member', group: alpInFlat.group } }),
+      JSON.stringify({ 1: { role: 'member', household: alpInFlat.household } }),
     )
     setUp(alp)
 
@@ -71,7 +71,7 @@ describe('someone who was removed', () => {
     await screen.findByRole('button', { name: 'Log Dishes' })
     const home = { id: 4, name: 'Home', timeZone: 'Europe/Oslo' }
     routes['GET /api/auth/me'] = {
-      body: { user: { ...alpInFlat, id: 2, username: 'Mia', groupId: 4, group: home } },
+      body: { user: { ...alpInFlat, id: 2, username: 'Mia', householdId: 4, household: home } },
     }
 
     markLogin()
@@ -82,7 +82,7 @@ describe('someone who was removed', () => {
   })
 
   it('does not read it again on the next visit, or without a household before', async () => {
-    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role: null, group: null } }))
+    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role: null, household: null } }))
     setUp(alp)
 
     await screen.findByRole('heading', { name: 'Your household' })
@@ -93,7 +93,7 @@ describe('someone who was removed', () => {
 describe('someone who is not an admin any more', () => {
   it('reads it at the top when an edit is refused, and closes it', async () => {
     const { routes, user } = setUp(admin, {
-      'PATCH /api/tasks/10': refused('Only an admin can do this.'),
+      'PATCH /api/chores/10': refused('Only an admin can do this.'),
     })
     await user.click(await screen.findByRole('button', { name: 'Edit list' }))
     await user.click(await screen.findByRole('button', { name: 'Edit Dishes' }))
@@ -113,7 +113,7 @@ describe('someone who is not an admin any more', () => {
   it('reads it when the app opens again', async () => {
     localStorage.setItem(
       LAST_ACCESS,
-      JSON.stringify({ 1: { role: 'admin', group: alpInFlat.group } }),
+      JSON.stringify({ 1: { role: 'admin', household: alpInFlat.household } }),
     )
     setUp(alpInFlat)
 
@@ -123,7 +123,10 @@ describe('someone who is not an admin any more', () => {
 
 describe('someone with a new role', () => {
   function rememberRole(role) {
-    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role, group: alpInFlat.group } }))
+    localStorage.setItem(
+      LAST_ACCESS,
+      JSON.stringify({ 1: { role, household: alpInFlat.household } }),
+    )
   }
 
   it.each([
@@ -151,7 +154,7 @@ describe('someone with a new role', () => {
 
 describe('someone who joins a household', () => {
   const joinFlat = async (routes, user) => {
-    routes['POST /api/group/join'] = () => {
+    routes['POST /api/household/join'] = () => {
       routes['GET /api/auth/me'] = { body: { user: alpInFlat } }
       return { body: {} }
     }
@@ -162,7 +165,7 @@ describe('someone who joins a household', () => {
   it('reads only that, also when they were an admin there before', async () => {
     localStorage.setItem(
       LAST_ACCESS,
-      JSON.stringify({ 1: { role: 'admin', group: alpInFlat.group } }),
+      JSON.stringify({ 1: { role: 'admin', household: alpInFlat.household } }),
     )
     const { routes, user } = setUp(alp)
     expect(await screen.findByText('You are not in Flat 4B any more.')).toBeInTheDocument()
@@ -176,12 +179,12 @@ describe('someone who joins a household', () => {
 
   it('does not read about a new role in the household before', async () => {
     const home = { id: 4, name: 'Home', timeZone: 'Europe/Oslo' }
-    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role: 'member', group: home } }))
+    localStorage.setItem(LAST_ACCESS, JSON.stringify({ 1: { role: 'member', household: home } }))
     const invite = { body: { household: { name: 'Beach House', isMine: false } } }
     // The page of an invite has no line at the top, so the new role waits.
     const { routes, user } = setUp(
-      { ...admin, groupId: 4, group: home },
-      { 'GET /api/group/invite/QRTW2345': invite },
+      { ...admin, householdId: 4, household: home },
+      { 'GET /api/household/invite/QRTW2345': invite },
       '/start?code=QRTW2345',
     )
     await screen.findByText(/^You are in Home now/)

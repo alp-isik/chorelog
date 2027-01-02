@@ -26,38 +26,38 @@ export function useListChanges({ archivedHere, reloadAll, onFocusLost }) {
     return true
   }
 
-  async function archive(task) {
+  async function archive(chore) {
     const isDone = await save(
-      () => apiRequest(`/tasks/${task.id}/archive`, { method: 'PATCH' }),
-      archivedText([task]),
+      () => apiRequest(`/chores/${chore.id}/archive`, { method: 'PATCH' }),
+      archivedText([chore]),
     )
     if (isDone) {
-      keep(task)
+      keep(chore)
     } else {
       onFocusLost()
     }
   }
 
   // The picked ones together, all or none. One that is gone already leaves the list with the new data.
-  async function archivePicked(tasks) {
-    const body = { ids: tasks.map(({ id }) => id) }
-    const { ids } = await apiRequest('/tasks/archive', { method: 'PATCH', body })
-    const archived = tasks.filter(({ id }) => ids.includes(id))
-    for (const task of archived) {
-      keep(task)
+  async function archivePicked(chores) {
+    const body = { ids: chores.map(({ id }) => id) }
+    const { ids } = await apiRequest('/chores/archive', { method: 'PATCH', body })
+    const archived = chores.filter(({ id }) => ids.includes(id))
+    for (const chore of archived) {
+      keep(chore)
     }
-    reloadAll(changedText(tasks, archived, archivedText(archived)))
+    reloadAll(changedText(chores, archived, archivedText(archived)))
   }
 
-  async function bringBack(task) {
+  async function bringBack(chore) {
     const isDone = await save(
-      () => apiRequest(`/tasks/${task.id}/reactivate`, { method: 'PATCH' }),
-      `Brought back ${task.name}.`,
+      () => apiRequest(`/chores/${chore.id}/reactivate`, { method: 'PATCH' }),
+      `Brought back ${chore.name}.`,
     )
     if (isDone) {
-      giveBack(task)
+      giveBack(chore)
     } else {
-      drop(task)
+      drop(chore)
       onFocusLost()
     }
   }

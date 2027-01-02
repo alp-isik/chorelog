@@ -11,29 +11,29 @@ export const QUICK_JOB_POINTS = '1'
 export const ROOM_POINTS_HELP = 'You get these points for every room you do. 0 to only count it.'
 
 // The form values of a chore when it is opened for editing.
-export function choreValues(task) {
-  const categoryId = task.category ? String(task.category.id) : ''
+export function choreValues(chore) {
+  const categoryId = chore.category ? String(chore.category.id) : ''
   return {
-    name: task.name,
+    name: chore.name,
     categoryId,
     // The one that it goes back to when a room is picked again.
     oldCategoryId: categoryId,
     // The category itself, or null: it is on offer also while the list of them is not here.
-    oldCategory: task.category ?? null,
+    oldCategory: chore.category ?? null,
     // The name of a category that the save must make first (findOrMakeCategory.js).
     newCategory: null,
-    priority: task.priority,
-    requiresComment: task.requiresComment,
-    membersAddOptions: task.membersAddOptions,
-    basePoints: String(task.basePoints),
-    roomScope: task.roomScope ?? 'none',
-    roomKind: task.roomKind ?? null,
-    roomId: task.roomId ?? null,
+    priority: chore.priority,
+    requiresNote: chore.requiresNote,
+    membersAddOptions: chore.membersAddOptions,
+    basePoints: String(chore.basePoints),
+    roomScope: chore.roomScope ?? 'none',
+    roomKind: chore.roomKind ?? null,
+    roomId: chore.roomId ?? null,
     // The one room of its kind that "Where is it done?" offers next to all of them.
-    offeredRoomId: task.roomId ?? null,
+    offeredRoomId: chore.roomId ?? null,
     // What the field starts with when the chore becomes one of the whole home: its own points in
     // each room would be far more than it gave before.
-    roomPoints: String(task.roomPoints ?? Math.min(task.basePoints, 1)),
+    roomPoints: String(chore.roomPoints ?? Math.min(chore.basePoints, 1)),
   }
 }
 
@@ -44,7 +44,7 @@ export const emptyChoreValues = {
   oldCategory: null,
   newCategory: null,
   priority: 'low',
-  requiresComment: false,
+  requiresNote: false,
   membersAddOptions: false,
   basePoints: '',
   roomScope: 'none',
@@ -118,7 +118,7 @@ export function choreBody(values, hasOptions, pointsField) {
     name: values.name.trim(),
     categoryId: values.categoryId === '' ? null : Number(values.categoryId),
     priority: values.priority,
-    requiresComment: values.requiresComment,
+    requiresNote: values.requiresNote,
   }
   if (hasOptions) {
     body.membersAddOptions = values.membersAddOptions

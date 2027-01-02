@@ -32,14 +32,14 @@ export default function SettingsPage() {
   // Settled when the page opens: the two layouts have other parents, so a change while it is open (a
   // tablet that turns) would draw the forms anew, and what is typed in them would be lost.
   const [isWide] = useState(useIsWide())
-  const isTrial = Boolean(user.group.trialEndsAt)
+  const isTrial = Boolean(user.household.trialEndsAt)
   const heading = usePageTitle('Settings')
   const youHeading = useRef(null)
   const householdHeading = useRef(null)
   // The people decide if an owner may delete the account. Until they are here, that part keeps its
   // room and does not show.
   const household = useHousehold()
-  const members = household.data?.group.members
+  const members = household.data?.household.members
   const { showBriefly } = useMessages()
 
   // After a save, "Save" goes away: the focus goes to the heading of its group.

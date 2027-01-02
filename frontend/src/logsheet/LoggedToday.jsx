@@ -11,21 +11,21 @@ import { dayKey, forDay, makeTimeFormat } from '../time/time'
 const SHOWN_OTHERS = 2
 
 // "You logged Pasta 2× at 18:16", "You logged it at 18:16: Upstairs", or "You logged Pasta for yesterday". log: with its option,
-// quantity, rooms and completedAt. task: its chore. mostRooms: see placeOfLog.
-function loggedAtText(name, log, { task, timeZone, home, mostRooms }) {
-  const { option, quantity, completedAt } = log
+// quantity, rooms and doneAt. chore: its chore. mostRooms: see placeOfLog.
+function loggedAtText(name, log, { chore, timeZone, home, mostRooms }) {
+  const { option, quantity, doneAt } = log
   const amount = quantity > 1 ? ` ${quantity}×` : ''
-  const doneAt = new Date(completedAt)
-  const lateDay = forDay(dayKey(doneAt, timeZone), timeZone)
+  const doneDate = new Date(doneAt)
+  const lateDay = forDay(dayKey(doneDate, timeZone), timeZone)
   // "6:16 PM" stays on one line.
-  const time = makeTimeFormat(undefined, timeZone).format(doneAt).replace(' ', '\u00a0')
+  const time = makeTimeFormat(undefined, timeZone).format(doneDate).replace(' ', '\u00a0')
   const when = lateDay || ` at ${time}`
-  const place = placeOfLog(log, task, home, mostRooms)
+  const place = placeOfLog(log, chore, home, mostRooms)
   return `${name} logged ${option?.label ?? 'it'}${amount}${when}${place && `: ${place}`}`
 }
 
 // logs: newest first, each with the username of who did it.
-export function OthersToday({ logs, task, timeZone }) {
+export function OthersToday({ logs, chore, timeZone }) {
   const home = useHome()
   if (logs.length === 0) {
     return null
@@ -37,7 +37,7 @@ export function OthersToday({ logs, task, timeZone }) {
         <li key={log.id} className="flex items-center gap-1.5">
           <Tick />
           <span className="min-w-0 break-words">
-            {loggedAtText(log.username, log, { task, timeZone, home })}
+            {loggedAtText(log.username, log, { chore, timeZone, home })}
           </span>
         </li>
       ))}
@@ -59,7 +59,7 @@ function Tick() {
 export default function LoggedToday({
   log,
   savingName,
-  task,
+  chore,
   timeZone,
   mostRooms,
   textRoom = '',
@@ -75,7 +75,7 @@ export default function LoggedToday({
         {log && <Tick />}
         <span id={textId} className="min-w-0 break-words">
           {log
-            ? loggedAtText('You', log, { task, timeZone, home, mostRooms })
+            ? loggedAtText('You', log, { chore, timeZone, home, mostRooms })
             : `Logging ${savingName}…`}
         </span>
       </p>
@@ -83,7 +83,7 @@ export default function LoggedToday({
         type="button"
         onClick={onUndo}
         aria-disabled={busy}
-        aria-label={`Undo ${task.name}`}
+        aria-label={`Undo ${chore.name}`}
         aria-describedby={textId}
         className="button-text"
       >

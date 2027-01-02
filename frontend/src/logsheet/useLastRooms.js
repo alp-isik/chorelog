@@ -14,9 +14,9 @@ function isOneOf(places, rooms) {
 // From the list of chores: is it worth to ask for the logs of the last day of this person? When others
 // did some rooms on a later day, the list alone can't tell which rooms it had.
 function mayHavePicked({ lastByRoom = [] }, user, places, all) {
-  const days = lastByRoom.map(({ roomId, completedAt, userId, others = [] }) => ({
+  const days = lastByRoom.map(({ roomId, doneAt, userId, others = [] }) => ({
     id: roomId,
-    day: dayKey(new Date(completedAt), user.group.timeZone),
+    day: dayKey(new Date(doneAt), user.household.timeZone),
     isMine: userId === user.id || others.some((other) => other.userId === user.id),
   }))
   const mine = days.filter(({ isMine }) => isMine)
@@ -40,20 +40,20 @@ function mayHavePicked({ lastByRoom = [] }, user, places, all) {
 // - keepsRoom: the choice is not there now, but can come or come back. Its place stays, so nothing
 //   jumps.
 // - isRefused: the answer has nothing to offer.
-export function useLastRooms(task, home, places, picked, isOn) {
+export function useLastRooms(chore, home, places, picked, isOn) {
   const { user } = useAuth()
   const asks =
     isOn &&
-    task.roomScope === 'home' &&
-    mayHavePicked(task, user, places, roomsForChore(task, home))
-  const newest = useFetch(asks ? `/tasks/${task.id}/completions` : null)
+    chore.roomScope === 'home' &&
+    mayHavePicked(chore, user, places, roomsForChore(chore, home))
+  const newest = useFetch(asks ? `/chores/${chore.id}/logs` : null)
   if (!asks) {
     return { rooms: null, keepsRoom: false, isRefused: false }
   }
   if (!newest.data) {
     return { rooms: null, keepsRoom: !newest.error, isRefused: newest.error !== null }
   }
-  const last = roomsOfLastDay(newest.data.completions, task.id, user.id, user.group.timeZone)
+  const last = roomsOfLastDay(newest.data.logs, chore.id, user.id, user.household.timeZone)
   const rooms = home.rooms.filter(({ id }) => last?.some((room) => room.id === id))
   if (rooms.length === 0 || isOneOf(places, rooms)) {
     return { rooms: null, keepsRoom: false, isRefused: true }

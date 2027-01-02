@@ -21,7 +21,7 @@ import { useHome } from '../rooms/useHome'
 // save(request, message) runs one API call, then loads the chores again and
 // says what happened. It throws when the call failed: the row shows the error.
 export default function ArchivedChores({ search, isOwner, save }) {
-  const archived = useFetch('/tasks/archived')
+  const archived = useFetch('/chores/archived')
   const heading = useRef(null)
 
   // A change can take the row away, with the button that had the focus:
@@ -36,18 +36,18 @@ export default function ArchivedChores({ search, isOwner, save }) {
     heading.current?.focus()
   }
 
-  function bringBack(task) {
+  function bringBack(chore) {
     return saveRow(
-      () => apiRequest(`/tasks/${task.id}/reactivate`, { method: 'PATCH' }),
-      `Brought back ${task.name}.`,
+      () => apiRequest(`/chores/${chore.id}/reactivate`, { method: 'PATCH' }),
+      `Brought back ${chore.name}.`,
     )
   }
 
-  function deleteForGood(task) {
-    const body = { confirmName: task.name }
+  function deleteForGood(chore) {
+    const body = { confirmName: chore.name }
     return saveRow(
-      () => apiRequest(`/tasks/${task.id}`, { method: 'DELETE', body }),
-      `Deleted ${task.name} for good.`,
+      () => apiRequest(`/chores/${chore.id}`, { method: 'DELETE', body }),
+      `Deleted ${chore.name} for good.`,
     )
   }
 
@@ -58,8 +58,8 @@ export default function ArchivedChores({ search, isOwner, save }) {
     if (archived.loading) {
       return <p className="mt-2 text-muted">Loading…</p>
     }
-    const { found: tasks } = searchItems(archived.data.tasks, textOfChore, search)
-    if (tasks.length === 0) {
+    const { found: chores } = searchItems(archived.data.chores, textOfChore, search)
+    if (chores.length === 0) {
       const isSearch = search.trim() !== ''
       return (
         <p className="my-2 text-muted">{isSearch ? 'No chores match.' : 'No archived chores.'}</p>
@@ -67,13 +67,13 @@ export default function ArchivedChores({ search, isOwner, save }) {
     }
     return (
       <ul className="mt-2 divide-y-2 divide-ink/15">
-        {tasks.map((task) => (
+        {chores.map((chore) => (
           <ArchivedRow
-            key={task.id}
-            task={task}
+            key={chore.id}
+            chore={chore}
             isOwner={isOwner}
-            onBringBack={() => bringBack(task)}
-            onDelete={() => deleteForGood(task)}
+            onBringBack={() => bringBack(chore)}
+            onDelete={() => deleteForGood(chore)}
           />
         ))}
       </ul>
@@ -99,9 +99,9 @@ export default function ArchivedChores({ search, isOwner, save }) {
   )
 }
 
-function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
+function ArchivedRow({ chore, isOwner, onBringBack, onDelete }) {
   const home = useHome()
-  const name = nameWithPlace(task, home)
+  const name = nameWithPlace(chore, home)
   const showPoints = useShowsPoints()
   const { error, setError, saving, save } = useSave()
   const { isOpen, open, close, openButton } = useOpenPart(() => setError(null))
@@ -111,11 +111,11 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
           <span className="block font-marker text-lg font-bold break-words">{name}</span>
-          {showPoints && <span className="block text-muted">{tapPointsLabel(task, home)}</span>}
+          {showPoints && <span className="block text-muted">{tapPointsLabel(chore, home)}</span>}
         </span>
         <button
           type="button"
-          onClick={() => save(onBringBack, `Could not bring back ${task.name}.`)}
+          onClick={() => save(onBringBack, `Could not bring back ${chore.name}.`)}
           aria-disabled={saving}
           aria-label={`Bring back ${name}`}
           className="button-outline"
@@ -138,9 +138,9 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
 
       {isOpen && (
         <ConfirmDelete
-          task={task}
+          chore={chore}
           saving={saving}
-          onDelete={() => save(onDelete, `Could not delete ${task.name}.`)}
+          onDelete={() => save(onDelete, `Could not delete ${chore.name}.`)}
           onCancel={close}
         />
       )}
@@ -153,16 +153,16 @@ function ArchivedRow({ task, isOwner, onBringBack, onDelete }) {
 
 // The button works when the name of the chore is typed. saving: the delete or a "Bring back"
 // runs. onDelete returns the promise of the delete.
-function ConfirmDelete({ task, saving, onDelete, onCancel }) {
+function ConfirmDelete({ chore, saving, onDelete, onCancel }) {
   const [typedName, setTypedName] = useState('')
   const [deleting, setDeleting] = useState(false)
   const field = useRef(null)
   // A phone keyboard may add a space at the end; the case must match.
-  const nameMatches = typedName.trim() === task.name
+  const nameMatches = typedName.trim() === chore.name
 
   // The Delete button that opened this goes away. And with a new name from the API, the typed one is
   // wrong, so the button below turns off.
-  useEffect(() => field.current.focus(), [task.name])
+  useEffect(() => field.current.focus(), [chore.name])
 
   async function handleDelete() {
     if (saving) {
@@ -175,12 +175,12 @@ function ConfirmDelete({ task, saving, onDelete, onCancel }) {
 
   return (
     <div className="mt-3 rounded-lg border-2 border-danger p-3">
-      <label htmlFor={`delete-${task.id}`} className="block break-words">
-        This deletes <span className="font-bold">{task.name}</span> and all its logs for good. Type
+      <label htmlFor={`delete-${chore.id}`} className="block break-words">
+        This deletes <span className="font-bold">{chore.name}</span> and all its logs for good. Type
         its name to confirm.
       </label>
       <input
-        id={`delete-${task.id}`}
+        id={`delete-${chore.id}`}
         ref={field}
         autoCapitalize="off"
         autoComplete="off"

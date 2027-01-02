@@ -52,13 +52,19 @@ function setUp(path, routes = {}) {
   markLogin()
   const allRoutes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/group/points?period=all': pointsAnswer('all', flatMembers, null),
-    'GET /api/group/points?period=month': pointsAnswer('month', flatMembers, monthStart),
-    'GET /api/group/points?period=week': pointsAnswer('week', flatMembers),
-    'GET /api/group/streaks': streaksAnswer(flatStreaks),
-    'GET /api/group': {
+    'GET /api/household/points?period=all': pointsAnswer('all', flatMembers, null),
+    'GET /api/household/points?period=month': pointsAnswer('month', flatMembers, monthStart),
+    'GET /api/household/points?period=week': pointsAnswer('week', flatMembers),
+    'GET /api/household/streaks': streaksAnswer(flatStreaks),
+    'GET /api/household': {
       body: {
-        group: { id: 3, name: 'Flat 4B', timeZone: 'Europe/Oslo', inviteCode: null, members: [] },
+        household: {
+          id: 3,
+          name: 'Flat 4B',
+          timeZone: 'Europe/Oslo',
+          inviteCode: null,
+          members: [],
+        },
       },
     },
     ...routes,
@@ -135,7 +141,7 @@ describe('the Points page', () => {
   it('has the past winners after the streak on a phone, and under the race on a computer', async () => {
     const order = async () => {
       setUp('/points', {
-        'GET /api/group/winners': { body: { timeZone: 'Europe/Oslo', months: [] } },
+        'GET /api/household/winners': { body: { timeZone: 'Europe/Oslo', months: [] } },
       })
       await screen.findByRole('heading', { name: 'Past winners' })
       return screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
@@ -156,7 +162,7 @@ describe('the Points page', () => {
 
   it('marks everyone with the top score when there is a tie', async () => {
     setUp('/points', {
-      'GET /api/group/points?period=month': pointsAnswer('month', [
+      'GET /api/household/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 8 },
         { id: 2, username: 'Mia', role: 'owner', points: 8 },
       ]),
@@ -178,12 +184,12 @@ describe('the Points page', () => {
   it('loads this week, this year and all time from the list', async () => {
     const { fetchMock, user } = setUp('/points', {
       // Thursday 1 January 2026, 00:00 in Oslo.
-      'GET /api/group/points?period=year': pointsAnswer(
+      'GET /api/household/points?period=year': pointsAnswer(
         'year',
         [{ id: 1, username: 'Alp', role: 'member', points: 400 }],
         '2025-12-31T23:00:00.000Z',
       ),
-      'GET /api/group/points?period=all': pointsAnswer(
+      'GET /api/household/points?period=all': pointsAnswer(
         'all',
         [
           { id: 2, username: 'Mia', role: 'owner', points: 300 },
@@ -207,7 +213,7 @@ describe('the Points page', () => {
     expect(await screen.findByText('300 pts')).toBeInTheDocument()
     expect(rowNames()[0]).toMatch(/^M1st placeMia Top300 pts/)
     expect(screen.queryByText(/^Since/)).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=year')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/household/points?period=year')).toHaveLength(1)
   })
 
   it('loads last week from the list, with its days, and the note on Chores has it too', async () => {
@@ -221,7 +227,7 @@ describe('the Points page', () => {
       '2026-12-27T23:00:00.000Z',
     )
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=lastWeek': {
+      'GET /api/household/points?period=lastWeek': {
         body: { ...lastWeek.body, until: '2027-01-03T23:00:00.000Z' },
       },
     })
@@ -248,7 +254,7 @@ describe('the Points page', () => {
       '2026-11-30T23:00:00.000Z',
     )
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=lastMonth': {
+      'GET /api/household/points?period=lastMonth': {
         body: { ...lastMonth.body, until: '2026-12-31T23:00:00.000Z' },
       },
     })
@@ -268,7 +274,7 @@ describe('the Points page', () => {
   it("loads today's points from the list", async () => {
     const { fetchMock, user } = setUp('/points', {
       // Wednesday 9 December 2026, 00:00 in Oslo.
-      'GET /api/group/points?period=day': pointsAnswer(
+      'GET /api/household/points?period=day': pointsAnswer(
         'day',
         [
           { id: 1, username: 'Alp', role: 'member', points: 6 },
@@ -284,13 +290,13 @@ describe('the Points page', () => {
     expect(await screen.findByText('6 pts')).toBeInTheDocument()
     expect(screen.getByText(/^On Wednesday.*9/)).toBeInTheDocument()
     expect(rowNames()[0]).toMatch(/^A1st placeAlp \(you\) Top6 pts/)
-    expect(sentBodies(fetchMock, 'GET', '/api/group/points?period=day')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'GET', '/api/household/points?period=day')).toHaveLength(1)
   })
 
   it('keeps the old points with a loading sign while another period loads', async () => {
     let answer
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=week': () => new Promise((resolve) => (answer = resolve)),
+      'GET /api/household/points?period=week': () => new Promise((resolve) => (answer = resolve)),
     })
     await screen.findByRole('list', { name: 'Points' })
     const before = rowNames()
@@ -306,7 +312,7 @@ describe('the Points page', () => {
 
   it('has nobody on the podium when a period does not load', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=week': { status: 503, body: { error: 'No database.' } },
+      'GET /api/household/points?period=week': { status: 503, body: { error: 'No database.' } },
     })
     await screen.findByRole('list', { name: 'Points' })
     expect(document.querySelectorAll('.podium .step')).toHaveLength(2)
@@ -334,7 +340,7 @@ describe('the Points page', () => {
 
   it('says "1 pt" for one point', async () => {
     setUp('/points', {
-      'GET /api/group/points?period=month': pointsAnswer('month', [
+      'GET /api/household/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 1 },
       ]),
     })
@@ -349,8 +355,8 @@ describe('the Points page', () => {
     const [year, month, day] = today.split('-').map(Number)
     const daysAgo = (days) =>
       new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10)
-    const lastSevenDays = `/api/group/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
-    const newYear = '/api/group/points?period=range&from=2000-01-01&to=2000-01-03'
+    const lastSevenDays = `/api/household/points?period=range&from=${daysAgo(6)}&to=${daysAgo(0)}`
+    const newYear = '/api/household/points?period=range&from=2000-01-01&to=2000-01-03'
     const { fetchMock, user } = setUp('/points', {
       [`GET ${lastSevenDays}`]: pointsAnswer('range', [
         { id: 1, username: 'Alp', role: 'member', points: 9 },
@@ -406,9 +412,10 @@ describe('the Points page', () => {
     const { routes, user } = setUp('/points')
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
     const from = new Date(Date.parse(today) - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-    routes[`GET /api/group/points?period=range&from=${from}&to=${today}`] = pointsAnswer('range', [
-      { id: 1, username: 'Alp', role: 'member', points: 9 },
-    ])
+    routes[`GET /api/household/points?period=range&from=${from}&to=${today}`] = pointsAnswer(
+      'range',
+      [{ id: 1, username: 'Alp', role: 'member', points: 9 }],
+    )
     await screen.findByRole('list', { name: 'Points' })
     // No cross before the dates are open.
     expect(screen.queryByRole('button', { name: 'Close dates' })).not.toBeInTheDocument()
@@ -428,7 +435,7 @@ describe('the Points page', () => {
 
   it('says so when nobody has points yet, still lists the people, and links to the chores', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=month': pointsAnswer('month', [
+      'GET /api/household/points?period=month': pointsAnswer('month', [
         { id: 1, username: 'Alp', role: 'member', points: 0 },
         { id: 2, username: 'Mia', role: 'owner', points: 0 },
       ]),
@@ -446,14 +453,18 @@ describe('the Points page', () => {
 
   it('shows the error and loads again on "Try again"', async () => {
     const { routes, user } = setUp('/points', {
-      'GET /api/group/points?period=month': {
+      'GET /api/household/points?period=month': {
         status: 503,
         body: { error: 'The database is not available.' },
       },
     })
 
     expect(await findMessage('alert', 'The database is not available.')).toBeInTheDocument()
-    routes['GET /api/group/points?period=month'] = pointsAnswer('month', flatMembers, monthStart)
+    routes['GET /api/household/points?period=month'] = pointsAnswer(
+      'month',
+      flatMembers,
+      monthStart,
+    )
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
   })
@@ -462,11 +473,11 @@ describe('the Points page', () => {
     const down = { status: 503, body: { error: 'The database is not available.' } }
     let answer
     const { routes, fetchMock, user } = setUp('/points', {
-      'GET /api/group/points?period=month': down,
+      'GET /api/household/points?period=month': down,
     })
-    const loads = () => sentBodies(fetchMock, 'GET', '/api/group/points?period=month').length
+    const loads = () => sentBodies(fetchMock, 'GET', '/api/household/points?period=month').length
     await findMessage('alert', 'The database is not available.')
-    routes['GET /api/group/points?period=month'] = () =>
+    routes['GET /api/household/points?period=month'] = () =>
       new Promise((resolve) => (answer = resolve))
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -503,7 +514,7 @@ describe('the streaks and prizes on Points', () => {
 
   it('shows your streak with the last 7 days, your longest one and your prizes', async () => {
     setUp('/points', {
-      'GET /api/group/streaks': streaksAnswer([
+      'GET /api/household/streaks': streaksAnswer([
         { id: 1, streak: 2, longest: 12, days: week('xxx..xx') },
       ]),
     })
@@ -540,7 +551,7 @@ describe('the streaks and prizes on Points', () => {
 
   it('does not say the same number twice when this streak is the longest', async () => {
     setUp('/points', {
-      'GET /api/group/streaks': streaksAnswer([
+      'GET /api/household/streaks': streaksAnswer([
         { id: 1, streak: 365, longest: 365, days: week('xxxxxxx') },
       ]),
     })
@@ -554,14 +565,14 @@ describe('the streaks and prizes on Points', () => {
 
   it('shows the points when the streaks do not load, and loads them on "Try again"', async () => {
     const { routes, user } = setUp('/points', {
-      'GET /api/group/streaks': { status: 503, body: { error: 'The database is down.' } },
+      'GET /api/household/streaks': { status: 503, body: { error: 'The database is down.' } },
     })
 
     expect((await findCard()).getByRole('alert')).toHaveTextContent('The database is down.')
     expect(screen.getByText('24 pts')).toBeInTheDocument()
     expect(screen.queryByText(/in a row/)).not.toBeInTheDocument()
 
-    routes['GET /api/group/streaks'] = streaksAnswer(flatStreaks)
+    routes['GET /api/household/streaks'] = streaksAnswer(flatStreaks)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('12 days in a row')).toBeInTheDocument()
   })
@@ -570,9 +581,9 @@ describe('the streaks and prizes on Points', () => {
 describe('Points when nothing loads', () => {
   const down = { status: 503, body: { error: 'The database is down.' } }
   const allDown = {
-    'GET /api/group/points?period=month': down,
-    'GET /api/group/streaks': down,
-    'GET /api/group/winners': down,
+    'GET /api/household/points?period=month': down,
+    'GET /api/household/streaks': down,
+    'GET /api/household/winners': down,
   }
 
   it('says it once, and its "Try again" loads all of it', async () => {
@@ -582,9 +593,13 @@ describe('Points when nothing loads', () => {
     expect(screen.getAllByText('The database is down.')).toHaveLength(1)
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
 
-    routes['GET /api/group/points?period=month'] = pointsAnswer('month', flatMembers, monthStart)
-    routes['GET /api/group/streaks'] = streaksAnswer(flatStreaks)
-    delete routes['GET /api/group/winners']
+    routes['GET /api/household/points?period=month'] = pointsAnswer(
+      'month',
+      flatMembers,
+      monthStart,
+    )
+    routes['GET /api/household/streaks'] = streaksAnswer(flatStreaks)
+    delete routes['GET /api/household/winners']
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('24 pts')).toBeInTheDocument()
@@ -597,9 +612,13 @@ describe('Points when nothing loads', () => {
     const { routes, user } = setUp('/points', allDown)
     await findMessage('alert', 'The database is down.')
 
-    routes['GET /api/group/points?period=month'] = pointsAnswer('month', flatMembers, monthStart)
-    routes['GET /api/group/streaks'] = () => new Promise((resolve) => (answer = resolve))
-    delete routes['GET /api/group/winners']
+    routes['GET /api/household/points?period=month'] = pointsAnswer(
+      'month',
+      flatMembers,
+      monthStart,
+    )
+    routes['GET /api/household/streaks'] = () => new Promise((resolve) => (answer = resolve))
+    delete routes['GET /api/household/winners']
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     const card = (await screen.findByRole('heading', { name: 'Your streak' })).closest('section')
@@ -629,7 +648,7 @@ describe('the sheet of a person on Points', () => {
 
   it('opens with a tap on their row: streak, prizes and top chores of the picked period', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/members/2/top-chores?period=month': miaTop,
+      'GET /api/household/members/2/top-chores?period=month': miaTop,
     })
 
     const row = await screen.findByRole('button', { name: /^Mia.*prizes and top chores/ })
@@ -653,7 +672,7 @@ describe('the sheet of a person on Points', () => {
 
   it('says so when the person has no points in the period', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/members/3/top-chores?period=month': {
+      'GET /api/household/members/3/top-chores?period=month': {
         body: { ...miaTop.body, chores: [] },
       },
     })
@@ -667,7 +686,7 @@ describe('the sheet of a person on Points', () => {
 
   it('says it when the person left meanwhile', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/members/3/top-chores?period=month': {
+      'GET /api/household/members/3/top-chores?period=month': {
         status: 404,
         body: { error: 'That person is not in your household.' },
       },
@@ -697,7 +716,7 @@ describe('the past winners', () => {
   it('are the last 3 months, a tie with both, and someone who left in grey', async () => {
     // Months of 2024, so each has its year.
     setUp('/points', {
-      'GET /api/group/winners': winnersAnswer([
+      'GET /api/household/winners': winnersAnswer([
         { month: '2024-11', points: 320, winners: [mia] },
         { month: '2024-10', points: 280, winners: [alp, mia] },
         { month: '2024-08', points: 90, winners: [leo] },
@@ -720,7 +739,7 @@ describe('the past winners', () => {
       points: 100 - index,
       winners: [mia],
     }))
-    const { user } = setUp('/points', { 'GET /api/group/winners': winnersAnswer(months) })
+    const { user } = setUp('/points', { 'GET /api/household/winners': winnersAnswer(months) })
 
     await screen.findByText('100 pts')
     expect(winnerRows()).toHaveLength(3)
@@ -746,9 +765,11 @@ describe('Points for someone who is alone', () => {
   function setUpAlone(routes = {}) {
     return setUp('/points', {
       'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } },
-      'GET /api/group/points?period=month': onlyAlp,
-      'GET /api/group': {
-        body: { group: { ...alpInFlat.group, inviteCode: 'ABCD2345', members: [alpInFlat] } },
+      'GET /api/household/points?period=month': onlyAlp,
+      'GET /api/household': {
+        body: {
+          household: { ...alpInFlat.household, inviteCode: 'ABCD2345', members: [alpInFlat] },
+        },
       },
       ...routes,
     })
@@ -771,7 +792,7 @@ describe('Points for someone who is alone', () => {
   it('keeps the past winners when someone who left was one', async () => {
     const leo = { id: 9, username: 'Leo', isMember: false, color: null }
     setUpAlone({
-      'GET /api/group/winners': {
+      'GET /api/household/winners': {
         body: {
           timeZone: 'Europe/Oslo',
           months: [{ month: '2024-11', points: 32, winners: [leo] }],
@@ -804,7 +825,7 @@ describe('the period that was picked last', () => {
 
   it('is one pick for the Points page and the note on Chores, both ways', async () => {
     const { user } = setUp('/points', {
-      'GET /api/group/points?period=day': pointsAnswer('day', flatMembers),
+      'GET /api/household/points?period=day': pointsAnswer('day', flatMembers),
     })
     await screen.findByRole('list', { name: 'Points' })
 
@@ -823,7 +844,7 @@ describe('the period that was picked last', () => {
     const { routes, user } = setUp('/points')
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
     const from = new Date(Date.parse(today) - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-    routes[`GET /api/group/points?period=range&from=${from}&to=${today}`] = pointsAnswer(
+    routes[`GET /api/household/points?period=range&from=${from}&to=${today}`] = pointsAnswer(
       'range',
       flatMembers,
     )
@@ -840,7 +861,7 @@ describe('the period that was picked last', () => {
 
   it('keeps last month only while the app is open: then the pick before it is back', async () => {
     const { routes, user } = setUp('/points')
-    routes['GET /api/group/points?period=lastMonth'] = pointsAnswer('lastMonth', flatMembers)
+    routes['GET /api/household/points?period=lastMonth'] = pointsAnswer('lastMonth', flatMembers)
     await screen.findByRole('list', { name: 'Points' })
     await user.selectOptions(periodChoice(), 'This week')
     await user.selectOptions(periodChoice(), 'Last month')
@@ -914,14 +935,14 @@ describe('the points note on the Chores page', () => {
   const noPoints = pointsAnswer('month', [{ id: 1, username: 'Alp', role: 'member', points: 0 }])
 
   it('says so when nobody has points this month', async () => {
-    setUp('/', { 'GET /api/group/points?period=month': noPoints })
+    setUp('/', { 'GET /api/household/points?period=month': noPoints })
 
     expect(await findNote()).toHaveTextContent(/No points yet\.$/)
   })
 
   it('shows another period, and opens on it the next time', async () => {
     const { user } = setUp('/', {
-      'GET /api/group/points?period=week': pointsAnswer('week', [
+      'GET /api/household/points?period=week': pointsAnswer('week', [
         { id: 1, username: 'Alp', role: 'member', points: 3 },
       ]),
     })
@@ -943,7 +964,7 @@ describe('the points note on the Chores page', () => {
 
   it("offers the same periods from big to small, with no dates, and shows today's points", async () => {
     const { user } = setUp('/', {
-      'GET /api/group/points?period=day': pointsAnswer('day', [
+      'GET /api/household/points?period=day': pointsAnswer('day', [
         { id: 1, username: 'Alp', role: 'member', points: 4 },
         { id: 2, username: 'Mia', role: 'owner', points: 0 },
       ]),

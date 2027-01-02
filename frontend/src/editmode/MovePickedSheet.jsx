@@ -14,8 +14,8 @@ import { moveEdit, moveNote, namesOf } from './pickedEdits'
 import { useChoreSave } from './useChoreSave'
 import WhereField from './WhereField'
 
-// tasks: the picked chores. categories: from useFetch. onSend: see sendEdits in PickedChores.
-export default function MovePickedSheet({ tasks, categories, onSend, onClose }) {
+// chores: the picked chores. categories: from useFetch. onSend: see sendEdits in PickedChores.
+export default function MovePickedSheet({ chores, categories, onSend, onClose }) {
   const home = useHome()
   const showPoints = useShowsPoints()
   const isGone = useIsGone()
@@ -26,9 +26,9 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
     values,
     home,
   )
-  const isForMany = tasks.length > 1
+  const isForMany = chores.length > 1
   const mustPick = place === null || mustPickPlace
-  const note = showPoints && !mustPick && moveNote(tasks, values, home)
+  const note = showPoints && !mustPick && moveNote(chores, values, home)
   const categoryList = categories.data?.categories ?? null
 
   function changePlace(field, value) {
@@ -43,17 +43,17 @@ export default function MovePickedSheet({ tasks, categories, onSend, onClose }) 
     const send = ({ categoryId }) => {
       const picked = { ...place, categoryId: categoryId ?? '' }
       return onSend(
-        tasks.map((task) => moveEdit(task, picked, home)),
+        chores.map((chore) => moveEdit(chore, picked, home)),
         toText,
         isGone,
       )
     }
     const body = { categoryId: values.categoryId, roomScope: values.roomScope }
-    saveChore(body, send, `Could not move ${namesOf(tasks)}.`)
+    saveChore(body, send, `Could not move ${namesOf(chores)}.`)
   }
 
   return (
-    <Sheet title={`Move ${namesOf(tasks)}`} onClose={onClose}>
+    <Sheet title={`Move ${namesOf(chores)}`} onClose={onClose}>
       <CategoriesFailed categories={categories} />
       <Form
         check={() => (mustPick ? (isForMany ? PICK_PLACE_OF_MANY : PICK_PLACE) : null)}

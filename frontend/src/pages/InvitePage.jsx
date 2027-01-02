@@ -41,22 +41,24 @@ function Invite({ code, invite, household }) {
       return (
         <>
           <Text>{invite.stoppedHelp}</Text>
-          <WayBack isMain>{user.group.trialEndsAt ? 'Back to the trial' : 'Go to Chores'}</WayBack>
+          <WayBack isMain>
+            {user.household.trialEndsAt ? 'Back to the trial' : 'Go to Chores'}
+          </WayBack>
         </>
       )
     }
     if (invite.isMine) {
       return <WayBack isMain>Go to Chores</WayBack>
     }
-    if (user.group.trialEndsAt) {
+    if (user.household.trialEndsAt) {
       return <InTrial />
     }
     if (household.error) {
       return <LoadFailed error={household.error} onRetry={household.reload} />
     }
-    const { members } = household.data.group
+    const { members } = household.data.household
     if (mustHandOver(user, members)) {
-      return <MustHandOver name={user.group.name} />
+      return <MustHandOver name={user.household.name} />
     }
     return (
       <InAnotherHousehold
@@ -111,7 +113,7 @@ function InAnotherHousehold({ code, name, members, onRefused }) {
 
   return (
     <>
-      <Text>You are in {user.group.name} now. You can be in one household at a time.</Text>
+      <Text>You are in {user.household.name} now. You can be in one household at a time.</Text>
       <Text>
         {question} {oldHome}
       </Text>
@@ -124,7 +126,7 @@ function InAnotherHousehold({ code, name, members, onRefused }) {
         Leave and join
       </button>
       <ErrorMessage text={error?.text} className="mt-2" />
-      <WayBack>Stay in {user.group.name}</WayBack>
+      <WayBack>Stay in {user.household.name}</WayBack>
     </>
   )
 }

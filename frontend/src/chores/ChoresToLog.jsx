@@ -1,8 +1,8 @@
 // The chores to log on the Chores page, when there is one or more: what a search finds, or the chores of
 // the picked view with "Your usual" on top. For an admin, "Add a chore" stands at the end.
 
-import AddChore from '../admin/AddChore'
-import { placeOfRooms } from '../admin/chorePlaces'
+import AddChore from '../editmode/AddChore'
+import { placeOfRooms } from '../editmode/chorePlaces'
 import { FoldIcon } from '../components/icons'
 import { findChores, findPlaces, isPlaceName } from '../rooms/findPlaces'
 import { NO_PLACE } from '../rooms/places'
@@ -13,8 +13,8 @@ import FoundPlaces from './FoundPlaces'
 import { NoChoreMatches } from './NoChores'
 
 // The category that shows, for the add form, or null for none.
-function pickedCategory(tasks, view) {
-  return tasks.find((task) => task.category?.id === view)?.category ?? null
+function pickedCategory(chores, view) {
+  return chores.find((chore) => chore.category?.id === view)?.category ?? null
 }
 
 // Where a new chore starts: in the place that shows. A floor with more than one room does not say which,
@@ -30,13 +30,13 @@ function placeOfNewChore(view, home) {
   return placeOfRooms(rooms.length === 1 ? rooms : null)
 }
 
-// tasks: all chores of the household. members: its people, for who can add a chore. search: from
+// chores: all chores of the household. members: its people, for who can add a chore. search: from
 // useChoreSearch. view: which chores show (choreViews.js). canPick: false with one chore. usual: from
-// useUsualChores. user, newTaskId, onNewShown, onLogged, onListChanged, onFocusLost: see ChoreList. onAdded
+// useUsualChores. user, newChoreId, onNewShown, onLogged, onListChanged, onFocusLost: see ChoreList. onAdded
 // gets a new chore, and onMissingAdded one added from a search with no match. onOpenPlace gets the view of a
 // place that the search found.
 export default function ChoresToLog({
-  tasks,
+  chores,
   user,
   members,
   canEdit,
@@ -44,7 +44,7 @@ export default function ChoresToLog({
   view,
   canPick,
   usual,
-  newTaskId,
+  newChoreId,
   onNewShown,
   onLogged,
   onListChanged,
@@ -54,9 +54,9 @@ export default function ChoresToLog({
   onOpenPlace,
 }) {
   const home = useHome()
-  const { found, close } = findChores(tasks, search.filter, home)
+  const { found, close } = findChores(chores, search.filter, home)
   const hasClose = close.length > 0
-  const shownTasks = hasClose ? close : found
+  const shownChores = hasClose ? close : found
   // With one chore there is no pick of a room.
   const foundPlaces = canPick ? findPlaces(search.filter, home) : []
   const placeResults = foundPlaces.length > 0 && (
@@ -65,7 +65,7 @@ export default function ChoresToLog({
   const noMatch = (
     <NoChoreMatches
       name={search.filter}
-      tasks={tasks}
+      chores={chores}
       isPlace={isPlaceName(search.filter, home)}
       foundPlaces={foundPlaces.length > 0}
       hasClose={hasClose}
@@ -74,7 +74,7 @@ export default function ChoresToLog({
       onAdded={onMissingAdded}
     />
   )
-  if (shownTasks.length === 0) {
+  if (shownChores.length === 0) {
     return (
       <>
         {placeResults}
@@ -83,21 +83,21 @@ export default function ChoresToLog({
     )
   }
   // "Your usual" waits while a search shows: it would show the same chores twice.
-  const usualTasks = usual.ids.map((id) => tasks.find((task) => task.id === id))
+  const usualChores = usual.ids.map((id) => chores.find((chore) => chore.id === id))
   return (
     <>
       {placeResults}
       <ChoreList
-        tasks={shownTasks}
+        chores={shownChores}
         user={user}
         view={view}
-        usualTasks={search.filter ? [] : usualTasks}
+        usualChores={search.filter ? [] : usualChores}
         usualIsYours={usual.isYours}
         lastRooms={usual.lastRooms}
         onLogged={onLogged}
         onListChanged={onListChanged}
         onFocusLost={onFocusLost}
-        newTaskId={newTaskId}
+        newChoreId={newChoreId}
         onNewShown={onNewShown}
         isSearch={Boolean(search.filter)}
         isClose={hasClose}
@@ -106,8 +106,8 @@ export default function ChoresToLog({
       {hasClose && search.text && noMatch}
       {canEdit && !search.filter && view !== 'stale' && (
         <AddChore
-          tasks={tasks}
-          category={pickedCategory(tasks, view)}
+          chores={chores}
+          category={pickedCategory(chores, view)}
           place={placeOfNewChore(view, home)}
           onAdded={onAdded}
         />

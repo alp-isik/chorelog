@@ -45,11 +45,11 @@ export default function StartForm({ focusFirst, onCreated, onRefused }) {
     // change it in the settings.
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
     try {
-      const data = await apiRequest('/group', {
+      const data = await apiRequest('/household', {
         method: 'POST',
         body: { name: trimmedName, timeZone, starterChores, pets },
       })
-      onCreated({ name: data.group.name, inviteCode: data.group.inviteCode })
+      onCreated({ name: data.household.name, inviteCode: data.household.inviteCode })
     } catch (createError) {
       if (createError.status === 400) {
         await onRefused()

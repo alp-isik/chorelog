@@ -34,7 +34,7 @@ const TAP_PAUSE_MS = 1000
 // - lastLog: the log that Undo in the row takes back, or null. countdownKey: a new one starts its time again.
 // - error: why a log was refused, or an undo failed.
 export function useRowLog({
-  task,
+  chore,
   user,
   refs: { row, check, messages },
   isForRow,
@@ -48,7 +48,7 @@ export function useRowLog({
   const tellIfGone = useTellIfGone()
   const home = useHome()
   const [error, setError] = useActionError()
-  const notLogged = useNotLogged(user, task, { sheetOpen, onSaved: handleSavedBefore })
+  const notLogged = useNotLogged(user, chore, { sheetOpen, onSaved: handleSavedBefore })
   const isWaiting = notLogged !== null
   const sending = notLogged?.isOnItsWay === true
   const isSendingHere = sending && isForRow(notLogged.body.roomIds)
@@ -61,7 +61,7 @@ export function useRowLog({
   const changedAt = useRef(0)
   // The id of the log that was on its way for this row at the last draw, or null.
   const sentId = useRef(null)
-  const { keepRefusal, forgetRefusal } = useRowGoesAway(row, task, onFocusLost)
+  const { keepRefusal, forgetRefusal } = useRowGoesAway(row, chore, onFocusLost)
 
   useEffect(() => {
     if (sentId.current && !isWaiting && !isRefusedHere(sentId.current)) {
@@ -98,11 +98,11 @@ export function useRowLog({
     const isTryAgain = tryAgainHasFocus()
     clearError()
     try {
-      const answer = await sendLog(user, task, body)
+      const answer = await sendLog(user, chore, body)
       if (isTryAgain) {
         leaveTryAgain()
       }
-      showUndoFor(answer.completion)
+      showUndoFor(answer.log)
       onLogged(answer)
       return answer
     } catch (logError) {
@@ -118,7 +118,7 @@ export function useRowLog({
     if (logError.status === 404) {
       // Gone: the row goes away with the next list, so the reason is on top.
       closeSheet()
-      showProblem(`Could not log ${task.name}. ${logError.message}`)
+      showProblem(`Could not log ${chore.name}. ${logError.message}`)
       return
     }
     // With no answer, the row says "Not logged" and keeps "Try again".
@@ -129,12 +129,12 @@ export function useRowLog({
       // A log that waited stays, and says the reason itself.
       const isSaid = isOtherHome(logError) && isWaiting
       setError(isSaid ? null : actionError(logError))
-      keepRefusal(`Could not log ${task.name}. ${logError.message}`)
+      keepRefusal(`Could not log ${chore.name}. ${logError.message}`)
     }
     if (isOtherHome(logError)) {
       home.reload()
     }
-    tellIfGone(`Could not log ${task.name}.`, logError)
+    tellIfGone(`Could not log ${chore.name}.`, logError)
   }
 
   // The API has the log after all. "Try again" goes away now.
@@ -160,7 +160,7 @@ export function useRowLog({
       setError(actionError(undoError))
       // There is time again to read the error and try once more.
       restartCountdown()
-      tellIfGone(`Could not undo ${task.name}.`, undoError)
+      tellIfGone(`Could not undo ${chore.name}.`, undoError)
       return false
     }
     setUndoing(false)
@@ -183,11 +183,11 @@ export function useRowLog({
   async function changeLog(log, body) {
     setError(null)
     try {
-      const answer = await apiRequest(`/completions/${log.id}`, { method: 'PATCH', body })
-      keepLateDay(user, answer.completion.completedAt)
+      const answer = await apiRequest(`/logs/${log.id}`, { method: 'PATCH', body })
+      keepLateDay(user, answer.log.doneAt)
       restartCountdown()
-      showUndoFor(answer.completion)
-      onLogged({ ...answer, othersBefore: task.othersToday ?? [] })
+      showUndoFor(answer.log)
+      onLogged({ ...answer, othersBefore: chore.othersToday ?? [] })
       onListChanged()
       return answer
     } catch (changeError) {

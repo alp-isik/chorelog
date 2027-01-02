@@ -18,7 +18,7 @@ import { useWhere } from './useWhere'
 // its way. error: the API's answer to the last pick. onPick(option): the name for the log. myLogs,
 // othersLogs, undoing, onUndo, onListChanged: see LogSheet.
 export default function CorrectSheet({
-  task: chore,
+  chore,
   timeZone,
   log,
   kind: startKind,
@@ -34,12 +34,12 @@ export default function CorrectSheet({
   onClose,
 }) {
   const where = useWhere(chore, log, null)
-  const task = where.roomCount > 0 ? ofOneRoom(chore) : chore
+  const shownChore = where.roomCount > 0 ? ofOneRoom(chore) : chore
   // The amount and the day that the log had when the sheet opened.
   const [details] = useState(() => detailsOfLog(log, timeZone))
   const { quantity } = details
   const dayText = pickedDayText(details, timeZone)
-  const list = useNameList(task, {
+  const list = useNameList(shownChore, {
     // Also where everyone may add names: a new one comes with a log, and this sheet makes none.
     isFixed: true,
     startId: startKind.id,
@@ -64,14 +64,14 @@ export default function CorrectSheet({
       inert={editing}
       className="button-primary min-h-12 inert:opacity-40"
     >
-      {changing ? 'Changing…' : buttonText(task, buttonName, { dayText })}
+      {changing ? 'Changing…' : buttonText(shownChore, buttonName, { dayText })}
     </button>
   )
 
   return (
     <SheetWithNames
       chore={chore}
-      task={task}
+      shownChore={shownChore}
       timeZone={timeZone}
       list={list}
       quantity={quantity}
@@ -80,7 +80,13 @@ export default function CorrectSheet({
       isHeld={isHeld}
       error={error}
       line={
-        <PickLine task={task} list={list} where={where} quantity={quantity} dayText={dayText} />
+        <PickLine
+          chore={shownChore}
+          list={list}
+          where={where}
+          quantity={quantity}
+          dayText={dayText}
+        />
       }
       footer={button}
       onPick={pick}
@@ -90,7 +96,7 @@ export default function CorrectSheet({
       <div inert={editing} className="inert:opacity-40">
         {where.onlyRoomName && <p className="font-bold break-words">{where.onlyRoomName}</p>}
         <SheetLogs
-          task={task}
+          chore={shownChore}
           timeZone={timeZone}
           othersLogs={othersLogs}
           myLogs={myLogs}

@@ -7,8 +7,8 @@ import { DoneRooms, PartToday, Words } from './DoneWords'
 import { lastHere, lastLogOf, namesOfDay } from './lastHereLog'
 
 // onlyToday: says nothing of an earlier day. isOfToday(log): see ChoreRow.
-export default function LastHere({ task, rooms, onlyToday, user, isOfToday }) {
-  const last = lastHere(task, rooms, isOfToday)
+export default function LastHere({ chore, rooms, onlyToday, user, isOfToday }) {
+  const last = lastHere(chore, rooms, isOfToday)
   if (onlyToday && !last?.doneToday) {
     return null
   }
@@ -21,10 +21,10 @@ export default function LastHere({ task, rooms, onlyToday, user, isOfToday }) {
   }
   const { doneToday, lastDay, part, isEveryRoom } = last
   if (doneToday) {
-    return <DoneRooms task={task} logs={doneToday} user={user} spoken="done here today by" />
+    return <DoneRooms chore={chore} logs={doneToday} user={user} spoken="done here today by" />
   }
   if (part) {
-    return <PartToday task={task} part={part} />
+    return <PartToday chore={chore} part={part} />
   }
   if (!lastDay) {
     return <Words>{isEveryRoom ? 'Room by room' : 'Only some rooms'}</Words>
@@ -34,8 +34,8 @@ export default function LastHere({ task, rooms, onlyToday, user, isOfToday }) {
 
 // The same for a chore of a picked group that has no rooms: only for an earlier day, as DoneToday has the
 // one of today.
-export function LastInGroup({ task, user }) {
-  const last = lastLogOf(task)
+export function LastInGroup({ chore, user }) {
+  const last = lastLogOf(chore)
   return last ? (
     <LastDay logs={[last]} user={user} spoken="last done by" />
   ) : (
@@ -46,19 +46,19 @@ export function LastInGroup({ task, user }) {
 // Everybody who did it on the day of these logs. spoken: what a screen reader says before the names.
 function LastDay({ logs, user, spoken }) {
   const names = namesOfDay(logs, user)
-  const { timeZone } = user.group
-  const [{ completedAt }] = logs
+  const { timeZone } = user.household
+  const [{ doneAt }] = logs
   return (
     <span className="flex max-w-full min-w-0 items-center gap-1">
       <span className="sr-only">, {spoken}</span>{' '}
       {/* With its comma, which goes too when the names are cut: alone, it would stand far off. */}
       <span className="truncate">{names.join(', ')},</span>{' '}
       <span className={names.length > 1 ? '@max-[18rem]:sr-only' : ''}>
-        {daysAgoText(completedAt, timeZone)}
+        {daysAgoText(doneAt, timeZone)}
       </span>
       {names.length > 1 && (
         <span aria-hidden="true" className="hidden @max-[18rem]:inline">
-          {shortDayText(completedAt, timeZone)}
+          {shortDayText(doneAt, timeZone)}
         </span>
       )}
     </span>

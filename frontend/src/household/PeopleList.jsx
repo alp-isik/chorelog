@@ -14,7 +14,7 @@ import PersonMark from '../people/PersonMark'
 import { ACTIONS, actionsFor } from './memberActions'
 import PersonActions from './PersonActions'
 
-// members: [{ id, username, role, color }], everyone from /group. me: the user, who has their
+// members: [{ id, username, role, color }], everyone from /household. me: the user, who has their
 // own card above this list. offToday: the ids of who is off today. focusAfterChange: the heading that takes the focus after a change.
 export default function PeopleList({ members, me, offToday, focusAfterChange, onChanged }) {
   // The person who is open, or null.

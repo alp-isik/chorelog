@@ -14,7 +14,7 @@ export const ACTIONS = {
     done: (name) => `${name} is an admin now.`,
     failed: (name) => `Could not make ${name} an admin.`,
     request: (id) =>
-      apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'admin' } }),
+      apiRequest(`/household/members/${id}/role`, { method: 'PATCH', body: { role: 'admin' } }),
   },
   makeMember: {
     label: 'Make member',
@@ -23,7 +23,7 @@ export const ACTIONS = {
     done: (name) => `${name} is a member now.`,
     failed: (name) => `Could not make ${name} a member.`,
     request: (id) =>
-      apiRequest(`/group/members/${id}/role`, { method: 'PATCH', body: { role: 'member' } }),
+      apiRequest(`/household/members/${id}/role`, { method: 'PATCH', body: { role: 'member' } }),
   },
   makeOwner: {
     label: 'Make owner',
@@ -32,7 +32,7 @@ export const ACTIONS = {
       `Hand the household to ${name}? ${name} becomes the owner and you become an admin. Only ${name} can hand it back.`,
     done: (name) => `${name} is the owner now.`,
     failed: (name) => `Could not make ${name} the owner.`,
-    request: (id) => apiRequest(`/group/members/${id}/make-owner`, { method: 'POST' }),
+    request: (id) => apiRequest(`/household/members/${id}/make-owner`, { method: 'POST' }),
   },
   remove: {
     label: 'Remove',
@@ -42,7 +42,7 @@ export const ACTIONS = {
       `Remove ${name} from the household? Their logs stay${showPoints ? ', but they leave the points list' : ''}. The old invite link stops working.`,
     done: (name) => `Removed ${name} from the household.`,
     failed: (name) => `Could not remove ${name}.`,
-    request: (id) => apiRequest(`/group/members/${id}`, { method: 'DELETE' }),
+    request: (id) => apiRequest(`/household/members/${id}`, { method: 'DELETE' }),
   },
 }
 

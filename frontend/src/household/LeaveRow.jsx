@@ -15,7 +15,7 @@ import { logsStayText } from '../points/pointsShown'
 // would delete the household when the question did not say so.
 export default function LeaveRow({ members, onRefused }) {
   const { user, leaveHousehold } = useAuth()
-  const { name } = user.group
+  const { name } = user.household
   const { error, setError, save } = useSave()
   const { isOpen, open, close, openButton } = useOpenPart(() => setError(null))
 

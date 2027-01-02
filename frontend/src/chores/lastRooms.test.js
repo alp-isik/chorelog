@@ -9,10 +9,10 @@ const PARTNER = 2
 const VACUUM = 10
 const [kitchen, livingRoom, hallway, bathroom, bedroom, office] = houseWithFloors.rooms
 
-const log = (completedAt, rooms, more) => ({
-  task: { id: VACUUM },
+const log = (doneAt, rooms, more) => ({
+  chore: { id: VACUUM },
   user: { id: ME },
-  completedAt,
+  doneAt,
   rooms,
   isWholeHome: false,
   ...more,
@@ -57,7 +57,7 @@ describe('the rooms of the last day', () => {
   it('are none for who never logged it: not the rooms of somebody else, or of another chore', () => {
     const logs = [
       log('2026-12-08T10:00:00Z', [kitchen], { user: { id: PARTNER } }),
-      log('2026-12-08T10:00:00Z', [kitchen], { task: { id: 11 } }),
+      log('2026-12-08T10:00:00Z', [kitchen], { chore: { id: 11 } }),
     ]
     expect(lastDay(logs)).toBeNull()
     expect(lastDay([])).toBeNull()
@@ -71,7 +71,7 @@ describe('one tap in the home of now', () => {
     isKnown: true,
     rooms: houseWithFloors.rooms.filter((room) => !gone.includes(room)),
   })
-  const usual = (rooms, home = without(), task = vacuum) => ids(roomsOfUsual(task, rooms, home))
+  const usual = (rooms, home = without(), chore = vacuum) => ids(roomsOfUsual(chore, rooms, home))
 
   it('is for the same rooms, without one that is gone', () => {
     expect(usual([kitchen, bedroom])).toEqual([1, 5])

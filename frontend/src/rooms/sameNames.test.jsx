@@ -17,7 +17,7 @@ const NAMES = [
   'Fold the laundry',
 ]
 
-const chore = (id, name, fields) => ({
+const makeChore = (id, name, fields) => ({
   id,
   name,
   basePoints: 3,
@@ -37,20 +37,22 @@ const chore = (id, name, fields) => ({
 })
 const sheets = { roomScope: 'room', sharesName: true }
 const chores = [
-  chore(10, 'Change the bed sheets', { ...sheets, roomId: 2 }),
-  chore(11, 'Change the bed sheets', { ...sheets, roomId: 5 }),
-  chore(12, 'Fold the laundry', {}),
+  makeChore(10, 'Change the bed sheets', { ...sheets, roomId: 2 }),
+  makeChore(11, 'Change the bed sheets', { ...sheets, roomId: 5 }),
+  makeChore(12, 'Fold the laundry', {}),
 ]
 const period = { period: 'all', since: null, until: null, timeZone: 'Europe/Oslo', previous: null }
-const counted = chores.map((task) => ({ ...task, times: 1, people: [{ id: 1, times: 1 }] }))
+const counted = chores.map((chore) => ({ ...chore, times: 1, people: [{ id: 1, times: 1 }] }))
 
 function open(path, routes = {}) {
   markLogin()
   mockApi({
     'GET /api/auth/me': { body: { user: { ...alpInFlat, role: 'owner' } } },
-    'GET /api/group': { body: { group: { ...alpInFlat.group, inviteCode: null, members: [alp] } } },
+    'GET /api/household': {
+      body: { household: { ...alpInFlat.household, inviteCode: null, members: [alp] } },
+    },
     'GET /api/rooms': { body: houseWithFloors },
-    'GET /api/tasks': { body: { tasks: chores } },
+    'GET /api/chores': { body: { chores: chores } },
     ...routes,
   })
   renderApp(path)
@@ -75,8 +77,8 @@ describe('two chores with one name', () => {
   it('say it in the top chores of a person', async () => {
     const people = [{ ...alp, points: 9, daysOff: 0 }]
     const user = open('/points?period=all', {
-      'GET /api/group/points?period=all': { body: { ...period, members: people } },
-      'GET /api/group/members/1/top-chores?period=all': {
+      'GET /api/household/points?period=all': { body: { ...period, members: people } },
+      'GET /api/household/members/1/top-chores?period=all': {
         body: { ...period, chores: counted.map((one) => ({ ...one, points: 3 })) },
       },
     })
@@ -87,23 +89,23 @@ describe('two chores with one name', () => {
   })
 
   it('say it in the logs of History', async () => {
-    const logs = chores.map((task, index) => ({
+    const logs = chores.map((chore, index) => ({
       id: 50 + index,
-      task,
+      chore,
       option: null,
       quantity: 1,
-      comment: null,
+      note: null,
       user: alp,
       pointsEarned: 3,
       basePoints: 3,
       rooms: houseWithFloors.rooms
-        .filter(({ id }) => id === task.roomId)
+        .filter(({ id }) => id === chore.roomId)
         .map(({ id, name }) => ({ id, name, floorName: id === 2 ? 'Downstairs' : 'Upstairs' })),
-      completedAt: longAgo,
+      doneAt: longAgo,
       createdAt: longAgo,
     }))
     open('/history?chart=all', {
-      'GET /api/completions/page': { body: { completions: logs, next: null } },
+      'GET /api/logs/page': { body: { logs: logs, next: null } },
       'GET /api/stats/chart?period=all': { body: emptyChart({ period: 'all' }) },
     })
     for (const name of NAMES) {

@@ -11,7 +11,7 @@ const chores = [...STARTER_CHORES, ...petChoreList(PETS)].flatMap(
 
 function namesFor(search, items = chores) {
   const { found, close } = searchItems(items, textOfChore, search)
-  const names = (tasks) => tasks.map(({ name }) => name)
+  const names = (items) => items.map(({ name }) => name)
   return { found: names(found), close: names(close) }
 }
 
@@ -83,7 +83,7 @@ describe('one word finds what has it, and no more', () => {
   it.each(['wal', 'bin', 'trash', 'wash', 'toilet', 'clean', 'laundry', 'ing', 'the', 'k'])(
     '"%s"',
     (search) => {
-      const names = chores.filter((task) => holds(task, search)).map(({ name }) => name)
+      const names = chores.filter((chore) => holds(chore, search)).map(({ name }) => name)
       expect(namesFor(search).found).toEqual(names)
     },
   )

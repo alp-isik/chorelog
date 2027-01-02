@@ -42,15 +42,15 @@ function logsPath(person, { from, to }) {
     ...(person && { userId: person }),
     ...(from && { from, to }),
   })
-  return query.size > 0 ? `/completions/page?${query}` : '/completions/page'
+  return query.size > 0 ? `/logs/page?${query}` : '/logs/page'
 }
 
 export default function HistoryPage() {
   const { user } = useAuth()
-  const todayKey = today(user.group.timeZone)
+  const todayKey = today(user.household.timeZone)
   const heading = usePageTitle('History')
   const household = useHousehold()
-  const members = household.data?.group.members
+  const members = household.data?.household.members
   const [person, pickPerson] = usePerson(members)
   const period = useChartPeriod(todayKey)
   const chart = useFetch(chartPath(period))
@@ -80,7 +80,7 @@ export default function HistoryPage() {
   const back = `/history${listSearch(person, period.asked)}`
 
   function isInChartPeriod(log) {
-    const day = dayKey(new Date(log.completedAt), user.group.timeZone)
+    const day = dayKey(new Date(log.doneAt), user.household.timeZone)
     return period.kind === 'all' || (day >= period.from && day <= period.to)
   }
 

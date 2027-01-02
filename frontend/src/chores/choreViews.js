@@ -25,8 +25,8 @@ export function isFilter(view) {
 // each floor, then what belongs to no room. name: the word over the part, or null in a home with one
 // floor. id: the view of the whole part, when it has a word. places: [{ id, name, fullName }]. fullName:
 // for a screen reader, the room with its floor. more: editPlaces in edit mode.
-export function placeParts(tasks, home, more = []) {
-  const { whole, others } = choresByFloor(tasks, home)
+export function placeParts(chores, home, more = []) {
+  const { whole, others } = choresByFloor(chores, home)
   // One category, in a home without rooms, is the same as All.
   const headings = home.rooms.length === 0 && others.length === 1 ? [] : [...whole, ...others]
   const rest = [...headings.map(({ id, name }) => ({ id, name })), STALE, ...more]
@@ -77,16 +77,16 @@ export function isWholePart(view, parts) {
 }
 
 // Is this chore in the list now? A new one that is not needs another view.
-export function isInView(task, view, home) {
+export function isInView(chore, view, home) {
   const place = pickedPlace(view, home)
   if (place) {
-    return isInPlace(task, place)
+    return isInPlace(chore, place)
   }
-  const { whole, floors, others } = choresByFloor([task], home)
+  const { whole, floors, others } = choresByFloor([chore], home)
   const isOnFloor = floors
     .filter((floor) => floorView(floor) === view)
-    .some(({ rooms }) => rooms.some(({ chores }) => chores.length > 0))
+    .some(({ rooms }) => rooms.some(({ choreRows }) => choreRows.length > 0))
   // A chore of the whole home has only small rows on a floor: it shows under All.
   const isInRest = view === REST && whole.length + others.length > 0
-  return isOnFloor || isInRest || groupsOfHome([task], home).some(({ id }) => id === view)
+  return isOnFloor || isInRest || groupsOfHome([chore], home).some(({ id }) => id === view)
 }

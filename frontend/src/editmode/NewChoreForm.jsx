@@ -52,9 +52,9 @@ function rowsOfIdea(idea) {
 }
 
 // What the form starts with: name ('' for none), category ({ id, name } or null), and place: its room, or
-// nothing (chorePlaces.js). categories: null while they are not here. tasks: the chores that are there.
+// nothing (chorePlaces.js). categories: null while they are not here. chores: the chores that are there.
 // onAdded gets the new chore, and its heading when that is another one than where the form started.
-export default function NewChoreForm({ categories, category, place, name, tasks, onAdded }) {
+export default function NewChoreForm({ categories, category, place, name, chores, onAdded }) {
   const showPoints = useShowsPoints()
   const [startValues] = useState({
     ...emptyChoreValues,
@@ -73,7 +73,7 @@ export default function NewChoreForm({ categories, category, place, name, tasks,
   const [pickedName, setPickedName] = useState(null)
   // What the form had before an idea was picked: a second tap brings it back.
   const [beforePick, setBeforePick] = useState(null)
-  const archived = useFetch('/tasks/archived', { refreshOnReturn: false })
+  const archived = useFetch('/chores/archived', { refreshOnReturn: false })
   const [hasOptions, setHasOptions] = useState(false)
   const [wantsKinds, setWantsKinds] = useState(true)
   const [options, setOptions] = useState(() => rowsOfIdea(null))
@@ -160,8 +160,8 @@ export default function NewChoreForm({ categories, category, place, name, tasks,
   }
 
   async function sendNew(body) {
-    const { task } = await postOnce('/tasks', body)
-    onAdded(task, newHeadingOf(startValues, values, categories ?? [], home))
+    const { chore } = await postOnce('/chores', body)
+    onAdded(chore, newHeadingOf(startValues, values, categories ?? [], home))
   }
 
   function handleSubmit() {
@@ -169,11 +169,11 @@ export default function NewChoreForm({ categories, category, place, name, tasks,
     saveChore(body, sendNew, `Could not add ${body.name}.`)
   }
 
-  const takenNames = [...tasks, ...(archived.data?.tasks ?? [])].map((task) => task.name)
+  const takenNames = [...chores, ...(archived.data?.chores ?? [])].map((chore) => chore.name)
   // A search gave the name already: then there are no ideas.
   const ideas =
     startValues.name === '' ? ideasFor(namelessValues, categories, home, takenNames) : []
-  const nameNote = sameNameText(values.name, tasks, home)
+  const nameNote = sameNameText(values.name, chores, home)
 
   return (
     <Form

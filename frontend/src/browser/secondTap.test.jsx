@@ -25,7 +25,7 @@ function makeChore(id, name, more) {
     basePoints: 2,
     priority: 'low',
     hasOptions: false,
-    requiresComment: false,
+    requiresNote: false,
     membersAddOptions: false,
     category: null,
     options: [],
@@ -43,22 +43,22 @@ const gym = makeChore(11, 'Gym', {
   ],
 })
 
-function logOf(task, id) {
+function logOf(chore, id) {
   const now = new Date().toISOString()
   return {
     id,
-    task: { id: task.id, name: task.name },
+    chore: { id: chore.id, name: chore.name },
     option: null,
     quantity: 1,
-    comment: null,
+    note: null,
     user: { id: 1, username: 'Alp' },
     pointsEarned: 2,
-    completedAt: now,
+    doneAt: now,
     createdAt: now,
   }
 }
 
-const logged = (task, id = 99) => ({ status: 201, body: { completion: logOf(task, id) } })
+const logged = (chore, id = 99) => ({ status: 201, body: { log: logOf(chore, id) } })
 
 let stop
 let now
@@ -75,12 +75,12 @@ function setUp({ user = alpInFlat, path = '/', routes: extra = {} } = {}) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/tasks': { body: { tasks: [dishes, gym, vacuum] } },
-    'GET /api/tasks/archived': { body: { tasks: [dishes, vacuum] } },
+    'GET /api/chores': { body: { chores: [dishes, gym, vacuum] } },
+    'GET /api/chores/archived': { body: { chores: [dishes, vacuum] } },
     'GET /api/categories': { body: { categories: [] } },
-    'POST /api/tasks/10/complete': logged(dishes),
-    'POST /api/tasks/11/complete': logged(gym),
-    'POST /api/tasks/12/complete': logged(vacuum),
+    'POST /api/chores/10/logs': logged(dishes),
+    'POST /api/chores/11/logs': logged(gym),
+    'POST /api/chores/12/logs': logged(vacuum),
     ...extra,
   }
   const fetchMock = mockApi(routes)
@@ -104,7 +104,7 @@ describe('a sheet', () => {
     tapAt(within(screen.getByRole('dialog')).getByRole('button', { name: /Push/ }), 302, 498)
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toHaveLength(0)
   })
 
   it('a double tap on an option logs it once, and nothing on the page behind it', async () => {
@@ -117,8 +117,8 @@ describe('a sheet', () => {
     now += 200
     tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 200, 600)
 
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(0)
   })
 
   it('a quick tap at another place counts at once after a sheet opens or closes', async () => {
@@ -131,9 +131,9 @@ describe('a sheet', () => {
     now += 100
     tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 300, 200)
 
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toHaveLength(1)
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(1),
     )
   })
 
@@ -158,7 +158,7 @@ describe('a sheet', () => {
     let answer
     const { fetchMock } = setUp({
       routes: {
-        'POST /api/tasks/11/complete': () => new Promise((resolve) => (answer = resolve)),
+        'POST /api/chores/11/logs': () => new Promise((resolve) => (answer = resolve)),
       },
     })
     tapAt(await button('Log Gym'), 300, 300)
@@ -170,29 +170,29 @@ describe('a sheet', () => {
     now += 300
     tapAt(screen.getByRole('button', { name: 'Log Vacuum' }), 200, 600)
 
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(0)
   })
 })
 
 describe('Undo after a log', () => {
   it('a double tap on the check never hits Undo, and an aimed tap on Undo counts at once', async () => {
     const { routes, fetchMock } = setUp()
-    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/99'] = { body: { message: 'Log deleted.' } }
 
     // Undo stands at the left of the check: their edges, and then the middle of Undo.
     tapAt(await button('Log Dishes'), 348, 300)
     const undo = await button('Undo Dishes')
     tapAt(undo, 325, 300)
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/logs/99')).toHaveLength(0)
 
     tapAt(undo, 296, 300)
     expect(await findMessage('status', 'Removed Dishes')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/99')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/logs/99')).toHaveLength(1)
   })
 
   it('a double tap on Undo does not open the form of "⋯"', async () => {
     const { routes } = setUp()
-    routes['DELETE /api/completions/99'] = { body: { message: 'Completion deleted.' } }
+    routes['DELETE /api/logs/99'] = { body: { message: 'Log deleted.' } }
 
     tapAt(await button('Log Dishes'), 348, 300)
     tapAt(await button('Undo Dishes'), 296, 300)
@@ -207,10 +207,10 @@ describe('Undo after a log', () => {
       path: '/history?chart=all',
       routes: {
         'GET /api/stats/chart?period=all': { body: emptyChart({ period: 'all' }) },
-        'GET /api/completions/page': { body: { completions: logs, next: null } },
-        'GET /api/group': { body: { group: { ...alpInFlat.group, members: [] } } },
-        'DELETE /api/completions/1': { body: { message: 'Completion deleted.' } },
-        'DELETE /api/completions/2': { body: { message: 'Completion deleted.' } },
+        'GET /api/logs/page': { body: { logs: logs, next: null } },
+        'GET /api/household': { body: { household: { ...alpInFlat.household, members: [] } } },
+        'DELETE /api/logs/1': { body: { message: 'Log deleted.' } },
+        'DELETE /api/logs/2': { body: { message: 'Log deleted.' } },
       },
     })
 
@@ -220,17 +220,17 @@ describe('Undo after a log', () => {
     // The question has its own Remove at the same place: a double tap only opens it.
     tapAt(screen.getByRole('button', { name: 'Remove' }), 180, 400)
     expect(screen.getByText(/^Remove your/)).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/logs/2')).toHaveLength(0)
 
     tapAt(screen.getByRole('button', { name: 'Remove' }), 80, 400)
     await findMessage('status', 'Removed Dishes')
     // The next log moved up under the finger.
     tapAt(screen.getByRole('button', { name: /^Change/ }), 80, 400)
 
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/2')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/logs/2')).toHaveLength(1)
     expect(screen.queryByText('Which day was it?')).not.toBeInTheDocument()
     expect(screen.queryByText(/^Remove your/)).not.toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'DELETE', '/api/completions/1')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'DELETE', '/api/logs/1')).toHaveLength(0)
   })
 })
 
@@ -239,18 +239,18 @@ describe('a list whose rows move up', () => {
   function setUpEditing() {
     const { routes, fetchMock } = setUp({ user: admin })
     const archive = () => {
-      routes['GET /api/tasks'] = { body: { tasks: [vacuum] } }
-      return { body: { task: dishes } }
+      routes['GET /api/chores'] = { body: { chores: [vacuum] } }
+      return { body: { chore: dishes } }
     }
     const bringBack = () => {
-      routes['GET /api/tasks/archived'] = { body: { tasks: [vacuum] } }
-      return { body: { task: dishes } }
+      routes['GET /api/chores/archived'] = { body: { chores: [vacuum] } }
+      return { body: { chore: dishes } }
     }
-    routes['GET /api/tasks'] = { body: { tasks: [dishes, vacuum] } }
-    routes['PATCH /api/tasks/10/archive'] = archive
-    routes['PATCH /api/tasks/12/archive'] = { body: { task: vacuum } }
-    routes['PATCH /api/tasks/10/reactivate'] = bringBack
-    routes['PATCH /api/tasks/12/reactivate'] = { body: { task: vacuum } }
+    routes['GET /api/chores'] = { body: { chores: [dishes, vacuum] } }
+    routes['PATCH /api/chores/10/archive'] = archive
+    routes['PATCH /api/chores/12/archive'] = { body: { chore: vacuum } }
+    routes['PATCH /api/chores/10/reactivate'] = bringBack
+    routes['PATCH /api/chores/12/reactivate'] = { body: { chore: vacuum } }
     return fetchMock
   }
 
@@ -262,8 +262,8 @@ describe('a list whose rows move up', () => {
     // The chore stays in its place, with another button under the finger.
     tapAt(await button('Bring back Dishes'), 350, 300)
 
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/archive')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/reactivate')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/archive')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/reactivate')).toHaveLength(0)
   })
 
   it('a double tap on "Bring back" takes one chore', async () => {
@@ -276,8 +276,8 @@ describe('a list whose rows move up', () => {
     await waitFor(() => expect(bringBack).not.toBeInTheDocument())
     tapAt(screen.getByRole('button', { name: 'Bring back Vacuum' }), 300, 300)
 
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10/reactivate')).toHaveLength(1)
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12/reactivate')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10/reactivate')).toHaveLength(1)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/12/reactivate')).toHaveLength(0)
   })
 })
 
@@ -321,7 +321,7 @@ describe('a page that scrolls under the finger', () => {
     fireEvent.click(next, { clientX: 300, clientY: 300, detail: 1 })
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(1),
     )
   })
 })
@@ -339,7 +339,7 @@ describe('a fast tap with an aim', () => {
     fireEvent.click(next, { clientX: 300, clientY: 340, detail: 1 })
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(1),
     )
   })
 
@@ -359,7 +359,7 @@ describe('a fast tap with an aim', () => {
     fireEvent.click(next, { clientX: 300, clientY: 340, detail: 1 })
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(1),
     )
   })
 
@@ -377,7 +377,7 @@ describe('a fast tap with an aim', () => {
     fireEvent.click(behind, { clientX: 300, clientY: 312, detail: 1 })
 
     await screen.findByRole('button', { name: /Undo/ })
-    expect(sentBodies(fetchMock, 'POST', '/api/tasks/12/complete')).toHaveLength(0)
+    expect(sentBodies(fetchMock, 'POST', '/api/chores/12/logs')).toHaveLength(0)
   })
 
   it('on a name counts 0.4 seconds after the sheet opened under it', async () => {
@@ -388,7 +388,7 @@ describe('a fast tap with an aim', () => {
     tapAt(within(screen.getByRole('dialog')).getByRole('button', { name: /Push/ }), 302, 498)
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'POST', '/api/tasks/11/complete')).toHaveLength(1),
+      expect(sentBodies(fetchMock, 'POST', '/api/chores/11/logs')).toHaveLength(1),
     )
   })
 })

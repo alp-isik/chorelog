@@ -7,10 +7,10 @@ import { roomsForChore, roomsOnFloor, sameRooms } from '../rooms/roomsOfChore'
 import { dayInText, dayKey, forDay, hasRealTime, makeTimeFormat, today } from '../time/time'
 
 // "Gym: Push" for a log with an option, "Vacuum: Whole home" for one in rooms, else the chore's name.
-export function loggedName(completion, home) {
-  const place = placeOfLog(completion, completion.task, home)
-  const details = [completion.option?.label, place].filter(Boolean)
-  return [completion.task.name, details.join(', ')].filter(Boolean).join(': ')
+export function loggedName(log, home) {
+  const place = placeOfLog(log, log.chore, home)
+  const details = [log.option?.label, place].filter(Boolean)
+  return [log.chore.name, details.join(', ')].filter(Boolean).join(': ')
 }
 
 // "Maya", "Maya and Jonas" or "Maya and 2 others". people: [{ id, username }], as everywhere here.
@@ -24,14 +24,14 @@ function namesText(people) {
 
 // The other logs of the chore on the day of this one: "Maya did it too, at 18:20.", "Maya and
 // Jonas did it yesterday too.", or "You already did it at 18:20." with no people.
-function sameDayText({ people, completedAt }, timeZone) {
-  const doneAt = new Date(completedAt)
-  const day = dayInText(dayKey(doneAt, timeZone), timeZone)
+function sameDayText({ people, doneAt }, timeZone) {
+  const doneDate = new Date(doneAt)
+  const day = dayInText(dayKey(doneDate, timeZone), timeZone)
   const isNamedDay = day === 'today' || day === 'yesterday'
   const dayWords = isNamedDay ? day : 'that day'
   const time =
-    day === 'today' && hasRealTime(doneAt, timeZone)
-      ? makeTimeFormat(undefined, timeZone).format(doneAt)
+    day === 'today' && hasRealTime(doneDate, timeZone)
+      ? makeTimeFormat(undefined, timeZone).format(doneDate)
       : null
   if (people.length === 0) {
     return `You already did it ${time ? `at ${time}` : dayWords}.`
@@ -60,9 +60,9 @@ function roomsInSentence(rooms, home) {
 // The same for a log in rooms: only the others who did one of its rooms, and which one. "Maya did it
 // too" is only for who did all of them. '' when nobody did, or when the app does not know it:
 // sameDay does not say the rooms, but the list of chores had the logs of today. othersBefore: those.
-function othersInRoomsText({ rooms, completedAt }, people, othersBefore, home, timeZone) {
-  const isOfToday = (log) => dayKey(new Date(log.completedAt), timeZone) === today(timeZone)
-  if (!isOfToday({ completedAt })) {
+function othersInRoomsText({ rooms, doneAt }, people, othersBefore, home, timeZone) {
+  const isOfToday = (log) => dayKey(new Date(log.doneAt), timeZone) === today(timeZone)
+  if (!isOfToday({ doneAt })) {
     return ''
   }
   // By the id of a person: two can have the same name.
@@ -95,30 +95,29 @@ function othersInRoomsText({ rooms, completedAt }, people, othersBefore, home, t
   if (didAll) {
     const isOneLog = logs[0].shared.length === rooms.length
     return isOneLog
-      ? sameDayText({ people: others, completedAt: logs[0].log.completedAt }, timeZone)
+      ? sameDayText({ people: others, doneAt: logs[0].log.doneAt }, timeZone)
       : `${person.username} did it today too.`
   }
-  const doneAt = new Date(logs[0].log.completedAt)
+  const doneDate = new Date(logs[0].log.doneAt)
   const when =
-    logs.length === 1 && hasRealTime(doneAt, timeZone)
-      ? `at ${makeTimeFormat(undefined, timeZone).format(doneAt)}`
+    logs.length === 1 && hasRealTime(doneDate, timeZone)
+      ? `at ${makeTimeFormat(undefined, timeZone).format(doneDate)}`
       : 'today'
   return `${person.username} did ${roomsInSentence(roomsOf(person), home)} ${when}.`
 }
 
 // Who else did the chore that day, or ''.
-function othersText({ completion, sameDay, othersBefore = [] }, home, timeZone) {
+function othersText({ log, sameDay, othersBefore = [] }, home, timeZone) {
   if (sameDay.people.length === 0) {
     return ''
   }
   // Every log of a chore with one room is in that room.
-  const hasRooms = completion.rooms?.length > 0
-  const hasOneRoom =
-    completion.task.roomScope !== 'home' && roomsForChore(completion.task, home).length === 1
+  const hasRooms = log.rooms?.length > 0
+  const hasOneRoom = log.chore.roomScope !== 'home' && roomsForChore(log.chore, home).length === 1
   if (!hasRooms || hasOneRoom) {
     return sameDayText(sameDay, timeZone)
   }
-  return othersInRoomsText(completion, sameDay.people, othersBefore, home, timeZone)
+  return othersInRoomsText(log, sameDay.people, othersBefore, home, timeZone)
 }
 
 // Who did the chore before on that day, or ''. You and somebody else: "You already did it at 17:38,
@@ -132,7 +131,7 @@ function alsoDoneText(answer, home, timeZone) {
   if (!sameDay.myLastAt) {
     return others
   }
-  const mine = sameDayText({ people: [], completedAt: sameDay.myLastAt }, timeZone)
+  const mine = sameDayText({ people: [], doneAt: sameDay.myLastAt }, timeZone)
   if (!others) {
     return mine
   }
@@ -141,27 +140,27 @@ function alsoDoneText(answer, home, timeZone) {
 }
 
 // "+6 pts", or null for a log worth no points, and in a household that hides them.
-function earnedText(completion, user) {
-  return showsPoints(user) ? earnedLabel(completion.pointsEarned) : null
+function earnedText(log, user) {
+  return showsPoints(user) ? earnedLabel(log.pointsEarned) : null
 }
 
-// completion and sameDay: the API's answer to a log. othersBefore: the logs of today by the others,
+// log and sameDay: the API's answer to a log. othersBefore: the logs of today by the others,
 // as the list of chores has them, the newest first. isOlderTry: not what the person sent now,
 // but the try before it (chores/sendLog.js). isNewKind: a log of today got another kind of dinner, and
 // nothing was added. user: the person who logged it.
 // home: see useHome.
 export function loggedText(answer, user, home) {
-  const { completion, isOlderTry, isNewKind } = answer
+  const { log, isOlderTry, isNewKind } = answer
   if (isNewKind) {
-    return `Changed dinner to ${completion.option.label}.`
+    return `Changed dinner to ${log.option.label}.`
   }
-  const { timeZone } = user.group
-  const day = dayKey(new Date(completion.completedAt), timeZone)
-  const name = `${loggedName(completion, home)}${forDay(day, timeZone)}`
+  const { timeZone } = user.household
+  const day = dayKey(new Date(log.doneAt), timeZone)
+  const name = `${loggedName(log, home)}${forDay(day, timeZone)}`
   if (isOlderTry) {
-    return `Your first try was logged after all: ${completion.quantity}× ${name}. Not right? Take it back and log it again.`
+    return `Your first try was logged after all: ${log.quantity}× ${name}. Not right? Take it back and log it again.`
   }
-  const earned = earnedText(completion, user)
+  const earned = earnedText(log, user)
   const logged = earned ? `Logged ${name}, ${earned}` : `Logged ${name}`
   const alsoDone = alsoDoneText(answer, home, timeZone)
   if (!alsoDone) {
@@ -171,12 +170,12 @@ export function loggedText(answer, user, home) {
 }
 
 // "Removed Dishes, -6 pts", after Undo and after Remove.
-export function removedText(completion, user, home) {
-  const earned = earnedText(completion, user)
+export function removedText(log, user, home) {
+  const earned = earnedText(log, user)
   if (!earned) {
-    return `Removed ${loggedName(completion, home)}.`
+    return `Removed ${loggedName(log, home)}.`
   }
-  return `Removed ${loggedName(completion, home)}, ${earned.replace('+', '-')}`
+  return `Removed ${loggedName(log, home)}, ${earned.replace('+', '-')}`
 }
 
 function sumOfPoints(logs, user) {
@@ -236,6 +235,6 @@ export function removedPickedText(logs, user, home) {
 
 // "Moved Dishes to yesterday." log: with its new day.
 export function movedText(log, home, timeZone) {
-  const day = dayInText(dayKey(new Date(log.completedAt), timeZone), timeZone)
+  const day = dayInText(dayKey(new Date(log.doneAt), timeZone), timeZone)
   return `Moved ${loggedName(log, home)} to ${day}.`
 }

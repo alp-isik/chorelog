@@ -29,9 +29,9 @@ const refusedHere = new Set()
 // body: what the person logs, {} for 1, now. Returns the API's answer. While another log of the
 // chore waits, this is the second try of that one: isOlderTry in the answer says that the API
 // has it as it was before a change. othersBefore: see loggedText. Throws what apiRequest throws.
-export async function sendLog(user, task, body) {
-  const { timeZone } = user.group
-  const before = findWaiting(user.id, task.id)
+export async function sendLog(user, chore, body) {
+  const { timeZone } = user.household
+  const before = findWaiting(user.id, chore.id)
   const log = {
     requestId: before?.requestId ?? newRequestId(),
     body,
@@ -40,25 +40,25 @@ export async function sendLog(user, task, body) {
     reason: before?.reason ?? null,
   }
 
-  keepWaiting(user.id, task.id, log)
+  keepWaiting(user.id, chore.id, log)
   sendingHere.add(log.requestId)
   try {
-    const answer = await postLog(task, log)
+    const answer = await postLog(chore, log)
     // undefined: it is saved, so the phone forgets it.
-    changeWaiting(user.id, task.id, log.requestId, undefined)
-    keepLateDay(user, answer.completion.completedAt)
-    const isOlderTry = before !== null && !isSavedAs(log, answer.completion, timeZone)
+    changeWaiting(user.id, chore.id, log.requestId, undefined)
+    keepLateDay(user, answer.log.doneAt)
+    const isOlderTry = before !== null && !isSavedAs(log, answer.log, timeZone)
     return {
       ...answer,
       isOlderTry,
-      othersBefore: task.othersToday ?? [],
+      othersBefore: chore.othersToday ?? [],
     }
   } catch (error) {
     const stillWaiting = waitingAfter(error, log, before)
     if (!stillWaiting) {
       refusedHere.add(log.requestId)
     }
-    changeWaiting(user.id, task.id, log.requestId, stillWaiting)
+    changeWaiting(user.id, chore.id, log.requestId, stillWaiting)
     throw error
   } finally {
     sendingHere.delete(log.requestId)
@@ -78,17 +78,17 @@ function firstTapOf(before, body, timeZone) {
 
 // The API's answer to this try. Throws what apiRequest throws, but not when only the answer
 // got lost.
-async function postLog(task, { requestId, body, tappedAt, sentAt }) {
+async function postLog(chore, { requestId, body, tappedAt, sentAt }) {
   // Not the time of the tap: the clock of the phone can be wrong.
   const secondsAgo = Math.round((sentAt - tappedAt) / 1000)
-  const isLate = secondsAgo > 0 && !body.completedAt
+  const isLate = secondsAgo > 0 && !body.doneAt
   try {
-    return await apiRequest(`/tasks/${task.id}/complete`, {
+    return await apiRequest(`/chores/${chore.id}/logs`, {
       method: 'POST',
       body: { ...body, ...(isLate && { secondsAgo }), requestId },
     })
   } catch (error) {
-    const answer = isNoAnswer(error) ? await findSaved(task.id, requestId) : null
+    const answer = isNoAnswer(error) ? await findSaved(chore.id, requestId) : null
     if (!answer) {
       throw error
     }
@@ -124,43 +124,43 @@ const asking = new Map()
 // The API's answer to the log with this id, or null: it is not saved, or the API can't be asked.
 // A chore of the whole home has a row in each room, and all of them ask at the same moment: that is
 // one request.
-export function findSaved(taskId, requestId) {
+export function findSaved(choreId, requestId) {
   if (!asking.has(requestId)) {
     asking.set(
       requestId,
-      askForSaved(taskId, requestId).finally(() => asking.delete(requestId)),
+      askForSaved(choreId, requestId).finally(() => asking.delete(requestId)),
     )
   }
   return asking.get(requestId)
 }
 
-async function askForSaved(taskId, requestId) {
+async function askForSaved(choreId, requestId) {
   try {
-    const answer = await apiRequest(`/tasks/${taskId}/complete/${requestId}`, {
+    const answer = await apiRequest(`/chores/${choreId}/logs/sent/${requestId}`, {
       timeLimit: ASK_LIMIT_MS,
     })
-    return answer.completion ? answer : null
+    return answer.log ? answer : null
   } catch {
     return null
   }
 }
 
 // False for the first try when the person changed something after it.
-export function isSavedAs(log, completion, timeZone) {
-  const { quantity, selectedOptionId, comment, roomIds } = log.body
+export function isSavedAs(log, savedLog, timeZone) {
+  const { quantity, selectedOptionId, note, roomIds } = log.body
   // Without rooms in the body, the API picked them.
   const hasSameRooms =
     roomIds === undefined ||
     sameRooms(
-      completion.rooms ?? [],
+      savedLog.rooms ?? [],
       roomIds.map((id) => ({ id })),
     )
   return (
     hasSameRooms &&
-    completion.quantity === (quantity ?? 1) &&
-    (completion.option?.id ?? null) === (selectedOptionId ?? null) &&
-    (completion.comment ?? null) === (comment ?? null) &&
-    dayKey(new Date(completion.completedAt), timeZone) === dayOfWaiting(log, timeZone)
+    savedLog.quantity === (quantity ?? 1) &&
+    (savedLog.option?.id ?? null) === (selectedOptionId ?? null) &&
+    (savedLog.note ?? null) === (note ?? null) &&
+    dayKey(new Date(savedLog.doneAt), timeZone) === dayOfWaiting(log, timeZone)
   )
 }
 

@@ -57,10 +57,10 @@ function onlyThose(rooms, others) {
 }
 
 // The rooms of this chore to pick from. hereRooms: see LogSheet.
-function roomsToPick(task, home, startRooms, hereRooms) {
-  const rooms = roomsForChore(task, home)
+function roomsToPick(chore, home, startRooms, hereRooms) {
+  const rooms = roomsForChore(chore, home)
   // The log to log again can be from another room.
-  if (task.roomScope !== 'kind' || onlyThose(startRooms, hereRooms).length < startRooms.length) {
+  if (chore.roomScope !== 'kind' || onlyThose(startRooms, hereRooms).length < startRooms.length) {
     return rooms
   }
   const here = onlyThose(rooms, hereRooms)
@@ -68,7 +68,7 @@ function roomsToPick(task, home, startRooms, hereRooms) {
 }
 
 // start: the log to log again, with its rooms, or nothing. hereRooms: see LogSheet.
-export function useWhere(task, start, hereRooms) {
+export function useWhere(chore, start, hereRooms) {
   const home = useHome()
   // The ids of what was tapped, or null while the start counts.
   const [placeId, setPlaceId] = useState(null)
@@ -78,20 +78,20 @@ export function useWhere(task, start, hereRooms) {
   const [closedLast, setClosedLast] = useState(false)
 
   // A chore of one room has nothing to pick.
-  const isWaiting = ['home', 'kind'].includes(task.roomScope) && !home.isKnown
+  const isWaiting = ['home', 'kind'].includes(chore.roomScope) && !home.isKnown
 
-  const isForHome = task.roomScope === 'home'
+  const isForHome = chore.roomScope === 'home'
   const startWith = (start ? start.rooms : isForHome && hereRooms) || []
   // A room can be gone since the log.
   const startRooms = onlyThose(home.rooms, startWith)
-  const rooms = roomsToPick(task, home, startRooms, hereRooms ?? home.rooms)
-  const asksOne = task.roomScope === 'kind' && rooms.length > 1
+  const rooms = roomsToPick(chore, home, startRooms, hereRooms ?? home.rooms)
+  const asksOne = chore.roomScope === 'kind' && rooms.length > 1
   // The API can't know which of the bathrooms it is, or that it is the balcony: that one is not a
   // part of the whole home.
   const isOnlyBalcony = isForHome && rooms.length === 0 && home.rooms.length === 1
   const [onlyRoom = null] = isOnlyBalcony
     ? startRooms
-    : !asksOne && asksWhichRoom(task, home)
+    : !asksOne && asksWhichRoom(chore, home)
       ? rooms
       : []
   // In a home of one room there is nothing to pick.
@@ -102,7 +102,7 @@ export function useWhere(task, start, hereRooms) {
   const picked = pickedIds ? home.rooms.filter(({ id }) => pickedIds.includes(id)) : startRooms
   const usualPlaces = asksOne ? kindPlaces(rooms, home) : homePlaces(rooms, picked, home)
   const withButton = usualPlaces.filter(({ id }) => id !== PICK_ROOMS)
-  const last = useLastRooms(task, home, withButton, picked, picksRooms && !start && !hereRooms)
+  const last = useLastRooms(chore, home, withButton, picked, picksRooms && !start && !hereRooms)
   const places = last.rooms
     ? [...usualPlaces, { id: LAST_ROOMS, name: 'Same as last time', rooms: last.rooms }]
     : usualPlaces
@@ -137,7 +137,7 @@ export function useWhere(task, start, hereRooms) {
     if (!hasPlaces || place?.rooms.length > 0) {
       return true
     }
-    setProblem(asksOne ? `Pick the ${roomKindName(task.roomKind)}.` : 'Tap the rooms you did.')
+    setProblem(asksOne ? `Pick the ${roomKindName(chore.roomKind)}.` : 'Tap the rooms you did.')
     return false
   }
 
@@ -151,7 +151,7 @@ export function useWhere(task, start, hereRooms) {
     if (hasPlaces) {
       return place?.rooms.length ?? 1
     }
-    return onlyRoom ? 1 : roomsInOneTap(task, home)
+    return onlyRoom ? 1 : roomsInOneTap(chore, home)
   }
 
   return {

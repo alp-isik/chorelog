@@ -22,11 +22,11 @@ function pictureOf({ id, name }, groups, home) {
   return place ? (entryFor(place.artName ?? name, place.picture)?.picture ?? null) : null
 }
 
-// ref: gets the element of the whole part. pick: from usePlacePick. tasks: all chores, for their categories.
-export default function RoomsAtSide({ ref, pick, tasks, home }) {
+// ref: gets the element of the whole part. pick: from usePlacePick. chores: all chores, for their categories.
+export default function RoomsAtSide({ ref, pick, chores, home }) {
   const legendId = useId()
   const pickedRow = useRef(null)
-  const groups = groupsOfHome(tasks, home)
+  const groups = groupsOfHome(chores, home)
   const { hasWords, parts, markedWord, picked, onPick, radio } = pick
 
   // The side scrolls by itself: after Back, and after a pick in a search, the pick can be out of sight.

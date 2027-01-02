@@ -17,7 +17,7 @@ import { useWhere } from './useWhere'
 // chore: as the API has it. The rest: see LogSheet.
 //
 // Returns:
-// - task: the chore, with the points of one room when it is done in rooms.
+// - shownChore: the chore, with the points of one room when it is done in rooms.
 // - where, fields, list, kindLog: what useWhere, useLogDetails, useNameList and useKindLog return.
 // - hasKindLog: a kind was tapped. savesKinds: a tap on one saves it, and does not only open it.
 // - isFixed: a log needs a name from the list. isHeld: nothing can be logged now.
@@ -40,14 +40,15 @@ export function useSheetLog({
   onClose,
 }) {
   const where = useWhere(chore, start, hereRooms)
-  const task = where.roomCount > 0 ? ofOneRoom(chore) : chore
-  const isOnlyFields = activeOptions(task).length === 0 && ideasForChore(task.name).length === 0
-  const fields = useLogDetails(task, timeZone, {
+  const shownChore = where.roomCount > 0 ? ofOneRoom(chore) : chore
+  const isOnlyFields =
+    activeOptions(shownChore).length === 0 && ideasForChore(shownChore.name).length === 0
+  const fields = useLogDetails(shownChore, timeZone, {
     start,
     // Also on a chore with nothing to pick, or that needs a note. Under the floors and rooms they
     // are closed: "Where" comes first.
     startsOpen:
-      task.requiresComment ||
+      shownChore.requiresNote ||
       (where.asksOne
         ? withFields
         : !where.hasPlaces && !where.isWaiting && (withFields || isOnlyFields)),
@@ -58,12 +59,12 @@ export function useSheetLog({
   // From the first tap on a kind, all that is tapped is for that one log.
   const hasKindLog = kindLog.wish !== null
   const canTap = hasKindLog ? !kindLog.isClosing : !sending
-  const saveDetails = useSaveDetails(task, details, timeZone, kindLog, where)
+  const saveDetails = useSaveDetails(shownChore, details, timeZone, kindLog, where)
 
   // Everyone may log without a name, and add one, where the list is not fixed.
-  const isFixed = task.hasOptions && !task.membersAddOptions
+  const isFixed = shownChore.hasOptions && !shownChore.membersAddOptions
   const savesKinds = Boolean(onChangeLog) && !isFixed
-  const list = useNameList(task, {
+  const list = useNameList(shownChore, {
     isFixed,
     startId: start?.option?.id ?? null,
     isBusy: undoing || !canTap,
@@ -184,7 +185,7 @@ export function useSheetLog({
   }
 
   return {
-    task,
+    shownChore,
     where,
     fields,
     list,

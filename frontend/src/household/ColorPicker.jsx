@@ -16,7 +16,7 @@ import PersonMark from '../people/PersonMark'
 // The arrow keys pick each color on the way. This waits for the last one.
 const ARROW_WAIT_MS = 500
 
-// household: the loaded /group (useFetch), with the colors of the others.
+// household: the loaded /household (useFetch), with the colors of the others.
 export default function ColorPicker({ household }) {
   const { user, refreshUser } = useAuth()
   // Shows before it is saved. null: your saved color shows.
@@ -32,7 +32,7 @@ export default function ColorPicker({ household }) {
   // The 8 dots show while the household loads, so the page does not jump. All but yours are pale,
   // as nobody knows yet which ones are free. When it did not load, they stay so, and the list of
   // people says why.
-  const members = household.data?.group.members ?? []
+  const members = household.data?.household.members ?? []
   const others = members.filter((member) => member.id !== user.id)
   const shown = picked ?? user.color
 
@@ -83,7 +83,7 @@ export default function ColorPicker({ household }) {
   // The error, or null when it is saved.
   async function trySave(color) {
     try {
-      await apiRequest('/group/my-color', { method: 'PATCH', body: { color } })
+      await apiRequest('/household/my-color', { method: 'PATCH', body: { color } })
       await refreshUser()
       return null
     } catch (saveError) {

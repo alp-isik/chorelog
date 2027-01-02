@@ -45,8 +45,8 @@ export default function RoomsPage() {
 
     // The floors of the same answer: those that the app loaded before can be gone.
     const { floors, rooms, hasOlderLogs } = stats.data
-    const { group } = household.data
-    const livesAlone = group.members.length === 1
+    const { name, members } = household.data.household
+    const livesAlone = members.length === 1
     if (rooms.length === 0) {
       return (
         <div className="page-columns">
@@ -75,7 +75,7 @@ export default function RoomsPage() {
           <div className="room-cards">
             {lists.map((floor, index) => (
               <section key={floor.id} data-side={sides[index]} className="page-card room-card">
-                <CardHeading>{floor.name ?? group.name}</CardHeading>
+                <CardHeading>{floor.name ?? name}</CardHeading>
                 <RoomList
                   rooms={floor.rooms}
                   floorName={floor.name}

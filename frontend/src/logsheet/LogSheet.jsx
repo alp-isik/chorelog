@@ -42,7 +42,7 @@ import WhereWaits from './WhereWaits'
 // logs of today by the others. hereRooms: the rooms of the room or the floor that the list shows, or
 // null: "Where" starts there, and only the logs of today in one of them show.
 export default function LogSheet({
-  task: chore,
+  chore,
   timeZone,
   canEdit,
   sending,
@@ -75,7 +75,8 @@ export default function LogSheet({
     onListChanged,
     onClose,
   })
-  const { task, where, fields, list, kindLog, hasKindLog, isHeld, showsRoomTiles, log } = sheetLog
+  const { shownChore, where, fields, list, kindLog, hasKindLog, isHeld, showsRoomTiles, log } =
+    sheetLog
   const { details, dayText } = fields
   const { kind, picked, editing, busy, nothingToPick } = list
 
@@ -130,7 +131,7 @@ export default function LogSheet({
     }
     return (
       <LogButton
-        task={task}
+        chore={shownChore}
         option={buttonName}
         words={words}
         isMain={isMainButton}
@@ -147,18 +148,18 @@ export default function LogSheet({
     if (!kind || !hasKindLog) {
       return null
     }
-    const points = pointsFor(task, kindLog.wish.option, details.quantity, where.roomCount)
+    const points = pointsFor(shownChore, kindLog.wish.option, details.quantity, where.roomCount)
     return showPoints ? loggedWorth(points, details.quantity) : ''
   }
 
   function line() {
     if (showsRoomTiles) {
-      return <WhichRoom roomKind={task.roomKind} dayText={dayText} />
+      return <WhichRoom roomKind={shownChore.roomKind} dayText={dayText} />
     }
     return (
       !nothingToPick && (
         <PickLine
-          task={task}
+          chore={shownChore}
           list={list}
           where={where}
           quantity={details.quantity}
@@ -176,7 +177,7 @@ export default function LogSheet({
   return (
     <SheetWithNames
       chore={chore}
-      task={task}
+      shownChore={shownChore}
       timeZone={timeZone}
       list={list}
       quantity={details.quantity}
@@ -193,7 +194,7 @@ export default function LogSheet({
           {showsRoomTiles && (
             <div inert={editing} className="inert:opacity-40">
               <RoomTiles
-                task={task}
+                chore={shownChore}
                 timeZone={timeZone}
                 places={where.places}
                 quantity={details.quantity}
@@ -220,7 +221,7 @@ export default function LogSheet({
       <div inert={editing} className="inert:opacity-40">
         {where.onlyRoomName && <p className="font-bold break-words">{where.onlyRoomName}</p>}
         <SheetLogs
-          task={task}
+          chore={shownChore}
           timeZone={timeZone}
           othersLogs={othersLogs}
           myLogs={myLogs}
@@ -236,13 +237,13 @@ export default function LogSheet({
         {where.hasPlaces && !showsRoomTiles && !showsKindLog && (
           <WhereCard
             ref={sheetLog.wherePart}
-            task={task}
+            chore={shownChore}
             where={where}
             quantity={details.quantity}
           />
         )}
         <LogDetails
-          task={task}
+          chore={shownChore}
           timeZone={timeZone}
           fields={fields}
           onChange={sheetLog.changeDetails}
@@ -251,7 +252,7 @@ export default function LogSheet({
       </div>
       {/* The message on the page is behind the sheet, where a screen reader does not read it. */}
       <StatusMessage
-        text={kindLog.log && `Logged ${kindLog.log.option?.label ?? task.name}.`}
+        text={kindLog.log && `Logged ${kindLog.log.option?.label ?? shownChore.name}.`}
         className="sr-only"
       />
     </SheetWithNames>

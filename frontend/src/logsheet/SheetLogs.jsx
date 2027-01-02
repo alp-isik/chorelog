@@ -7,7 +7,7 @@ import LoggedToday, { OthersToday } from './LoggedToday'
 // othersLogs, myLogs, hereRooms, undoing, onUndo: see LogSheet. kindLog: what useKindLog returns, or
 // nothing in a sheet that logs no kinds. showsKindLog: that log is saved or on its way. onUndoKindLog takes it back.
 export default function SheetLogs({
-  task,
+  chore,
   timeZone,
   othersLogs,
   myLogs,
@@ -31,12 +31,12 @@ export default function SheetLogs({
 
   return (
     <>
-      <OthersToday logs={othersLogs.filter(isHere)} task={task} timeZone={timeZone} />
+      <OthersToday logs={othersLogs.filter(isHere)} chore={chore} timeZone={timeZone} />
       {showsKindLog && (
         <LoggedToday
           log={kindLog.log}
           savingName={kindLog.wish.option?.label ?? 'it'}
-          task={task}
+          chore={chore}
           timeZone={timeZone}
           busy={busy || kindLog.isSaving}
           undoing={undoing}
@@ -50,7 +50,7 @@ export default function SheetLogs({
             <LoggedToday
               key={log.id}
               log={log}
-              task={task}
+              chore={chore}
               timeZone={timeZone}
               busy={busy}
               undoing={undoing && undoneId === log.id}

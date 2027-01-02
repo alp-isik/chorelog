@@ -24,8 +24,8 @@ export function ownerOf(user) {
   if (!user) {
     return null
   }
-  const trial = user.group?.trialEndsAt ? ' trial' : ''
-  return `${user.id} ${user.groupId}${trial}`
+  const trial = user.household?.trialEndsAt ? ' trial' : ''
+  return `${user.id} ${user.householdId}${trial}`
 }
 
 export function forgetAnswers() {

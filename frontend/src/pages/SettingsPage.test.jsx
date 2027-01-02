@@ -23,11 +23,13 @@ const sam = { id: 3, username: 'Sam', role: 'member' }
 // role: Alp's role.
 function setUp({ role = 'member', timeZone = 'Europe/Oslo', members, routes: extra = {} } = {}) {
   markLogin()
-  const group = { ...alpInFlat.group, timeZone }
+  const household = { ...alpInFlat.household, timeZone }
   const routes = {
-    'GET /api/auth/me': { body: { user: { ...alpInFlat, role, group } } },
-    'GET /api/group': {
-      body: { group: { ...group, inviteCode: null, members: members ?? [mia, { ...alp, role }] } },
+    'GET /api/auth/me': { body: { user: { ...alpInFlat, role, household } } },
+    'GET /api/household': {
+      body: {
+        household: { ...household, inviteCode: null, members: members ?? [mia, { ...alp, role }] },
+      },
     },
     ...extra,
   }
@@ -117,7 +119,7 @@ describe('you', () => {
     routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, username: 'Alpi' } } }
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    // The Save button goes away: the focus moves to the heading of the group.
+    // The Save button goes away: the focus moves to the heading of the household.
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 2, name: 'You' })).toHaveFocus(),
     )
@@ -478,8 +480,12 @@ describe('you', () => {
 describe('the household', () => {
   it('saves a new name on its own, loads the user again and moves the focus on', async () => {
     const { routes, fetchMock, user } = setUp({ role: 'owner' })
-    routes['PATCH /api/group'] = () => {
-      const home = { ...alpInFlat, role: 'owner', group: { ...alpInFlat.group, name: 'Home' } }
+    routes['PATCH /api/household'] = () => {
+      const home = {
+        ...alpInFlat,
+        role: 'owner',
+        household: { ...alpInFlat.household, name: 'Home' },
+      }
       routes['GET /api/auth/me'] = { body: { user: home } }
       return { body: {} }
     }
@@ -493,7 +499,7 @@ describe('the household', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await findMessage('status', 'Saved the household name.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ name: 'Home' }])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([{ name: 'Home' }])
     expect(loads(fetchMock, '/api/auth/me')).toBe(meLoads + 1)
     expect(screen.getByRole('heading', { level: 2, name: 'The household' })).toHaveFocus()
     await waitFor(() =>
@@ -511,12 +517,12 @@ describe('the household', () => {
 
     expect(await findMessage('alert', 'Give the household a name.')).toBeInTheDocument()
     expect(field).toHaveAttribute('aria-invalid', 'true')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([])
   })
 
   it('saves a new time zone on its own, and lists the zone of now also when the browser does not know it', async () => {
     const { routes, fetchMock, user } = setUp({ role: 'owner', timeZone: 'UTC' })
-    routes['PATCH /api/group'] = { body: {} }
+    routes['PATCH /api/household'] = { body: {} }
     const zone = await screen.findByRole('combobox', { name: 'Time zone' })
     expect(zone).toHaveValue('UTC')
     expect(zone).toHaveAccessibleDescription(
@@ -527,7 +533,7 @@ describe('the household', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await findMessage('status', 'Saved the time zone.')).toBeInTheDocument()
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ timeZone: 'Asia/Tokyo' }])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([{ timeZone: 'Asia/Tokyo' }])
   })
 
   it('is not in the settings of a member, who can change nothing there', async () => {
@@ -539,12 +545,14 @@ describe('the household', () => {
 
   it('says when the people do not load, and shows the rest after "Try again"', async () => {
     const { routes, user } = setUp({
-      routes: { 'GET /api/group': { status: 503, body: { error: 'The database is down.' } } },
+      routes: { 'GET /api/household': { status: 503, body: { error: 'The database is down.' } } },
     })
     expect(await findMessage('alert', 'The database is down.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument()
 
-    routes['GET /api/group'] = { body: { group: { ...alpInFlat.group, members: [mia, alp] } } }
+    routes['GET /api/household'] = {
+      body: { household: { ...alpInFlat.household, members: [mia, alp] } },
+    }
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument()
@@ -593,14 +601,14 @@ describe('leaving the page with something typed', () => {
     await user.clear(name)
     await user.type(name, 'Our ho')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Time zone' }), 'Asia/Tokyo')
-    const group = { ...alpInFlat.group, name: 'Home', timeZone: 'Europe/Paris' }
-    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'admin', group } } }
+    const household = { ...alpInFlat.household, name: 'Home', timeZone: 'Europe/Paris' }
+    routes['GET /api/auth/me'] = { body: { user: { ...alpInFlat, role: 'admin', household } } }
 
     document.dispatchEvent(new Event('visibilitychange'))
 
     expect(await screen.findByDisplayValue('Home')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Time zone' })).toHaveValue('Europe/Paris')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([])
   })
 
   it('says at the top that the name was not saved', async () => {
@@ -620,13 +628,13 @@ describe('leaving the page with something typed', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Points' })
     expect(sentBodies(fetchMock, 'PATCH', '/api/auth/me')).toEqual([])
-    expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([])
   })
 
   it('saves a picked time zone', async () => {
     const { fetchMock, user } = setUp({
       role: 'owner',
-      routes: { 'PATCH /api/group': { body: {} } },
+      routes: { 'PATCH /api/household': { body: {} } },
     })
     await user.selectOptions(
       await screen.findByRole('combobox', { name: 'Time zone' }),
@@ -635,7 +643,9 @@ describe('leaving the page with something typed', () => {
     await tapPoints(user)
 
     await waitFor(() =>
-      expect(sentBodies(fetchMock, 'PATCH', '/api/group')).toEqual([{ timeZone: 'Asia/Tokyo' }]),
+      expect(sentBodies(fetchMock, 'PATCH', '/api/household')).toEqual([
+        { timeZone: 'Asia/Tokyo' },
+      ]),
     )
   })
 

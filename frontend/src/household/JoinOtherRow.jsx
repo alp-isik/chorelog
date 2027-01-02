@@ -77,7 +77,7 @@ function CodeForm({ code, setCode, linkCode, onFound, onCancel }) {
     let household
     const isAnswered = await save(
       async () => {
-        const data = await apiRequest(`/group/invite/${encodeURIComponent(code)}`)
+        const data = await apiRequest(`/household/invite/${encodeURIComponent(code)}`)
         household = data.household
       },
       'Could not check the code.',

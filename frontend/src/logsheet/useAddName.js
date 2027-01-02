@@ -6,7 +6,7 @@ import { actionError, useActionError } from '../api/useActionError'
 import { useTellIfGone } from '../messages/messages'
 
 // onListChanged loads the chores again.
-export function useAddName(task, onListChanged) {
+export function useAddName(chore, onListChanged) {
   const [addError, setAddError] = useActionError()
   const [adding, setAdding] = useState(false)
   const tellIfGone = useTellIfGone()
@@ -18,7 +18,7 @@ export function useAddName(task, onListChanged) {
     setAdding(true)
     let added = null
     try {
-      const data = await apiRequest(`/tasks/${task.id}/options`, {
+      const data = await apiRequest(`/chores/${chore.id}/options`, {
         method: 'POST',
         body: { label: label.trim(), ...place },
       })

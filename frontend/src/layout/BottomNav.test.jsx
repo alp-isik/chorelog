@@ -75,7 +75,7 @@ describe('tab bar', () => {
   })
 
   it('is not on the page to start or join a household', async () => {
-    setUp({ ...alpInFlat, role: null, groupId: null, group: null }, '/start')
+    setUp({ ...alpInFlat, role: null, householdId: null, household: null }, '/start')
 
     expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()

@@ -39,11 +39,11 @@ function pointsHelp(values, hasOptions, pointsField) {
 }
 
 // What a save does to the logs that are there. The old logs of a home from before its rooms have none.
-function pastLogsText(values, task, pointsField) {
+function pastLogsText(values, chore, pointsField) {
   // They count with the points for one room, also when the chore is of no room now. A move to one
   // room drops those.
   const isOfOneRoom = ['kind', 'room'].includes(values.roomScope)
-  const oldPoints = task.roomPoints ?? null
+  const oldPoints = chore.roomPoints ?? null
   if (isOfOneRoom && oldPoints !== null && oldPoints !== Number(values.basePoints)) {
     return 'Past logs change too: each room in them gives these points.'
   }
@@ -54,9 +54,9 @@ function pastLogsText(values, task, pointsField) {
 
 // The names on the list with the points they get from the ones typed so far. A name
 // under a kind with points of its own keeps those.
-function optionsWithTyped(task, basePoints) {
-  return task.options.map((option) => {
-    return followsChore(task, option) ? { ...option, points: basePoints } : option
+function optionsWithTyped(chore, basePoints) {
+  return chore.options.map((option) => {
+    return followsChore(chore, option) ? { ...option, points: basePoints } : option
   })
 }
 
@@ -66,7 +66,7 @@ function optionsWithTyped(task, basePoints) {
 // onListChanged loads the chores again: a name on the list changed, or the chore turned out to be
 // gone.
 export default function EditChoreForm({
-  task,
+  chore,
   timeZone,
   categories,
   onSaved,
@@ -74,12 +74,12 @@ export default function EditChoreForm({
   onListChanged,
 }) {
   const home = useHome()
-  const [values, setValues] = useState(() => choreValues(task))
+  const [values, setValues] = useState(() => choreValues(chore))
   // What the API had when the form opened.
-  const [before] = useState(() => editBody(values, task.hasOptions, 'basePoints'))
+  const [before] = useState(() => editBody(values, chore.hasOptions, 'basePoints'))
   const [namesOpen, setNamesOpen] = useState(false)
   const { error, saveError, setError, saving, mustPickPlace, clearPlaceError, saveChore } =
-    useChoreSave(values, home, task.roomId)
+    useChoreSave(values, home, chore.roomId)
   const deletion = useSave()
 
   function changeValue(field, value) {
@@ -88,17 +88,17 @@ export default function EditChoreForm({
   }
 
   // Its own category shows also when the list of them did not load.
-  const knownCategories = categories ?? (task.category ? [task.category] : [])
+  const knownCategories = categories ?? (chore.category ? [chore.category] : [])
   const pointsField = pointsFieldOf(values, home)
-  const options = task.hasOptions ? optionsWithTyped(task, values[pointsField]) : null
+  const options = chore.hasOptions ? optionsWithTyped(chore, values[pointsField]) : null
   const check = () =>
     mustPickPlace
       ? PICK_PLACE
-      : checkChore(values, usesOwnPoints(values, task.hasOptions) ? pointsField : null)
+      : checkChore(values, usesOwnPoints(values, chore.hasOptions) ? pointsField : null)
 
   async function sendEdit(body) {
     try {
-      await apiRequest(`/tasks/${task.id}`, {
+      await apiRequest(`/chores/${chore.id}`, {
         method: 'PATCH',
         body: changedChoreFields(before, body),
       })
@@ -109,18 +109,18 @@ export default function EditChoreForm({
       }
       throw failed
     }
-    onSaved(body.name, newHeadingOf(choreValues(task), values, knownCategories, home))
+    onSaved(body.name, newHeadingOf(choreValues(chore), values, knownCategories, home))
   }
 
   function handleSave() {
-    const body = editBody(values, task.hasOptions, pointsField)
+    const body = editBody(values, chore.hasOptions, pointsField)
     saveChore(body, sendEdit, `Could not save ${body.name}.`)
   }
 
   function handleDelete() {
     return deletion.save(async () => {
       try {
-        await apiRequest(`/tasks/${task.id}`, { method: 'DELETE' })
+        await apiRequest(`/chores/${chore.id}`, { method: 'DELETE' })
       } catch (failed) {
         // Somebody logged or deleted it meanwhile.
         if (failed.status !== 404) {
@@ -128,8 +128,8 @@ export default function EditChoreForm({
           throw failed
         }
       }
-      onDeleted(task.name)
-    }, `Could not delete ${task.name}.`)
+      onDeleted(chore.name)
+    }, `Could not delete ${chore.name}.`)
   }
 
   return (
@@ -146,16 +146,16 @@ export default function EditChoreForm({
           onChange={changeValue}
           categories={categories}
           total={totalWithRooms(values, options, home)}
-          pastLogs={pastLogsText(values, task, pointsField)}
+          pastLogs={pastLogsText(values, chore, pointsField)}
           pointsField={pointsField}
-          pointsHelp={pointsHelp(values, task.hasOptions, pointsField)}
+          pointsHelp={pointsHelp(values, chore.hasOptions, pointsField)}
           error={error}
           mustPickPlace={mustPickPlace}
         >
-          {task.hasOptions && (
+          {chore.hasOptions && (
             <>
               <button type="button" onClick={() => setNamesOpen(true)} className="button-outline">
-                {listHasKinds(task.options) ? 'Change the dishes' : 'Change the names'}
+                {listHasKinds(chore.options) ? 'Change the dishes' : 'Change the names'}
               </button>
               <MembersAddField checked={values.membersAddOptions} onChange={changeValue} />
             </>
@@ -168,7 +168,7 @@ export default function EditChoreForm({
           </button>
         </div>
       </Form>
-      {(!task.lastLoggedAt || deletion.error) && (
+      {(!chore.lastLoggedAt || deletion.error) && (
         <TakeOut
           verb="Delete"
           thing="chore"
@@ -176,13 +176,13 @@ export default function EditChoreForm({
           onOpen={() => deletion.setError(null)}
           onTakeOut={handleDelete}
         >
-          Delete “{task.name}” for good? Nobody ever logged it, so no logs go with it.
+          Delete “{chore.name}” for good? Nobody ever logged it, so no logs go with it.
         </TakeOut>
       )}
       {/* Not in the form: it has forms of its own. */}
       {namesOpen && (
         <ChangeNamesSheet
-          task={task}
+          chore={chore}
           timeZone={timeZone}
           onListChanged={onListChanged}
           onClose={() => setNamesOpen(false)}

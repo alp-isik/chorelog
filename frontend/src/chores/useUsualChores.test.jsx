@@ -7,35 +7,35 @@ import { expect, it } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, mockApi, renderApp } from '../test/helpers'
 
-const chore = (id, name) => ({
+const makeChore = (id, name) => ({
   id,
   name,
   basePoints: 3,
   priority: 'low',
   hasOptions: false,
-  requiresComment: false,
+  requiresNote: false,
   category: null,
   options: [],
 })
-const flat = [chore(1, 'Dishes'), chore(2, 'Bins'), chore(3, 'Vacuum')]
-const cabin = [chore(11, 'Chop wood'), chore(12, 'Sweep the porch')]
+const flat = [makeChore(1, 'Dishes'), makeChore(2, 'Bins'), makeChore(3, 'Vacuum')]
+const cabin = [makeChore(11, 'Chop wood'), makeChore(12, 'Sweep the porch')]
 
 // Each chore twice, so all of them are usual.
-const logsOf = (tasks, user) =>
-  [...tasks, ...tasks].map((task, index) => ({
+const logsOf = (chores, user) =>
+  [...chores, ...chores].map((chore, index) => ({
     id: index + 1,
-    task,
+    chore,
     user: { id: user.id, username: user.username },
     quantity: 1,
-    completedAt: new Date().toISOString(),
+    doneAt: new Date().toISOString(),
   }))
 
 function openFlat() {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user: alpInFlat } },
-    'GET /api/tasks': { body: { tasks: flat } },
-    'GET /api/completions?days=30': { body: { completions: logsOf(flat, alpInFlat) } },
+    'GET /api/chores': { body: { chores: flat } },
+    'GET /api/logs?days=30': { body: { logs: logsOf(flat, alpInFlat) } },
   }
   mockApi(routes)
   renderApp('/')
@@ -44,11 +44,15 @@ function openFlat() {
 
 function moveTo(routes, user, logs) {
   routes['GET /api/auth/me'] = { body: { user } }
-  routes['GET /api/tasks'] = { body: { tasks: cabin } }
-  routes['GET /api/completions?days=30'] = { body: { completions: logs } }
+  routes['GET /api/chores'] = { body: { chores: cabin } }
+  routes['GET /api/logs?days=30'] = { body: { logs: logs } }
 }
 
-const inCabin = (user) => ({ ...user, groupId: 4, group: { ...user.group, id: 4, name: 'Cabin' } })
+const inCabin = (user) => ({
+  ...user,
+  householdId: 4,
+  household: { ...user.household, id: 4, name: 'Cabin' },
+})
 
 async function expectOnlyCabin() {
   expect(await screen.findByRole('button', { name: 'Log Chop wood' })).toBeInTheDocument()

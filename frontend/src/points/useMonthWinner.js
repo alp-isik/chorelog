@@ -19,12 +19,12 @@ function namesText(winners, userId) {
 
 // memberCount: someone who lives alone has no race to win, but sees a month that a person who
 // left has won.
-export function useMonthWinner({ id: userId, group }, memberCount) {
-  const day = useToday(group.timeZone)
+export function useMonthWinner({ id: userId, household }, memberCount) {
+  const day = useToday(household.timeZone)
   // A page that stays open into the new month does not wait for the winner: its chores show.
   const [openedOn] = useState(day)
-  const isNew = showsPoints({ group }) && Number(day.slice(8)) <= DAYS_SHOWN
-  const { data, loading, reload } = useFetch(isNew ? '/group/winners' : null)
+  const isNew = showsPoints({ household }) && Number(day.slice(8)) <= DAYS_SHOWN
+  const { data, loading, reload } = useFetch(isNew ? '/household/winners' : null)
 
   function text() {
     const lastMonth = dayBefore(`${day.slice(0, 7)}-01`).slice(0, 7)

@@ -13,16 +13,16 @@ import { useHome } from '../rooms/useHome'
 import { POINTS_HELP } from './choreInput'
 import { canSetPoints, namesOf, pointsEdit, pointsNote, pointsSavedText } from './pickedEdits'
 
-// tasks: the picked chores. onSend: see sendEdits in PickedChores.
-export default function PickedPointsSheet({ tasks, onSend, onClose }) {
+// chores: the picked chores. onSend: see sendEdits in PickedChores.
+export default function PickedPointsSheet({ chores, onSend, onClose }) {
   const home = useHome()
   const id = useId()
   const isGone = useIsGone()
   const { error, setError, saving, save } = useSave()
   const [points, setPoints] = useState('')
-  const changing = tasks.filter(canSetPoints)
-  const note = pointsNote(tasks, home)
-  const title = `Points of ${namesOf(tasks)}`
+  const changing = chores.filter(canSetPoints)
+  const note = pointsNote(chores, home)
+  const title = `Points of ${namesOf(chores)}`
 
   if (changing.length === 0) {
     return (
@@ -38,7 +38,7 @@ export default function PickedPointsSheet({ tasks, onSend, onClose }) {
   }
 
   function handleSave() {
-    const edits = changing.map((task) => pointsEdit(task, points, home))
+    const edits = changing.map((chore) => pointsEdit(chore, points, home))
     return save(
       () => onSend(edits, (changed) => pointsSavedText(changed, points), isGone),
       `Could not change the points of ${namesOf(changing)}.`,

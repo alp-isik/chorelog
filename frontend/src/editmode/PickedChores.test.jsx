@@ -19,7 +19,7 @@ function makeChore(id, name, fields = {}) {
     basePoints: 2,
     priority: 'low',
     hasOptions: false,
-    requiresComment: false,
+    requiresNote: false,
     membersAddOptions: false,
     category: laundry,
     categoryId: 1,
@@ -40,12 +40,12 @@ const gym = makeChore(13, 'Gym', {
 })
 const vacuum = makeChore(14, 'Vacuum', { roomScope: 'home', roomPoints: 1 })
 
-async function setUp({ user = admin, tasks = CHORES, home, routes: extra = {} } = {}) {
+async function setUp({ user = admin, chores = CHORES, home, routes: extra = {} } = {}) {
   markLogin()
   const routes = {
     'GET /api/auth/me': { body: { user } },
-    'GET /api/tasks': { body: { tasks } },
-    'GET /api/tasks/archived': { body: { tasks: [makeChore(20, 'Old')] } },
+    'GET /api/chores': { body: { chores } },
+    'GET /api/chores/archived': { body: { chores: [makeChore(20, 'Old')] } },
     'GET /api/categories': { body: { categories: [garden, laundry] } },
     ...(home && { 'GET /api/rooms': { body: home } }),
     ...extra,
@@ -93,7 +93,7 @@ it('takes the ticks off when edit mode ends', async () => {
 })
 
 it('keeps no tick on a chore that the picked place does not show', async () => {
-  const { user } = await setUp({ tasks: [...CHORES, makeChore(15, 'Rake', { category: garden })] })
+  const { user } = await setUp({ chores: [...CHORES, makeChore(15, 'Rake', { category: garden })] })
   await pick(user, 'Iron', 'Rake')
   const places = within(screen.getByRole('group', { name: 'Show chores' }))
 
@@ -111,7 +111,7 @@ it('keeps no tick on a chore that the picked place does not show', async () => {
 
 it('ticks a chore of two rooms in both', async () => {
   const wipe = makeChore(16, 'Wipe', { roomScope: 'kind', roomKind: 'bathroom' })
-  const { user } = await setUp({ tasks: [wipe], home: houseWithFloors })
+  const { user } = await setUp({ chores: [wipe], home: houseWithFloors })
   expect(boxes('Wipe')).toHaveLength(2)
 
   await user.click(boxes('Wipe')[1])
@@ -121,8 +121,8 @@ it('ticks a chore of two rooms in both', async () => {
 
 it('archives them in one request, and each one stays with "Bring back"', async () => {
   const { routes, fetchMock, user } = await setUp()
-  routes['PATCH /api/tasks/archive'] = () => {
-    routes['GET /api/tasks'] = { body: { tasks: [CHORES[2]] } }
+  routes['PATCH /api/chores/archive'] = () => {
+    routes['GET /api/chores'] = { body: { chores: [CHORES[2]] } }
     return allGone([10, 11])
   }
   await pick(user, 'Iron', 'Fold')
@@ -130,7 +130,7 @@ it('archives them in one request, and each one stays with "Bring back"', async (
 
   const text = 'Archived 2 chores. To find them later, tap the pencil, then Archived.'
   expect(await findMessage('status', text)).toBeInTheDocument()
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/archive')).toEqual([{ ids: [10, 11] }])
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores/archive')).toEqual([{ ids: [10, 11] }])
   expect(screen.getByRole('button', { name: 'Bring back Iron' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Bring back Fold' })).toBeInTheDocument()
   expect(bar()).not.toBeInTheDocument()
@@ -139,15 +139,15 @@ it('archives them in one request, and each one stays with "Bring back"', async (
 
 it('says how many were gone, and keeps the ticks after an error', async () => {
   const { routes, user } = await setUp({
-    routes: { 'PATCH /api/tasks/archive': { status: 500, body: { error: 'It broke.' } } },
+    routes: { 'PATCH /api/chores/archive': { status: 500, body: { error: 'It broke.' } } },
   })
   await pick(user, 'Iron', 'Fold')
   await user.click(barButton('Archive'))
   expect(await findMessage('alert', 'It broke.')).toBeInTheDocument()
   expect(bar()).toHaveTextContent('2 picked')
 
-  routes['PATCH /api/tasks/archive'] = () => {
-    routes['GET /api/tasks'] = { body: { tasks: [CHORES[2]] } }
+  routes['PATCH /api/chores/archive'] = () => {
+    routes['GET /api/chores'] = { body: { chores: [CHORES[2]] } }
     return allGone([10])
   }
   await user.click(barButton('Archive'))
@@ -155,25 +155,25 @@ it('says how many were gone, and keeps the ticks after an error', async () => {
   await waitFor(() => expect(screen.queryByText('Fold')).not.toBeInTheDocument())
 })
 
-it('moves them to a room, and each one keeps its group', async () => {
+it('moves them to a room, and each one keeps its category', async () => {
   const { routes, fetchMock, user } = await setUp({ home: flatHome })
-  routes['PATCH /api/tasks'] = allGone([10, 11])
+  routes['PATCH /api/chores'] = allGone([10, 11])
   await pick(user, 'Iron', 'Fold')
   await user.click(barButton('Move'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Move 2 chores' }))
 
   await user.click(sheet.getByRole('button', { name: 'Move' }))
   expect(sheet.getByText('Pick where they are done.')).toBeInTheDocument()
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks')).toEqual([])
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores')).toEqual([])
 
   await user.selectOptions(sheet.getByLabelText('Where are they done?'), 'Kitchen')
   await user.click(sheet.getByRole('button', { name: 'Move' }))
   const text = 'Moved 2 chores. They are under Kitchen now.'
   expect(await findMessage('status', text)).toBeInTheDocument()
   const place = { roomScope: 'kind', roomKind: 'kitchen', roomId: null, roomPoints: null }
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks')).toEqual([
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores')).toEqual([
     {
-      tasks: [
+      chores: [
         { id: 10, ...place },
         { id: 11, ...place },
       ],
@@ -183,10 +183,10 @@ it('moves them to a room, and each one keeps its group', async () => {
   expect(bar()).not.toBeInTheDocument()
 })
 
-it('moves them to a group that is not there yet', async () => {
+it('moves them to a category that is not there yet', async () => {
   const { routes, fetchMock, user } = await setUp()
   routes['POST /api/categories'] = { status: 201, body: { category: { id: 9, name: 'Trash' } } }
-  routes['PATCH /api/tasks'] = allGone([10])
+  routes['PATCH /api/chores'] = allGone([10])
   await pick(user, 'Iron')
   await user.click(barButton('Move'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Move Iron' }))
@@ -194,17 +194,17 @@ it('moves them to a group that is not there yet', async () => {
   await user.click(sheet.getByRole('button', { name: 'Move' }))
 
   expect(await findMessage('status', 'Moved Iron. It is under Trash now.')).toBeInTheDocument()
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks')).toEqual([
-    { tasks: [{ id: 10, categoryId: 9 }] },
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores')).toEqual([
+    { chores: [{ id: 10, categoryId: 9 }] },
   ])
 })
 
 it('sets the points: for one room in the whole home, and not where the list has them', async () => {
   const { routes, fetchMock, user } = await setUp({
-    tasks: [...CHORES, gym, vacuum],
+    chores: [...CHORES, gym, vacuum],
     home: flatHome,
   })
-  routes['PATCH /api/tasks'] = allGone([10, 14])
+  routes['PATCH /api/chores'] = allGone([10, 14])
   await pick(user, 'Iron', 'Gym', 'Vacuum')
   await user.click(barButton('Points'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Points of 3 chores' }))
@@ -220,9 +220,9 @@ it('sets the points: for one room in the whole home, and not where the list has 
   await user.type(sheet.getByLabelText('Points'), '4')
   await user.click(sheet.getByRole('button', { name: 'Save' }))
   expect(await findMessage('status', 'Set the points of 2 chores to 4 pts.')).toBeInTheDocument()
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks')).toEqual([
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores')).toEqual([
     {
-      tasks: [
+      chores: [
         { id: 10, basePoints: 4 },
         { id: 14, roomPoints: 4 },
       ],
@@ -231,8 +231,8 @@ it('sets the points: for one room in the whole home, and not where the list has 
 })
 
 it('has no "Points" in a household that hides them', async () => {
-  const group = { ...admin.group, pointsHidden: true }
-  const { user } = await setUp({ user: { ...admin, group } })
+  const household = { ...admin.household, pointsHidden: true }
+  const { user } = await setUp({ user: { ...admin, household } })
   await pick(user, 'Iron')
   expect(barButton('Move')).toBeInTheDocument()
   expect(within(bar()).queryByRole('button', { name: 'Points' })).not.toBeInTheDocument()
@@ -240,7 +240,7 @@ it('has no "Points" in a household that hides them', async () => {
 
 it('says what a move does to the points: of one chore, and of more', async () => {
   const sweep = makeChore(17, 'Sweep', { basePoints: 3, roomScope: 'home', roomPoints: 1 })
-  const { user } = await setUp({ tasks: [...CHORES, vacuum, sweep], home: flatHome })
+  const { user } = await setUp({ chores: [...CHORES, vacuum, sweep], home: flatHome })
   const sheetOf = async (name) => within(await screen.findByRole('dialog', { name }))
 
   await pick(user, 'Vacuum')
@@ -273,7 +273,7 @@ it('says what a move does to the points: of one chore, and of more', async () =>
 
 it('keeps the sheet and the ticks when no answer came, and a second try works', async () => {
   const { routes, fetchMock, user } = await setUp({
-    routes: { 'PATCH /api/tasks': { status: 502, body: { error: 'No answer.' } } },
+    routes: { 'PATCH /api/chores': { status: 502, body: { error: 'No answer.' } } },
   })
   await pick(user, 'Iron', 'Fold')
   await user.click(barButton('Points'))
@@ -282,17 +282,17 @@ it('keeps the sheet and the ticks when no answer came, and a second try works', 
   await user.click(sheet.getByRole('button', { name: 'Save' }))
   expect(await sheet.findByText('No answer.')).toBeInTheDocument()
 
-  routes['PATCH /api/tasks'] = allGone([10, 11])
+  routes['PATCH /api/chores'] = allGone([10, 11])
   await user.click(sheet.getByRole('button', { name: 'Save' }))
   expect(await findMessage('status', 'Set the points of 2 chores to 5 pts.')).toBeInTheDocument()
-  const [first, second] = sentBodies(fetchMock, 'PATCH', '/api/tasks')
+  const [first, second] = sentBodies(fetchMock, 'PATCH', '/api/chores')
   expect(second).toEqual(first)
 })
 
 it('loads the list again when a person goes on after no answer came', async () => {
   const { routes, user } = await setUp()
-  routes['PATCH /api/tasks/archive'] = () => {
-    routes['GET /api/tasks'] = { body: { tasks: [CHORES[2]] } }
+  routes['PATCH /api/chores/archive'] = () => {
+    routes['GET /api/chores'] = { body: { chores: [CHORES[2]] } }
     return { status: 502, body: { error: 'No answer.' } }
   }
   await pick(user, 'Iron', 'Fold')
@@ -308,7 +308,7 @@ it('loads the list again when a person goes on after no answer came', async () =
 it('leaves the next sheet and the ticks alone when a slow save of a closed one ends', async () => {
   const { routes, user } = await setUp()
   let answer
-  routes['PATCH /api/tasks'] = () => new Promise((resolve) => (answer = resolve))
+  routes['PATCH /api/chores'] = () => new Promise((resolve) => (answer = resolve))
   await pick(user, 'Iron', 'Fold')
   await user.click(barButton('Move'))
   const move = within(await screen.findByRole('dialog', { name: 'Move 2 chores' }))
@@ -329,7 +329,7 @@ it('leaves the next sheet and the ticks alone when a slow save of a closed one e
 it('loads the list again when no answer came for a sheet that was closed', async () => {
   const { routes, user } = await setUp()
   let answer
-  routes['PATCH /api/tasks'] = () => new Promise((resolve) => (answer = resolve))
+  routes['PATCH /api/chores'] = () => new Promise((resolve) => (answer = resolve))
   await pick(user, 'Iron')
   await user.click(barButton('Move'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Move Iron' }))
@@ -337,8 +337,8 @@ it('loads the list again when no answer came for a sheet that was closed', async
   await user.click(sheet.getByRole('button', { name: 'Move' }))
   await user.click(sheet.getByRole('button', { name: 'Close' }))
 
-  routes['GET /api/tasks'] = {
-    body: { tasks: [makeChore(10, 'Iron at home'), ...CHORES.slice(1)] },
+  routes['GET /api/chores'] = {
+    body: { chores: [makeChore(10, 'Iron at home'), ...CHORES.slice(1)] },
   }
   answer({ status: 502, body: { error: 'No answer.' } })
   expect(await findMessage('alert', 'Could not move Iron. No answer.')).toBeInTheDocument()
@@ -348,7 +348,7 @@ it('loads the list again when no answer came for a sheet that was closed', async
 it('keeps a tick that comes while the others are being archived', async () => {
   const { routes, user } = await setUp()
   let answer
-  routes['PATCH /api/tasks/archive'] = () => new Promise((resolve) => (answer = resolve))
+  routes['PATCH /api/chores/archive'] = () => new Promise((resolve) => (answer = resolve))
   await pick(user, 'Iron')
   await user.click(barButton('Archive'))
   await pick(user, 'Hang')
@@ -362,8 +362,8 @@ it('keeps a tick that comes while the others are being archived', async () => {
 
 // Another admin can have changed it since this list loaded, and the message says the new points and place.
 it('sends the points and the place also for a chore that has them in the list', async () => {
-  const { routes, fetchMock, user } = await setUp({ tasks: [...CHORES, vacuum], home: flatHome })
-  routes['PATCH /api/tasks'] = allGone([10, 14])
+  const { routes, fetchMock, user } = await setUp({ chores: [...CHORES, vacuum], home: flatHome })
+  routes['PATCH /api/chores'] = allGone([10, 14])
   await pick(user, 'Iron')
   await user.click(barButton('Points'))
   let sheet = within(await screen.findByRole('dialog', { name: 'Points of Iron' }))
@@ -379,10 +379,10 @@ it('sends the points and the place also for a chore that has them in the list', 
   await waitFor(() => expect(bar()).not.toBeInTheDocument())
 
   const wholeHome = { roomScope: 'home', roomKind: null, roomId: null }
-  expect(sentBodies(fetchMock, 'PATCH', '/api/tasks')).toEqual([
-    { tasks: [{ id: 10, basePoints: 2 }] },
+  expect(sentBodies(fetchMock, 'PATCH', '/api/chores')).toEqual([
+    { chores: [{ id: 10, basePoints: 2 }] },
     {
-      tasks: [
+      chores: [
         { id: 10, ...wholeHome, roomPoints: 1 },
         { id: 14, ...wholeHome, roomPoints: 1 },
       ],
@@ -391,7 +391,7 @@ it('sends the points and the place also for a chore that has them in the list', 
 })
 
 it('says nothing about points for a move in a home without rooms, where they stay', async () => {
-  const { user } = await setUp({ tasks: [vacuum] })
+  const { user } = await setUp({ chores: [vacuum] })
   await pick(user, 'Vacuum')
   await user.click(barButton('Move'))
   const sheet = within(await screen.findByRole('dialog', { name: 'Move Vacuum' }))
@@ -410,7 +410,7 @@ async function noteOfMove(user, name, place) {
 // High priority counts 3 times, as in the row of the chore.
 it('says the points of a move with the priority in them', async () => {
   const mop = makeChore(18, 'Mop', { priority: 'high', roomScope: 'home', roomPoints: 1 })
-  const { user } = await setUp({ tasks: [mop], home: flatHome })
+  const { user } = await setUp({ chores: [mop], home: flatHome })
   expect(await noteOfMove(user, 'Mop', 'Laundry')).toBe(
     'The points change too: it gives 6 pts then, not 3 pts for each room.',
   )
@@ -418,7 +418,7 @@ it('says the points of a move with the priority in them', async () => {
 
 it('says that past logs change for a chore that was in the whole home before', async () => {
   const mop = makeChore(18, 'Mop', { basePoints: 3, roomPoints: 1 })
-  const { user } = await setUp({ tasks: [mop], home: flatHome })
+  const { user } = await setUp({ chores: [mop], home: flatHome })
   expect(await noteOfMove(user, 'Mop', 'Kitchen')).toBe(
     'Past logs change: each room in them gives the points of the chore then.',
   )
@@ -426,7 +426,7 @@ it('says that past logs change for a chore that was in the whole home before', a
 
 it('says that past logs change when a chore of one room goes to the whole home', async () => {
   const mop = makeChore(18, 'Mop', { basePoints: 5, roomScope: 'kind', roomKind: 'kitchen' })
-  const { user } = await setUp({ tasks: [mop], home: flatHome })
+  const { user } = await setUp({ chores: [mop], home: flatHome })
   expect(await noteOfMove(user, 'Mop', 'Whole home')).toBe(
     'The points change too: it gives 1 pt for each room. You can change that with Points. Past logs change too.',
   )
@@ -435,12 +435,12 @@ it('says that past logs change when a chore of one room goes to the whole home',
 it('loads the list again when edit mode ended before an archive got no answer', async () => {
   const { routes, user } = await setUp()
   let answer
-  routes['PATCH /api/tasks/archive'] = () => new Promise((resolve) => (answer = resolve))
+  routes['PATCH /api/chores/archive'] = () => new Promise((resolve) => (answer = resolve))
   await pick(user, 'Iron')
   await user.click(barButton('Archive'))
   await user.click(screen.getByRole('button', { name: 'Stop editing' }))
 
-  routes['GET /api/tasks'] = { body: { tasks: CHORES.slice(1) } }
+  routes['GET /api/chores'] = { body: { chores: CHORES.slice(1) } }
   answer({ status: 502, body: { error: 'No answer.' } })
   await waitFor(() => expect(screen.queryByText('Iron')).not.toBeInTheDocument())
   expect(screen.getByText('Hang')).toBeInTheDocument()
@@ -449,7 +449,7 @@ it('loads the list again when edit mode ended before an archive got no answer', 
 // Without them it looks like a home with no rooms, and the save would change the wrong fields.
 it('moves nothing and sets no points while the rooms are not here', async () => {
   const { routes, user } = await setUp({
-    tasks: [vacuum],
+    chores: [vacuum],
     routes: { 'GET /api/rooms': { status: 500, body: { error: 'It broke.' } } },
   })
   await pick(user, 'Vacuum')

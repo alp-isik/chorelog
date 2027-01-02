@@ -21,14 +21,14 @@ export default function UndoMyLog({ log, timeZone, onGone }) {
     return save(async () => {
       showBriefly(await removeLog(log, user, home))
       onGone()
-    }, `Could not undo ${log.task.name}.`)
+    }, `Could not undo ${log.chore.name}.`)
   }
 
   return (
     <div className="relative mt-3">
       <LoggedToday
         log={log}
-        task={log.task}
+        chore={log.chore}
         timeZone={timeZone}
         mostRooms={ALL_NAMES}
         // One line of text with it is lower than the button, so only a longer text makes the row higher.

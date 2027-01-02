@@ -14,7 +14,7 @@ import NameSheet from './NameSheet'
 import OwnName from './OwnName'
 import SheetNames from './SheetNames'
 
-// chore: as the API has it. task: the same, with the points of one room when it is done in rooms.
+// chore: as the API has it. shownChore: the same, with the points of one room when it is done in rooms.
 // list: what useNameList returns. quantity, roomCount: for the points on the names. hasPencil: an
 // admin can turn the pencil on and off. isHeld: no name can be picked now. keepsText: see Sheet.
 // overNames: what stands right over the names, and namesRef is the part with both.
@@ -23,7 +23,7 @@ import SheetNames from './SheetNames'
 // onOpenKind(option) is a tap on a kind, which else only opens.
 export default function SheetWithNames({
   chore,
-  task,
+  shownChore,
   timeZone,
   list,
   quantity = 1,
@@ -60,7 +60,7 @@ export default function SheetWithNames({
   }
 
   const nameProps = {
-    task,
+    chore: shownChore,
     timeZone,
     usualPoints: list.usualPoints,
     quantity,
@@ -95,7 +95,7 @@ export default function SheetWithNames({
   return (
     <Sheet
       tall
-      title={kind ? kind.label : task.name}
+      title={kind ? kind.label : shownChore.name}
       titleRef={list.heading}
       onBack={kind ? () => list.goTo(null) : undefined}
       onClose={onClose}
@@ -137,7 +137,7 @@ export default function SheetWithNames({
 
       {changedName && (
         <NameSheet
-          task={chore}
+          chore={chore}
           option={chore.options.find(({ id }) => id === changedName.id) ?? changedName}
           onDone={list.handleNameChanged}
           onListChanged={onListChanged}

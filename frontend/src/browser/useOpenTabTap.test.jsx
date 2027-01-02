@@ -7,11 +7,11 @@ import { expect, it } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, emptyChart, mockApi, renderApp } from '../test/helpers'
 
-const MONTH_POINTS = '/api/group/points?period=month'
-const WEEK_POINTS = '/api/group/points?period=week'
+const MONTH_POINTS = '/api/household/points?period=month'
+const WEEK_POINTS = '/api/household/points?period=week'
 const CHART = '/api/stats/chart?period=month'
 const YEAR_CHART = '/api/stats/chart?period=year'
-const LOGS = '/api/completions/page'
+const LOGS = '/api/logs/page'
 // The days of the logs on History.
 const LOG_DAYS = /\?from=.*/
 
@@ -32,10 +32,10 @@ async function openTab(path, name) {
 }
 
 it.each([
-  ['Chores', '/', ['/api/tasks', MONTH_POINTS]],
-  ['Points', '/points', [MONTH_POINTS, '/api/group/streaks', '/api/group/winners']],
-  ['History', '/history', ['/api/group', CHART, LOGS]],
-  ['People', '/people', ['/api/group', '/api/days-off']],
+  ['Chores', '/', ['/api/chores', MONTH_POINTS]],
+  ['Points', '/points', [MONTH_POINTS, '/api/household/streaks', '/api/household/winners']],
+  ['History', '/history', ['/api/household', CHART, LOGS]],
+  ['People', '/people', ['/api/household', '/api/days-off']],
 ])('loads %s again', async (name, path, urls) => {
   const { user, tab, loadsOf } = await openTab(path, name)
   await waitFor(() => expect(urls.map(loadsOf)).not.toContain(0))
@@ -59,11 +59,11 @@ it('loads Points again after a pick, which is kept for this person', async () =>
 it('loads only what a pick changes, not the page', async () => {
   const { user, loadsOf } = await openTab('/history', 'History')
   const periods = await screen.findByRole('combobox', { name: 'Show history for' })
-  const before = loadsOf('/api/group')
+  const before = loadsOf('/api/household')
 
   await user.selectOptions(periods, 'year')
   await waitFor(() => expect(loadsOf(YEAR_CHART)).toBe(1))
   await act(async () => {})
 
-  expect(loadsOf('/api/group')).toBe(before)
+  expect(loadsOf('/api/household')).toBe(before)
 })
