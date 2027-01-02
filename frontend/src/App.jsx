@@ -15,6 +15,7 @@ import { useMessages } from './messages/messages'
 import ChoresPage from './pages/ChoresPage'
 import ChoreStatsPage from './pages/ChoreStatsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import HistoryPage from './pages/HistoryPage'
 import HowOftenPage from './pages/HowOftenPage'
 import KeepTrialPage from './pages/KeepTrialPage'
 import LoginPage from './pages/LoginPage'
@@ -28,7 +29,6 @@ import RoomsPage from './pages/RoomsPage'
 import RoomStatsPage from './pages/RoomStatsPage'
 import SettingsPage from './pages/SettingsPage'
 import StartPage from './pages/StartPage'
-import StatsPage from './pages/StatsPage'
 import { useShowsPoints } from './points/pointsShown'
 
 // An address with no page: the way home, with a line that says so.
@@ -96,7 +96,7 @@ export default function App() {
             <Route path="/" element={<ChoresPage />} />
             <Route path="/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/points" element={<PointsIfShown />} />
-            <Route path="/history" element={<StatsPage />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/chores/:id" element={<ChoreStatsPage />} />
             <Route path="/history/how-often" element={<HowOftenPage />} />
             <Route path="/history/rooms" element={<RoomsPage />} />

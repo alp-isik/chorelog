@@ -45,7 +45,7 @@ function logsPath(person, { from, to }) {
   return query.size > 0 ? `/completions/page?${query}` : '/completions/page'
 }
 
-export default function StatsPage() {
+export default function HistoryPage() {
   const { user } = useAuth()
   const todayKey = today(user.group.timeZone)
   const heading = usePageTitle('History')
