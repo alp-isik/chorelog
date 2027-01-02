@@ -147,11 +147,13 @@ export function editBody(values, hasOptions, pointsField) {
   return { ...choreBody(values, hasOptions, pointsField), ...noRoom, ...roomsBody(values) }
 }
 
-// What an edit sends. A new place goes along as a whole: another admin can have moved the chore since
-// the form opened, and a room alone does not fit the place that it has now.
+// What an edit sends. A new place goes along as a whole, also a new category: another admin can have
+// moved the chore since the form opened, and a room or a category alone does not fit the place that it
+// has now.
 export function changedChoreFields(before, body) {
   const changed = changedFields(before, body)
-  const isMoved = ['roomScope', 'roomKind', 'roomId'].some((name) => name in changed)
+  const placeFields = ['categoryId', 'roomScope', 'roomKind', 'roomId']
+  const isMoved = placeFields.some((name) => name in changed)
   if (!isMoved) {
     return changed
   }

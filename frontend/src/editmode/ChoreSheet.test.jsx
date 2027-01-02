@@ -689,7 +689,13 @@ describe('editing a chore', () => {
     expect(await findMessage('status', 'Saved Dishes. It is under Other now.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sentBodies(fetchMock, 'PATCH', '/api/chores/10')).toEqual([
-      { categoryId: null, basePoints: 5 },
+      {
+        categoryId: null,
+        roomScope: 'none',
+        roomKind: null,
+        roomId: null,
+        basePoints: 5,
+      },
     ])
   })
 

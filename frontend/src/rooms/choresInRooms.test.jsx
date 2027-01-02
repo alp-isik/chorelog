@@ -735,6 +735,25 @@ describe('the form of a chore', () => {
     ])
   })
 
+  it('sends the whole place for another category, as the chore can have moved to a room meanwhile', async () => {
+    const trash = makeChore(12, 'Trash')
+    const { fetchMock, user } = setUp({
+      chores: [trash],
+      more: {
+        'PATCH /api/chores/12': { body: { chore: trash } },
+        'GET /api/categories': { body: { categories: [{ id: 2, name: 'Garden' }] } },
+      },
+    })
+    await openForm(user, 'Trash')
+    await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Garden')
+    await user.click(button('Save'))
+
+    await findMessage('status', /^Saved Trash/)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/chores/12')).toEqual([
+      { categoryId: 2, roomScope: 'none', roomKind: null, roomId: null },
+    ])
+  })
+
   it('takes a room of your own, and offers no category with the name of a room', async () => {
     const hobby = { id: 8, name: 'Hobby room', kind: null, floorId: null, inWholeHome: true }
     const { fetchMock, user } = setUp({
