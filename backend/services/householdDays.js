@@ -12,7 +12,7 @@
 //       CASE
 //         WHEN doneAt < '2026-03-29 01:00:00' THEN 60     (winter)
 //         WHEN doneAt < '2026-10-25 01:00:00' THEN 120    (summer)
-//         ELSE 60                                              (winter again, up to now)
+//         ELSE 60                                         (winter again, up to now)
 //       END MINUTE),
 //     '%Y-%m-%d')
 // The log of 1 July gets 120 minutes: '2026-07-01 22:30' becomes '2026-07-02 00:30', and its day

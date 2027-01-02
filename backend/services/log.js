@@ -67,8 +67,8 @@ async function refuseFullDay(currentUser, doneAt, timeZone, logId = null) {
   }
 }
 
-// fields: the columns of the log. A log with no rooms is one row. One with rooms is all of its rows or none, and the log goes first:
-// every change locks a person before a chore, and a chore before a room.
+// fields: the columns of the log. A log with no rooms is one row. One with rooms is all of its rows or
+// none, and the log goes first: every change locks a person before a chore, and a chore before a room.
 async function writeRows(fields, { roomIds, isWholeHome }) {
   if (roomIds.length === 0) {
     return Log.create(fields)
