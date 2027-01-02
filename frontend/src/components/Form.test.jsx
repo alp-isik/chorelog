@@ -213,7 +213,7 @@ describe('a wrong field', () => {
     await tap(user, 'Save')
     expect(screen.getByLabelText('New name for Kitchen')).toHaveFocus()
     expect(screen.getByLabelText('New name for Kitchen')).toHaveAccessibleDescription(
-      'Give the group a name.',
+      'Give the category a name.',
     )
     expectNothingSent(fetchMock)
   })

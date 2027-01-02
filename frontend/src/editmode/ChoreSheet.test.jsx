@@ -802,7 +802,7 @@ describe('editing a chore', () => {
     }
     await openEditSheet(user, 'Dishes')
 
-    expect(await findMessage('alert', 'the other groups did not load')).toBeInTheDocument()
+    expect(await findMessage('alert', 'the other categories did not load')).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('Dishes')
 
     routes['GET /api/categories'] = { body: { categories: [kitchen] } }
@@ -817,7 +817,7 @@ describe('editing a chore', () => {
     routes['GET /api/categories'] = { status: 503, body: { error: 'Down.' } }
     await openEditSheet(user, 'Dishes')
 
-    await findMessage('alert', 'the other groups did not load')
+    await findMessage('alert', 'the other categories did not load')
     const where = screen.getByLabelText('Where is it done?')
     expect(where).toHaveDisplayValue('Laundry')
     // A category that the home does not have yet cannot be made now.

@@ -9,7 +9,7 @@ export default function CategoriesFailed({ categories }) {
   }
   return (
     <LoadFailed
-      title="Laundry, Trash and the other groups did not load, so a chore can't go there now."
+      title="Laundry, Trash and the other categories did not load, so a chore can't go there now."
       error={categories.error}
       onRetry={categories.reload}
     />

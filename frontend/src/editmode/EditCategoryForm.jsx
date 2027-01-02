@@ -11,7 +11,7 @@ import Form from '../components/Form'
 import PictureAndName from './PictureAndName'
 
 function checkCategoryName(name) {
-  return name.trim() ? null : { field: 'name', text: 'Give the group a name.' }
+  return name.trim() ? null : { field: 'name', text: 'Give the category a name.' }
 }
 
 // onSave(changes) runs the API call, and throws when it failed. changes: only what changed.
