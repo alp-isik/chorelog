@@ -45,6 +45,7 @@ Controllers read the request, call a service and answer. The rules live in the s
 - A change of a model that touches its table needs a migration in the same commit ([how](docs/setup.md#the-tables)). `tests/migrations.test.js` fails without it.
 - Declare a unique column as a named index in the model's `indexes`, never `unique: true`: `errorHandler.js` finds its text by that name.
 - A foreign key has another name in each database (`chores_ibfk_1`, `chores_ibfk_410`). A migration that drops one looks its name up by the column.
+- One foreign key has a name of its own, `options_of_chore`. MySQL takes the rows of a deleted chore along in the order of these names, and its logs must go before its options, or the delete fails.
 
 ## App rules
 
