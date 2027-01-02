@@ -40,8 +40,8 @@ export default function PrivacyPage() {
           you use it or ask for the next one.
         </Line>
         <Line name="Your household">
-          its name, time zone and other settings, floors, rooms and chores, and who is in it, with
-          their role.
+          its name, time zone and other settings, floors, rooms and chores, with who added each
+          chore, and who is in it, with their role.
         </Line>
         <Line name="Your logs">
           the chore, what you picked in its list, such as the dish, the rooms, the day and time, how
@@ -53,8 +53,9 @@ export default function PrivacyPage() {
         </Line>
         <Line name="On your phone">
           a cookie that keeps you logged in, until you log out or do not open the app for 60 days.
-          After “Log out”, a cookie that stops the old login, for 61 days. Also light or dark, your
-          household and last choices in the app, and a log that is not sent yet.
+          After “Log out”, a cookie that stops the old login, for 61 days. Also a log that is not
+          sent yet. Light or dark, your household and your last choices in the app stay until you
+          clear the data of this site in your browser.
         </Line>
         <Line name="Against guessed passwords and spam">
           your internet address, and the email you type to log in or to get a new password. Only in
@@ -64,7 +65,8 @@ export default function PrivacyPage() {
 
       <Part title="Who sees it">
         <Line name="Your household">
-          your name, color, role, logs, notes and days off. They do not see your email.
+          your name, color, role, logs, notes, days off and the day you joined. They do not see your
+          email.
         </Line>
         <Line name="Someone with your invite link">
           the name of the household, before they join.

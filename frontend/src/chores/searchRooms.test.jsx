@@ -216,7 +216,7 @@ describe('a chore of one bathroom of two', () => {
     await user.click(button('Save'))
     await findMessage('status', 'Saved Refill toilet paper. It is under Bathroom now.')
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/13')).toEqual([
-      { roomScope: 'kind', roomKind: 'bathroom', roomId: null },
+      { roomScope: 'kind', roomKind: 'bathroom', roomId: null, roomPoints: null },
     ])
   })
 })

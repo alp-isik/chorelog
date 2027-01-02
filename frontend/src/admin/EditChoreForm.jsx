@@ -4,7 +4,6 @@
 // A chore that nobody ever logged can be deleted here: there is no history to keep.
 
 import { useState } from 'react'
-import { changedFields } from '../api/changedFields'
 import { apiRequest } from '../api/request'
 import { useSave } from '../api/useSave'
 import { followsChore } from '../chores/chorePoints'
@@ -19,6 +18,7 @@ import {
   POINTS_HELP,
   PICK_PLACE,
   ROOM_POINTS_HELP,
+  changedChoreFields,
   checkChore,
   editBody,
   choreValues,
@@ -98,7 +98,10 @@ export default function EditChoreForm({
 
   async function sendEdit(body) {
     try {
-      await apiRequest(`/tasks/${task.id}`, { method: 'PATCH', body: changedFields(before, body) })
+      await apiRequest(`/tasks/${task.id}`, {
+        method: 'PATCH',
+        body: changedChoreFields(before, body),
+      })
     } catch (failed) {
       // The list loads again, and then the sheet says that the chore is gone.
       if (failed.status === 404) {

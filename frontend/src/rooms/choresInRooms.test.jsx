@@ -668,7 +668,7 @@ describe('the form of a chore', () => {
 
     await findMessage('status', 'Saved Trash. It is under Whole home now.')
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/12')).toEqual([
-      { roomScope: 'home', roomPoints: 2 },
+      { roomScope: 'home', roomKind: null, roomId: null, roomPoints: 2 },
     ])
   })
 
@@ -715,7 +715,24 @@ describe('the form of a chore', () => {
     await user.click(button('Save'))
 
     await findMessage('status', 'Saved Vacuum.')
-    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([{ roomScope: 'none' }])
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
+      { roomScope: 'none', roomKind: null, roomId: null },
+    ])
+  })
+
+  it('sends the whole place for another room of the same kind, as the chore can have moved meanwhile', async () => {
+    const { fetchMock, user } = setUp({
+      home: flatHome,
+      more: { 'PATCH /api/tasks/11': { body: { task: toilet } } },
+    })
+    await openForm(user, 'Clean the toilet')
+    await user.selectOptions(screen.getByLabelText('Where is it done?'), 'Kitchen')
+    await user.click(button('Save'))
+
+    await findMessage('status', /^Saved Clean the toilet/)
+    expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
+      { roomScope: 'kind', roomKind: 'kitchen', roomId: null, roomPoints: null },
+    ])
   })
 
   it('takes a room of your own, and offers no group with the name of a room', async () => {
@@ -744,7 +761,7 @@ describe('the form of a chore', () => {
     await user.click(button('Save'))
     await findMessage('status', 'Saved Clean the toilet. It is under Hobby room now.')
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/11')).toEqual([
-      { roomScope: 'room', roomId: 8, roomKind: null },
+      { roomScope: 'room', roomId: 8, roomKind: null, roomPoints: null },
     ])
   })
 
@@ -847,7 +864,7 @@ describe('the form of a chore', () => {
 
     await findMessage('status', 'Saved Vacuum.')
     expect(sentBodies(fetchMock, 'PATCH', '/api/tasks/10')).toEqual([
-      { roomScope: 'kind', roomKind: 'bathroom', roomPoints: null },
+      { roomScope: 'kind', roomKind: 'bathroom', roomId: null, roomPoints: null },
     ])
   })
 })

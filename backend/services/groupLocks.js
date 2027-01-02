@@ -2,8 +2,8 @@
 // and to a chore, its options or a category.
 //
 // The first lock is always the household's row (SELECT ... FOR UPDATE), so two changes to one
-// household run one after the other. Without it, an owner could leave while someone joins, and the
-// household would have no owner.
+// household run one after the other. Without it, the last person could leave while someone joins, and
+// the household would be deleted under the new one.
 
 const { User, Group } = require('../models')
 const AppError = require('../utils/AppError')

@@ -1,6 +1,7 @@
 // The values of the admin forms: what a form starts with, its checks, and what goes to the API.
 // The checks run in the browser, so the answer comes at once. The API checks every value again.
 
+import { changedFields } from '../api/changedFields'
 import { usesOwnPoints } from '../chores/choreTotal'
 import { checkLabelIsFree, checkOption, pointsProblem } from '../chores/optionNames'
 
@@ -144,4 +145,16 @@ export function roomsBody({ roomScope, roomKind, roomId, roomPoints }) {
 export function editBody(values, hasOptions, pointsField) {
   const noRoom = { roomScope: 'none', roomKind: null, roomId: null }
   return { ...choreBody(values, hasOptions, pointsField), ...noRoom, ...roomsBody(values) }
+}
+
+// What an edit sends. A new place goes along as a whole: another admin can have moved the chore since
+// the form opened, and a room alone does not fit the place that it has now.
+export function changedChoreFields(before, body) {
+  const changed = changedFields(before, body)
+  const isMoved = ['roomScope', 'roomKind', 'roomId'].some((name) => name in changed)
+  if (!isMoved) {
+    return changed
+  }
+  const { roomScope, roomKind, roomId, roomPoints } = body
+  return { ...changed, roomScope, roomKind, roomId, roomPoints }
 }
