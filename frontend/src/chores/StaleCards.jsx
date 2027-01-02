@@ -2,7 +2,6 @@
 // first, and the chores that nobody ever logged under their own heading.
 
 import Cards from './Cards'
-import NeverLoggedHeading from './NeverLoggedHeading'
 
 // logged, neverLogged: from notDoneInAWhile (lastLogged.js). rowsOf(list, isLogged) draws the rows of
 // one of them.
@@ -10,7 +9,7 @@ export default function StaleCards({ logged, neverLogged, rowsOf }) {
   const isAlone = logged.length === 0 || neverLogged.length === 0
   const never = (
     <>
-      <NeverLoggedHeading />
+      <h2 className="flex min-h-12 items-center font-marker text-lg font-bold">Never logged</h2>
       {rowsOf(neverLogged, false)}
     </>
   )
