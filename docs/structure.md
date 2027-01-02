@@ -38,12 +38,12 @@ The services by topic:
 
 - **The account:** `account.js`, and the link for a forgotten password (`passwordReset.js`).
 - **The household:** `group.js`, its people and roles (`members.js`), their colors (`colors.js`), the locks (`groupLocks.js`), and reading its row, which can be gone (`findGroup.js`).
-- **A trial:** opening one, keeping it with an account and deleting the old ones (`trial.js`), with the people and logs of `data/examplePeople.js` and `exampleHousehold.js`.
-- **Chores:** one or several at once (`task.js`), their categories (`category.js`), the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
-- **Rooms:** the floors and rooms of a home, saved as one set (`rooms.js`). The rooms of a log are rows in `completion_rooms`.
-- **Logs:** saving and correcting one, removing one or several (`completion.js`), what a log can hold (`logInput.js`), the lists of them (`completionList.js`), the last log of each chore (`lastLogs.js`).
-- **Numbers:** what a log is worth (`points.js`), the points of each person (`scoreboard.js`), streaks (`streaks.js`), past winners (`winners.js`), how often (`stats.js`), which chores share a name (`sharedNames.js`), the rooms (`roomStats.js`), and the chart over time (`chart.js`). MySQL adds up the amounts (`countTimes.js`), so years of logs never leave the database. A year becomes a few thousand sums.
-- **Days:** a period (`period.js`), the days off that people mark (`daysOff.js`), and the day of a log in SQL (`householdDays.js`). MySQL knows no time zones by name without its extra tables, so Luxon finds the clock changes and the query gets them as minutes to add.
+- **A trial:** opening one, keeping it with an account and deleting the old ones (`trial.js`). `fillTrial.js` puts in the people and logs of `data/examplePeople.js` and `exampleHousehold.js`.
+- **Chores:** reading them (`readTasks.js`), changing one or several at once (`task.js`), what one can be (`taskInput.js`), their categories (`category.js`), the names on their lists (`taskOption.js`), the kinds of dinner (`dinnerKinds.js`), the most a household can have (`choreLimits.js`), a ready-made list (`choreList.js`).
+- **Rooms:** the floors and rooms of a home, and which ones a chore is done in (`rooms.js`), saving them as one set (`saveRooms.js`), and the chores that get a place after it (`placeChores.js`). The rooms of a log are rows in `completion_rooms`.
+- **Logs:** saving one (`completion.js`), correcting one and removing one or several (`changeCompletion.js`), what a log can hold (`logInput.js`), the lists of them (`completionList.js`), the last log of each chore (`lastLogs.js`) and of each chore in each room (`lastByRoom.js`).
+- **Numbers:** what a log is worth (`points.js`), the points of each person (`scoreboard.js`), streaks (`streaks.js`), past winners (`winners.js`), how often (`stats.js`), one chore (`choreStats.js`), the rooms (`roomStats.js`), what these three share (`statsParts.js`), which chores share a name (`sharedNames.js`), and the chart over time (`chart.js`). MySQL adds up the amounts (`countTimes.js`) and finds the last times (`lastTimePer.js`), so years of logs never leave the database. A year becomes a few thousand sums.
+- **Days:** a period (`period.js`), the days off that people mark (`daysOff.js`), how many of them count (`countDaysOff.js`), and the day of a log in SQL (`householdDays.js`). MySQL knows no time zones by name without its extra tables, so Luxon finds the clock changes and the query gets them as minutes to add.
 
 ## Frontend
 
