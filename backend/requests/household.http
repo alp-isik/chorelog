@@ -8,7 +8,7 @@
 @ownerCookie = {{register.response.headers.Set-Cookie}}
 @memberCookie = {{registerMember.response.headers.Set-Cookie}}
 @memberId = {{registerMember.response.body.$.user.id}}
-@inviteCode = {{household.response.body.$.group.inviteCode}}
+@inviteCode = {{household.response.body.$.household.inviteCode}}
 
 
 ###############################################
@@ -28,7 +28,7 @@ Content-Type: application/json
 
 ### Owner creates a household
 # @no-cookie-jar
-POST {{baseUrl}}/group
+POST {{baseUrl}}/household
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -40,7 +40,7 @@ Content-Type: application/json
 ### Show the household (fills in inviteCode for the requests below)
 # @name household
 # @no-cookie-jar
-GET {{baseUrl}}/group
+GET {{baseUrl}}/household
 Cookie: {{ownerCookie}}
 
 ### Register a made-up member
@@ -60,11 +60,11 @@ Content-Type: application/json
 ###############################################
 
 ### Show whose household a code is for (no login; 429 after 10 wrong codes in 15 minutes)
-GET {{baseUrl}}/group/invite/{{inviteCode}}
+GET {{baseUrl}}/household/invite/{{inviteCode}}
 
 ### Member joins with the invite code
 # @no-cookie-jar
-POST {{baseUrl}}/group/join
+POST {{baseUrl}}/household/join
 Cookie: {{memberCookie}}
 Content-Type: application/json
 
@@ -74,7 +74,7 @@ Content-Type: application/json
 
 ### Owner joins their own household (expect 400)
 # @no-cookie-jar
-POST {{baseUrl}}/group/join
+POST {{baseUrl}}/household/join
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -84,7 +84,7 @@ Content-Type: application/json
 
 ### Owner moves to another household (expect 400 with others at home, 409 when alone)
 # @no-cookie-jar
-POST {{baseUrl}}/group/join
+POST {{baseUrl}}/household/join
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -95,7 +95,7 @@ Content-Type: application/json
 
 ### Wrong invite code (expect 404)
 # @no-cookie-jar
-POST {{baseUrl}}/group/join
+POST {{baseUrl}}/household/join
 Cookie: {{memberCookie}}
 Content-Type: application/json
 
@@ -105,12 +105,12 @@ Content-Type: application/json
 
 ### Member sees the household, without the invite code
 # @no-cookie-jar
-GET {{baseUrl}}/group
+GET {{baseUrl}}/household
 Cookie: {{memberCookie}}
 
 ### Owner renames the household
 # @no-cookie-jar
-PATCH {{baseUrl}}/group
+PATCH {{baseUrl}}/household
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -120,37 +120,37 @@ Content-Type: application/json
 
 ### Owner makes a new invite code (the old one stops working)
 # @no-cookie-jar
-POST {{baseUrl}}/group/invite-code
+POST {{baseUrl}}/household/invite-code
 Cookie: {{ownerCookie}}
 
 ### Points this week (also: month, year, all)
 # @no-cookie-jar
-GET {{baseUrl}}/group/points?period=week
+GET {{baseUrl}}/household/points?period=week
 Cookie: {{ownerCookie}}
 
 ### Points today, since midnight in the household's time zone
 # @no-cookie-jar
-GET {{baseUrl}}/group/points?period=day
+GET {{baseUrl}}/household/points?period=day
 Cookie: {{ownerCookie}}
 
 ### Points in a range of days, both days included, in the household's time zone
 # @no-cookie-jar
-GET {{baseUrl}}/group/points?period=range&from=2026-12-01&to=2026-12-07
+GET {{baseUrl}}/household/points?period=range&from=2026-12-01&to=2026-12-07
 Cookie: {{ownerCookie}}
 
 ### The streak of everyone, their longest one and their last 7 days
 # @no-cookie-jar
-GET {{baseUrl}}/group/streaks
+GET {{baseUrl}}/household/streaks
 Cookie: {{ownerCookie}}
 
 ### Who won each past month
 # @no-cookie-jar
-GET {{baseUrl}}/group/winners
+GET {{baseUrl}}/household/winners
 Cookie: {{ownerCookie}}
 
 ### The 3 chores that gave the member the most points this month
 # @no-cookie-jar
-GET {{baseUrl}}/group/members/{{memberId}}/top-chores?period=month
+GET {{baseUrl}}/household/members/{{memberId}}/top-chores?period=month
 Cookie: {{ownerCookie}}
 
 
@@ -160,7 +160,7 @@ Cookie: {{ownerCookie}}
 
 ### Owner makes the member an admin
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/members/{{memberId}}/role
+PATCH {{baseUrl}}/household/members/{{memberId}}/role
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -170,7 +170,7 @@ Content-Type: application/json
 
 ### Owner makes them a member again
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/members/{{memberId}}/role
+PATCH {{baseUrl}}/household/members/{{memberId}}/role
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -180,7 +180,7 @@ Content-Type: application/json
 
 ### Role change with an id that is not a number (expect 400)
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/members/abc/role
+PATCH {{baseUrl}}/household/members/abc/role
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -190,7 +190,7 @@ Content-Type: application/json
 
 ### Owner picks a color
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/my-color
+PATCH {{baseUrl}}/household/my-color
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -200,7 +200,7 @@ Content-Type: application/json
 
 ### The member picks the same color (expect 409)
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/my-color
+PATCH {{baseUrl}}/household/my-color
 Cookie: {{memberCookie}}
 Content-Type: application/json
 
@@ -210,7 +210,7 @@ Content-Type: application/json
 
 ### A color that is not one of the 8 (expect 400)
 # @no-cookie-jar
-PATCH {{baseUrl}}/group/my-color
+PATCH {{baseUrl}}/household/my-color
 Cookie: {{ownerCookie}}
 Content-Type: application/json
 
@@ -220,20 +220,20 @@ Content-Type: application/json
 
 ### Owner leaves while the member is in it (expect 400)
 # @no-cookie-jar
-POST {{baseUrl}}/group/leave
+POST {{baseUrl}}/household/leave
 Cookie: {{ownerCookie}}
 
 ### Owner removes the member (only the new code lets them back in)
 # @no-cookie-jar
-DELETE {{baseUrl}}/group/members/{{memberId}}
+DELETE {{baseUrl}}/household/members/{{memberId}}
 Cookie: {{ownerCookie}}
 
 ### Member leaves (join again first)
 # @no-cookie-jar
-POST {{baseUrl}}/group/leave
+POST {{baseUrl}}/household/leave
 Cookie: {{memberCookie}}
 
 ### Owner hands the household to the member (join again first)
 # @no-cookie-jar
-POST {{baseUrl}}/group/members/{{memberId}}/make-owner
+POST {{baseUrl}}/household/members/{{memberId}}/make-owner
 Cookie: {{ownerCookie}}

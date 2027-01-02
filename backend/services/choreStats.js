@@ -1,12 +1,12 @@
 // The numbers of one chore in a period: how often it was done and by whom, what was picked from its
 // list, and its last days.
 
-const { Category, TaskOption } = require('../models')
+const { Category, ChoreOption } = require('../models')
 const { countTimes } = require('./countTimes')
-const { findGroup } = require('./findGroup')
+const { findHousehold } = require('./findHousehold')
 const { lastTimePer } = require('./lastTimePer')
-const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
-const { findTaskInGroup } = require('./readTasks')
+const { checkPeriod, readPeriod, doneAtWhere } = require('./period')
+const { findChoreInHousehold } = require('./readChores')
 const {
   byTimesThenName,
   lastDays,
@@ -54,39 +54,39 @@ function optionTimes(options, rows, lastTimes, parentId = null) {
 }
 
 // One chore, also an archived one.
-async function statsForTask(groupId, taskId, period = 'week', from = null, to = null) {
+async function statsForChore(householdId, choreId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to)
 
-  const [group, task] = await Promise.all([
-    findGroup(groupId),
-    findTaskInGroup(taskId, groupId, {
+  const [household, chore] = await Promise.all([
+    findHousehold(householdId),
+    findChoreInHousehold(choreId, householdId, {
       include: [
-        { model: TaskOption, as: 'options' },
+        { model: ChoreOption, as: 'options' },
         { model: Category, as: 'category', attributes: ['id', 'name', 'picture'] },
       ],
     }),
   ])
 
-  const range = readPeriod(period, from, to, group.timeZone)
+  const range = readPeriod(period, from, to, household.timeZone)
   const [rows, days, lastTimes] = await Promise.all([
-    countTimes(groupId, { taskId: task.id, ...completedAtWhere(range) }, [
+    countTimes(householdId, { choreId: chore.id, ...doneAtWhere(range) }, [
       'selectedOptionId',
       'userId',
     ]),
-    lastDays(groupId, { taskId: task.id }, group.timeZone),
-    lastTimePer(groupId, { taskId: task.id }, 'selectedOptionId'),
+    lastDays(householdId, { choreId: chore.id }, household.timeZone),
+    lastTimePer(householdId, { choreId: chore.id }, 'selectedOptionId'),
   ])
 
   return {
-    chore: { id: task.id, name: task.name, isActive: task.isActive, category: task.category },
+    chore: { id: chore.id, name: chore.name, isActive: chore.isActive, category: chore.category },
     period,
     ...range,
-    timeZone: group.timeZone,
+    timeZone: household.timeZone,
     times: sumTimes(rows),
-    people: await peopleWithTimes(groupId, { taskId: task.id }, rows),
-    options: optionTimes(task.options, rows, lastTimes),
+    people: await peopleWithTimes(householdId, { choreId: chore.id }, rows),
+    options: optionTimes(chore.options, rows, lastTimes),
     days,
   }
 }
 
-module.exports = { statsForTask }
+module.exports = { statsForChore }

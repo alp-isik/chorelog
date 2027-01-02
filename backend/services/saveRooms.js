@@ -2,11 +2,11 @@
 // After it, the chores that belong in a room get their place there (placeChores.js).
 
 const { Transaction } = require('sequelize')
-const { sequelize, CompletionRoom, Floor, Room, Task } = require('../models')
+const { sequelize, Chore, Floor, LogRoom, Room } = require('../models')
 const AppError = require('../utils/AppError')
 const { isSameLabel } = require('../utils/optionLabels')
 const { toWholeNumber } = require('../utils/wholeNumber')
-const { lockAsAdmin } = require('./groupLocks')
+const { lockAsAdmin } = require('./householdLocks')
 const { placeChores } = require('./placeChores')
 const { listRooms } = require('./rooms')
 
@@ -109,14 +109,14 @@ function findRow(rows, { id, name }, sentIds) {
 }
 
 // Returns the rows of the floors, in order. [null] for a home with one floor.
-async function saveFloors(groupId, sent, oldFloors, transaction) {
+async function saveFloors(householdId, sent, oldFloors, transaction) {
   if (sent.length === 1) {
     return [null]
   }
   const sentIds = sentIdsOf(sent)
   const rows = []
   for (const [position, floor] of sent.entries()) {
-    const row = findRow(oldFloors, floor, sentIds) ?? Floor.build({ groupId })
+    const row = findRow(oldFloors, floor, sentIds) ?? Floor.build({ householdId })
     // Null, not undefined: the model must refuse a missing name.
     row.set({ name: floor.name ?? null, position, isActive: true })
     rows.push(await row.save({ transaction }))
@@ -126,7 +126,7 @@ async function saveFloors(groupId, sent, oldFloors, transaction) {
 
 // Returns the rows of the rooms that the home has now. A room without an id is looked for on its own
 // floor. A home with one floor has no floors, so there it is looked for in the whole home.
-async function saveRoomsOf(groupId, sent, floors, oldRooms, transaction) {
+async function saveRoomsOf(householdId, sent, floors, oldRooms, transaction) {
   const sentIds = sentIdsOf(sent.flatMap((floor) => floor.rooms))
   const saved = []
   for (const [index, { rooms }] of sent.entries()) {
@@ -135,7 +135,7 @@ async function saveRoomsOf(groupId, sent, floors, oldRooms, transaction) {
       floorId === null ? oldRooms : oldRooms.filter((room) => room.floorId === floorId)
     for (const room of rooms) {
       const old = findRow(isSent(room.id) ? oldRooms : onThisFloor, room, sentIds)
-      const row = old ?? Room.build({ groupId })
+      const row = old ?? Room.build({ householdId })
       row.set({
         name: room.name ?? null,
         kind: room.kind ?? null,
@@ -172,7 +172,7 @@ function refuseOutdated(before, now, wanted, stateOf) {
 // Nobody can pick them any more. With isHomeEmpty, one room stays that way in any case: its row says
 // that the first save is over (isFirstSave).
 async function removeRooms(rooms, isHomeEmpty, transaction) {
-  const logged = await CompletionRoom.findAll({
+  const logged = await LogRoom.findAll({
     attributes: ['roomId'],
     where: { roomId: rooms.map((room) => room.id) },
     group: ['roomId'],
@@ -210,7 +210,7 @@ async function saveRooms(currentUser, input) {
   const sent = readFloors(input)
   const { before } = input
   checkBefore(before)
-  const { groupId } = currentUser
+  const { householdId } = currentUser
 
   // READ COMMITTED: the read of the logs in removeRooms sees a log that was saved while this waited
   // for its rooms, and the lock on the rooms does not reach into those of other households.
@@ -218,21 +218,21 @@ async function saveRooms(currentUser, input) {
   await sequelize.transaction({ isolationLevel: READ_COMMITTED }, async (transaction) => {
     await lockAsAdmin(currentUser, transaction)
     // The chores first: this save can change their place, and a log locks its chore before its rooms.
-    await Task.findAll({ where: { groupId }, lock: true, transaction })
+    await Chore.findAll({ where: { householdId }, lock: true, transaction })
     // The ones that are not removed first, for findRow.
     const order = [
       ['isActive', 'DESC'],
       ['id', 'ASC'],
     ]
-    const oldRooms = await Room.findAll({ where: { groupId }, order, lock: true, transaction })
-    const oldFloors = await Floor.findAll({ where: { groupId }, order, transaction })
+    const oldRooms = await Room.findAll({ where: { householdId }, order, lock: true, transaction })
+    const oldFloors = await Floor.findAll({ where: { householdId }, order, transaction })
 
     // Copies, as the save changes the rows.
     const floorsNow = oldFloors.filter((floor) => floor.isActive).map((floor) => floor.toJSON())
     const roomsNow = oldRooms.filter((room) => room.isActive).map((room) => room.toJSON())
 
-    const floors = await saveFloors(groupId, sent, oldFloors, transaction)
-    const rooms = await saveRoomsOf(groupId, sent, floors, oldRooms, transaction)
+    const floors = await saveFloors(householdId, sent, oldFloors, transaction)
+    const rooms = await saveRoomsOf(householdId, sent, floors, oldRooms, transaction)
     if (before) {
       refuseOutdated(before.floors, floorsNow, floors.filter(Boolean), floorState)
       refuseOutdated(before.rooms, roomsNow, rooms, roomState)
@@ -248,9 +248,9 @@ async function saveRooms(currentUser, input) {
       transaction,
     )
     const isFirstSave = oldRooms.length === 0
-    await placeChores(groupId, { rooms, roomsBefore: roomsNow, isFirstSave }, transaction)
+    await placeChores(householdId, { rooms, roomsBefore: roomsNow, isFirstSave }, transaction)
   })
-  return listRooms(groupId)
+  return listRooms(householdId)
 }
 
 module.exports = { saveRooms }

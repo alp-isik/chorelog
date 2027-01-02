@@ -3,12 +3,12 @@
 
 const crypto = require('node:crypto')
 const bcrypt = require('bcryptjs')
-const { sequelize, User, Group, DayOff } = require('../models')
+const { sequelize, User, Household, DayOff } = require('../models')
 const AppError = require('../utils/AppError')
 const { MIN_PASSWORD, MAX_PASSWORD_BYTES } = require('../utils/limits')
 const { DELETED_MEMBER } = require('../utils/shownPerson')
 const { generateToken } = require('../utils/token')
-const { lockSelf } = require('./groupLocks')
+const { lockSelf } = require('./householdLocks')
 const { leaveInTransaction } = require('./members')
 
 // The work that one password hash takes. One step up doubles the time.
@@ -84,11 +84,11 @@ async function login({ email, password }) {
 
 async function getAccount(userId) {
   return User.findByPk(userId, {
-    attributes: ['id', 'username', 'email', 'role', 'color', 'groupId'],
+    attributes: ['id', 'username', 'email', 'role', 'color', 'householdId'],
     include: [
       {
-        model: Group,
-        as: 'group',
+        model: Household,
+        as: 'household',
         attributes: ['id', 'name', 'timeZone', 'pointsHidden', 'trialEndsAt'],
       },
     ],
@@ -183,12 +183,12 @@ async function deleteAccount(currentUser, { currentPassword, deletesHousehold })
   await sequelize.transaction(async (transaction) => {
     // The leave comes before the password check, as every change locks the household first. A
     // wrong password takes it back.
-    if (currentUser.groupId) {
+    if (currentUser.householdId) {
       await leaveInTransaction(currentUser, deletesHousehold, transaction)
     } else {
       const user = await lockSelf(currentUser, transaction)
       // A create or a join since verifyToken.
-      if (user.groupId) {
+      if (user.householdId) {
         throw new AppError(409, 'Your household just changed. Try again.')
       }
     }

@@ -10,9 +10,9 @@ const AppError = require('../utils/AppError')
 // Clear text for "that already exists" errors, by the unique index that was hit.
 const DUPLICATE_MESSAGES = {
   users_email: 'That email is already registered.',
-  categories_group_name: 'A category with that name already exists.',
+  categories_household_name: 'A category with that name already exists.',
   // Only when two new random codes are the same at the same moment.
-  groups_invite_code: 'Making an invite code failed. Try again.',
+  households_invite_code: 'Making an invite code failed. Try again.',
 }
 
 // Clear text for values that MySQL refuses, by MySQL's error code. The
@@ -70,7 +70,7 @@ function errorHandler(error, req, res, _next) {
   }
 
   // Other request errors from Express and its body parser, for example
-  // 400 for a URL that can't be decoded, like /api/tasks/%
+  // 400 for a URL that can't be decoded, like /api/chores/%
   if (error.status >= 400 && error.status < 500) {
     return res.status(error.status).json({ error: error.message })
   }

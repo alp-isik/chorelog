@@ -4,7 +4,7 @@
 const { Op } = require('sequelize')
 const { User } = require('../models')
 const { shownPerson } = require('../utils/shownPerson')
-const { findGroup } = require('./findGroup')
+const { findHousehold } = require('./findHousehold')
 const { householdDay } = require('./householdDays')
 const { readPeriod } = require('./period')
 const { countPoints } = require('./scoreboard')
@@ -19,12 +19,12 @@ function bestOf(month, pointsOfPeople) {
 
 // The newest month first. A month in which nobody got points has no winner and is left out.
 // Someone who left the household still counts.
-async function winnersPerMonth(groupId) {
-  const { timeZone } = await findGroup(groupId)
+async function winnersPerMonth(householdId) {
+  const { timeZone } = await findHousehold(householdId)
   const thisMonth = readPeriod('month', null, null, timeZone)
-  const rows = await countPoints(groupId, { completedAt: { [Op.lt]: thisMonth.since } }, [
+  const rows = await countPoints(householdId, { doneAt: { [Op.lt]: thisMonth.since } }, [
     'userId',
-    await householdDay(groupId, timeZone, 'month'),
+    await householdDay(householdId, timeZone, 'month'),
   ])
 
   const months = new Map()
@@ -40,10 +40,10 @@ async function winnersPerMonth(groupId) {
 
   const users = await User.findAll({
     where: { id: [...new Set(results.flatMap((result) => result.winners))] },
-    attributes: ['id', 'username', 'color', 'isActive', 'groupId'],
+    attributes: ['id', 'username', 'color', 'isActive', 'householdId'],
   })
   const people = users
-    .map((user) => shownPerson(user, groupId))
+    .map((user) => shownPerson(user, householdId))
     .sort((a, b) => a.username.localeCompare(b.username))
 
   return {

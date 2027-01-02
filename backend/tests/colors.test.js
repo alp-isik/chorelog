@@ -4,17 +4,17 @@ const { newAccount, newUser, newMemberOf, as } = require('./helpers')
 const COLORS = ['blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'teal', 'brown']
 
 function pick(user, color) {
-  return as(user).patch('/api/group/my-color').send({ color })
+  return as(user).patch('/api/household/my-color').send({ color })
 }
 
 function join(user, owner) {
-  return as(user).post('/api/group/join').send({ inviteCode: owner.inviteCode })
+  return as(user).post('/api/household/join').send({ inviteCode: owner.inviteCode })
 }
 
 // The colors of the people in the household, in the order of the accounts.
 async function colorsOf(user) {
-  const res = await as(user).get('/api/group')
-  return res.body.group.members.map((member) => member.color)
+  const res = await as(user).get('/api/household')
+  return res.body.household.members.map((member) => member.color)
 }
 
 async function myColor(user) {
@@ -49,7 +49,7 @@ describe('the color a person gets', () => {
     expect(await colorsOf(owner)).toEqual([...COLORS, 'blue', 'green'])
 
     // Yellow is free again, so the next person gets it, not a second one of another color.
-    await as(yellowSoon).post('/api/group/leave')
+    await as(yellowSoon).post('/api/household/leave')
     const next = await newMemberOf(owner, 'next')
 
     expect(await myColor(next)).toBe('yellow')
@@ -57,12 +57,12 @@ describe('the color a person gets', () => {
 
   test('is free again after a leave, a removal and a deleted account', async () => {
     const [owner, leaver, removed, deleted] = await householdOf(4)
-    await as(leaver).post('/api/group/leave')
-    await as(owner).delete(`/api/group/members/${removed.id}`)
+    await as(leaver).post('/api/household/leave')
+    await as(owner).delete(`/api/household/members/${removed.id}`)
     await as(deleted).delete('/api/auth/me').send({ currentPassword: deleted.password })
 
     // The code changed with the removal.
-    owner.inviteCode = (await as(owner).get('/api/group')).body.group.inviteCode
+    owner.inviteCode = (await as(owner).get('/api/household')).body.household.inviteCode
     await newMemberOf(owner, 'one')
     await newMemberOf(owner, 'two')
     await newMemberOf(owner, 'three')
@@ -74,7 +74,7 @@ describe('the color a person gets', () => {
     const [, mover] = await householdOf(2)
     const [otherOwner] = await householdOf(1)
     await pick(mover, 'teal')
-    await as(mover).post('/api/group/leave')
+    await as(mover).post('/api/household/leave')
 
     await join(mover, otherOwner)
 
@@ -86,7 +86,7 @@ describe('the color a person gets', () => {
     const [otherOwner, otherMember] = await householdOf(2)
     await pick(mover, 'teal')
     await pick(otherMember, 'teal')
-    await as(mover).post('/api/group/leave')
+    await as(mover).post('/api/household/leave')
 
     await join(mover, otherOwner)
 
@@ -95,9 +95,9 @@ describe('the color a person gets', () => {
 
   test('stays the same in a household of your own', async () => {
     const [, mover] = await householdOf(2)
-    await as(mover).post('/api/group/leave')
+    await as(mover).post('/api/household/leave')
 
-    await as(mover).post('/api/group').send({ name: 'Alone' })
+    await as(mover).post('/api/household').send({ name: 'Alone' })
 
     expect(await myColor(mover)).toBe('green')
   })
@@ -125,7 +125,7 @@ describe('picking a color', () => {
     expect(res.body.member).toMatchObject({ id: member.id, color: 'purple' })
     expect(await myColor(member)).toBe('purple')
     expect(await colorsOf(other)).toEqual(['blue', 'purple', 'yellow'])
-    const points = await as(owner).get('/api/group/points?period=all')
+    const points = await as(owner).get('/api/household/points?period=all')
     const inPoints = points.body.members.find((person) => person.id === member.id)
     expect(inPoints.color).toBe('purple')
   })

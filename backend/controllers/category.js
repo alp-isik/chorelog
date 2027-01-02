@@ -10,7 +10,7 @@ async function createCategory(req, res) {
 
 // GET /api/categories
 async function listCategories(req, res) {
-  const categories = await categoryService.listCategories(req.user.groupId)
+  const categories = await categoryService.listCategories(req.user.householdId)
 
   res.json({ categories })
 }

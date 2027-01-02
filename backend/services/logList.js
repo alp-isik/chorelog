@@ -2,15 +2,15 @@
 // and the pages of a household, a person or a chore.
 
 const { Op } = require('sequelize')
-const { Task, TaskCompletion, User } = require('../models')
+const { Chore, Log, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { toWholeNumber, parseId } = require('../utils/wholeNumber')
-const { findGroup } = require('./findGroup')
-const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
+const { findHousehold } = require('./findHousehold')
+const { checkPeriod, readPeriod, doneAtWhere } = require('./period')
 const { optionWithKind, roomsOfLog, toRoomsResponse, withPoints } = require('./points')
-const { sharingNameInGroup } = require('./sharedNames')
-const { findTaskInGroup } = require('./readTasks')
+const { sharingNameInHousehold } = require('./sharedNames')
+const { findChoreInHousehold } = require('./readChores')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PAGE_SIZE = 30
@@ -18,23 +18,23 @@ const PAGE_SIZE = 30
 const MAX_RECENT_DAYS = 31
 // Two logs can have the same time: every late log is at noon. Of those, the one made last.
 const NEWEST_FIRST = [
-  ['completedAt', 'DESC'],
+  ['doneAt', 'DESC'],
   ['id', 'DESC'],
 ]
 
-// A completion as the API sends it: with its points and who logged it. sharing: from
-// sharingNameInGroup.
-function toResponse(completion, sharing) {
-  const json = withPoints(completion)
-  json.task.sharesName = sharing.has(json.task.id)
+// A log as the API sends it: with its points and who logged it. sharing: from
+// sharingNameInHousehold.
+function toResponse(log, sharing) {
+  const json = withPoints(log)
+  json.chore.sharesName = sharing.has(json.chore.id)
   json.user = { id: json.user.id, username: shownName(json.user) }
   return json
 }
 
-// What toResponse needs of a log. The groupId filter keeps the logs of other households out.
-function completionIncludes(groupId) {
+// What toResponse needs of a log. The householdId filter keeps the logs of other households out.
+function logIncludes(householdId) {
   return [
-    { model: Task, as: 'task', where: { groupId } },
+    { model: Chore, as: 'chore', where: { householdId } },
     optionWithKind,
     roomsOfLog,
     { model: User, as: 'user', attributes: ['id', 'username', 'isActive'] },
@@ -53,22 +53,22 @@ function typedInLately(days) {
 
 // All logs of the last days, with only what the app counts for "Your usual". They have no page, so a
 // full log of each would be much to send.
-async function listRecent(groupId, days) {
-  const completions = await TaskCompletion.findAll({
-    attributes: ['id', 'userId', 'quantity', 'completedAt', 'isWholeHome'],
+async function listRecent(householdId, days) {
+  const logs = await Log.findAll({
+    attributes: ['id', 'userId', 'quantity', 'doneAt', 'isWholeHome'],
     where: typedInLately(days),
     include: [
-      { model: Task, as: 'task', where: { groupId }, attributes: ['id', 'name'] },
+      { model: Chore, as: 'chore', where: { householdId }, attributes: ['id', 'name'] },
       roomsOfLog,
     ],
     order: NEWEST_FIRST,
   })
-  return completions.map(({ id, userId, quantity, completedAt, isWholeHome, task, places }) => ({
+  return logs.map(({ id, userId, quantity, doneAt, isWholeHome, chore, places }) => ({
     id,
     quantity,
-    completedAt,
+    doneAt,
     isWholeHome,
-    task: { id: task.id, name: task.name },
+    chore: { id: chore.id, name: chore.name },
     user: { id: userId },
     rooms: toRoomsResponse(places),
   }))
@@ -78,8 +78,8 @@ async function listRecent(groupId, days) {
 // "2026-12-18T10:30:00.000Z_57".
 const CURSOR = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z_\d+$/
 
-function cursorOf(completion) {
-  return `${completion.completedAt.toISOString()}_${completion.id}`
+function cursorOf(log) {
+  return `${log.doneAt.toISOString()}_${log.id}`
 }
 
 // The where for the logs after a cursor: older, or for the same time with a lower id.
@@ -88,74 +88,71 @@ function afterCursor(cursor) {
     return {}
   }
   const [time, id] = typeof cursor === 'string' ? cursor.split('_') : []
-  const completedAt = new Date(time)
-  if (!CURSOR.test(cursor) || isNaN(completedAt)) {
+  const doneAt = new Date(time)
+  if (!CURSOR.test(cursor) || isNaN(doneAt)) {
     throw new AppError(400, 'after must be the next value of the page before.')
   }
   return {
-    [Op.or]: [
-      { completedAt: { [Op.lt]: completedAt } },
-      { completedAt, id: { [Op.lt]: parseId(id) } },
-    ],
+    [Op.or]: [{ doneAt: { [Op.lt]: doneAt } }, { doneAt, id: { [Op.lt]: parseId(id) } }],
   }
 }
 
 // The where for the logs of a period (period.js). Without a period: a range when from or to was
 // sent, else all logs.
-async function inPeriod(groupId, { period, from, to }) {
+async function inPeriod(householdId, { period, from, to }) {
   const hasDays = from !== undefined || to !== undefined
   const asked = period ?? (hasDays ? 'range' : 'all')
   checkPeriod(asked, from, to)
   if (asked === 'all') {
     return {}
   }
-  const { timeZone } = await findGroup(groupId, { attributes: ['timeZone'] })
-  return completedAtWhere(readPeriod(asked, from, to, timeZone))
+  const { timeZone } = await findHousehold(householdId, { attributes: ['timeZone'] })
+  return doneAtWhere(readPeriod(asked, from, to, timeZone))
 }
 
 // One page of the logs that match, newest first. next: the cursor of its last log, or null on the
 // last page. The app sends it back as after for the next page. A cursor, not a page number: a new
 // log in between moves nothing, so no log shows twice or goes missing.
-async function listPage(groupId, where, after) {
-  const [completions, sharing] = await Promise.all([
-    TaskCompletion.findAll({
+async function listPage(householdId, where, after) {
+  const [logs, sharing] = await Promise.all([
+    Log.findAll({
       where: { ...where, ...afterCursor(after) },
-      include: completionIncludes(groupId),
+      include: logIncludes(householdId),
       order: NEWEST_FIRST,
       // One more than a page, to see if there is a next one.
       limit: PAGE_SIZE + 1,
     }),
-    sharingNameInGroup(groupId),
+    sharingNameInHousehold(householdId),
   ])
-  const page = completions.slice(0, PAGE_SIZE)
+  const page = logs.slice(0, PAGE_SIZE)
   return {
-    completions: page.map((completion) => toResponse(completion, sharing)),
-    next: completions.length > PAGE_SIZE ? cursorOf(page.at(-1)) : null,
+    logs: page.map((log) => toResponse(log, sharing)),
+    next: logs.length > PAGE_SIZE ? cursorOf(page.at(-1)) : null,
   }
 }
 
 // The household's logs, or with userId only those of one person. query: { userId, after,
 // period, from, to }.
-async function pageForGroup(groupId, query) {
-  const where = await inPeriod(groupId, query)
+async function pageForHousehold(householdId, query) {
+  const where = await inPeriod(householdId, query)
   if (query.userId !== undefined) {
     where.userId = parseId(query.userId)
   }
-  return listPage(groupId, where, query.after)
+  return listPage(householdId, where, query.after)
 }
 
 // The logs of one chore, also of an archived one. query: { after, period, from, to }.
-async function pageForTask(groupId, taskId, query) {
-  const where = await inPeriod(groupId, query)
-  const task = await findTaskInGroup(taskId, groupId, { attributes: ['id'] })
-  return listPage(groupId, { ...where, taskId: task.id }, query.after)
+async function pageForChore(householdId, choreId, query) {
+  const where = await inPeriod(householdId, query)
+  const chore = await findChoreInHousehold(choreId, householdId, { attributes: ['id'] })
+  return listPage(householdId, { ...where, choreId: chore.id }, query.after)
 }
 
 module.exports = {
   NEWEST_FIRST,
-  completionIncludes,
+  logIncludes,
   toResponse,
   listRecent,
-  pageForGroup,
-  pageForTask,
+  pageForHousehold,
+  pageForChore,
 }

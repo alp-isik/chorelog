@@ -1,10 +1,10 @@
 const express = require('express')
 const router = express.Router()
 const { listRooms, saveRooms, getLastLogs, getRoomStats } = require('../controllers/room')
-const { verifyToken, requireGroup, requireAdmin } = require('../middleware/auth')
+const { verifyToken, requireHousehold, requireAdmin } = require('../middleware/auth')
 const checkId = require('../middleware/checkId')
 
-router.use(verifyToken, requireGroup)
+router.use(verifyToken, requireHousehold)
 router.param('id', checkId)
 
 router.get('/', listRooms)

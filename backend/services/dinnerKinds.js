@@ -3,7 +3,7 @@
 // normal log. The kinds and their words are in data/dinnerKinds.js.
 
 const { DINNER_KINDS, OTHER_KIND, kindKeyOf } = require('../data/dinnerKinds')
-const { TaskOption } = require('../models')
+const { ChoreOption } = require('../models')
 const { isSameLabel } = require('../utils/optionLabels')
 const { optionPoints } = require('./points')
 
@@ -38,7 +38,7 @@ function kindOf(option, options) {
 
 // Gives a new chore the kinds, in their order, each worth the same as the chore. An option
 // with the name of a kind becomes that kind. Returns all options.
-async function addKinds(task, newOptions, transaction) {
+async function addKinds(chore, newOptions, transaction) {
   const all = [...newOptions]
   for (const { key, label } of DINNER_KINDS) {
     const same = newOptions.find((option) => isSameLabel(option.label, label))
@@ -46,9 +46,9 @@ async function addKinds(task, newOptions, transaction) {
       await same.update({ kindKey: key }, { transaction })
       continue
     }
-    const fields = { taskId: task.id, label, kindKey: key }
-    const worth = { points: task.basePoints, followsPoints: true }
-    all.push(await TaskOption.create({ ...fields, ...worth }, { transaction }))
+    const fields = { choreId: chore.id, label, kindKey: key }
+    const worth = { points: chore.basePoints, followsPoints: true }
+    all.push(await ChoreOption.create({ ...fields, ...worth }, { transaction }))
   }
   return all
 }
@@ -56,10 +56,10 @@ async function addKinds(task, newOptions, transaction) {
 // Puts an option under a kind. It stays worth what it is worth now, so no past log
 // changes: when the kind has other points, the option gets its own.
 // options: all options of the chore.
-function moveUnder(task, option, kind, options) {
-  const worth = optionPoints(task, { ...option.get(), parent: kindOf(option, options) })
+function moveUnder(chore, option, kind, options) {
+  const worth = optionPoints(chore, { ...option.get(), parent: kindOf(option, options) })
   option.parentId = kind.id
-  if (optionPoints(task, { ...option.get(), parent: kind }) !== worth) {
+  if (optionPoints(chore, { ...option.get(), parent: kind }) !== worth) {
     option.points = worth
     option.followsPoints = false
   }
@@ -67,11 +67,11 @@ function moveUnder(task, option, kind, options) {
 
 // Gives a new chore the kinds, and puts the options it was made with under them.
 // newOptions: those options, just saved.
-async function sortUnderKinds(task, newOptions, transaction) {
-  const options = await addKinds(task, newOptions, transaction)
+async function sortUnderKinds(chore, newOptions, transaction) {
+  const options = await addKinds(chore, newOptions, transaction)
   const dishes = newOptions.filter((option) => option.kindKey === null)
   for (const dish of dishes) {
-    moveUnder(task, dish, kindForLabel(dish.label, options), options)
+    moveUnder(chore, dish, kindForLabel(dish.label, options), options)
     await dish.save({ transaction })
   }
 }

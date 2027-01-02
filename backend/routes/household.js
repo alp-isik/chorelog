@@ -1,14 +1,14 @@
 const express = require('express')
 const router = express.Router()
 const {
-  getGroup,
-  createGroup,
-  updateGroup,
+  getHousehold,
+  createHousehold,
+  updateHousehold,
   renewInviteCode,
   getInvite,
-  joinGroup,
+  joinHousehold,
   pickColor,
-  leaveGroup,
+  leaveHousehold,
   removeMember,
   setRole,
   makeOwner,
@@ -16,11 +16,11 @@ const {
   getStreaks,
   getWinners,
   getTopChores,
-} = require('../controllers/group')
+} = require('../controllers/household')
 const {
   verifyToken,
   readLogin,
-  requireGroup,
+  requireHousehold,
   requireAdmin,
   requireOwner,
   refuseTrial,
@@ -35,19 +35,19 @@ router.use(verifyToken)
 router.param('id', checkId)
 
 // For someone who is not in a household yet. A join can also leave the one they are in.
-router.post('/', createGroup)
-router.post('/join', joinLimit, joinGroup)
+router.post('/', createHousehold)
+router.post('/join', joinLimit, joinHousehold)
 
 // Every route below needs a household.
-router.use(requireGroup)
+router.use(requireHousehold)
 
-router.get('/', getGroup)
-router.patch('/', requireAdmin, updateGroup)
+router.get('/', getHousehold)
+router.patch('/', requireAdmin, updateHousehold)
 router.get('/points', getPoints)
 router.get('/streaks', getStreaks)
 router.get('/winners', getWinners)
 router.patch('/my-color', pickColor)
-router.post('/leave', refuseTrial, leaveGroup)
+router.post('/leave', refuseTrial, leaveHousehold)
 router.post('/invite-code', requireAdmin, refuseTrial, renewInviteCode)
 
 router.get('/members/:id/top-chores', getTopChores)

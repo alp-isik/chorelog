@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto')
 const http = require('node:http')
 const supertest = require('supertest')
 const app = require('../app')
-const { sequelize, Group } = require('../models')
+const { sequelize, Household } = require('../models')
 
 // One server for each test file, with connections that stay open. Else each request opens its own,
 // and Windows keeps the port of a closed one for minutes: two test runs in a row used all of them up,
@@ -52,7 +52,7 @@ async function newAccount(username = 'tester') {
 
   return {
     id: res.body.user.id,
-    groupId: null,
+    householdId: null,
     ...loginOf(res),
     email,
     password,
@@ -63,15 +63,15 @@ async function newAccount(username = 'tester') {
 async function newUser(username = 'tester') {
   const user = await newAccount(username)
   const res = await as(user)
-    .post('/api/group')
+    .post('/api/household')
     .send({ name: `${username}'s home`, timeZone: 'Europe/Oslo' })
 
-  user.groupId = res.body.group.id
-  user.inviteCode = res.body.group.inviteCode
+  user.householdId = res.body.household.id
+  user.inviteCode = res.body.household.inviteCode
   return user
 }
 
-// A request sent as that user: as(user).post("/api/tasks").send({ ... })
+// A request sent as that user: as(user).post("/api/chores").send({ ... })
 function as(user) {
   const withLogin = (method) => (path) =>
     request(app)[method](path).set('Cookie', `chorelog_login=${user.token}`)
@@ -88,15 +88,15 @@ function as(user) {
 // A second user who has joined the owner's household as a member.
 async function newMemberOf(owner, username = 'member') {
   const member = await newAccount(username)
-  await as(member).post('/api/group/join').send({ inviteCode: owner.inviteCode })
-  member.groupId = owner.groupId
+  await as(member).post('/api/household/join').send({ inviteCode: owner.inviteCode })
+  member.householdId = owner.householdId
   return member
 }
 
-// Creates a task and returns it.
-async function createTask(user, fields) {
-  const res = await as(user).post('/api/tasks').send(fields)
-  return res.body.task
+// Creates a chore and returns it.
+async function createChore(user, fields) {
+  const res = await as(user).post('/api/chores').send(fields)
+  return res.body.chore
 }
 
 // The place of a chore in the numbers, for one that belongs to no room and no category.
@@ -108,17 +108,17 @@ const IN_NO_ROOM = {
   category: null,
 }
 
-// Logs a completion of the task. Returns the response.
-function complete(user, task, body) {
-  return as(user).post(`/api/tasks/${task.id}/complete`).send(body)
+// Logs the chore. Returns the response.
+function logChore(user, chore, body) {
+  return as(user).post(`/api/chores/${chore.id}/logs`).send(body)
 }
 
 // Logs it on any day. A person can log at most 30 days back, so this makes a log like the older
 // ones in a real household.
-async function completeLongAgo(user, task, body) {
+async function logLongAgo(user, chore, body) {
   process.env.OLD_LOGS = 'on'
   try {
-    return await complete(user, task, body)
+    return await logChore(user, chore, body)
   } finally {
     delete process.env.OLD_LOGS
   }
@@ -127,9 +127,9 @@ async function completeLongAgo(user, task, body) {
 // Sends a request at the same moment as another change to the household: the request passes the
 // login check, and waits for the household lock until change(transaction) is saved. Returns the
 // answer of the request. send: a function, like () => as(user).delete(path).
-async function sendDuring(groupId, change, send) {
+async function sendDuring(householdId, change, send) {
   const transaction = await sequelize.transaction()
-  await Group.findByPk(groupId, { lock: true, transaction })
+  await Household.findByPk(householdId, { lock: true, transaction })
   const answer = send().then((res) => res) // supertest sends only now
   await new Promise((resolve) => setTimeout(resolve, 300))
   await change(transaction)
@@ -165,10 +165,10 @@ module.exports = {
   newUser,
   newMemberOf,
   as,
-  createTask,
+  createChore,
   IN_NO_ROOM,
-  complete,
-  completeLongAgo,
+  logChore,
+  logLongAgo,
   sendDuring,
   fakeClock,
 }

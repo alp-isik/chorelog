@@ -13,7 +13,7 @@
 const MEAL = { options: [], membersAddOptions: true }
 const DINNER = { ...MEAL, withKinds: true }
 
-// Where a chore is done (roomScope in models/Task.js). Vacuuming one room is 1 point.
+// Where a chore is done (roomScope in models/Chore.js). Vacuuming one room is 1 point.
 const WHOLE_HOME = { roomScope: 'home', roomPoints: 1 }
 const BATHROOM = { roomScope: 'kind', roomKind: 'bathroom' }
 const KITCHEN = { roomScope: 'kind', roomKind: 'kitchen' }
@@ -90,7 +90,7 @@ const STARTER_CHORES = [
         name: 'Fix something',
         basePoints: 3,
         priority: 'low',
-        requiresComment: true,
+        requiresNote: true,
       },
       { name: 'Bills and bookings', basePoints: 2, priority: 'low' },
     ],

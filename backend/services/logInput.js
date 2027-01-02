@@ -28,8 +28,8 @@ function isSent(value) {
 
 // The id of the picked option, or null for a log without a pick. Only a list that an admin
 // made fixed needs one.
-function readOptionId(task, selectedOptionId) {
-  const needsPick = task.hasOptions && !task.membersAddOptions
+function readOptionId(chore, selectedOptionId) {
+  const needsPick = chore.hasOptions && !chore.membersAddOptions
   if (!isSent(selectedOptionId) && !needsPick) {
     return null
   }
@@ -38,7 +38,7 @@ function readOptionId(task, selectedOptionId) {
   }
 
   const optionId = toWholeNumber(selectedOptionId)
-  const option = task.options.find((opt) => opt.id === optionId)
+  const option = chore.options.find((opt) => opt.id === optionId)
   if (!option) {
     throw new AppError(400, 'That one is not on the list of this chore.')
   }
@@ -50,16 +50,16 @@ function readOptionId(task, selectedOptionId) {
 }
 
 // The note, or null for none. A blank one counts as none.
-function readComment(task, comment) {
-  if (isSent(comment) && typeof comment !== 'string') {
+function readNote(chore, note) {
+  if (isSent(note) && typeof note !== 'string') {
     throw new AppError(400, 'The note must be text.')
   }
 
-  const hasText = isSent(comment) && comment.trim() !== ''
-  if (!hasText && task.requiresComment) {
+  const hasText = isSent(note) && note.trim() !== ''
+  if (!hasText && chore.requiresNote) {
     throw new AppError(400, 'This chore needs a note.')
   }
-  return hasText ? comment : null
+  return hasText ? note : null
 }
 
 function readQuantity(sentQuantity) {
@@ -80,27 +80,27 @@ function otherHome(text) {
 }
 
 // The rooms of a log with no pick: the whole home, the only room of its kind, or its one room.
-function defaultRooms(task, rooms) {
-  if (task.roomScope === 'home') {
+function defaultRooms(chore, rooms) {
+  if (chore.roomScope === 'home') {
     return rooms.filter(isInWholeHome)
   }
-  const matching = roomsOfChore(task, rooms)
+  const matching = roomsOfChore(chore, rooms)
   if (matching.length > 1) {
-    throw otherHome(`Which ${ROOM_KINDS[task.roomKind]}? Pick one.`)
+    throw otherHome(`Which ${ROOM_KINDS[chore.roomKind]}? Pick one.`)
   }
   return matching
 }
 
 // The ids of the rooms that a log counts for. rooms: those of the home, or none for a chore that is
 // not done in a room.
-function readRoomIds(task, roomIds, rooms) {
+function readRoomIds(chore, roomIds, rooms) {
   if (isSent(roomIds) && !Array.isArray(roomIds)) {
     throw new AppError(400, 'roomIds must be a list of ids.')
   }
   if (!isSent(roomIds) || roomIds.length === 0) {
-    return defaultRooms(task, rooms).map((room) => room.id)
+    return defaultRooms(chore, rooms).map((room) => room.id)
   }
-  if (task.roomScope === 'none') {
+  if (chore.roomScope === 'none') {
     throw otherHome('This chore is not done in a room.')
   }
 
@@ -110,7 +110,7 @@ function readRoomIds(task, roomIds, rooms) {
   if (picked.length < ids.length) {
     throw otherHome('That room is not in this home any more.')
   }
-  const fitting = roomsOfChore(task, rooms)
+  const fitting = roomsOfChore(chore, rooms)
   const other = picked.find((room) => !fitting.includes(room))
   if (other) {
     throw otherHome(`This chore is not done in "${other.name}".`)
@@ -119,17 +119,17 @@ function readRoomIds(task, roomIds, rooms) {
 }
 
 // The time that was picked for a late log.
-function readPickedTime(completedAt) {
+function readPickedTime(doneAt) {
   // Only text: new Date(5) would be 1970, new Date([2020, 1]) would be 2020.
-  const isMoment = typeof completedAt === 'string' && ISO_MOMENT.test(completedAt)
-  if (!isMoment || !isRealDay(completedAt)) {
+  const isMoment = typeof doneAt === 'string' && ISO_MOMENT.test(doneAt)
+  if (!isMoment || !isRealDay(doneAt)) {
     // The app always sends this shape, so only other API clients see it.
     throw new AppError(
       400,
       'The time must be a real date and time with a time zone, like 2026-09-29T18:30:00Z.',
     )
   }
-  return new Date(completedAt)
+  return new Date(doneAt)
 }
 
 // The time of the tap, for a log of now. A second try says how many seconds ago the first tap
@@ -154,8 +154,8 @@ function earliestLogTime(timeZone) {
 }
 
 // When the chore was done: the picked time, or without one the time of the tap.
-function readCompletedAt({ completedAt, secondsAgo }, timeZone) {
-  const time = isSent(completedAt) ? readPickedTime(completedAt) : readTapTime(secondsAgo)
+function readDoneAt({ doneAt, secondsAgo }, timeZone) {
+  const time = isSent(doneAt) ? readPickedTime(doneAt) : readTapTime(secondsAgo)
   if (time < earliestLogTime(timeZone)) {
     throw new AppError(400, `You can log a chore at most ${LOG_DAYS_BACK} days back.`)
   }
@@ -174,14 +174,14 @@ function readCompletedAt({ completedAt, secondsAgo }, timeZone) {
 // On its own day it keeps its time. On the day that it was typed in, it gets the time of that. Today,
 // it is now. On any other day only the day is known, and that is noon, as for a new log of an
 // earlier day.
-function readNewDay(completion, day, timeZone) {
+function readNewDay(log, day, timeZone) {
   if (!isDateText(day)) {
     throw new AppError(400, 'day must be a date like 2026-12-29.')
   }
   const now = DateTime.now().setZone(timeZone)
   const dayOf = (moment) => DateTime.fromJSDate(moment, { zone: timeZone }).toISODate()
-  if (day === dayOf(completion.completedAt)) {
-    return completion.completedAt
+  if (day === dayOf(log.doneAt)) {
+    return log.doneAt
   }
   if (day > now.toISODate()) {
     throw new AppError(400, 'Pick a day that is not in the future.')
@@ -190,39 +190,39 @@ function readNewDay(completion, day, timeZone) {
   if (noon < earliestLogTime(timeZone)) {
     throw new AppError(400, `You can log a chore at most ${LOG_DAYS_BACK} days back.`)
   }
-  if (day === dayOf(completion.createdAt)) {
-    return completion.createdAt
+  if (day === dayOf(log.createdAt)) {
+    return log.createdAt
   }
   return day === now.toISODate() ? now.toJSDate() : noon
 }
 
-// The columns of a new log. task: with its options, and the time zone of its household. The
+// The columns of a new log. chore: with its options, and the time zone of its household. The
 // model checks the requestId, and how long the note is.
-function readLogInput(task, input) {
+function readLogInput(chore, input) {
   return {
-    selectedOptionId: readOptionId(task, input.selectedOptionId),
-    comment: readComment(task, input.comment),
+    selectedOptionId: readOptionId(chore, input.selectedOptionId),
+    note: readNote(chore, input.note),
     quantity: readQuantity(input.quantity),
-    completedAt: readCompletedAt(input, task.group.timeZone),
+    doneAt: readDoneAt(input, chore.household.timeZone),
     requestId: input.requestId,
   }
 }
 
 // The columns that change on a log that is there already. Only what was sent changes: null takes
-// the pick or the note off, and null for completedAt means now.
-function readLogChanges(task, input) {
+// the pick or the note off, and null for doneAt means now.
+function readLogChanges(chore, input) {
   const changes = {}
   if (input.selectedOptionId !== undefined) {
-    changes.selectedOptionId = readOptionId(task, input.selectedOptionId)
+    changes.selectedOptionId = readOptionId(chore, input.selectedOptionId)
   }
-  if (input.comment !== undefined) {
-    changes.comment = readComment(task, input.comment)
+  if (input.note !== undefined) {
+    changes.note = readNote(chore, input.note)
   }
   if (input.quantity !== undefined) {
     changes.quantity = readQuantity(input.quantity)
   }
-  if (input.completedAt !== undefined) {
-    changes.completedAt = readCompletedAt({ completedAt: input.completedAt }, task.group.timeZone)
+  if (input.doneAt !== undefined) {
+    changes.doneAt = readDoneAt({ doneAt: input.doneAt }, chore.household.timeZone)
   }
   return changes
 }

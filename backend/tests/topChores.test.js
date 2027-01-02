@@ -6,34 +6,34 @@ const {
   newMemberOf,
   as,
   IN_NO_ROOM,
-  createTask,
-  complete,
-  completeLongAgo,
+  createChore,
+  logChore,
+  logLongAgo,
 } = require('./helpers')
 
-// The chores that gave a person the most points: GET /api/group/members/:id/top-chores.
+// The chores that gave a person the most points: GET /api/household/members/:id/top-chores.
 
 function topPath(person, query = 'period=all') {
-  return `/api/group/members/${person.id}/top-chores?${query}`
+  return `/api/household/members/${person.id}/top-chores?${query}`
 }
 
 describe('the top chores of a person', () => {
   test('are the 3 with the most points, with how often, for anyone in the household', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
-    const mop = await createTask(owner, { name: 'Mop', basePoints: 2, priority: 'high' })
-    const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    const bins = await createTask(owner, { name: 'Bins', basePoints: 3 })
-    const gym = await createTask(owner, { name: 'Gym', basePoints: 0 })
-    const windows = await createTask(owner, { name: 'Windows', basePoints: 1 })
+    const mop = await createChore(owner, { name: 'Mop', basePoints: 2, priority: 'high' })
+    const dust = await createChore(owner, { name: 'Dust', basePoints: 1 })
+    const bins = await createChore(owner, { name: 'Bins', basePoints: 3 })
+    const gym = await createChore(owner, { name: 'Gym', basePoints: 0 })
+    const windows = await createChore(owner, { name: 'Windows', basePoints: 1 })
     // Mia: Dust 7, Mop 6, Bins 3, Windows 1, Gym 0.
-    await complete(owner, dust, { quantity: 5 })
-    await complete(owner, dust, { quantity: 2 })
-    await complete(owner, mop, {})
-    await complete(owner, bins, {})
-    await complete(owner, windows, {})
-    await complete(owner, gym, { quantity: 10 })
-    await complete(member, windows, { quantity: 10 })
+    await logChore(owner, dust, { quantity: 5 })
+    await logChore(owner, dust, { quantity: 2 })
+    await logChore(owner, mop, {})
+    await logChore(owner, bins, {})
+    await logChore(owner, windows, {})
+    await logChore(owner, gym, { quantity: 10 })
+    await logChore(member, windows, { quantity: 10 })
 
     const res = await as(member).get(topPath(owner))
 
@@ -53,7 +53,7 @@ describe('the top chores of a person', () => {
 
   test('add up the names on a list, each with its own points, also of an archived chore', async () => {
     const owner = await newUser('Mia')
-    const gym = await createTask(owner, {
+    const gym = await createChore(owner, {
       name: 'Gym',
       hasOptions: true,
       options: [
@@ -61,9 +61,9 @@ describe('the top chores of a person', () => {
         { label: 'Legs', points: 9 },
       ],
     })
-    await complete(owner, gym, { selectedOptionId: gym.options[0].id, quantity: 2 })
-    await complete(owner, gym, { selectedOptionId: gym.options[1].id })
-    await as(owner).patch(`/api/tasks/${gym.id}/archive`)
+    await logChore(owner, gym, { selectedOptionId: gym.options[0].id, quantity: 2 })
+    await logChore(owner, gym, { selectedOptionId: gym.options[1].id })
+    await as(owner).patch(`/api/chores/${gym.id}/archive`)
 
     const res = await as(owner).get(topPath(owner))
 
@@ -74,7 +74,7 @@ describe('the top chores of a person', () => {
 
   test('a dish counts with the points of its kind, like on the points list', async () => {
     const owner = await newUser('Mia')
-    const dinner = await createTask(owner, {
+    const dinner = await createChore(owner, {
       name: 'Make dinner',
       basePoints: 3,
       hasOptions: true,
@@ -83,15 +83,15 @@ describe('the top chores of a person', () => {
       options: [],
     })
     const pasta = dinner.options.find((option) => option.label === 'Pasta')
-    await as(owner).patch(`/api/tasks/${dinner.id}/options/${pasta.id}`).send({ points: 7 })
+    await as(owner).patch(`/api/chores/${dinner.id}/options/${pasta.id}`).send({ points: 7 })
     const added = await as(owner)
-      .post(`/api/tasks/${dinner.id}/options`)
+      .post(`/api/chores/${dinner.id}/options`)
       .send({ label: 'Lasagne', parentId: pasta.id })
-    await complete(owner, dinner, { selectedOptionId: added.body.option.id })
-    await complete(owner, dinner, {})
+    await logChore(owner, dinner, { selectedOptionId: added.body.option.id })
+    await logChore(owner, dinner, {})
 
     const res = await as(owner).get(topPath(owner))
-    const points = await as(owner).get('/api/group/points?period=all')
+    const points = await as(owner).get('/api/household/points?period=all')
 
     // Lasagne 7, and a dinner with no name 3.
     expect(res.body.chores).toEqual([
@@ -102,10 +102,10 @@ describe('the top chores of a person', () => {
 
   test('count only the days of the period, like the points', async () => {
     const owner = await newUser('Mia')
-    const dust = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    await completeLongAgo(owner, dust, { completedAt: '2026-11-02T22:59:00Z' }) // 23:59 on the 2nd, out
-    await completeLongAgo(owner, dust, { completedAt: '2026-11-02T23:00:00Z' }) // in
-    await completeLongAgo(owner, dust, { completedAt: '2026-11-04T23:00:00Z' }) // the 5th, out
+    const dust = await createChore(owner, { name: 'Dust', basePoints: 1 })
+    await logLongAgo(owner, dust, { doneAt: '2026-11-02T22:59:00Z' }) // 23:59 on the 2nd, out
+    await logLongAgo(owner, dust, { doneAt: '2026-11-02T23:00:00Z' }) // in
+    await logLongAgo(owner, dust, { doneAt: '2026-11-04T23:00:00Z' }) // the 5th, out
 
     const res = await as(owner).get(topPath(owner, 'period=range&from=2026-11-03&to=2026-11-04'))
 
@@ -118,7 +118,7 @@ describe('the top chores of a person', () => {
     const owner = await newUser('Mia')
     const leaver = await newMemberOf(owner, 'Leo')
     const stranger = await newUser('Stranger')
-    await as(leaver).post('/api/group/leave')
+    await as(leaver).post('/api/household/leave')
 
     for (const person of [stranger, leaver, { id: 99999999 }]) {
       const res = await as(owner).get(topPath(person))

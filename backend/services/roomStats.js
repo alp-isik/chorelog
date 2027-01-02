@@ -2,24 +2,24 @@
 
 const { fn, col, literal, Op } = require('sequelize')
 const { isInWholeHome } = require('../data/roomKinds')
-const { CompletionRoom, Room, Task, TaskCompletion, User } = require('../models')
+const { Chore, Log, LogRoom, Room, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownName } = require('../utils/shownPerson')
 const { countTimes } = require('./countTimes')
-const { findGroup } = require('./findGroup')
+const { findHousehold } = require('./findHousehold')
 const { lastTimePer } = require('./lastTimePer')
-const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
+const { checkPeriod, readPeriod, doneAtWhere } = require('./period')
 const { floorInclude } = require('./rooms')
 const { sharingName } = require('./sharedNames')
 const { findChoresOf, lastDays, peopleWithTimes, sumTimes, timesPerChore } = require('./statsParts')
 
 // When something was done last in each room: [{ roomId, lastLoggedAt }].
 function readLastTimes(roomIds) {
-  return CompletionRoom.findAll({
-    attributes: ['roomId', [fn('MAX', col('completion.completedAt')), 'lastLoggedAt']],
+  return LogRoom.findAll({
+    attributes: ['roomId', [fn('MAX', col('log.doneAt')), 'lastLoggedAt']],
     where: { roomId: roomIds },
-    include: [{ model: TaskCompletion, as: 'completion', attributes: [] }],
-    group: ['CompletionRoom.roomId'],
+    include: [{ model: Log, as: 'log', attributes: [] }],
+    group: ['LogRoom.roomId'],
     raw: true,
   })
 }
@@ -31,40 +31,40 @@ async function readLastLogs(lastTimes) {
   }
   const moments = lastTimes.map(({ roomId, lastLoggedAt }) => ({
     roomId,
-    '$completion.completedAt$': lastLoggedAt,
+    '$log.doneAt$': lastLoggedAt,
   }))
-  return CompletionRoom.findAll({
+  return LogRoom.findAll({
     where: { [Op.or]: moments },
     include: [
       {
-        model: TaskCompletion,
-        as: 'completion',
-        attributes: ['completedAt'],
+        model: Log,
+        as: 'log',
+        attributes: ['doneAt'],
         include: [
-          { model: Task, as: 'task', attributes: ['name'] },
+          { model: Chore, as: 'chore', attributes: ['name'] },
           { model: User, as: 'user', attributes: ['id', 'username', 'isActive'] },
         ],
       },
     ],
-    order: [['completionId', 'ASC']],
+    order: [['logId', 'ASC']],
   })
 }
 
 // True when a chore that is done in rooms was logged before the home had any.
-async function hasLogsBeforeRooms(groupId) {
-  const firstRoomAt = await Room.min('createdAt', { where: { groupId } })
+async function hasLogsBeforeRooms(householdId) {
+  const firstRoomAt = await Room.min('createdAt', { where: { householdId } })
   if (!firstRoomAt) {
     return false
   }
-  const log = await TaskCompletion.findOne({
+  const log = await Log.findOne({
     attributes: ['id'],
     where: { createdAt: { [Op.lt]: firstRoomAt } },
     include: [
       {
-        model: Task,
-        as: 'task',
+        model: Chore,
+        as: 'chore',
         attributes: [],
-        where: { groupId, roomScope: { [Op.ne]: 'none' } },
+        where: { householdId, roomScope: { [Op.ne]: 'none' } },
       },
     ],
   })
@@ -73,23 +73,23 @@ async function hasLogsBeforeRooms(groupId) {
 
 // Every room, in order, with its last log or null, and the floors that they are on:
 // { floors: [{ id, name }], rooms: [{ id, name, floorId, last }], hasOlderLogs }.
-// last: { taskName, completedAt, userId, username }.
-async function lastLogOfRooms(groupId) {
+// last: { choreName, doneAt, userId, username }.
+async function lastLogOfRooms(householdId) {
   // One query for the rooms and the floors, so they always fit each other.
   const rooms = await Room.findAll({
-    where: { groupId, isActive: true },
+    where: { householdId, isActive: true },
     include: [floorInclude],
     order: [['position', 'ASC']],
   })
   const floors = new Map(rooms.filter((room) => room.floor).map(({ floor }) => [floor.id, floor]))
   const lastLogs = await readLastLogs(await readLastTimes(rooms.map((room) => room.id)))
-  const lastOf = new Map(lastLogs.map(({ roomId, completion }) => [roomId, completion]))
+  const lastOf = new Map(lastLogs.map(({ roomId, log }) => [roomId, log]))
 
   const roomsWithLast = rooms.map(({ id, name, floorId }) => {
     const log = lastOf.get(id)
     const last = log && {
-      taskName: log.task.name,
-      completedAt: log.completedAt,
+      choreName: log.chore.name,
+      doneAt: log.doneAt,
       userId: log.user.id,
       username: shownName(log.user),
     }
@@ -98,40 +98,40 @@ async function lastLogOfRooms(groupId) {
   return {
     floors: [...floors.values()].map(({ id, name }) => ({ id, name })),
     rooms: roomsWithLast,
-    hasOlderLogs: await hasLogsBeforeRooms(groupId),
+    hasOlderLogs: await hasLogsBeforeRooms(householdId),
   }
 }
 
 // The where for the logs of one room. room: a row, so its id is a number and safe in the SQL.
 function inRoom(room) {
-  const logIds = `(SELECT completionId FROM completion_rooms WHERE roomId = ${room.id})`
+  const logIds = `(SELECT logId FROM log_rooms WHERE roomId = ${room.id})`
   return { id: { [Op.in]: literal(logIds) } }
 }
 
-// One room, also a removed one. The numbers have the names and the shape of statsForTask
-// (choreStats.js), but in place of the options there are tasks: the chores that were done in the
+// One room, also a removed one. The numbers have the names and the shape of statsForChore
+// (choreStats.js), but in place of the options there are chores: the chores that were done in the
 // period, most first. Their lastLoggedAt is of all time.
-async function statsForRoom(groupId, roomId, period = 'week', from = null, to = null) {
+async function statsForRoom(householdId, roomId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to)
 
-  const [group, room] = await Promise.all([
-    findGroup(groupId),
-    Room.findOne({ where: { id: roomId, groupId }, include: [floorInclude] }),
+  const [household, room] = await Promise.all([
+    findHousehold(householdId),
+    Room.findOne({ where: { id: roomId, householdId }, include: [floorInclude] }),
   ])
   if (!room) {
     throw new AppError(404, 'This room is gone already.')
   }
 
-  const range = readPeriod(period, from, to, group.timeZone)
+  const range = readPeriod(period, from, to, household.timeZone)
   const where = inRoom(room)
   const [rows, days, lastTimes] = await Promise.all([
-    countTimes(groupId, { ...where, ...completedAtWhere(range) }, ['taskId', 'userId']),
-    lastDays(groupId, where, group.timeZone),
-    lastTimePer(groupId, where, 'taskId'),
+    countTimes(householdId, { ...where, ...doneAtWhere(range) }, ['choreId', 'userId']),
+    lastDays(householdId, where, household.timeZone),
+    lastTimePer(householdId, where, 'choreId'),
   ])
-  const chores = await findChoresOf(groupId, rows)
+  const found = await findChoresOf(householdId, rows)
   // Only of these: one with the same name in another room can't be meant here.
-  const tasks = timesPerChore(chores, rows, sharingName(chores)).map((chore) => ({
+  const chores = timesPerChore(found, rows, sharingName(found)).map((chore) => ({
     ...chore,
     lastLoggedAt: lastTimes.get(chore.id) ?? null,
   }))
@@ -148,10 +148,10 @@ async function statsForRoom(groupId, roomId, period = 'week', from = null, to = 
     },
     period,
     ...range,
-    timeZone: group.timeZone,
+    timeZone: household.timeZone,
     times: sumTimes(rows),
-    people: await peopleWithTimes(groupId, where, rows),
-    tasks,
+    people: await peopleWithTimes(householdId, where, rows),
+    chores,
     days,
   }
 }

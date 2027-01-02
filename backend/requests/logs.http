@@ -1,0 +1,188 @@
+@baseUrl = http://localhost:3000/api
+# REST Client keeps the login cookie of the last login, like a browser, and sends it along.
+# A made-up password for the made-up account below
+@password = example-password-1
+
+# Filled in automatically from the named requests below
+@categoryId = {{createCategory.response.body.$.category.id}}
+@choreId = {{createChore.response.body.$.chore.id}}
+@optionChoreId = {{createOptionChore.response.body.$.chore.id}}
+@optionId = {{createOptionChore.response.body.$.chore.options[0].id}}
+@logId = {{logChore.response.body.$.log.id}}
+
+
+###############################################
+# SETUP
+###############################################
+
+### Register a made-up account (each run makes a new one; 429 after 10 in 15 minutes)
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "Sam",
+  "email": "sam-{{$guid}}@example.com",
+  "password": "{{password}}"
+}
+
+### Create a household for the account
+POST {{baseUrl}}/household
+Content-Type: application/json
+
+{
+  "name": "Test home",
+  "timeZone": "Europe/Oslo"
+}
+
+### Create category for the chores below
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{
+  "name": "Test room {{$timestamp}}"
+}
+
+### Create chore to log (simple, fixed points)
+# @name createChore
+POST {{baseUrl}}/chores
+Content-Type: application/json
+
+{
+  "name": "Vacuum living room",
+  "description": "Including under the sofa",
+  "categoryId": {{categoryId}},
+  "basePoints": 10,
+  "priority": "medium"
+}
+
+### Create chore to log (with options)
+# @name createOptionChore
+POST {{baseUrl}}/chores
+Content-Type: application/json
+
+{
+  "name": "Laundry",
+  "categoryId": {{categoryId}},
+  "priority": "low",
+  "hasOptions": true,
+  "options": [
+    { "label": "Wash", "points": 5 },
+    { "label": "Hang to dry", "points": 3 },
+    { "label": "Fold and put away", "points": 8 }
+  ]
+}
+
+
+###############################################
+# LOGS
+###############################################
+
+### Log simple chore
+# @name logChore
+POST {{baseUrl}}/chores/{{choreId}}/logs
+Content-Type: application/json
+
+{
+  "note": "Did it before guests came"
+}
+
+### Log simple chore with a requestId (send it twice: one log, the same answer)
+POST {{baseUrl}}/chores/{{choreId}}/logs
+Content-Type: application/json
+
+{
+  "requestId": "example-log-0001"
+}
+
+### Was my log saved? The one with this requestId, or null
+GET {{baseUrl}}/chores/{{choreId}}/logs/sent/example-log-0001
+
+### Log simple chore, logged late: 3 days ago (at most 30 days back)
+POST {{baseUrl}}/chores/{{choreId}}/logs
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "doneAt": "{{$datetime iso8601 -3 d}}"
+}
+
+### Log with a future time (expect 400)
+POST {{baseUrl}}/chores/{{choreId}}/logs
+Content-Type: application/json
+
+{
+  "doneAt": "2099-01-01T00:00:00Z"
+}
+
+### Log chore with an option
+POST {{baseUrl}}/chores/{{optionChoreId}}/logs
+Content-Type: application/json
+
+{
+  "selectedOptionId": {{optionId}},
+  "quantity": 2
+}
+
+### Create a chore where members add options, with none yet
+# @name createMealChore
+POST {{baseUrl}}/chores
+Content-Type: application/json
+
+{
+  "name": "Make dinner",
+  "basePoints": 2,
+  "hasOptions": true,
+  "membersAddOptions": true,
+  "options": []
+}
+
+### Log it without an option (its basePoints count)
+POST {{baseUrl}}/chores/{{createMealChore.response.body.$.chore.id}}/logs
+
+### List logs for one chore, 30 at a time ("next" is the "after" of the next page)
+GET {{baseUrl}}/chores/{{choreId}}/logs
+
+### List the logs of one chore in some days (or period=month, like the stats)
+GET {{baseUrl}}/chores/{{choreId}}/logs?from=2026-12-01&to=2026-12-07
+
+### Show the stats of one chore: who, which options, the last 10 days
+GET {{baseUrl}}/stats/chores/{{choreId}}?period=month
+
+### List the logs of the household, newest first, 30 at a time (add userId=1 for one person)
+GET {{baseUrl}}/logs/page
+
+### List the logs of one month
+GET {{baseUrl}}/logs/page?from=2026-12-01&to=2026-12-31
+
+### List only the logs typed in during the last 7 days
+GET {{baseUrl}}/logs?days=7
+
+### Correct a new log of your own: only what is sent changes
+PATCH {{baseUrl}}/logs/{{logId}}
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "note": null
+}
+
+### Move your own log to another day: only the day, for 30 days
+PATCH {{baseUrl}}/logs/{{logId}}
+Content-Type: application/json
+
+{
+  "day": "2026-12-29"
+}
+
+### Delete log
+DELETE {{baseUrl}}/logs/{{logId}}
+
+### Delete several logs at once: all of them or none (one that is gone already is no error)
+POST {{baseUrl}}/logs/remove
+Content-Type: application/json
+
+{
+  "ids": [{{logId}}]
+}

@@ -4,7 +4,7 @@ const REFUSED = 'This change came from another site.'
 
 // The browser adds these headers itself, with the login cookie of the visitor.
 function rename(user, headers) {
-  return as(user).patch('/api/group').set(headers).send({ name: 'Renamed' })
+  return as(user).patch('/api/household').set(headers).send({ name: 'Renamed' })
 }
 
 test('a change from another site is refused, also with a good login', async () => {
@@ -23,7 +23,7 @@ test('a change from another site is refused, also with a good login', async () =
     expect(res.status).toBe(403)
     expect(res.body.error).toBe(REFUSED)
   }
-  expect((await as(user).get('/api/group')).body.group.name).not.toBe('Renamed')
+  expect((await as(user).get('/api/household')).body.household.name).not.toBe('Renamed')
 })
 
 test('a change from our own page works, and one from a script too', async () => {

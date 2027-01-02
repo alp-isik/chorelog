@@ -5,21 +5,21 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  complete,
-  completeLongAgo,
+  createChore,
+  logChore,
+  logLongAgo,
   fakeClock,
 } = require('./helpers')
-const { Task, TaskOption, TaskCompletion } = require('../models')
+const { Chore, ChoreOption, Log } = require('../models')
 
 let admin
 
 // Sequelize won't change createdAt through the model, so this goes
 // straight to the table. The connection runs in UTC, like the column.
-function pretendLoggedHoursAgo(completion, hours) {
-  return TaskCompletion.sequelize.query(
-    'UPDATE task_completions SET createdAt = UTC_TIMESTAMP() - INTERVAL ? HOUR WHERE id = ?',
-    { replacements: [hours, completion.id] },
+function pretendLoggedHoursAgo(log, hours) {
+  return Log.sequelize.query(
+    'UPDATE logs SET createdAt = UTC_TIMESTAMP() - INTERVAL ? HOUR WHERE id = ?',
+    { replacements: [hours, log.id] },
   )
 }
 
@@ -29,20 +29,20 @@ beforeAll(async () => {
 
 describe('points', () => {
   test('basePoints × priority × quantity', async () => {
-    const task = await createTask(admin, {
+    const chore = await createChore(admin, {
       name: 'Vacuum',
       basePoints: 10,
       priority: 'high', // × 3
     })
 
-    const res = await complete(admin, task, { quantity: 2 })
+    const res = await logChore(admin, chore, { quantity: 2 })
 
     expect(res.status).toBe(201)
-    expect(res.body.completion.pointsEarned).toBe(60)
+    expect(res.body.log.pointsEarned).toBe(60)
   })
 
-  test("a task with options uses the chosen option's points", async () => {
-    const task = await createTask(admin, {
+  test("a chore with options uses the chosen option's points", async () => {
+    const chore = await createChore(admin, {
       name: 'Laundry',
       priority: 'medium', // × 2
       hasOptions: true,
@@ -52,94 +52,94 @@ describe('points', () => {
       ],
     })
 
-    const res = await complete(admin, task, {
-      selectedOptionId: task.options[1].id,
+    const res = await logChore(admin, chore, {
+      selectedOptionId: chore.options[1].id,
     })
 
-    expect(res.body.completion.option.label).toBe('Fold')
-    expect(res.body.completion.pointsEarned).toBe(16)
+    expect(res.body.log.option.label).toBe('Fold')
+    expect(res.body.log.pointsEarned).toBe(16)
   })
 
-  test("changing a task's points also changes its past completions", async () => {
+  test("changing a chore's points also changes its past logs", async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Cook', basePoints: 5 })
-    await complete(owner, task)
+    const chore = await createChore(owner, { name: 'Cook', basePoints: 5 })
+    await logChore(owner, chore)
 
-    await as(owner).patch(`/api/tasks/${task.id}`).send({ basePoints: 8 })
-    const res = await as(owner).get('/api/completions/page')
+    await as(owner).patch(`/api/chores/${chore.id}`).send({ basePoints: 8 })
+    const res = await as(owner).get('/api/logs/page')
 
-    expect(res.body.completions[0].pointsEarned).toBe(8)
+    expect(res.body.logs[0].pointsEarned).toBe(8)
   })
 })
 
-describe('logging a completion', () => {
+describe('logging a chore', () => {
   test('works with no body: quantity 1, dated now, logged by you', async () => {
-    const task = await createTask(admin, { name: 'Bins', basePoints: 2 })
+    const chore = await createChore(admin, { name: 'Bins', basePoints: 2 })
 
-    const res = await as(admin).post(`/api/tasks/${task.id}/complete`)
+    const res = await as(admin).post(`/api/chores/${chore.id}/logs`)
 
     expect(res.status).toBe(201)
-    expect(res.body.completion.quantity).toBe(1)
-    expect(res.body.completion.user.id).toBe(admin.id)
-    expect(res.body.completion.user).not.toHaveProperty('passwordHash')
+    expect(res.body.log.quantity).toBe(1)
+    expect(res.body.log.user.id).toBe(admin.id)
+    expect(res.body.log.user).not.toHaveProperty('passwordHash')
   })
 
-  test('the same task can be logged again straight away', async () => {
-    const task = await createTask(admin, { name: 'Meal', basePoints: 3 })
+  test('the same chore can be logged again straight away', async () => {
+    const chore = await createChore(admin, { name: 'Meal', basePoints: 3 })
 
-    const first = await complete(admin, task)
-    const second = await complete(admin, task)
+    const first = await logChore(admin, chore)
+    const second = await logChore(admin, chore)
 
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
   })
 
   test('quantity must be a whole number of at least 1', async () => {
-    const task = await createTask(admin, { name: 'Bags', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Bags', basePoints: 1 })
 
     for (const quantity of [0, -2, 1.5, 'three']) {
-      const res = await complete(admin, task, { quantity })
+      const res = await logChore(admin, chore, { quantity })
       expect(res.status).toBe(400)
     }
   })
 
   test('can be given a past time, which is stored in UTC', async () => {
-    const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
+    const chore = await createChore(admin, { name: 'Gym', basePoints: 5 })
 
     // 20:30 in Oslo in summer is 18:30 UTC.
-    const res = await completeLongAgo(admin, task, {
-      completedAt: '2026-09-29T20:30+02:00',
+    const res = await logLongAgo(admin, chore, {
+      doneAt: '2026-09-29T20:30+02:00',
     })
 
     expect(res.status).toBe(201)
-    expect(res.body.completion.completedAt).toBe('2026-09-29T18:30:00.000Z')
+    expect(res.body.log.doneAt).toBe('2026-09-29T18:30:00.000Z')
   })
 
   test("can't be given a future time or something that isn't a time", async () => {
-    const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
+    const chore = await createChore(admin, { name: 'Gym', basePoints: 5 })
 
-    const future = await complete(admin, task, {
-      completedAt: '2099-01-01T00:00:00Z',
+    const future = await logChore(admin, chore, {
+      doneAt: '2099-01-01T00:00:00Z',
     })
-    const nonsense = await complete(admin, task, { completedAt: 'banana' })
+    const nonsense = await logChore(admin, chore, { doneAt: 'banana' })
 
     expect(future.status).toBe(400)
     expect(nonsense.status).toBe(400)
   })
 
   test('counts a time a minute ahead as now, for a phone clock that runs ahead', async () => {
-    const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
+    const chore = await createChore(admin, { name: 'Gym', basePoints: 5 })
     const before = Date.now()
 
-    const aMinuteAhead = await complete(admin, task, {
-      completedAt: new Date(before + 60 * 1000).toISOString(),
+    const aMinuteAhead = await logChore(admin, chore, {
+      doneAt: new Date(before + 60 * 1000).toISOString(),
     })
-    const tenMinutesAhead = await complete(admin, task, {
-      completedAt: new Date(before + 10 * 60 * 1000).toISOString(),
+    const tenMinutesAhead = await logChore(admin, chore, {
+      doneAt: new Date(before + 10 * 60 * 1000).toISOString(),
     })
 
     expect(aMinuteAhead.status).toBe(201)
-    const stored = new Date(aMinuteAhead.body.completion.completedAt).getTime()
+    const stored = new Date(aMinuteAhead.body.log.doneAt).getTime()
     // MySQL keeps whole seconds.
     expect(stored).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000)
     expect(stored).toBeLessThanOrEqual(Date.now())
@@ -147,26 +147,26 @@ describe('logging a completion', () => {
   })
 
   test('can say how long ago the tap was, for a second try', async () => {
-    const task = await createTask(admin, { name: 'Gym', basePoints: 5 })
+    const chore = await createChore(admin, { name: 'Gym', basePoints: 5 })
     const before = Date.now()
 
-    const twoMinutes = await complete(admin, task, { secondsAgo: 120 })
-    const tooLong = await complete(admin, task, { secondsAgo: 40 * 24 * 60 * 60 })
+    const twoMinutes = await logChore(admin, chore, { secondsAgo: 120 })
+    const tooLong = await logChore(admin, chore, { secondsAgo: 40 * 24 * 60 * 60 })
 
     expect(twoMinutes.status).toBe(201)
-    const stored = new Date(twoMinutes.body.completion.completedAt).getTime()
+    const stored = new Date(twoMinutes.body.log.doneAt).getTime()
     // MySQL keeps whole seconds.
     expect(stored).toBeGreaterThanOrEqual(before - 121 * 1000)
     expect(stored).toBeLessThanOrEqual(Date.now() - 120 * 1000)
     expect(tooLong.body.error).toBe('You can log a chore at most 30 days back.')
     for (const secondsAgo of [-60, 1.5, 'long', 1e300]) {
-      const res = await complete(admin, task, { secondsAgo })
+      const res = await logChore(admin, chore, { secondsAgo })
       expect(res.status).toBe(400)
     }
   })
 
   test('the time must be ISO text with a time zone, on a real day', async () => {
-    const task = await createTask(admin, { name: 'Dates', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Dates', basePoints: 1 })
 
     // 5 would be saved as 1970, "0001-01-01" as 2001. A date alone, or a
     // time without a zone, would be read in the server's time zone.
@@ -184,16 +184,16 @@ describe('logging a completion', () => {
       '',
       false,
     ]
-    for (const completedAt of badDates) {
-      const res = await completeLongAgo(admin, task, { completedAt })
+    for (const doneAt of badDates) {
+      const res = await logLongAgo(admin, chore, { doneAt })
       expect(res.status).toBe(400)
     }
 
-    const withTime = await completeLongAgo(admin, task, {
-      completedAt: '2026-09-29T18:30:00Z',
+    const withTime = await logLongAgo(admin, chore, {
+      doneAt: '2026-09-29T18:30:00Z',
     })
     expect(withTime.status).toBe(201)
-    expect(withTime.body.completion.completedAt).toBe('2026-09-29T18:30:00.000Z')
+    expect(withTime.body.log.doneAt).toBe('2026-09-29T18:30:00.000Z')
   })
 
   describe('at most 30 days back', () => {
@@ -203,12 +203,12 @@ describe('logging a completion', () => {
       // 00:30 on 1 March 2027 in Oslo (UTC+1). In UTC it is still February.
       fakeClock('2027-02-28T23:30:00Z')
       const owner = await newUser('owner')
-      const task = await createTask(owner, { name: 'Gym', basePoints: 5 })
+      const chore = await createChore(owner, { name: 'Gym', basePoints: 5 })
 
       // 30 January starts at 23:00 UTC on the 29th.
-      const firstMoment = await complete(owner, task, { completedAt: '2027-01-29T23:00:00Z' })
-      const dayBefore = await complete(owner, task, { completedAt: '2027-01-29T22:59:59Z' })
-      const lastYear = await complete(owner, task, { completedAt: '2026-01-05T12:00:00Z' })
+      const firstMoment = await logChore(owner, chore, { doneAt: '2027-01-29T23:00:00Z' })
+      const dayBefore = await logChore(owner, chore, { doneAt: '2027-01-29T22:59:59Z' })
+      const lastYear = await logChore(owner, chore, { doneAt: '2026-01-05T12:00:00Z' })
 
       expect(firstMoment.status).toBe(201)
       for (const res of [dayBefore, lastYear]) {
@@ -221,10 +221,10 @@ describe('logging a completion', () => {
       // Friday 24 April 2026 in Cairo starts at 01:00: the clocks skip the hour after midnight.
       fakeClock('2026-04-24T10:00:00Z')
       const owner = await newUser('owner')
-      await as(owner).patch('/api/group').send({ timeZone: 'Africa/Cairo' })
-      const task = await createTask(owner, { name: 'Gym', basePoints: 5 })
+      await as(owner).patch('/api/household').send({ timeZone: 'Africa/Cairo' })
+      const chore = await createChore(owner, { name: 'Gym', basePoints: 5 })
 
-      const res = await complete(owner, task, { completedAt: '2026-03-25T00:30:00+02:00' })
+      const res = await logChore(owner, chore, { doneAt: '2026-03-25T00:30:00+02:00' })
 
       expect(res.status).toBe(201)
     })
@@ -232,27 +232,27 @@ describe('logging a completion', () => {
     test('a second try of a log that was saved in time still gets its answer', async () => {
       fakeClock('2027-02-28T22:59:00Z')
       const owner = await newUser('owner')
-      const task = await createTask(owner, { name: 'Gym', basePoints: 5 })
-      const body = { completedAt: '2027-01-29T11:00:00Z', requestId: 'just-before-midnight' }
-      const first = await complete(owner, task, body)
+      const chore = await createChore(owner, { name: 'Gym', basePoints: 5 })
+      const body = { doneAt: '2027-01-29T11:00:00Z', requestId: 'just-before-midnight' }
+      const first = await logChore(owner, chore, body)
 
       fakeClock('2027-02-28T23:01:00Z')
-      const again = await complete(owner, task, body)
+      const again = await logChore(owner, chore, body)
 
       expect(first.status).toBe(201)
       expect(again.status).toBe(201)
-      expect(again.body.completion.id).toBe(first.body.completion.id)
+      expect(again.body.log.id).toBe(first.body.log.id)
     })
   })
 
   test('quantity can be at most 10: for more, log it again', async () => {
-    const task = await createTask(admin, { name: 'Bags of 10', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Bags of 10', basePoints: 1 })
 
-    const ten = await complete(admin, task, { quantity: 10 })
-    const eleven = await complete(admin, task, { quantity: 11 })
+    const ten = await logChore(admin, chore, { quantity: 10 })
+    const eleven = await logChore(admin, chore, { quantity: 11 })
 
     expect(ten.status).toBe(201)
-    expect(ten.body.completion.quantity).toBe(10)
+    expect(ten.body.log.quantity).toBe(10)
     expect(eleven.status).toBe(400)
     expect(eleven.body.error).toBe(
       'The amount must be a whole number from 1 to 10. For more, log it again.',
@@ -260,11 +260,11 @@ describe('logging a completion', () => {
   })
 
   test('a note has at most 500 characters, counted like the field in the app', async () => {
-    const task = await createTask(admin, { name: 'Chatty', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Chatty', basePoints: 1 })
 
-    const longest = await complete(admin, task, { comment: 'y'.repeat(500) })
-    const tooLong = await complete(admin, task, { comment: 'y'.repeat(501) })
-    const emoji = await complete(admin, task, { comment: '😀'.repeat(251) })
+    const longest = await logChore(admin, chore, { note: 'y'.repeat(500) })
+    const tooLong = await logChore(admin, chore, { note: 'y'.repeat(501) })
+    const emoji = await logChore(admin, chore, { note: '😀'.repeat(251) })
 
     expect(longest.status).toBe(201)
     for (const res of [tooLong, emoji]) {
@@ -275,127 +275,127 @@ describe('logging a completion', () => {
 
   test('an older note that is longer still shows in full, and can go', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Old', basePoints: 1 })
-    const old = await TaskCompletion.create(
-      { taskId: task.id, userId: owner.id, comment: 'y'.repeat(9000) },
+    const chore = await createChore(owner, { name: 'Old', basePoints: 1 })
+    const old = await Log.create(
+      { choreId: chore.id, userId: owner.id, note: 'y'.repeat(9000) },
       { validate: false },
     )
 
-    const [log] = (await as(owner).get('/api/completions/page')).body.completions
-    const removed = await as(owner).delete(`/api/completions/${old.id}`)
+    const [log] = (await as(owner).get('/api/logs/page')).body.logs
+    const removed = await as(owner).delete(`/api/logs/${old.id}`)
 
-    expect(log.comment).toHaveLength(9000)
+    expect(log.note).toHaveLength(9000)
     expect(removed.status).toBe(200)
   })
 
   test('quantity and option id can be sent as text, like a form sends them', async () => {
-    const task = await createTask(admin, {
+    const chore = await createChore(admin, {
       name: 'Form',
       hasOptions: true,
       options: [{ label: 'Only', points: 4 }],
     })
 
-    const res = await complete(admin, task, {
-      selectedOptionId: String(task.options[0].id),
+    const res = await logChore(admin, chore, {
+      selectedOptionId: String(chore.options[0].id),
       quantity: '2',
     })
-    const badId = await complete(admin, task, {
-      selectedOptionId: `${task.options[0].id}abc`,
+    const badId = await logChore(admin, chore, {
+      selectedOptionId: `${chore.options[0].id}abc`,
     })
-    const badQuantity = await complete(admin, task, {
-      selectedOptionId: task.options[0].id,
+    const badQuantity = await logChore(admin, chore, {
+      selectedOptionId: chore.options[0].id,
       quantity: '2.5',
     })
 
     expect(res.status).toBe(201)
-    expect(res.body.completion.pointsEarned).toBe(8)
+    expect(res.body.log.pointsEarned).toBe(8)
     expect(badId.status).toBe(400)
     expect(badQuantity.status).toBe(400)
   })
 
-  test('a task with options needs one of its own options', async () => {
-    const task = await createTask(admin, {
+  test('a chore with options needs one of its own options', async () => {
+    const chore = await createChore(admin, {
       name: 'Workout',
       hasOptions: true,
       options: [{ label: 'Push', points: 5 }],
     })
-    const otherTask = await createTask(admin, {
+    const otherChore = await createChore(admin, {
       name: 'Other',
       hasOptions: true,
       options: [{ label: 'Elsewhere', points: 1 }],
     })
 
-    const none = await complete(admin, task, {})
-    const foreign = await complete(admin, task, {
-      selectedOptionId: otherTask.options[0].id,
+    const none = await logChore(admin, chore, {})
+    const foreign = await logChore(admin, chore, {
+      selectedOptionId: otherChore.options[0].id,
     })
 
     expect(none.status).toBe(400)
     expect(foreign.status).toBe(400)
   })
 
-  test('a task that requires a comment rejects a log without one', async () => {
-    const task = await createTask(admin, {
+  test('a chore that requires a note rejects a log without one', async () => {
+    const chore = await createChore(admin, {
       name: 'Other',
       basePoints: 1,
-      requiresComment: true,
+      requiresNote: true,
     })
 
-    const without = await complete(admin, task, {})
-    const withComment = await complete(admin, task, { comment: 'Fixed the tap' })
+    const without = await logChore(admin, chore, {})
+    const withNote = await logChore(admin, chore, { note: 'Fixed the tap' })
 
     expect(without.status).toBe(400)
-    expect(withComment.status).toBe(201)
-    expect(withComment.body.completion.comment).toBe('Fixed the tap')
+    expect(withNote.status).toBe(201)
+    expect(withNote.body.log.note).toBe('Fixed the tap')
   })
 
-  test('a blank comment does not count as a comment', async () => {
-    const task = await createTask(admin, {
+  test('a blank note does not count as a note', async () => {
+    const chore = await createChore(admin, {
       name: 'Other',
       basePoints: 1,
-      requiresComment: true,
+      requiresNote: true,
     })
 
-    const res = await complete(admin, task, { comment: '   ' })
+    const res = await logChore(admin, chore, { note: '   ' })
 
     expect(res.status).toBe(400)
   })
 
-  test('a comment that is not text is refused', async () => {
-    const task = await createTask(admin, { name: 'Dishes', basePoints: 1 })
+  test('a note that is not text is refused', async () => {
+    const chore = await createChore(admin, { name: 'Dishes', basePoints: 1 })
 
-    const res = await complete(admin, task, { comment: true })
+    const res = await logChore(admin, chore, { note: true })
 
     expect(res.status).toBe(400)
   })
 
-  test("an archived task can't be logged", async () => {
-    const task = await createTask(admin, { name: 'Retired', basePoints: 1 })
-    await as(admin).patch(`/api/tasks/${task.id}/archive`)
+  test("an archived chore can't be logged", async () => {
+    const chore = await createChore(admin, { name: 'Retired', basePoints: 1 })
+    await as(admin).patch(`/api/chores/${chore.id}/archive`)
 
-    const res = await complete(admin, task)
+    const res = await logChore(admin, chore)
 
     expect(res.status).toBe(404)
     expect(res.body.error).toBe('This chore is not on the list any more.')
   })
 
-  test("another group's task can't be logged", async () => {
+  test("another household's chore can't be logged", async () => {
     const outsider = await newUser('outsider')
-    const task = await createTask(admin, { name: 'Ours', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Ours', basePoints: 1 })
 
-    const res = await complete(outsider, task)
+    const res = await logChore(outsider, chore)
 
     expect(res.status).toBe(404)
   })
 
-  test('a member can log any task in their group', async () => {
+  test('a member can log any chore in their household', async () => {
     const member = await newMemberOf(admin)
-    const task = await createTask(admin, { name: 'Shared', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Shared', basePoints: 1 })
 
-    const res = await complete(member, task)
+    const res = await logChore(member, chore)
 
     expect(res.status).toBe(201)
-    expect(res.body.completion.user.id).toBe(member.id)
+    expect(res.body.log.user.id).toBe(member.id)
   })
 })
 
@@ -405,20 +405,20 @@ describe('logging a completion', () => {
 describe('a chore deleted while it is being logged', () => {
   const GONE = 'Someone just deleted this.'
 
-  async function logWhileDeleting(task, when, deleteIt, body) {
-    TaskCompletion.addHook(when, 'deleteAtTheSameMoment', deleteIt)
+  async function logWhileDeleting(chore, when, deleteIt, body) {
+    Log.addHook(when, 'deleteAtTheSameMoment', deleteIt)
     try {
-      return await complete(admin, task, body)
+      return await logChore(admin, chore, body)
     } finally {
-      TaskCompletion.removeHook(when, 'deleteAtTheSameMoment')
+      Log.removeHook(when, 'deleteAtTheSameMoment')
     }
   }
 
   test('deleted just before the log is written: 404', async () => {
-    const task = await createTask(admin, { name: 'Gone before', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Gone before', basePoints: 1 })
 
-    const res = await logWhileDeleting(task, 'beforeCreate', () =>
-      Task.destroy({ where: { id: task.id } }),
+    const res = await logWhileDeleting(chore, 'beforeCreate', () =>
+      Chore.destroy({ where: { id: chore.id } }),
     )
 
     expect(res.status).toBe(404)
@@ -426,19 +426,19 @@ describe('a chore deleted while it is being logged', () => {
   })
 
   test('deleted just after the log is written: 404, and the log is gone', async () => {
-    const task = await createTask(admin, { name: 'Gone after', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Gone after', basePoints: 1 })
 
-    const res = await logWhileDeleting(task, 'afterCreate', () =>
-      Task.destroy({ where: { id: task.id } }),
+    const res = await logWhileDeleting(chore, 'afterCreate', () =>
+      Chore.destroy({ where: { id: chore.id } }),
     )
 
     expect(res.status).toBe(404)
     expect(res.body.error).toBe(GONE)
-    expect(await TaskCompletion.count({ where: { taskId: task.id } })).toBe(0)
+    expect(await Log.count({ where: { choreId: chore.id } })).toBe(0)
   })
 
   test('the picked option deleted just before the log is written: 404', async () => {
-    const task = await createTask(admin, {
+    const chore = await createChore(admin, {
       name: 'Option gone',
       hasOptions: true,
       options: [
@@ -446,12 +446,12 @@ describe('a chore deleted while it is being logged', () => {
         { label: 'Fold', points: 8 },
       ],
     })
-    const option = task.options[0]
+    const option = chore.options[0]
 
     const res = await logWhileDeleting(
-      task,
+      chore,
       'beforeCreate',
-      () => TaskOption.destroy({ where: { id: option.id } }),
+      () => ChoreOption.destroy({ where: { id: option.id } }),
       { selectedOptionId: option.id },
     )
 
@@ -463,41 +463,41 @@ describe('a chore deleted while it is being logged', () => {
 // The hook starts a log at the worst moment for an edit by the same person: after the edit
 // has locked their row, before it saves the chore. A log needs both rows too.
 test('an admin who edits a chore while a log of their own is on its way keeps both', async () => {
-  const task = await createTask(admin, { name: 'Edited while logged', basePoints: 1 })
+  const chore = await createChore(admin, { name: 'Edited while logged', basePoints: 1 })
   let log
-  Task.addHook('beforeUpdate', 'logAtTheSameMoment', async () => {
-    log = complete(admin, task).then((res) => res)
+  Chore.addHook('beforeUpdate', 'logAtTheSameMoment', async () => {
+    log = logChore(admin, chore).then((res) => res)
     await new Promise((resolve) => setTimeout(resolve, 300))
   })
 
   let edit
   try {
-    edit = await as(admin).patch(`/api/tasks/${task.id}`).send({ basePoints: 5 })
+    edit = await as(admin).patch(`/api/chores/${chore.id}`).send({ basePoints: 5 })
   } finally {
-    Task.removeHook('beforeUpdate', 'logAtTheSameMoment')
+    Chore.removeHook('beforeUpdate', 'logAtTheSameMoment')
   }
 
   expect((await log).status).toBe(201)
   expect(edit.status).toBe(200)
-  expect(edit.body.task.basePoints).toBe(5)
+  expect(edit.body.chore.basePoints).toBe(5)
 })
 
-describe('listing completions', () => {
-  test("shows the whole group's completions, newest chore date first", async () => {
+describe('listing logs', () => {
+  test("shows the whole household's logs, newest chore date first", async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner)
     const outsider = await newUser('outsider')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    const theirTask = await createTask(outsider, { name: 'Theirs', basePoints: 1 })
-    await completeLongAgo(owner, task, { completedAt: '2026-09-01T12:00:00Z' })
-    await completeLongAgo(member, task, { completedAt: '2026-09-03T12:00:00Z' })
-    await completeLongAgo(owner, task, { completedAt: '2026-09-02T12:00:00Z' })
-    await complete(outsider, theirTask)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    const theirChore = await createChore(outsider, { name: 'Theirs', basePoints: 1 })
+    await logLongAgo(owner, chore, { doneAt: '2026-09-01T12:00:00Z' })
+    await logLongAgo(member, chore, { doneAt: '2026-09-03T12:00:00Z' })
+    await logLongAgo(owner, chore, { doneAt: '2026-09-02T12:00:00Z' })
+    await logChore(outsider, theirChore)
 
-    const res = await as(owner).get('/api/completions/page')
+    const res = await as(owner).get('/api/logs/page')
 
     expect(res.status).toBe(200)
-    expect(res.body.completions.map((c) => c.completedAt.slice(0, 10))).toEqual([
+    expect(res.body.logs.map((c) => c.doneAt.slice(0, 10))).toEqual([
       '2026-09-03',
       '2026-09-02',
       '2026-09-01',
@@ -506,101 +506,97 @@ describe('listing completions', () => {
 
   test('of logs for the same time, the one made last comes first', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    const noon = { completedAt: '2026-09-01T12:00:00Z' }
-    const first = await completeLongAgo(owner, task, noon)
-    const second = await completeLongAgo(owner, task, noon)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    const noon = { doneAt: '2026-09-01T12:00:00Z' }
+    const first = await logLongAgo(owner, chore, noon)
+    const second = await logLongAgo(owner, chore, noon)
 
-    const res = await as(owner).get('/api/completions/page')
+    const res = await as(owner).get('/api/logs/page')
 
-    expect(res.body.completions.map((log) => log.id)).toEqual([
-      second.body.completion.id,
-      first.body.completion.id,
-    ])
+    expect(res.body.logs.map((log) => log.id)).toEqual([second.body.log.id, first.body.log.id])
   })
 
-  test('history for one task shows only that task', async () => {
+  test('history for one chore shows only that chore', async () => {
     const owner = await newUser('owner')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    const bins = await createTask(owner, { name: 'Bins', basePoints: 1 })
-    await complete(owner, dishes)
-    await complete(owner, dishes)
-    await complete(owner, bins)
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    const bins = await createChore(owner, { name: 'Bins', basePoints: 1 })
+    await logChore(owner, dishes)
+    await logChore(owner, dishes)
+    await logChore(owner, bins)
 
-    const res = await as(owner).get(`/api/tasks/${dishes.id}/completions`)
+    const res = await as(owner).get(`/api/chores/${dishes.id}/logs`)
 
-    expect(res.body.completions).toHaveLength(2)
+    expect(res.body.logs).toHaveLength(2)
   })
 
-  test("history for another group's task is not found", async () => {
+  test("history for another household's chore is not found", async () => {
     const outsider = await newUser('outsider')
-    const task = await createTask(admin, { name: 'Private', basePoints: 1 })
-    await complete(admin, task)
+    const chore = await createChore(admin, { name: 'Private', basePoints: 1 })
+    await logChore(admin, chore)
 
-    const res = await as(outsider).get(`/api/tasks/${task.id}/completions`)
+    const res = await as(outsider).get(`/api/chores/${chore.id}/logs`)
 
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'This chore is gone already.' })
   })
 
-  test('history for an archived task still shows its logs', async () => {
+  test('history for an archived chore still shows its logs', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Old chore', basePoints: 1 })
-    await complete(owner, task)
-    await as(owner).patch(`/api/tasks/${task.id}/archive`)
+    const chore = await createChore(owner, { name: 'Old chore', basePoints: 1 })
+    await logChore(owner, chore)
+    await as(owner).patch(`/api/chores/${chore.id}/archive`)
 
-    const res = await as(owner).get(`/api/tasks/${task.id}/completions`)
+    const res = await as(owner).get(`/api/chores/${chore.id}/logs`)
 
     expect(res.status).toBe(200)
-    expect(res.body.completions).toHaveLength(1)
+    expect(res.body.logs).toHaveLength(1)
   })
 
   test("a log of someone who deleted their account shows 'Deleted member' and keeps its points", async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'Mia')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2, priority: 'high' })
-    await complete(member, task, { quantity: 2 })
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2, priority: 'high' })
+    await logChore(member, chore, { quantity: 2 })
     await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
 
-    const all = await as(owner).get('/api/completions/page')
-    const forTask = await as(owner).get(`/api/tasks/${task.id}/completions`)
+    const all = await as(owner).get('/api/logs/page')
+    const forChore = await as(owner).get(`/api/chores/${chore.id}/logs`)
 
     // 2 points x 3 (high priority) x 2 times.
-    for (const res of [all, forTask]) {
-      expect(res.body.completions).toHaveLength(1)
-      expect(res.body.completions[0].user).toEqual({ id: member.id, username: 'Deleted member' })
-      expect(res.body.completions[0].pointsEarned).toBe(12)
+    for (const res of [all, forChore]) {
+      expect(res.body.logs).toHaveLength(1)
+      expect(res.body.logs[0].user).toEqual({ id: member.id, username: 'Deleted member' })
+      expect(res.body.logs[0].pointsEarned).toBe(12)
     }
   })
 
   test('a log of someone who left the household keeps their name', async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'Mia')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(member, task)
-    await as(member).post('/api/group/leave')
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await logChore(member, chore)
+    await as(member).post('/api/household/leave')
 
-    const res = await as(owner).get('/api/completions/page')
+    const res = await as(owner).get('/api/logs/page')
 
-    expect(res.body.completions).toHaveLength(1)
-    expect(res.body.completions[0].user).toEqual({ id: member.id, username: 'Mia' })
+    expect(res.body.logs).toHaveLength(1)
+    expect(res.body.logs[0].user).toEqual({ id: member.id, username: 'Mia' })
   })
 })
 
 describe('listing only recent logs with ?days', () => {
   test('returns the logs typed in during the last days, backdated ones too', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dust', basePoints: 1 })
-    const recent = (await complete(owner, task)).body.completion
-    const backdated = (await completeLongAgo(owner, task, { completedAt: '2026-01-05T09:00:00Z' }))
-      .body.completion
-    const old = (await complete(owner, task)).body.completion
+    const chore = await createChore(owner, { name: 'Dust', basePoints: 1 })
+    const recent = (await logChore(owner, chore)).body.log
+    const backdated = (await logLongAgo(owner, chore, { doneAt: '2026-01-05T09:00:00Z' })).body.log
+    const old = (await logChore(owner, chore)).body.log
     await pretendLoggedHoursAgo(old, 8 * 24)
 
-    const res = await as(owner).get('/api/completions?days=7')
+    const res = await as(owner).get('/api/logs?days=7')
 
     expect(res.status).toBe(200)
-    const ids = res.body.completions.map((completion) => completion.id)
+    const ids = res.body.logs.map((log) => log.id)
     expect(ids).toEqual([recent.id, backdated.id])
   })
 
@@ -615,18 +611,18 @@ describe('listing only recent logs with ?days', () => {
         ],
       })
     const [kitchen, office] = home.rooms
-    const task = await createTask(owner, { name: 'Dust', basePoints: 1, roomScope: 'home' })
-    const { completion } = (await complete(owner, task, { quantity: 2, comment: 'Long' })).body
+    const chore = await createChore(owner, { name: 'Dust', basePoints: 1, roomScope: 'home' })
+    const { log } = (await logChore(owner, chore, { quantity: 2, note: 'Long' })).body
 
-    const res = await as(owner).get('/api/completions?days=30')
+    const res = await as(owner).get('/api/logs?days=30')
 
-    expect(res.body.completions).toEqual([
+    expect(res.body.logs).toEqual([
       {
-        id: completion.id,
+        id: log.id,
         quantity: 2,
-        completedAt: completion.completedAt,
+        doneAt: log.doneAt,
         isWholeHome: true,
-        task: { id: task.id, name: 'Dust' },
+        chore: { id: chore.id, name: 'Dust' },
         user: { id: owner.id },
         rooms: [
           { id: kitchen.id, name: 'Kitchen', floorName: 'Downstairs' },
@@ -637,9 +633,9 @@ describe('listing only recent logs with ?days', () => {
   })
 
   test.each(['?days=0', '?days=-1', '?days=1.5', '?days=abc', '?days=32', '?days=', ''])(
-    '/api/completions%s gives 400',
+    '/api/logs%s gives 400',
     async (query) => {
-      const res = await as(admin).get(`/api/completions${query}`)
+      const res = await as(admin).get(`/api/logs${query}`)
 
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('days must be a whole number from 1 to 31.')
@@ -647,7 +643,7 @@ describe('listing only recent logs with ?days', () => {
   )
 
   test('days given twice gives 400', async () => {
-    const res = await as(admin).get('/api/completions?days=1&days=2')
+    const res = await as(admin).get('/api/logs?days=1&days=2')
 
     expect(res.status).toBe(400)
   })
@@ -658,19 +654,19 @@ describe('listing only recent logs with ?days', () => {
 describe('reading the logs page by page', () => {
   // Log 1 is the oldest. Each is an hour after the one before, from noon UTC
   // on 1 September 2026.
-  async function addLogs(user, task, count) {
+  async function addLogs(user, chore, count) {
     const first = Date.UTC(2026, 8, 1, 12)
     const rows = Array.from({ length: count }, (_, index) => ({
-      taskId: task.id,
+      choreId: chore.id,
       userId: user.id,
-      comment: `log ${index + 1}`,
-      completedAt: new Date(first + index * 60 * 60 * 1000),
+      note: `log ${index + 1}`,
+      doneAt: new Date(first + index * 60 * 60 * 1000),
     }))
-    await TaskCompletion.bulkCreate(rows)
+    await Log.bulkCreate(rows)
   }
 
   function notes(res) {
-    return res.body.completions.map((completion) => completion.comment)
+    return res.body.logs.map((log) => log.note)
   }
 
   // ['log 40', 'log 39', ... 'log 11']
@@ -680,19 +676,19 @@ describe('reading the logs page by page', () => {
 
   test('sends 30 logs, newest first, and next until the last page', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await addLogs(owner, task, 65)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, chore, 65)
 
-    const first = await as(owner).get('/api/completions/page')
-    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
-    const third = await as(owner).get(`/api/completions/page?after=${second.body.next}`)
+    const first = await as(owner).get('/api/logs/page')
+    const second = await as(owner).get(`/api/logs/page?after=${first.body.next}`)
+    const third = await as(owner).get(`/api/logs/page?after=${second.body.next}`)
 
     expect(notes(first)).toEqual(notesFrom(65, 36))
     expect(notes(second)).toEqual(notesFrom(35, 6))
     expect(notes(third)).toEqual(notesFrom(5, 1))
     expect(third.body.next).toBeNull()
-    expect(first.body.completions[0]).toMatchObject({
-      task: { id: task.id, name: 'Dishes' },
+    expect(first.body.logs[0]).toMatchObject({
+      chore: { id: chore.id, name: 'Dishes' },
       user: { id: owner.id, username: 'owner' },
       quantity: 1,
       pointsEarned: 2,
@@ -701,26 +697,26 @@ describe('reading the logs page by page', () => {
 
   test('says there is no next page when the logs fill exactly one page', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await addLogs(owner, task, 30)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, chore, 30)
 
-    const res = await as(owner).get('/api/completions/page')
+    const res = await as(owner).get('/api/logs/page')
 
-    expect(res.body.completions).toHaveLength(30)
+    expect(res.body.logs).toHaveLength(30)
     expect(res.body.next).toBeNull()
   })
 
   test('no gap and no double when logs come and go between two pages', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await addLogs(owner, task, 40)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(owner, chore, 40)
 
-    const first = await as(owner).get('/api/completions/page')
+    const first = await as(owner).get('/api/logs/page')
     // A new one on top, a late one far down, and the last log of the page is undone.
-    await complete(owner, task, { comment: 'new' })
-    await completeLongAgo(owner, task, { comment: 'late', completedAt: '2026-08-01T12:00:00Z' })
-    await as(owner).delete(`/api/completions/${first.body.completions.at(-1).id}`)
-    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
+    await logChore(owner, chore, { note: 'new' })
+    await logLongAgo(owner, chore, { note: 'late', doneAt: '2026-08-01T12:00:00Z' })
+    await as(owner).delete(`/api/logs/${first.body.logs.at(-1).id}`)
+    const second = await as(owner).get(`/api/logs/page?after=${first.body.next}`)
 
     expect(notes(first)).toEqual(notesFrom(40, 11))
     expect(notes(second)).toEqual([...notesFrom(10, 1), 'late'])
@@ -728,19 +724,19 @@ describe('reading the logs page by page', () => {
 
   test('keeps logs of the same moment in one order over two pages', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    const completedAt = new Date('2026-09-01T12:00:00Z')
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    const doneAt = new Date('2026-09-01T12:00:00Z')
     const rows = Array.from({ length: 35 }, () => ({
-      taskId: task.id,
+      choreId: chore.id,
       userId: owner.id,
-      completedAt,
+      doneAt,
     }))
-    await TaskCompletion.bulkCreate(rows)
+    await Log.bulkCreate(rows)
 
-    const first = await as(owner).get('/api/completions/page')
-    const second = await as(owner).get(`/api/completions/page?after=${first.body.next}`)
+    const first = await as(owner).get('/api/logs/page')
+    const second = await as(owner).get(`/api/logs/page?after=${first.body.next}`)
 
-    const ids = [...first.body.completions, ...second.body.completions].map((log) => log.id)
+    const ids = [...first.body.logs, ...second.body.logs].map((log) => log.id)
     expect(new Set(ids).size).toBe(35)
     expect(ids).toEqual([...ids].sort((a, b) => b - a))
   })
@@ -748,13 +744,13 @@ describe('reading the logs page by page', () => {
   test('with userId, sends only the logs of that person', async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'Mia')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await addLogs(member, task, 33)
-    await complete(owner, task)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await addLogs(member, chore, 33)
+    await logChore(owner, chore)
 
-    const first = await as(owner).get(`/api/completions/page?userId=${member.id}`)
+    const first = await as(owner).get(`/api/logs/page?userId=${member.id}`)
     const second = await as(owner).get(
-      `/api/completions/page?userId=${member.id}&after=${first.body.next}`,
+      `/api/logs/page?userId=${member.id}&after=${first.body.next}`,
     )
 
     expect(notes(first)).toEqual(notesFrom(33, 4))
@@ -763,12 +759,12 @@ describe('reading the logs page by page', () => {
 
   test('the history of one chore has pages too, and no other chore', async () => {
     const owner = await newUser('owner')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    const bins = await createTask(owner, { name: 'Bins', basePoints: 1 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    const bins = await createChore(owner, { name: 'Bins', basePoints: 1 })
     await addLogs(owner, dishes, 31)
-    await complete(owner, bins, { comment: 'bins' })
+    await logChore(owner, bins, { note: 'bins' })
 
-    const path = `/api/tasks/${dishes.id}/completions`
+    const path = `/api/chores/${dishes.id}/logs`
     const first = await as(owner).get(path)
     const second = await as(owner).get(`${path}?after=${first.body.next}`)
 
@@ -779,12 +775,12 @@ describe('reading the logs page by page', () => {
 
   test('the history of one chore can be of one period, over its pages', async () => {
     const owner = await newUser('owner')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     // Log 1 to 40, one each hour from 14:00 on 1 September in Oslo. Log 11 is at 00:00 on
     // the 2nd, log 35 at 00:00 on the 3rd.
     await addLogs(owner, dishes, 40)
-    await complete(owner, dishes, { comment: 'today' })
-    const path = `/api/tasks/${dishes.id}/completions`
+    await logChore(owner, dishes, { note: 'today' })
+    const path = `/api/chores/${dishes.id}/logs`
 
     const oneDay = await as(owner).get(`${path}?from=2026-09-02&to=2026-09-02`)
     const asRange = await as(owner).get(`${path}?period=range&from=2026-09-02&to=2026-09-02`)
@@ -803,7 +799,7 @@ describe('reading the logs page by page', () => {
   })
 
   test('refuses an unknown period and wrong days, like the stats', async () => {
-    const task = await createTask(admin, { name: 'Dates of logs', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Dates of logs', basePoints: 1 })
     const DAYS =
       'from and to must be dates like 2026-12-01 from the years 2000 to 2999, and from must not be after to.'
     const wrong = {
@@ -815,7 +811,7 @@ describe('reading the logs page by page', () => {
       'from=2026-02-30&to=2026-03-01': DAYS,
     }
     for (const [query, error] of Object.entries(wrong)) {
-      const res = await as(admin).get(`/api/tasks/${task.id}/completions?${query}`)
+      const res = await as(admin).get(`/api/chores/${chore.id}/logs?${query}`)
       expect(res.status).toBe(400)
       expect(res.body.error).toBe(error)
     }
@@ -824,29 +820,29 @@ describe('reading the logs page by page', () => {
   test("never shows another household's logs, also when asked for a person in it", async () => {
     const owner = await newUser('owner')
     const stranger = await newUser('stranger')
-    const theirs = await createTask(stranger, { name: 'Theirs', basePoints: 2 })
-    await complete(stranger, theirs)
+    const theirs = await createChore(stranger, { name: 'Theirs', basePoints: 2 })
+    await logChore(stranger, theirs)
 
-    const all = await as(owner).get('/api/completions/page')
-    const ofStranger = await as(owner).get(`/api/completions/page?userId=${stranger.id}`)
+    const all = await as(owner).get('/api/logs/page')
+    const ofStranger = await as(owner).get(`/api/logs/page?userId=${stranger.id}`)
 
-    expect(all.body).toEqual({ completions: [], next: null })
-    expect(ofStranger.body).toEqual({ completions: [], next: null })
+    expect(all.body).toEqual({ logs: [], next: null })
+    expect(ofStranger.body).toEqual({ logs: [], next: null })
   })
 
   test('with a period, sends only its logs, also for one person', async () => {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner, 'Mia')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     // In Oslo, 23:30 on 31 October and 00:30 on 1 November.
-    await completeLongAgo(owner, task, { comment: 'Oct', completedAt: '2026-10-31T22:30:00Z' })
-    await completeLongAgo(owner, task, { comment: 'Nov', completedAt: '2026-10-31T23:30:00Z' })
-    await completeLongAgo(member, task, { comment: 'Mia', completedAt: '2026-11-20T10:00:00Z' })
+    await logLongAgo(owner, chore, { note: 'Oct', doneAt: '2026-10-31T22:30:00Z' })
+    await logLongAgo(owner, chore, { note: 'Nov', doneAt: '2026-10-31T23:30:00Z' })
+    await logLongAgo(member, chore, { note: 'Mia', doneAt: '2026-11-20T10:00:00Z' })
     const november = 'period=range&from=2026-11-01&to=2026-11-30'
 
-    const all = await as(owner).get(`/api/completions/page?${november}`)
-    const ofOwner = await as(owner).get(`/api/completions/page?${november}&userId=${owner.id}`)
-    const wrong = await as(owner).get('/api/completions/page?period=monday')
+    const all = await as(owner).get(`/api/logs/page?${november}`)
+    const ofOwner = await as(owner).get(`/api/logs/page?${november}&userId=${owner.id}`)
+    const wrong = await as(owner).get('/api/logs/page?period=monday')
 
     expect(notes(all)).toEqual(['Mia', 'Nov'])
     expect(notes(ofOwner)).toEqual(['Nov'])
@@ -856,19 +852,19 @@ describe('reading the logs page by page', () => {
   test('refuses a wrong place or person', async () => {
     const wrongPlaces = ['after=', 'after=5', 'after=2026-13-45T10:00:00.000Z_1', 'after=a&after=b']
     for (const query of wrongPlaces) {
-      const res = await as(admin).get(`/api/completions/page?${query}`)
+      const res = await as(admin).get(`/api/logs/page?${query}`)
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('after must be the next value of the page before.')
     }
-    const wrongPerson = await as(admin).get('/api/completions/page?userId=2abc')
+    const wrongPerson = await as(admin).get('/api/logs/page?userId=2abc')
     expect(wrongPerson.status).toBe(400)
   })
 
   test('needs a login and a household', async () => {
     const loner = await newAccount()
 
-    const noLogin = await request(app).get('/api/completions/page')
-    const noHousehold = await as(loner).get('/api/completions/page')
+    const noLogin = await request(app).get('/api/logs/page')
+    const noHousehold = await as(loner).get('/api/logs/page')
 
     expect(noLogin.status).toBe(401)
     expect(noHousehold.status).toBe(403)
@@ -876,9 +872,9 @@ describe('reading the logs page by page', () => {
 })
 
 describe('changing a new log', () => {
-  const change = (user, log, body) => as(user).patch(`/api/completions/${log.id}`).send(body)
+  const change = (user, log, body) => as(user).patch(`/api/logs/${log.id}`).send(body)
   const newDinner = (user) =>
-    createTask(user, {
+    createChore(user, {
       name: 'Make dinner',
       basePoints: 2,
       priority: 'medium', // × 2
@@ -890,65 +886,64 @@ describe('changing a new log', () => {
   test('puts a dish on your own log, with its points, and makes no second log', async () => {
     const owner = await newUser('cook')
     const member = await newMemberOf(owner, 'Mia')
-    const task = await newDinner(owner)
-    const [pasta, lobster] = task.options
-    await complete(owner, task)
-    const body = { selectedOptionId: pasta.id, quantity: 2, comment: 'Yum' }
-    const log = (await complete(member, task, body)).body.completion
+    const chore = await newDinner(owner)
+    const [pasta, lobster] = chore.options
+    await logChore(owner, chore)
+    const body = { selectedOptionId: pasta.id, quantity: 2, note: 'Yum' }
+    const log = (await logChore(member, chore, body)).body.log
 
     const res = await change(member, log, { selectedOptionId: lobster.id })
 
     expect(res.status).toBe(200)
-    expect(res.body.completion).toMatchObject({
+    expect(res.body.log).toMatchObject({
       id: log.id,
       quantity: 2,
-      comment: 'Yum',
-      completedAt: log.completedAt,
+      note: 'Yum',
+      doneAt: log.doneAt,
     })
-    expect(res.body.completion.option.label).toBe('Lobster pasta')
-    expect(res.body.completion.pointsEarned).toBe(9 * 2 * 2)
+    expect(res.body.log.option.label).toBe('Lobster pasta')
+    expect(res.body.log.pointsEarned).toBe(9 * 2 * 2)
     expect(res.body.sameDay.people).toEqual([{ id: owner.id, username: 'cook' }])
-    expect((await as(owner).get('/api/completions/page')).body.completions).toHaveLength(2)
+    expect((await as(owner).get('/api/logs/page')).body.logs).toHaveLength(2)
   })
 
   test('changes the day, the amount and the note, and null takes them back', async () => {
-    const task = await newDinner(admin)
-    const log = (await complete(admin, task, { selectedOptionId: task.options[0].id })).body
-      .completion
+    const chore = await newDinner(admin)
+    const log = (await logChore(admin, chore, { selectedOptionId: chore.options[0].id })).body.log
     // The database keeps no milliseconds.
     const dayAgo = Math.floor(Date.now() / 1000) * 1000 - 24 * 60 * 60 * 1000
     const yesterday = new Date(dayAgo).toISOString()
 
-    const late = await change(admin, log, { completedAt: yesterday, quantity: 3, comment: 'Late' })
-    expect(late.body.completion).toMatchObject({
-      completedAt: yesterday,
+    const late = await change(admin, log, { doneAt: yesterday, quantity: 3, note: 'Late' })
+    expect(late.body.log).toMatchObject({
+      doneAt: yesterday,
       quantity: 3,
-      comment: 'Late',
+      note: 'Late',
     })
 
     const back = await change(admin, log, {
-      completedAt: null,
-      comment: null,
+      doneAt: null,
+      note: null,
       selectedOptionId: null,
     })
-    expect(back.body.completion).toMatchObject({ comment: null, option: null, quantity: 3 })
-    expect(Date.now() - new Date(back.body.completion.completedAt)).toBeLessThan(60 * 1000)
+    expect(back.body.log).toMatchObject({ note: null, option: null, quantity: 3 })
+    expect(Date.now() - new Date(back.body.log.doneAt)).toBeLessThan(60 * 1000)
   })
 
   test("nobody changes the log of somebody else, and another household's is not found", async () => {
     const member = await newMemberOf(admin)
     const outsider = await newUser('outsider')
-    const task = await newDinner(admin)
-    const log = (await complete(member, task)).body.completion
+    const chore = await newDinner(admin)
+    const log = (await logChore(member, chore)).body.log
 
     expect((await change(admin, log, { quantity: 2 })).status).toBe(403)
     expect((await change(outsider, log, { quantity: 2 })).status).toBe(404)
-    expect((await request(app).patch(`/api/completions/${log.id}`).send({})).status).toBe(401)
+    expect((await request(app).patch(`/api/logs/${log.id}`).send({})).status).toBe(401)
   })
 
   test('only for one day after it was made', async () => {
-    const task = await newDinner(admin)
-    const log = (await complete(admin, task)).body.completion
+    const chore = await newDinner(admin)
+    const log = (await logChore(admin, chore)).body.log
 
     await pretendLoggedHoursAgo(log, 23)
     expect((await change(admin, log, { quantity: 2 })).status).toBe(200)
@@ -957,28 +952,28 @@ describe('changing a new log', () => {
   })
 
   test('checks what is sent like a new log, and changes nothing else', async () => {
-    const task = await newDinner(admin)
+    const chore = await newDinner(admin)
     const other = await newDinner(await newUser('other'))
-    const log = (await complete(admin, task)).body.completion
+    const log = (await logChore(admin, chore)).body.log
 
     for (const body of [
       { selectedOptionId: other.options[0].id },
       { quantity: 11 },
-      { comment: 5 },
-      { comment: 'x'.repeat(501) },
-      { completedAt: '2099-01-01T00:00:00Z' },
-      { completedAt: '2020-01-01T00:00:00Z' },
+      { note: 5 },
+      { note: 'x'.repeat(501) },
+      { doneAt: '2099-01-01T00:00:00Z' },
+      { doneAt: '2020-01-01T00:00:00Z' },
     ]) {
       expect((await change(admin, log, body)).status).toBe(400)
     }
-    const res = await change(admin, log, { userId: 1, taskId: other.id, requestId: 'x' })
-    expect(res.body.completion).toEqual(log)
+    const res = await change(admin, log, { userId: 1, choreId: other.id, requestId: 'x' })
+    expect(res.body.log).toEqual(log)
   })
 
   test('says so when the log is gone', async () => {
-    const task = await newDinner(admin)
-    const log = (await complete(admin, task)).body.completion
-    await as(admin).delete(`/api/completions/${log.id}`)
+    const chore = await newDinner(admin)
+    const log = (await logChore(admin, chore)).body.log
+    await as(admin).delete(`/api/logs/${log.id}`)
 
     const res = await change(admin, log, { quantity: 2 })
 
@@ -987,26 +982,26 @@ describe('changing a new log', () => {
   })
 })
 
-describe('deleting a completion', () => {
+describe('deleting a log', () => {
   test('you can remove your own log for 30 days after it was typed in', async () => {
     const member = await newMemberOf(admin)
-    const task = await createTask(admin, { name: 'Oops', basePoints: 1 })
-    const completion = (await complete(member, task)).body.completion
-    await pretendLoggedHoursAgo(completion, 30 * 24 - 1)
+    const chore = await createChore(admin, { name: 'Oops', basePoints: 1 })
+    const log = (await logChore(member, chore)).body.log
+    await pretendLoggedHoursAgo(log, 30 * 24 - 1)
 
-    const res = await as(member).delete(`/api/completions/${completion.id}`)
+    const res = await as(member).delete(`/api/logs/${log.id}`)
 
     expect(res.status).toBe(200)
   })
 
   test("after 30 days nobody can remove a log, also not the household's owner", async () => {
     const member = await newMemberOf(admin)
-    const task = await createTask(admin, { name: 'Old', basePoints: 1 })
-    const completion = (await complete(member, task)).body.completion
-    await pretendLoggedHoursAgo(completion, 30 * 24 + 1)
+    const chore = await createChore(admin, { name: 'Old', basePoints: 1 })
+    const log = (await logChore(member, chore)).body.log
+    await pretendLoggedHoursAgo(log, 30 * 24 + 1)
 
     for (const person of [member, admin]) {
-      const res = await as(person).delete(`/api/completions/${completion.id}`)
+      const res = await as(person).delete(`/api/logs/${log.id}`)
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('A log can only be removed for 30 days after it was made.')
     }
@@ -1014,26 +1009,26 @@ describe('deleting a completion', () => {
 
   test('a wrong day is fixed with a remove and a new log, and every number follows', async () => {
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Mop', basePoints: 3 })
-    const wrong = (await complete(owner, task)).body.completion
+    const chore = await createChore(owner, { name: 'Mop', basePoints: 3 })
+    const wrong = (await logChore(owner, chore)).body.log
     await pretendLoggedHoursAgo(wrong, 5 * 24)
     const numbers = async () => {
-      const points = await as(owner).get('/api/group/points?period=all')
+      const points = await as(owner).get('/api/household/points?period=all')
       const stats = await as(owner).get('/api/stats?period=all')
-      const chore = await as(owner).get(`/api/stats/chores/${task.id}?period=all`)
-      const [listed] = (await as(owner).get('/api/tasks')).body.tasks
-      const logs = await as(owner).get('/api/completions/page')
+      const choreStats = await as(owner).get(`/api/stats/chores/${chore.id}?period=all`)
+      const [listed] = (await as(owner).get('/api/chores')).body.chores
+      const logs = await as(owner).get('/api/logs/page')
       return {
         points: points.body.members[0].points,
         times: stats.body.chores[0]?.times ?? 0,
-        choreTimes: chore.body.times,
+        choreTimes: choreStats.body.times,
         lastLoggedAt: listed.lastLoggedAt,
         peopleToday: listed.peopleToday,
-        logs: logs.body.completions.length,
+        logs: logs.body.logs.length,
       }
     }
 
-    await as(owner).delete(`/api/completions/${wrong.id}`)
+    await as(owner).delete(`/api/logs/${wrong.id}`)
     expect(await numbers()).toEqual({
       points: 0,
       times: 0,
@@ -1043,7 +1038,7 @@ describe('deleting a completion', () => {
       logs: 0,
     })
 
-    await completeLongAgo(owner, task, { completedAt: '2026-10-03T10:00:00Z' })
+    await logLongAgo(owner, chore, { doneAt: '2026-10-03T10:00:00Z' })
     expect(await numbers()).toEqual({
       points: 3,
       times: 1,
@@ -1055,45 +1050,44 @@ describe('deleting a completion', () => {
   })
 
   test('a backdated log can still be undone right after it was typed in', async () => {
-    const task = await createTask(admin, { name: 'Late', basePoints: 1 })
-    const completion = (await completeLongAgo(admin, task, { completedAt: '2026-09-01T12:00:00Z' }))
-      .body.completion
+    const chore = await createChore(admin, { name: 'Late', basePoints: 1 })
+    const log = (await logLongAgo(admin, chore, { doneAt: '2026-09-01T12:00:00Z' })).body.log
 
-    const res = await as(admin).delete(`/api/completions/${completion.id}`)
+    const res = await as(admin).delete(`/api/logs/${log.id}`)
 
     expect(res.status).toBe(200)
   })
 
   test("a member can't delete someone else's log, but an admin can", async () => {
     const member = await newMemberOf(admin)
-    const task = await createTask(admin, { name: 'Shared', basePoints: 1 })
-    const adminsLog = (await complete(admin, task)).body.completion
-    const membersLog = (await complete(member, task)).body.completion
+    const chore = await createChore(admin, { name: 'Shared', basePoints: 1 })
+    const adminsLog = (await logChore(admin, chore)).body.log
+    const membersLog = (await logChore(member, chore)).body.log
 
-    const memberTries = await as(member).delete(`/api/completions/${adminsLog.id}`)
-    const adminDoes = await as(admin).delete(`/api/completions/${membersLog.id}`)
+    const memberTries = await as(member).delete(`/api/logs/${adminsLog.id}`)
+    const adminDoes = await as(admin).delete(`/api/logs/${membersLog.id}`)
 
     expect(memberTries.status).toBe(403)
     expect(memberTries.body.error).toBe('You can only remove your own logs.')
     expect(adminDoes.status).toBe(200)
   })
 
-  test("another group's log is not found", async () => {
+  test("another household's log is not found", async () => {
     const outsider = await newUser('outsider')
-    const task = await createTask(admin, { name: 'Ours', basePoints: 1 })
-    const completion = (await complete(admin, task)).body.completion
+    const chore = await createChore(admin, { name: 'Ours', basePoints: 1 })
+    const log = (await logChore(admin, chore)).body.log
 
-    const res = await as(outsider).delete(`/api/completions/${completion.id}`)
+    const res = await as(outsider).delete(`/api/logs/${log.id}`)
 
     expect(res.status).toBe(404)
   })
 
   test('a log that is gone already says so', async () => {
-    const task = await createTask(admin, { name: 'Twice', basePoints: 1 })
-    const completion = (await complete(admin, task)).body.completion
-    await as(admin).delete(`/api/completions/${completion.id}`)
+    const chore = await createChore(admin, { name: 'Twice', basePoints: 1 })
+    const log = (await logChore(admin, chore)).body.log
+    await as(admin).delete(`/api/logs/${log.id}`)
 
-    const res = await as(admin).delete(`/api/completions/${completion.id}`)
+    const res = await as(admin).delete(`/api/logs/${log.id}`)
 
     expect(res.status).toBe(404)
     expect(res.body.error).toBe('This log is gone already.')
@@ -1101,19 +1095,19 @@ describe('deleting a completion', () => {
 })
 
 describe('removing several logs at once', () => {
-  const remove = (person, ids) => as(person).post('/api/completions/remove').send({ ids })
+  const remove = (person, ids) => as(person).post('/api/logs/remove').send({ ids })
   // The ids of these that are still in the household.
   const leftOf = async (owner, logs) => {
-    const { completions } = (await as(owner).get('/api/completions/page')).body
-    const ids = completions.map(({ id }) => id)
+    const page = (await as(owner).get('/api/logs/page')).body
+    const ids = page.logs.map(({ id }) => id)
     return logs.filter((log) => ids.includes(log.id))
   }
 
   async function setUp() {
     const owner = await newUser('owner')
     const member = await newMemberOf(owner)
-    const task = await createTask(owner, { name: 'Dust', basePoints: 2 })
-    const logOf = async (person) => (await complete(person, task)).body.completion
+    const chore = await createChore(owner, { name: 'Dust', basePoints: 2 })
+    const logOf = async (person) => (await logChore(person, chore)).body.log
     return { owner, member, logOf }
   }
 
@@ -1125,7 +1119,7 @@ describe('removing several logs at once', () => {
 
     expect(res.status).toBe(200)
     expect(await leftOf(owner, logs)).toEqual([logs[1]])
-    const { members } = (await as(owner).get('/api/group/points?period=all')).body
+    const { members } = (await as(owner).get('/api/household/points?period=all')).body
     expect(members.find(({ id }) => id === member.id).points).toBe(2)
   })
 
@@ -1162,7 +1156,7 @@ describe('removing several logs at once', () => {
     const { owner, member, logOf } = await setUp()
     const logs = [await logOf(member), await logOf(member)]
     const ids = logs.map(({ id }) => id)
-    await as(owner).delete(`/api/completions/${ids[0]}`)
+    await as(owner).delete(`/api/logs/${ids[0]}`)
 
     const first = await remove(member, ids)
     const again = await remove(member, ids)
@@ -1205,7 +1199,7 @@ describe('removing several logs at once', () => {
     const loner = await newAccount('loner')
 
     const noLogin = await request(app)
-      .post('/api/completions/remove')
+      .post('/api/logs/remove')
       .send({ ids: [1] })
 
     expect(noLogin.status).toBe(401)
@@ -1216,80 +1210,80 @@ describe('removing several logs at once', () => {
 describe('changing the day of your own log', () => {
   afterEach(() => jest.useRealTimers())
 
-  const move = (person, log, day) => as(person).patch(`/api/completions/${log.id}`).send({ day })
+  const move = (person, log, day) => as(person).patch(`/api/logs/${log.id}`).send({ day })
 
   // Wednesday 6 January 2027, 18:00 in Oslo (UTC+1).
   async function setUp() {
     fakeClock('2027-01-06T17:00:00Z')
     const owner = await newUser('owner')
-    const task = await createTask(owner, { name: 'Mop', basePoints: 3 })
-    return { owner, task }
+    const chore = await createChore(owner, { name: 'Mop', basePoints: 3 })
+    return { owner, chore }
   }
 
   test('moves it to noon of that day, keeps the rest, and every number follows', async () => {
-    const { owner, task } = await setUp()
-    const log = (await complete(owner, task, { quantity: 2, comment: 'Twice' })).body.completion
+    const { owner, chore } = await setUp()
+    const log = (await logChore(owner, chore, { quantity: 2, note: 'Twice' })).body.log
 
     const res = await move(owner, log, '2026-12-31')
 
     expect(res.status).toBe(200)
-    expect(res.body.completion).toEqual({
+    expect(res.body.log).toEqual({
       ...log,
-      completedAt: '2026-12-31T11:00:00.000Z',
+      doneAt: '2026-12-31T11:00:00.000Z',
       updatedAt: expect.any(String),
     })
     const pointsOf = async (period) => {
-      const points = await as(owner).get(`/api/group/points?period=${period}`)
+      const points = await as(owner).get(`/api/household/points?period=${period}`)
       return points.body.members[0].points
     }
     expect(await pointsOf('week')).toBe(0)
     expect(await pointsOf('lastWeek')).toBe(6)
-    const winners = await as(owner).get('/api/group/winners')
+    const winners = await as(owner).get('/api/household/winners')
     expect(winners.body.months[0]).toMatchObject({ month: '2026-12', winners: [{ id: owner.id }] })
-    const streaks = await as(owner).get('/api/group/streaks')
+    const streaks = await as(owner).get('/api/household/streaks')
     expect(streaks.body.members[0].streak).toBe(0)
-    const { tasks } = (await as(owner).get('/api/tasks')).body
-    expect(tasks[0]).toMatchObject({ peopleToday: [], lastLoggedAt: '2026-12-31T11:00:00.000Z' })
+    const { chores } = (await as(owner).get('/api/chores')).body
+    expect(chores[0]).toMatchObject({ peopleToday: [], lastLoggedAt: '2026-12-31T11:00:00.000Z' })
   })
 
   test('back on the day that it was typed in, it has that time again', async () => {
-    const { owner, task } = await setUp()
-    const log = (await complete(owner, task)).body.completion
+    const { owner, chore } = await setUp()
+    const log = (await logChore(owner, chore)).body.log
     await move(owner, log, '2027-01-05')
     fakeClock('2027-01-06T20:00:00Z')
 
     const res = await move(owner, log, '2027-01-06')
 
-    expect(res.body.completion.completedAt).toBe(log.createdAt)
+    expect(res.body.log.doneAt).toBe(log.createdAt)
   })
 
   test('from an earlier day to today, it has the time of now', async () => {
-    const { owner, task } = await setUp()
-    const log = (await complete(owner, task)).body.completion
+    const { owner, chore } = await setUp()
+    const log = (await logChore(owner, chore)).body.log
     fakeClock('2027-01-07T08:00:00Z')
 
     const res = await move(owner, log, '2027-01-07')
 
-    const time = new Date(res.body.completion.completedAt).getTime()
+    const time = new Date(res.body.log.doneAt).getTime()
     expect(Math.abs(time - Date.now())).toBeLessThan(60 * 1000)
   })
 
   test('its own day changes nothing, also not the time', async () => {
-    const { owner, task } = await setUp()
-    const body = { completedAt: '2027-01-04T07:30:00Z' }
-    const log = (await complete(owner, task, body)).body.completion
+    const { owner, chore } = await setUp()
+    const body = { doneAt: '2027-01-04T07:30:00Z' }
+    const log = (await logChore(owner, chore, body)).body.log
 
     const res = await move(owner, log, '2027-01-04')
 
     expect(res.status).toBe(200)
-    expect(res.body.completion.completedAt).toBe('2027-01-04T07:30:00.000Z')
+    expect(res.body.log.doneAt).toBe('2027-01-04T07:30:00.000Z')
   })
 
   test('refuses tomorrow, over 30 days back and what is not a day, in the days of the household', async () => {
     // 00:30 on Thursday 7 January in Oslo. In UTC it is still the 6th.
-    const { owner, task } = await setUp()
+    const { owner, chore } = await setUp()
     fakeClock('2027-01-06T23:30:00Z')
-    const log = (await complete(owner, task)).body.completion
+    const log = (await logChore(owner, chore)).body.log
 
     const tomorrow = await move(owner, log, '2027-01-08')
     const tooOld = await move(owner, log, '2026-12-07')
@@ -1310,13 +1304,13 @@ describe('changing the day of your own log', () => {
   test('only for your own log: not as an admin, and not from another household', async () => {
     const member = await newMemberOf(admin)
     const outsider = await newUser('outsider')
-    const task = await createTask(admin, { name: 'Mine', basePoints: 1 })
-    const log = (await complete(member, task)).body.completion
-    const today = log.completedAt.slice(0, 10)
+    const chore = await createChore(admin, { name: 'Mine', basePoints: 1 })
+    const log = (await logChore(member, chore)).body.log
+    const today = log.doneAt.slice(0, 10)
 
     const byAdmin = await move(admin, log, today)
     const byOutsider = await move(outsider, log, today)
-    const noLogin = await request(app).patch(`/api/completions/${log.id}`).send({ day: today })
+    const noLogin = await request(app).patch(`/api/logs/${log.id}`).send({ day: today })
 
     expect(byAdmin.status).toBe(403)
     expect(byAdmin.body.error).toBe('You can only change your own logs.')
@@ -1325,12 +1319,12 @@ describe('changing the day of your own log', () => {
   })
 
   test('for 30 days after it was typed in, and not when it is gone', async () => {
-    const task = await createTask(admin, { name: 'Old', basePoints: 1 })
-    const old = (await complete(admin, task)).body.completion
-    const gone = (await complete(admin, task)).body.completion
-    const today = old.completedAt.slice(0, 10)
+    const chore = await createChore(admin, { name: 'Old', basePoints: 1 })
+    const old = (await logChore(admin, chore)).body.log
+    const gone = (await logChore(admin, chore)).body.log
+    const today = old.doneAt.slice(0, 10)
     await pretendLoggedHoursAgo(old, 30 * 24 + 1)
-    await as(admin).delete(`/api/completions/${gone.id}`)
+    await as(admin).delete(`/api/logs/${gone.id}`)
 
     const oldRes = await move(admin, old, today)
     const goneRes = await move(admin, gone, today)
@@ -1342,32 +1336,32 @@ describe('changing the day of your own log', () => {
   })
 
   test('a day goes alone: with any other field, nothing changes', async () => {
-    const task = await createTask(admin, { name: 'Both', basePoints: 1 })
-    const log = (await complete(admin, task)).body.completion
-    const day = log.completedAt.slice(0, 10)
+    const chore = await createChore(admin, { name: 'Both', basePoints: 1 })
+    const log = (await logChore(admin, chore)).body.log
+    const day = log.doneAt.slice(0, 10)
 
     for (const other of [
       { quantity: 2 },
-      { comment: null },
+      { note: null },
       { selectedOptionId: null },
-      { completedAt: null },
+      { doneAt: null },
       { roomIds: [] },
     ]) {
       const res = await as(admin)
-        .patch(`/api/completions/${log.id}`)
+        .patch(`/api/logs/${log.id}`)
         .send({ day, ...other })
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('Send day with no other field.')
     }
-    const { completions } = (await as(admin).get('/api/completions/page')).body
-    expect(completions.find(({ id }) => id === log.id)).toEqual(log)
+    const { logs } = (await as(admin).get('/api/logs/page')).body
+    expect(logs.find(({ id }) => id === log.id)).toEqual(log)
   })
 
   test('after one day only the day can change, and after 30 days nothing', async () => {
-    const task = await createTask(admin, { name: 'Limits', basePoints: 1 })
-    const log = (await complete(admin, task)).body.completion
-    const day = log.completedAt.slice(0, 10)
-    const correct = () => as(admin).patch(`/api/completions/${log.id}`).send({ quantity: 2 })
+    const chore = await createChore(admin, { name: 'Limits', basePoints: 1 })
+    const log = (await logChore(admin, chore)).body.log
+    const day = log.doneAt.slice(0, 10)
+    const correct = () => as(admin).patch(`/api/logs/${log.id}`).send({ quantity: 2 })
 
     await pretendLoggedHoursAgo(log, 25)
     const lateAmount = await correct()
@@ -1380,19 +1374,19 @@ describe('changing the day of your own log', () => {
     expect(lateAmount.status).toBe(400)
     expect(lateAmount.body.error).toBe('A log can only be changed for one day after it was made.')
     expect(lateDay.status).toBe(200)
-    expect(lateDay.body.completion.quantity).toBe(1)
+    expect(lateDay.body.log.quantity).toBe(1)
     expect(lastDay.status).toBe(200)
     expect(tooLate.status).toBe(400)
     expect(tooLate.body.error).toBe('A log can only be changed for 30 days after it was made.')
   })
 
   test('works for an archived chore, and a dish or an amount does not', async () => {
-    const task = await createTask(admin, { name: 'Archived', basePoints: 1 })
-    const log = (await complete(admin, task)).body.completion
-    await as(admin).patch(`/api/tasks/${task.id}/archive`)
+    const chore = await createChore(admin, { name: 'Archived', basePoints: 1 })
+    const log = (await logChore(admin, chore)).body.log
+    await as(admin).patch(`/api/chores/${chore.id}/archive`)
 
-    const moved = await move(admin, log, log.completedAt.slice(0, 10))
-    const corrected = await as(admin).patch(`/api/completions/${log.id}`).send({ quantity: 2 })
+    const moved = await move(admin, log, log.doneAt.slice(0, 10))
+    const corrected = await as(admin).patch(`/api/logs/${log.id}`).send({ quantity: 2 })
 
     expect(moved.status).toBe(200)
     expect(moved.body).toHaveProperty('sameDay')
@@ -1408,13 +1402,13 @@ describe('at most 200 logs a person for one day', () => {
   const REFUSED = 'You have 200 logs on that day already, the most that one person can have.'
 
   // The first minute and the last hour of Monday 28 December in Oslo.
-  async function fillMonday(user, task, count) {
+  async function fillMonday(user, chore, count) {
     const times = ['2026-12-27T23:00:00Z', '2026-12-28T22:30:00Z']
-    await TaskCompletion.bulkCreate(
+    await Log.bulkCreate(
       Array.from({ length: count }, (_, index) => ({
-        taskId: task.id,
+        choreId: chore.id,
         userId: user.id,
-        completedAt: new Date(times[index % 2]),
+        doneAt: new Date(times[index % 2]),
       })),
     )
   }
@@ -1422,36 +1416,35 @@ describe('at most 200 logs a person for one day', () => {
   test('the 201st is refused, and another day or person is not', async () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    await fillMonday(owner, task, 199)
-    const monday = { completedAt: '2026-12-28T11:00:00Z', requestId: 'the-last-one' }
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    await fillMonday(owner, chore, 199)
+    const monday = { doneAt: '2026-12-28T11:00:00Z', requestId: 'the-last-one' }
 
-    expect((await complete(owner, task, monday)).status).toBe(201)
-    const refused = await complete(owner, task, { completedAt: monday.completedAt })
+    expect((await logChore(owner, chore, monday)).status).toBe(201)
+    const refused = await logChore(owner, chore, { doneAt: monday.doneAt })
 
     expect(refused.status).toBe(400)
     expect(refused.body.error).toBe(REFUSED)
     // A second try of the last one still gets its answer.
-    expect((await complete(owner, task, monday)).status).toBe(201)
-    expect((await complete(owner, task)).status).toBe(201)
-    expect((await complete(member, task, { completedAt: monday.completedAt })).status).toBe(201)
-    expect(await TaskCompletion.count({ where: { userId: owner.id } })).toBe(201)
+    expect((await logChore(owner, chore, monday)).status).toBe(201)
+    expect((await logChore(owner, chore)).status).toBe(201)
+    expect((await logChore(member, chore, { doneAt: monday.doneAt })).status).toBe(201)
+    expect(await Log.count({ where: { userId: owner.id } })).toBe(201)
   })
 
   test('no log moves to a full day, and one of that day can still change', async () => {
     const owner = await newUser()
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    await fillMonday(owner, task, 199)
-    const last = (await complete(owner, task, { completedAt: '2026-12-28T11:00:00Z' })).body
-      .completion
-    const today = (await complete(owner, task)).body.completion
-    const change = (log, body) => as(owner).patch(`/api/completions/${log.id}`).send(body)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    await fillMonday(owner, chore, 199)
+    const last = (await logChore(owner, chore, { doneAt: '2026-12-28T11:00:00Z' })).body.log
+    const today = (await logChore(owner, chore)).body.log
+    const change = (log, body) => as(owner).patch(`/api/logs/${log.id}`).send(body)
 
     const moved = await change(today, { day: '2026-12-28' })
     expect(moved.status).toBe(400)
     expect(moved.body.error).toBe(REFUSED)
-    expect((await change(today, { completedAt: '2026-12-28T11:00:00Z' })).status).toBe(400)
-    expect((await change(last, { completedAt: '2026-12-28T12:00:00Z' })).status).toBe(200)
+    expect((await change(today, { doneAt: '2026-12-28T11:00:00Z' })).status).toBe(400)
+    expect((await change(last, { doneAt: '2026-12-28T12:00:00Z' })).status).toBe(200)
     expect((await change(last, { day: '2026-12-29' })).status).toBe(200)
   })
 })
@@ -1460,26 +1453,26 @@ describe('at most 200 logs a person for one day', () => {
 // can say "Maya did it too, at 18:20".
 describe('another log of the same chore on the same day', () => {
   test('is null for the first log of a day', async () => {
-    const task = await createTask(admin, { name: 'First', basePoints: 1 })
-    await completeLongAgo(admin, task, { completedAt: '2026-09-01T12:00:00Z' })
+    const chore = await createChore(admin, { name: 'First', basePoints: 1 })
+    await logLongAgo(admin, chore, { doneAt: '2026-09-01T12:00:00Z' })
 
-    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-02T12:00:00Z' })
+    const res = await logLongAgo(admin, chore, { doneAt: '2026-09-02T12:00:00Z' })
 
     expect(res.body.sameDay).toBeNull()
   })
 
   test("is someone else's last one, before the person's own", async () => {
     const maya = await newMemberOf(admin, 'Maya')
-    const task = await createTask(admin, { name: 'Wash the car', basePoints: 1 })
-    await completeLongAgo(maya, task, { completedAt: '2026-09-01T08:00:00Z' })
-    await completeLongAgo(maya, task, { completedAt: '2026-09-01T09:00:00Z' })
-    await completeLongAgo(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+    const chore = await createChore(admin, { name: 'Wash the car', basePoints: 1 })
+    await logLongAgo(maya, chore, { doneAt: '2026-09-01T08:00:00Z' })
+    await logLongAgo(maya, chore, { doneAt: '2026-09-01T09:00:00Z' })
+    await logLongAgo(admin, chore, { doneAt: '2026-09-01T10:00:00Z' })
 
-    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await logLongAgo(admin, chore, { doneAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay).toEqual({
       people: [{ id: maya.id, username: 'Maya' }],
-      completedAt: '2026-09-01T09:00:00.000Z',
+      doneAt: '2026-09-01T09:00:00.000Z',
       myLastAt: '2026-09-01T10:00:00.000Z',
     })
   })
@@ -1487,12 +1480,12 @@ describe('another log of the same chore on the same day', () => {
   test('has everyone else who did it that day once, the last one first', async () => {
     const jonas = await newMemberOf(admin, 'Jonas')
     const linn = await newMemberOf(admin, 'Linn')
-    const task = await createTask(admin, { name: 'Walk the dog', basePoints: 1 })
-    await completeLongAgo(linn, task, { completedAt: '2026-09-01T07:00:00Z' })
-    await completeLongAgo(jonas, task, { completedAt: '2026-09-01T08:00:00Z' })
-    await completeLongAgo(linn, task, { completedAt: '2026-09-01T09:00:00Z' })
+    const chore = await createChore(admin, { name: 'Walk the dog', basePoints: 1 })
+    await logLongAgo(linn, chore, { doneAt: '2026-09-01T07:00:00Z' })
+    await logLongAgo(jonas, chore, { doneAt: '2026-09-01T08:00:00Z' })
+    await logLongAgo(linn, chore, { doneAt: '2026-09-01T09:00:00Z' })
 
-    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await logLongAgo(admin, chore, { doneAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay.people).toEqual([
       { id: linn.id, username: 'Linn' },
@@ -1502,11 +1495,11 @@ describe('another log of the same chore on the same day', () => {
 
   test('two people with the same name are two', async () => {
     const [first, second] = [await newMemberOf(admin, 'Kim'), await newMemberOf(admin, 'Kim')]
-    const task = await createTask(admin, { name: 'Empty the bin', basePoints: 1 })
-    await completeLongAgo(first, task, { completedAt: '2026-09-01T07:00:00Z' })
-    await completeLongAgo(second, task, { completedAt: '2026-09-01T08:00:00Z' })
+    const chore = await createChore(admin, { name: 'Empty the bin', basePoints: 1 })
+    await logLongAgo(first, chore, { doneAt: '2026-09-01T07:00:00Z' })
+    await logLongAgo(second, chore, { doneAt: '2026-09-01T08:00:00Z' })
 
-    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await logLongAgo(admin, chore, { doneAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay.people).toEqual([
       { id: second.id, username: 'Kim' },
@@ -1515,27 +1508,27 @@ describe('another log of the same chore on the same day', () => {
   })
 
   test("is the person's own when nobody else did it", async () => {
-    const task = await createTask(admin, { name: 'Alone', basePoints: 1 })
-    await completeLongAgo(admin, task, { completedAt: '2026-09-01T10:00:00Z' })
+    const chore = await createChore(admin, { name: 'Alone', basePoints: 1 })
+    await logLongAgo(admin, chore, { doneAt: '2026-09-01T10:00:00Z' })
 
-    const res = await completeLongAgo(admin, task, { completedAt: '2026-09-01T11:00:00Z' })
+    const res = await logLongAgo(admin, chore, { doneAt: '2026-09-01T11:00:00Z' })
 
     expect(res.body.sameDay).toEqual({
       people: [],
-      completedAt: '2026-09-01T10:00:00.000Z',
+      doneAt: '2026-09-01T10:00:00.000Z',
       myLastAt: '2026-09-01T10:00:00.000Z',
     })
   })
 
   test("counts the day in the household's time zone", async () => {
-    const task = await createTask(admin, { name: 'Midnight', basePoints: 1 })
+    const chore = await createChore(admin, { name: 'Midnight', basePoints: 1 })
     // Oslo is 2 hours ahead in September: 23:30 on 1 Sep and 00:30 on 2 Sep.
-    await completeLongAgo(admin, task, { completedAt: '2026-09-01T21:30:00Z' })
+    await logLongAgo(admin, chore, { doneAt: '2026-09-01T21:30:00Z' })
 
-    const nextDay = await completeLongAgo(admin, task, { completedAt: '2026-09-01T22:30:00Z' })
-    const sameDay = await completeLongAgo(admin, task, { completedAt: '2026-09-02T21:00:00Z' })
+    const nextDay = await logLongAgo(admin, chore, { doneAt: '2026-09-01T22:30:00Z' })
+    const sameDay = await logLongAgo(admin, chore, { doneAt: '2026-09-02T21:00:00Z' })
 
     expect(nextDay.body.sameDay).toBeNull()
-    expect(sameDay.body.sameDay.completedAt).toBe('2026-09-01T22:30:00.000Z')
+    expect(sameDay.body.sameDay.doneAt).toBe('2026-09-01T22:30:00.000Z')
   })
 })

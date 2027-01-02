@@ -1,9 +1,9 @@
 // The most chores and categories a household can have, and the most names on its lists. No real
 // home comes near them. Without them, one account could make a list so long that reading it stops
-// the API for everyone. Check them under the household lock (groupLocks.js), so two changes at
+// the API for everyone. Check them under the household lock (householdLocks.js), so two changes at
 // once can't pass one together.
 
-const { Category, Task, TaskOption } = require('../models')
+const { Category, Chore, ChoreOption } = require('../models')
 const AppError = require('../utils/AppError')
 
 // Archived chores don't count.
@@ -18,17 +18,17 @@ const MAX_NAMES = 200
 const MAX_HOUSEHOLD_NAMES = 2000
 
 // For a chore that comes on the list: a new one, or one from the archive.
-async function checkRoomForChore(groupId, transaction) {
-  const count = await Task.count({ where: { groupId, isActive: true }, transaction })
+async function checkRoomForChore(householdId, transaction) {
+  const count = await Chore.count({ where: { householdId, isActive: true }, transaction })
   if (count >= MAX_CHORES) {
     throw new AppError(400, `A household can have at most ${MAX_CHORES} chores. Archive one first.`)
   }
 }
 
 // For a chore that is added. One that is brought back from the archive is counted already.
-async function checkRoomForNewChore(groupId, transaction) {
-  await checkRoomForChore(groupId, transaction)
-  const count = await Task.count({ where: { groupId }, transaction })
+async function checkRoomForNewChore(householdId, transaction) {
+  await checkRoomForChore(householdId, transaction)
+  const count = await Chore.count({ where: { householdId }, transaction })
   if (count >= MAX_CHORES_WITH_ARCHIVED) {
     throw new AppError(
       400,
@@ -37,8 +37,8 @@ async function checkRoomForNewChore(groupId, transaction) {
   }
 }
 
-async function checkRoomForCategory(groupId, transaction) {
-  const count = await Category.count({ where: { groupId }, transaction })
+async function checkRoomForCategory(householdId, transaction) {
+  const count = await Category.count({ where: { householdId }, transaction })
   if (count >= MAX_CATEGORIES) {
     throw new AppError(
       400,
@@ -55,12 +55,12 @@ function checkListLength(count) {
 }
 
 // added: how many new names the change saves.
-async function checkRoomForNames(groupId, added, transaction) {
+async function checkRoomForNames(householdId, added, transaction) {
   if (added === 0) {
     return
   }
-  const count = await TaskOption.count({
-    include: [{ model: Task, attributes: [], where: { groupId } }],
+  const count = await ChoreOption.count({
+    include: [{ model: Chore, attributes: [], where: { householdId } }],
     transaction,
   })
   if (count + added > MAX_HOUSEHOLD_NAMES) {

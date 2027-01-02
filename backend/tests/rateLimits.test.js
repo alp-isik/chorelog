@@ -65,7 +65,7 @@ describe('rate limits', () => {
   test("wrong invite codes lock only that person's join", async () => {
     const kid = await userInDatabase()
     const parent = await userInDatabase()
-    const join = (user) => as(user).post('/api/group/join').send({ inviteCode: 'ZZZZZZZZ' })
+    const join = (user) => as(user).post('/api/household/join').send({ inviteCode: 'ZZZZZZZZ' })
 
     for (let i = 0; i < 10; i++) {
       expect((await join(kid)).status).toBe(404)
@@ -79,10 +79,10 @@ describe('rate limits', () => {
   })
 
   test('one address gets 429 after 10 wrong codes without a login, and can still join', async () => {
-    const nameBehind = (code) => request(app).get(`/api/group/invite/${code}`)
+    const nameBehind = (code) => request(app).get(`/api/household/invite/${code}`)
     const owner = await userInDatabase()
-    const created = await as(owner).post('/api/group').send({ name: 'Home' })
-    const { inviteCode } = created.body.group
+    const created = await as(owner).post('/api/household').send({ name: 'Home' })
+    const { inviteCode } = created.body.household
 
     for (let i = 0; i < 15; i++) {
       expect((await nameBehind(inviteCode)).status).toBe(200)
@@ -96,7 +96,7 @@ describe('rate limits', () => {
     expect(blocked.status).toBe(429)
     expect(blocked.body.error).toBe(TOO_MANY)
     const join = await as(await userInDatabase())
-      .post('/api/group/join')
+      .post('/api/household/join')
       .send({ inviteCode })
     expect(join.status).toBe(200)
   })

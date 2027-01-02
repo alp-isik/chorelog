@@ -5,27 +5,27 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  complete,
-  completeLongAgo,
+  createChore,
+  logChore,
+  logLongAgo,
   fakeClock,
 } = require('./helpers')
 const { DateTime } = require('luxon')
-const { TaskCompletion } = require('../models')
+const { Log } = require('../models')
 const { countTimes } = require('../services/countTimes')
 const { householdDay } = require('../services/householdDays')
 
-// The streaks of the household: GET /api/group/streaks. The expected numbers are counted by
+// The streaks of the household: GET /api/household/streaks. The expected numbers are counted by
 // hand on the calendar.
 
 async function streakOf(user, person = user) {
-  const res = await as(user).get('/api/group/streaks')
+  const res = await as(user).get('/api/household/streaks')
   return res.body.members.find((member) => member.id === person.id)
 }
 
-async function logAt(user, task, moments) {
-  for (const completedAt of moments) {
-    await completeLongAgo(user, task, { completedAt })
+async function logAt(user, chore, moments) {
+  for (const doneAt of moments) {
+    await logLongAgo(user, chore, { doneAt })
   }
 }
 
@@ -37,7 +37,7 @@ describe('streaks: days in a row with a log', () => {
   test('gives everyone their streak, their longest one and their last 7 days', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     // Mia: 6, 7 and 8 December, twice on the 7th. Before: 28 November to 1 December, 4 days.
     await logAt(owner, dishes, [
       '2026-12-08T08:00:00Z',
@@ -51,7 +51,7 @@ describe('streaks: days in a row with a log', () => {
     ])
     await logAt(member, dishes, ['2026-12-03T12:00:00Z'])
 
-    const res = await as(member).get('/api/group/streaks')
+    const res = await as(member).get('/api/household/streaks')
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
@@ -83,7 +83,7 @@ describe('streaks: days in a row with a log', () => {
 
   test('today does not break a streak until it is over', async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     await logAt(owner, dishes, ['2026-12-07T12:00:00Z', '2026-12-06T12:00:00Z'])
 
     expect(await streakOf(owner)).toMatchObject({ streak: 2, longest: 2 })
@@ -95,30 +95,30 @@ describe('streaks: days in a row with a log', () => {
 
   test('a removed log takes its day back', async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     await logAt(owner, dishes, ['2026-12-07T12:00:00Z'])
-    const { completion } = (await complete(owner, dishes, {})).body
+    const { log } = (await logChore(owner, dishes, {})).body
     expect(await streakOf(owner)).toMatchObject({ streak: 2, longest: 2 })
 
-    await as(owner).delete(`/api/completions/${completion.id}`)
+    await as(owner).delete(`/api/logs/${log.id}`)
 
     expect(await streakOf(owner)).toMatchObject({ streak: 1, longest: 1 })
   })
 
   test("a day starts at midnight in the household's time zone", async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     // 23:30 on the 6th and 00:30 on the 8th in Oslo: the 7th has no log. In UTC they are
     // on the 6th and the 7th, one after the other.
     await logAt(owner, dishes, ['2026-12-06T22:30:00Z', '2026-12-07T23:30:00Z'])
 
     expect(await streakOf(owner)).toMatchObject({ streak: 1, longest: 1 })
 
-    await as(owner).patch('/api/group').send({ timeZone: 'UTC' })
+    await as(owner).patch('/api/household').send({ timeZone: 'UTC' })
     expect(await streakOf(owner)).toMatchObject({ streak: 2, longest: 2 })
 
     // Nepal is 5 hours and 45 minutes ahead: 04:15 on the 7th and 05:15 on the 8th.
-    await as(owner).patch('/api/group').send({ timeZone: 'Asia/Kathmandu' })
+    await as(owner).patch('/api/household').send({ timeZone: 'Asia/Kathmandu' })
     expect((await streakOf(owner)).days.slice(-3)).toEqual([
       { day: '2026-12-06', logged: false, off: false },
       { day: '2026-12-07', logged: true, off: false },
@@ -128,7 +128,7 @@ describe('streaks: days in a row with a log', () => {
 
   test('counts over both clock changes of a year, at the edges of the days', async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     // Oslo: Sunday 29 March 2026 has 23 hours, Sunday 25 October has 25.
     await logAt(owner, dishes, [
       '2026-03-28T22:59:00Z', // 23:59 on Saturday the 28th, UTC+1
@@ -146,12 +146,12 @@ describe('streaks: days in a row with a log', () => {
   test('a new household is a fresh start, and only the people in it are in the answer', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     await logAt(member, dishes, ['2026-12-08T08:00:00Z', '2026-12-07T08:00:00Z'])
-    await as(member).post('/api/group/leave')
-    await as(member).post('/api/group').send({ name: 'New home', timeZone: 'Europe/Oslo' })
+    await as(member).post('/api/household/leave')
+    await as(member).post('/api/household').send({ name: 'New home', timeZone: 'Europe/Oslo' })
 
-    const before = await as(owner).get('/api/group/streaks')
+    const before = await as(owner).get('/api/household/streaks')
 
     expect(before.body.members.map(({ id }) => id)).toEqual([owner.id])
     expect(await streakOf(member)).toMatchObject({ streak: 0, longest: 0 })
@@ -160,12 +160,12 @@ describe('streaks: days in a row with a log', () => {
   test("never counts another household's logs, and needs a login and a household", async () => {
     const owner = await newUser('Mia')
     const stranger = await newUser('Stranger')
-    const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
-    await complete(stranger, theirs, {})
+    const theirs = await createChore(stranger, { name: 'Dishes', basePoints: 2 })
+    await logChore(stranger, theirs, {})
 
-    const res = await as(owner).get('/api/group/streaks')
-    const noLogin = await request(app).get('/api/group/streaks')
-    const noHousehold = await as(await newAccount()).get('/api/group/streaks')
+    const res = await as(owner).get('/api/household/streaks')
+    const noLogin = await request(app).get('/api/household/streaks')
+    const noHousehold = await as(await newAccount()).get('/api/household/streaks')
 
     expect(res.body.members).toEqual([expect.objectContaining({ id: owner.id, longest: 0 })])
     expect(noLogin.status).toBe(401)
@@ -214,19 +214,16 @@ describe('the day of a log, over many years and clock changes', () => {
 
   test.each(ZONES)('is the one of the calendar in %s', async (timeZone) => {
     const owner = await newUser('Mia')
-    await as(owner).patch('/api/group').send({ timeZone })
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    await as(owner).patch('/api/household').send({ timeZone })
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     const moments = randomMoments()
-    await TaskCompletion.bulkCreate(
-      moments.map((completedAt) => ({ taskId: task.id, userId: owner.id, completedAt })),
-    )
+    await Log.bulkCreate(moments.map((doneAt) => ({ choreId: chore.id, userId: owner.id, doneAt })))
 
-    const key = await householdDay(owner.groupId, timeZone, 'day')
-    const rows = await countTimes(owner.groupId, {}, ['completedAt', key])
+    const key = await householdDay(owner.householdId, timeZone, 'day')
+    const rows = await countTimes(owner.householdId, {}, ['doneAt', key])
 
     const wrong = rows.filter(
-      ({ completedAt, day }) =>
-        DateTime.fromJSDate(completedAt, { zone: timeZone }).toISODate() !== day,
+      ({ doneAt, day }) => DateTime.fromJSDate(doneAt, { zone: timeZone }).toISODate() !== day,
     )
     expect(rows.length).toBeGreaterThan(390)
     expect(wrong).toEqual([])
@@ -234,13 +231,13 @@ describe('the day of a log, over many years and clock changes', () => {
 
   test('is found fast, also with one log in the year 2000', async () => {
     const owner = await newUser('Mia')
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await completeLongAgo(owner, task, { completedAt: '2000-01-02T12:00:00Z' })
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await logLongAgo(owner, chore, { doneAt: '2000-01-02T12:00:00Z' })
 
     const times = []
     for (let i = 0; i < 8; i += 1) {
       const start = performance.now()
-      await householdDay(owner.groupId, 'Europe/Oslo', 'day')
+      await householdDay(owner.householdId, 'Europe/Oslo', 'day')
       times.push(performance.now() - start)
     }
 

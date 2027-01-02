@@ -4,12 +4,12 @@ const { Op } = require('sequelize')
 const { sequelize, User } = require('../models')
 const { PERSON_COLORS } = require('../data/personColors')
 const AppError = require('../utils/AppError')
-const { lockOwnGroup, lockActor } = require('./groupLocks')
+const { lockOwnHousehold, lockActor } = require('./householdLocks')
 
-// Read it after lockGroup, so no one else comes in or picks a color meanwhile.
-async function takenColors(groupId, transaction) {
+// Read it after lockHousehold, so no one else comes in or picks a color meanwhile.
+async function takenColors(householdId, transaction) {
   const members = await User.findAll({
-    where: { groupId, isActive: true },
+    where: { householdId, isActive: true },
     attributes: ['color'],
     transaction,
   })
@@ -22,15 +22,15 @@ async function pickColor(currentUser, color) {
   }
 
   return sequelize.transaction(async (transaction) => {
-    const group = await lockOwnGroup(currentUser, transaction)
-    const user = await lockActor(currentUser, group.id, transaction)
+    const household = await lockOwnHousehold(currentUser, transaction)
+    const user = await lockActor(currentUser, household.id, transaction)
     // The pick was sent twice, or this person shares the color in a household of more than 8.
     if (user.color === color) {
       return user
     }
 
     const holder = await User.findOne({
-      where: { groupId: group.id, isActive: true, color, id: { [Op.ne]: user.id } },
+      where: { householdId: household.id, isActive: true, color, id: { [Op.ne]: user.id } },
       transaction,
     })
     if (holder) {

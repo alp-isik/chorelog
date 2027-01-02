@@ -1,4 +1,4 @@
-const { newUser, as, createTask } = require('./helpers')
+const { newUser, as, createChore } = require('./helpers')
 const { sequelize } = require('../models')
 const { addChoreList } = require('../services/choreList')
 
@@ -32,13 +32,13 @@ const LIST_WITH_NAMES = [
 
 function load(user, list = LIST) {
   return sequelize.transaction((t) =>
-    addChoreList(list, { groupId: user.groupId, userId: user.id }, t),
+    addChoreList(list, { householdId: user.householdId, userId: user.id }, t),
   )
 }
 
-async function taskNames(user) {
-  const tasks = (await as(user).get('/api/tasks')).body.tasks
-  return tasks.map((task) => task.name).sort((a, b) => a.localeCompare(b))
+async function choreNames(user) {
+  const chores = (await as(user).get('/api/chores')).body.chores
+  return chores.map((chore) => chore.name).sort((a, b) => a.localeCompare(b))
 }
 
 describe('loading a chore list', () => {
@@ -47,7 +47,7 @@ describe('loading a chore list', () => {
 
     const added = await load(owner, LIST_WITH_NAMES)
 
-    const [sport] = (await as(owner).get('/api/tasks')).body.tasks
+    const [sport] = (await as(owner).get('/api/chores')).body.chores
     expect(added).toBe(1)
     expect(sport.category).toBeNull()
     expect(sport.options.map(({ label, points }) => [label, points])).toEqual([
@@ -63,17 +63,17 @@ describe('loading a chore list', () => {
     const second = await load(owner)
 
     expect([first, second]).toEqual([2, 0])
-    expect(await taskNames(owner)).toEqual(['Dishes', 'Wipe the table'])
+    expect(await choreNames(owner)).toEqual(['Dishes', 'Wipe the table'])
   })
 
   test('skips a chore the household has already, also in other letter case', async () => {
     const owner = await newUser()
-    await createTask(owner, { name: 'dishes', basePoints: 5 })
+    await createChore(owner, { name: 'dishes', basePoints: 5 })
 
     const added = await load(owner)
 
     expect(added).toBe(1)
-    expect(await taskNames(owner)).toEqual(['dishes', 'Wipe the table'])
+    expect(await choreNames(owner)).toEqual(['dishes', 'Wipe the table'])
   })
 
   test('uses a category the household has already', async () => {

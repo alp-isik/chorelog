@@ -11,8 +11,8 @@ function shownName(user) {
 
 // { id, username, isMember, color } of someone who logged in the household. color is null
 // for someone who left: it is free again, or has a new owner.
-function shownPerson(user, groupId) {
-  const isMember = user.isActive && user.groupId === groupId
+function shownPerson(user, householdId) {
+  const isMember = user.isActive && user.householdId === householdId
   return {
     id: user.id,
     username: shownName(user),

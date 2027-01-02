@@ -2,7 +2,7 @@
 // data/exampleHousehold.js.
 
 const { randomUUID } = require('node:crypto')
-const { CompletionRoom, Floor, Room, Task, TaskCompletion, TaskOption, User } = require('../models')
+const { Chore, ChoreOption, Floor, Log, LogRoom, Room, User } = require('../models')
 const { STARTER_CHORES } = require('../data/choreLists')
 const { PEOPLE, CATS, FLOORS, DISHES, exampleLogs } = require('../data/exampleHousehold')
 const { colorFor } = require('../data/personColors')
@@ -24,7 +24,7 @@ const CHORES = [
 ]
 
 // { nora: User, elias: User, ida: User }
-async function addPeople(group, passwordHash, transaction) {
+async function addPeople(household, passwordHash, transaction) {
   const people = {}
   for (const [person, username] of Object.entries(PEOPLE)) {
     const takenColors = Object.values(people).map((user) => user.color)
@@ -34,7 +34,7 @@ async function addPeople(group, passwordHash, transaction) {
         // The .invalid domain can never get mail.
         email: `${randomUUID()}@trial.invalid`,
         passwordHash,
-        groupId: group.id,
+        householdId: household.id,
         role: person === 'nora' ? 'owner' : 'member',
         color: colorFor(null, takenColors),
       },
@@ -45,15 +45,15 @@ async function addPeople(group, passwordHash, transaction) {
 }
 
 // Returns the rooms, each with the name of its floor.
-async function addRooms(group, transaction) {
+async function addRooms(household, transaction) {
   const added = []
   for (const [position, { name: floorName, rooms }] of FLOORS.entries()) {
     const floor = await Floor.create(
-      { name: floorName, position, groupId: group.id },
+      { name: floorName, position, householdId: household.id },
       { transaction },
     )
     for (const room of rooms) {
-      const place = { groupId: group.id, floorId: floor.id, position: added.length }
+      const place = { householdId: household.id, floorId: floor.id, position: added.length }
       const { id, name, kind } = await Room.create({ ...room, ...place }, { transaction })
       added.push({ id, name, kind, floorName })
     }
@@ -62,47 +62,47 @@ async function addRooms(group, transaction) {
 }
 
 // The ids of the rooms that an invented log counts for. floor: null for the whole home.
-function roomIdsFor(task, floor, rooms) {
-  return roomsOfChore(task, rooms)
-    .filter((room) => task.roomScope !== 'home' || isInWholeHome(room))
+function roomIdsFor(chore, floor, rooms) {
+  return roomsOfChore(chore, rooms)
+    .filter((room) => chore.roomScope !== 'home' || isInWholeHome(room))
     .filter((room) => floor === null || room.floorName === floor)
     .map((room) => room.id)
 }
 
-async function addLogs(group, people, rooms, transaction) {
-  const tasks = await Task.findAll({
-    where: { groupId: group.id },
-    include: [{ model: TaskOption, as: 'options' }],
+async function addLogs(household, people, rooms, transaction) {
+  const chores = await Chore.findAll({
+    where: { householdId: household.id },
+    include: [{ model: ChoreOption, as: 'options' }],
     transaction,
   })
   const roomIds = []
-  const logs = exampleLogs(new Date(), group.timeZone).map((log) => {
-    const task = tasks.find(({ name }) => name === log.chore)
-    const dish = task.options.find(({ label }) => label === log.dish)
-    const idsOfLog = roomIdsFor(task, log.floor, rooms)
+  const logs = exampleLogs(new Date(), household.timeZone).map((log) => {
+    const chore = chores.find(({ name }) => name === log.chore)
+    const dish = chore.options.find(({ label }) => label === log.dish)
+    const idsOfLog = roomIdsFor(chore, log.floor, rooms)
     roomIds.push(idsOfLog)
     return {
-      taskId: task.id,
+      choreId: chore.id,
       userId: people[log.person].id,
       selectedOptionId: dish?.id ?? null,
-      completedAt: log.completedAt,
+      doneAt: log.doneAt,
       isWholeHome: isWholeHome(idsOfLog, rooms),
     }
   })
-  const saved = await TaskCompletion.bulkCreate(logs, { transaction })
-  const places = saved.flatMap(({ id: completionId }, index) =>
-    roomIds[index].map((roomId) => ({ completionId, roomId })),
+  const saved = await Log.bulkCreate(logs, { transaction })
+  const places = saved.flatMap(({ id: logId }, index) =>
+    roomIds[index].map((roomId) => ({ logId, roomId })),
   )
-  await CompletionRoom.bulkCreate(places, { transaction })
+  await LogRoom.bulkCreate(places, { transaction })
 }
 
 // passwordHash: the mark that each invented person gets in its place (trialMark). Returns Nora, the
 // owner: the visitor is her.
-async function fillTrial(group, passwordHash, transaction) {
-  const people = await addPeople(group, passwordHash, transaction)
-  await addChoreList(CHORES, { groupId: group.id, userId: people.nora.id }, transaction)
-  const rooms = await addRooms(group, transaction)
-  await addLogs(group, people, rooms, transaction)
+async function fillTrial(household, passwordHash, transaction) {
+  const people = await addPeople(household, passwordHash, transaction)
+  await addChoreList(CHORES, { householdId: household.id, userId: people.nora.id }, transaction)
+  const rooms = await addRooms(household, transaction)
+  await addLogs(household, people, rooms, transaction)
   return people.nora
 }
 

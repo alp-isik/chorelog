@@ -5,7 +5,7 @@
 
 # Filled in automatically from the named requests below
 @kitchenId = {{saveRooms.response.body.$.rooms[0].id}}
-@taskId = {{createTask.response.body.$.task.id}}
+@choreId = {{createChore.response.body.$.chore.id}}
 
 
 ###############################################
@@ -24,7 +24,7 @@ Content-Type: application/json
 }
 
 ### Create a household for the account
-POST {{baseUrl}}/group
+POST {{baseUrl}}/household
 Content-Type: application/json
 
 {
@@ -53,8 +53,8 @@ Content-Type: application/json
 GET {{baseUrl}}/rooms
 
 ### Add a chore for the whole home, 1 point for each room
-# @name createTask
-POST {{baseUrl}}/tasks
+# @name createChore
+POST {{baseUrl}}/chores
 Content-Type: application/json
 
 {
@@ -65,13 +65,13 @@ Content-Type: application/json
 }
 
 ### Log it for the whole home (2 points)
-POST {{baseUrl}}/tasks/{{taskId}}/complete
+POST {{baseUrl}}/chores/{{choreId}}/logs
 Content-Type: application/json
 
 {}
 
 ### Log it for the kitchen (1 point)
-POST {{baseUrl}}/tasks/{{taskId}}/complete
+POST {{baseUrl}}/chores/{{choreId}}/logs
 Content-Type: application/json
 
 {
@@ -79,7 +79,7 @@ Content-Type: application/json
 }
 
 ### Add a chore for one room
-POST {{baseUrl}}/tasks
+POST {{baseUrl}}/chores
 Content-Type: application/json
 
 {

@@ -4,7 +4,7 @@ const saveRoomsService = require('../services/saveRooms')
 
 // GET /api/rooms
 async function listRooms(req, res) {
-  const home = await roomService.listRooms(req.user.groupId)
+  const home = await roomService.listRooms(req.user.householdId)
 
   res.json(home)
 }
@@ -19,7 +19,7 @@ async function saveRooms(req, res) {
 
 // GET /api/rooms/stats
 async function getLastLogs(req, res) {
-  const stats = await roomStats.lastLogOfRooms(req.user.groupId)
+  const stats = await roomStats.lastLogOfRooms(req.user.householdId)
 
   res.json(stats)
 }
@@ -27,7 +27,7 @@ async function getLastLogs(req, res) {
 // GET /api/rooms/:id/stats?period=month (the periods of GET /api/stats)
 async function getRoomStats(req, res) {
   const { period, from, to } = req.query
-  const stats = await roomStats.statsForRoom(req.user.groupId, req.params.id, period, from, to)
+  const stats = await roomStats.statsForRoom(req.user.householdId, req.params.id, period, from, to)
 
   res.json(stats)
 }

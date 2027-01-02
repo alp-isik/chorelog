@@ -17,10 +17,10 @@ test('admin can create a category', async () => {
 
   expect(res.status).toBe(201)
   expect(res.body.category.name).toBe('Kitchen')
-  expect(res.body.category.groupId).toBe(admin.groupId)
+  expect(res.body.category.householdId).toBe(admin.householdId)
 })
 
-test("the same name can't exist twice in one group, whatever the letter case", async () => {
+test("the same name can't exist twice in one household, whatever the letter case", async () => {
   await createCategory(admin, 'Bathroom')
 
   const res = await as(admin).post('/api/categories').send({ name: 'bathroom' })
@@ -29,7 +29,7 @@ test("the same name can't exist twice in one group, whatever the letter case", a
   expect(res.body.error).toBe('A category with that name already exists.')
 })
 
-test('two groups can each have a category with the same name', async () => {
+test('two households can each have a category with the same name', async () => {
   const otherAdmin = await newUser('other')
   await createCategory(admin, 'Garden')
 
@@ -63,7 +63,7 @@ test('a missing name is rejected', async () => {
   expect(res.status).toBe(400)
 })
 
-test("the list only shows your own group's categories, sorted by name", async () => {
+test("the list only shows your own household's categories, sorted by name", async () => {
   const owner = await newUser('owner')
   const outsider = await newUser('outsider')
   await createCategory(owner, 'Meals')
@@ -105,19 +105,19 @@ describe('the picture of a category', () => {
   test('comes with the categories, the chores and the page of a chore', async () => {
     const owner = await newUser('owner')
     const created = await as(owner).post('/api/categories').send({ name: 'Walks', picture: 'dog' })
-    const { task } = (
+    const { chore } = (
       await as(owner)
-        .post('/api/tasks')
+        .post('/api/chores')
         .send({ name: 'Long walk', basePoints: 3, categoryId: created.body.category.id })
     ).body
 
     const categories = await as(owner).get('/api/categories')
-    const tasks = await as(owner).get('/api/tasks')
-    const chore = await as(owner).get(`/api/stats/chores/${task.id}`)
+    const chores = await as(owner).get('/api/chores')
+    const page = await as(owner).get(`/api/stats/chores/${chore.id}`)
 
     expect(categories.body.categories[0].picture).toBe('dog')
-    expect(tasks.body.tasks[0].category.picture).toBe('dog')
-    expect(chore.body.chore.category.picture).toBe('dog')
+    expect(chores.body.chores[0].category.picture).toBe('dog')
+    expect(page.body.chore.category.picture).toBe('dog')
   })
 
   test('stays on a rename, and null takes it away again', async () => {
@@ -187,7 +187,7 @@ describe('a change of a category at the same moment as another change', () => {
     for (const send of requests) {
       await setRole('admin')
       const demote = (transaction) => setRole('member', transaction)
-      const res = await sendDuring(owner.groupId, demote, send)
+      const res = await sendDuring(owner.householdId, demote, send)
       expect(res.status).toBe(403)
     }
     const list = await as(owner).get('/api/categories')
@@ -199,7 +199,7 @@ describe('a change of a category at the same moment as another change', () => {
     const { id } = await createCategory(owner, 'Walks')
 
     const res = await sendDuring(
-      owner.groupId,
+      owner.householdId,
       (transaction) => Category.destroy({ where: { id }, transaction }),
       () => as(owner).patch(`/api/categories/${id}`).send({ name: 'Dog walks' }),
     )
@@ -209,7 +209,7 @@ describe('a change of a category at the same moment as another change', () => {
   })
 })
 
-test("another group's category can't be renamed or deleted", async () => {
+test("another household's category can't be renamed or deleted", async () => {
   const outsider = await newUser('outsider')
   const category = await createCategory(admin, 'Office')
 
@@ -220,17 +220,19 @@ test("another group's category can't be renamed or deleted", async () => {
   expect(remove.status).toBe(404)
 })
 
-test('deleting a category leaves its tasks uncategorized', async () => {
+test('deleting a category leaves its chores uncategorized', async () => {
   const owner = await newUser('owner')
   const category = await createCategory(owner, 'Hallway')
-  await as(owner).post('/api/tasks').send({ name: 'Sweep', basePoints: 2, categoryId: category.id })
+  await as(owner)
+    .post('/api/chores')
+    .send({ name: 'Sweep', basePoints: 2, categoryId: category.id })
 
   const res = await as(owner).delete(`/api/categories/${category.id}`)
-  const tasks = await as(owner).get('/api/tasks')
+  const chores = await as(owner).get('/api/chores')
 
   expect(res.status).toBe(200)
-  expect(tasks.body.tasks).toHaveLength(1)
-  expect(tasks.body.tasks[0].category).toBeNull()
+  expect(chores.body.chores).toHaveLength(1)
+  expect(chores.body.chores[0].category).toBeNull()
 })
 
 test('a member can list categories but not create, rename or delete them', async () => {

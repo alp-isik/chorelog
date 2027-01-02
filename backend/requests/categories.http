@@ -23,7 +23,7 @@ Content-Type: application/json
 }
 
 ### Create a household for the account
-POST {{baseUrl}}/group
+POST {{baseUrl}}/household
 Content-Type: application/json
 
 {
@@ -97,5 +97,5 @@ Content-Type: application/json
   "picture": "../logo"
 }
 
-### Delete category (its tasks become uncategorized)
+### Delete category (its chores become uncategorized)
 DELETE {{baseUrl}}/categories/{{categoryId}}

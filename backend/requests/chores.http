@@ -5,8 +5,8 @@
 
 # Filled in automatically from the named requests below
 @categoryId = {{createCategory.response.body.$.category.id}}
-@taskId = {{createTask.response.body.$.task.id}}
-@optionTaskId = {{createOptionTask.response.body.$.task.id}}
+@choreId = {{createChore.response.body.$.chore.id}}
+@optionChoreId = {{createOptionChore.response.body.$.chore.id}}
 @optionId = {{addOption.response.body.$.option.id}}
 
 
@@ -26,7 +26,7 @@ Content-Type: application/json
 }
 
 ### Create a household for the account
-POST {{baseUrl}}/group
+POST {{baseUrl}}/household
 Content-Type: application/json
 
 {
@@ -34,7 +34,7 @@ Content-Type: application/json
   "timeZone": "Europe/Oslo"
 }
 
-### Create category for the tasks below
+### Create category for the chores below
 # @name createCategory
 POST {{baseUrl}}/categories
 Content-Type: application/json
@@ -45,12 +45,12 @@ Content-Type: application/json
 
 
 ###############################################
-# TASKS
+# CHORES
 ###############################################
 
-### Create task (simple, fixed points)
-# @name createTask
-POST {{baseUrl}}/tasks
+### Create chore (simple, fixed points)
+# @name createChore
+POST {{baseUrl}}/chores
 Content-Type: application/json
 
 {
@@ -61,8 +61,8 @@ Content-Type: application/json
   "priority": "medium"
 }
 
-### Create task with negative points (expect 400)
-POST {{baseUrl}}/tasks
+### Create chore with negative points (expect 400)
+POST {{baseUrl}}/chores
 Content-Type: application/json
 
 {
@@ -70,9 +70,9 @@ Content-Type: application/json
   "basePoints": -5
 }
 
-### Create task (with options)
-# @name createOptionTask
-POST {{baseUrl}}/tasks
+### Create chore (with options)
+# @name createOptionChore
+POST {{baseUrl}}/chores
 Content-Type: application/json
 
 {
@@ -87,11 +87,11 @@ Content-Type: application/json
   ]
 }
 
-### List active tasks
-GET {{baseUrl}}/tasks
+### List active chores
+GET {{baseUrl}}/chores
 
-### Update task
-PATCH {{baseUrl}}/tasks/{{taskId}}
+### Update chore
+PATCH {{baseUrl}}/chores/{{choreId}}
 Content-Type: application/json
 
 {
@@ -101,12 +101,12 @@ Content-Type: application/json
 
 
 ###############################################
-# TASK OPTIONS
+# CHORE OPTIONS
 ###############################################
 
 ### Add option
 # @name addOption
-POST {{baseUrl}}/tasks/{{optionTaskId}}/options
+POST {{baseUrl}}/chores/{{optionChoreId}}/options
 Content-Type: application/json
 
 {
@@ -115,7 +115,7 @@ Content-Type: application/json
 }
 
 ### Update option (label, points, or both; on a dinner also parentId, to move a dish)
-PATCH {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+PATCH {{baseUrl}}/chores/{{optionChoreId}}/options/{{optionId}}
 Content-Type: application/json
 
 {
@@ -123,8 +123,8 @@ Content-Type: application/json
   "points": 6
 }
 
-### Add option to a task without options: it gets a list that everyone may add to
-POST {{baseUrl}}/tasks/{{taskId}}/options
+### Add option to a chore without options: it gets a list that everyone may add to
+POST {{baseUrl}}/chores/{{choreId}}/options
 Content-Type: application/json
 
 {
@@ -133,32 +133,32 @@ Content-Type: application/json
 }
 
 ### Delete option (archived instead if it has been logged; 400 if it is the last active one)
-DELETE {{baseUrl}}/tasks/{{optionTaskId}}/options/{{optionId}}
+DELETE {{baseUrl}}/chores/{{optionChoreId}}/options/{{optionId}}
 
 
 ###############################################
 # ARCHIVE AND DELETE
 ###############################################
 
-### Archive task
-PATCH {{baseUrl}}/tasks/{{taskId}}/archive
+### Archive chore
+PATCH {{baseUrl}}/chores/{{choreId}}/archive
 
-### Archive several tasks
-PATCH {{baseUrl}}/tasks/archive
+### Archive several chores
+PATCH {{baseUrl}}/chores/archive
 Content-Type: application/json
 
 {
-  "ids": [{{taskId}}, {{optionTaskId}}]
+  "ids": [{{choreId}}, {{optionChoreId}}]
 }
 
-### List archived tasks
-GET {{baseUrl}}/tasks/archived
+### List archived chores
+GET {{baseUrl}}/chores/archived
 
-### Reactivate task
-PATCH {{baseUrl}}/tasks/{{taskId}}/reactivate
+### Reactivate chore
+PATCH {{baseUrl}}/chores/{{choreId}}/reactivate
 
-### Delete task (must be archived first, name must match exactly)
-DELETE {{baseUrl}}/tasks/{{taskId}}
+### Delete chore (must be archived first, name must match exactly)
+DELETE {{baseUrl}}/chores/{{choreId}}
 Content-Type: application/json
 
 {

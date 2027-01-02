@@ -24,11 +24,11 @@ function dayText(number) {
 // The days off of these people up to today: Map(user id -> [{ first, last }]), as day numbers. Not
 // each day, as an old entry can be of many years. A day that is still to come can change, so it
 // counts nowhere yet.
-async function pastDaysOff(groupId, userIds, timeZone) {
+async function pastDaysOff(householdId, userIds, timeZone) {
   const today = todayIn(timeZone)
   const entries = await DayOff.findAll({
     attributes: ['userId', 'firstDay', 'lastDay'],
-    where: { groupId, userId: userIds, firstDay: { [Op.lte]: today } },
+    where: { householdId, userId: userIds, firstDay: { [Op.lte]: today } },
     raw: true,
   })
   const spansOf = new Map(userIds.map((id) => [id, []]))

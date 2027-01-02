@@ -1,7 +1,7 @@
 {
   "name": "chorelog-backend",
   "version": "1.0.0",
-  "description": "Household chore tracker API: groups, tasks and completions, with JWT auth.",
+  "description": "Household chore tracker API: households, chores and logs, with JWT auth.",
   "private": true,
   "main": "server.js",
   "scripts": {

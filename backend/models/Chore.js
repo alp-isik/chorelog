@@ -14,8 +14,8 @@ const PRIORITIES = ['low', 'medium', 'high']
 const ROOM_SCOPES = ['none', 'home', 'kind', 'room']
 
 // A chore of a household.
-const Task = sequelize.define(
-  'Task',
+const Chore = sequelize.define(
+  'Chore',
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: nameField('name', 'Chore name', MAX_CHORE_NAME),
@@ -47,7 +47,7 @@ const Task = sequelize.define(
       defaultValue: false,
     },
 
-    requiresComment: {
+    requiresNote: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,
@@ -86,7 +86,7 @@ const Task = sequelize.define(
     requestId: requestIdField(),
   },
   {
-    tableName: 'tasks',
+    tableName: 'chores',
     timestamps: true,
     defaultScope: hideRequestId,
     validate: {
@@ -98,12 +98,12 @@ const Task = sequelize.define(
     },
     indexes: [
       {
-        name: 'tasks_request',
+        name: 'chores_request',
         unique: true,
-        fields: ['createdByUserId', 'groupId', 'requestId'],
+        fields: ['createdByUserId', 'householdId', 'requestId'],
       },
     ],
   },
 )
 
-module.exports = Task
+module.exports = Chore

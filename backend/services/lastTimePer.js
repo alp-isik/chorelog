@@ -2,16 +2,16 @@
 // countTimes.js, so years of logs never leave the database.
 
 const { fn, col } = require('sequelize')
-const { Task, TaskCompletion } = require('../models')
+const { Chore, Log } = require('../models')
 
-// Map(value of the column -> time). column: 'taskId', 'userId' or 'selectedOptionId'. where: the logs
+// Map(value of the column -> time). column: 'choreId', 'userId' or 'selectedOptionId'. where: the logs
 // that count, as for countTimes.
-async function lastTimePer(groupId, where, column) {
-  const rows = await TaskCompletion.findAll({
-    attributes: [column, [fn('MAX', col('TaskCompletion.completedAt')), 'lastLoggedAt']],
+async function lastTimePer(householdId, where, column) {
+  const rows = await Log.findAll({
+    attributes: [column, [fn('MAX', col('Log.doneAt')), 'lastLoggedAt']],
     where,
-    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
-    group: [`TaskCompletion.${column}`],
+    include: [{ model: Chore, as: 'chore', attributes: [], where: { householdId } }],
+    group: [`Log.${column}`],
     raw: true,
   })
   return new Map(rows.map((row) => [row[column], new Date(row.lastLoggedAt)]))

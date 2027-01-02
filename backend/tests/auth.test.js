@@ -7,11 +7,11 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  complete,
+  createChore,
+  logChore,
 } = require('./helpers')
-const groupService = require('../services/group')
-const { User, Group, TaskCompletion } = require('../models')
+const householdService = require('../services/household')
+const { User, Household, Log } = require('../models')
 
 const newEmail = () => `new-${randomUUID()}@test.com`
 
@@ -37,7 +37,7 @@ describe('register', () => {
 
     expect(res.status).toBe(201)
     expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
-    expect(res.body.user.groupId).toBe(null)
+    expect(res.body.user.householdId).toBe(null)
     expect(res.body.user.role).toBe(null)
     expect(JSON.stringify(res.body)).not.toContain('passwordHash')
   })
@@ -122,7 +122,7 @@ describe('login', () => {
 
     expect(res.status).toBe(200)
     expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
-    expect(res.body.user.groupId).toBe(user.groupId)
+    expect(res.body.user.householdId).toBe(user.householdId)
     expect(JSON.stringify(res.body)).not.toContain('passwordHash')
   })
 
@@ -204,14 +204,14 @@ describe('login', () => {
 })
 
 describe('me', () => {
-  test('returns the logged-in user with their group', async () => {
+  test('returns the logged-in user with their household', async () => {
     const user = await newUser('alp')
 
     const res = await as(user).get('/api/auth/me')
 
     expect(res.status).toBe(200)
     expect(res.body.user.username).toBe('alp')
-    expect(res.body.user.group.id).toBe(user.groupId)
+    expect(res.body.user.household.id).toBe(user.householdId)
     expect(res.body.user).not.toHaveProperty('passwordHash')
   })
 
@@ -513,18 +513,18 @@ describe('deleting the account', () => {
   test("a member's account is gone: no login, off the points list, the logs stay", async () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(member, task)
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await logChore(member, chore)
 
     const res = await deleteAccount(member, member.password)
 
     expect(res.status).toBe(204)
     expect((await as(member).get('/api/auth/me')).status).toBe(401)
     expect((await login(member.email, member.password)).status).toBe(401)
-    const points = await as(owner).get('/api/group/points?period=week')
+    const points = await as(owner).get('/api/household/points?period=week')
     expect(points.body.members.map((m) => m.id)).not.toContain(member.id)
-    const logs = await as(owner).get('/api/completions/page')
-    expect(logs.body.completions.map((log) => log.user.id)).toContain(member.id)
+    const logs = await as(owner).get('/api/logs/page')
+    expect(logs.body.logs.map((log) => log.user.id)).toContain(member.id)
   })
 
   test('the email becomes deleted-<id>-<random>@deleted.invalid, with a new random part each time', async () => {
@@ -599,22 +599,24 @@ describe('deleting the account', () => {
 
   test('the last one in a household deletes it too, like a leave', async () => {
     const owner = await newUser()
-    const task = await createTask(owner, { name: 'Dishes', basePoints: 1 })
-    await complete(owner, task, { comment: 'A note' })
+    const chore = await createChore(owner, { name: 'Dishes', basePoints: 1 })
+    await logChore(owner, chore, { note: 'A note' })
     const stranger = await newAccount()
 
     const wrong = await deleteAccount(owner, 'nope-nope')
-    const logsAfterWrong = await TaskCompletion.count({ where: { taskId: task.id } })
+    const logsAfterWrong = await Log.count({ where: { choreId: chore.id } })
     const res = await deleteAccount(owner, owner.password)
-    const join = await as(stranger).post('/api/group/join').send({ inviteCode: owner.inviteCode })
+    const join = await as(stranger)
+      .post('/api/household/join')
+      .send({ inviteCode: owner.inviteCode })
 
     // The password is checked after the leave, and a wrong one takes the delete back.
     expect(wrong.status).toBe(400)
     expect(logsAfterWrong).toBe(1)
     expect(res.status).toBe(204)
     expect(join.status).toBe(404)
-    expect(await Group.count({ where: { id: owner.groupId } })).toBe(0)
-    expect(await TaskCompletion.count({ where: { taskId: task.id } })).toBe(0)
+    expect(await Household.count({ where: { id: owner.householdId } })).toBe(0)
+    expect(await Log.count({ where: { choreId: chore.id } })).toBe(0)
   })
 
   test('an owner with others must hand the household over first', async () => {
@@ -639,7 +641,7 @@ describe('deleting the account', () => {
     expect(missing.status).toBe(400)
     const me = await as(member).get('/api/auth/me')
     expect(me.status).toBe(200)
-    expect(me.body.user).toMatchObject({ groupId: owner.groupId, role: 'member' })
+    expect(me.body.user).toMatchObject({ householdId: owner.householdId, role: 'member' })
   })
 
   // A create or join that passed the token check just before the delete
@@ -649,8 +651,8 @@ describe('deleting the account', () => {
     const user = await newAccount()
     await deleteAccount(user, user.password)
 
-    const create = groupService.createGroup(user, { name: 'late-home' })
-    const join = groupService.joinGroup(user, { inviteCode: owner.inviteCode })
+    const create = householdService.createHousehold(user, { name: 'late-home' })
+    const join = householdService.joinHousehold(user, { inviteCode: owner.inviteCode })
 
     await expect(create).rejects.toMatchObject({ status: 401 })
     await expect(join).rejects.toMatchObject({ status: 401 })

@@ -2,7 +2,7 @@ const daysOffService = require('../services/daysOff')
 
 // GET /api/days-off
 async function listDaysOff(req, res) {
-  const daysOff = await daysOffService.listDaysOff(req.user.groupId)
+  const daysOff = await daysOffService.listDaysOff(req.user.householdId)
 
   res.json({ daysOff })
 }

@@ -36,14 +36,14 @@ function roomsOfChore({ roomScope, roomKind, roomId }, rooms) {
 }
 
 // The rooms that are not removed, in order.
-async function findActiveRooms(groupId) {
-  return Room.findAll({ where: { groupId, isActive: true }, order: [['position', 'ASC']] })
+async function findActiveRooms(householdId) {
+  return Room.findAll({ where: { householdId, isActive: true }, order: [['position', 'ASC']] })
 }
 
-async function listRooms(groupId) {
+async function listRooms(householdId) {
   const [floors, rooms] = await Promise.all([
-    Floor.findAll({ where: { groupId, isActive: true }, order: [['position', 'ASC']] }),
-    findActiveRooms(groupId),
+    Floor.findAll({ where: { householdId, isActive: true }, order: [['position', 'ASC']] }),
+    findActiveRooms(householdId),
   ])
   return {
     floors: floors.map(({ id, name }) => ({ id, name })),

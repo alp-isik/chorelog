@@ -2,7 +2,7 @@
 // itself.
 
 const { DINNER_KINDS } = require('../data/dinnerKinds')
-const { Category, Room, TaskOption } = require('../models')
+const { Category, ChoreOption, Room } = require('../models')
 const AppError = require('../utils/AppError')
 const { checkFlags } = require('../utils/flags')
 const { checkLabelsDiffer, LIST_NEEDS_A_NAME } = require('../utils/optionLabels')
@@ -14,33 +14,35 @@ const OPTIONS_ONLY = 'Only a chore with options can let members add options.'
 // Not sent or null means "no category". Every other value must be the id of a category
 // in the household, so 0, false and "" are refused too. The id must be a whole number
 // (12 or "12"): MySQL would read "12abc" as 12.
-async function checkCategory(categoryId, groupId, transaction) {
+async function checkCategory(categoryId, householdId, transaction) {
   if (categoryId === undefined || categoryId === null) {
     return
   }
   const id = toWholeNumber(categoryId)
   const category =
-    id === null ? null : await Category.findOne({ where: { id, groupId }, transaction })
+    id === null ? null : await Category.findOne({ where: { id, householdId }, transaction })
   if (!category) {
     throw new AppError(400, 'Category not found.')
   }
 }
 
 // The room of a chore that is done in one room: one that the home has now.
-async function checkRoom(roomId, groupId, transaction) {
+async function checkRoom(roomId, householdId, transaction) {
   if (roomId === undefined || roomId === null) {
     throw new AppError(400, 'Pick the room.')
   }
   const id = toWholeNumber(roomId)
   const room =
-    id === null ? null : await Room.findOne({ where: { id, groupId, isActive: true }, transaction })
+    id === null
+      ? null
+      : await Room.findOne({ where: { id, householdId, isActive: true }, transaction })
   if (!room) {
     throw new AppError(400, 'That room is not in this home any more.')
   }
 }
 
-// The options of a new task: a list of objects like { label, points }, each with its own
-// name. The model checks the label and the points. Only a task where members add options
+// The options of a new chore: a list of objects like { label, points }, each with its own
+// name. The model checks the label and the points. Only a chore where members add options
 // may start with none: they add the first one.
 function checkNewOptions(options, membersAddOptions) {
   const isList =
@@ -58,7 +60,7 @@ function checkNewOptions(options, membersAddOptions) {
   checkLabelsDiffer(options.map(({ label }) => label))
 }
 
-// How many options a new task gets. One with the name of a kind of dinner counts twice,
+// How many options a new chore gets. One with the name of a kind of dinner counts twice,
 // which only matters at the limit.
 function countNewOptions({ hasOptions, withKinds, options }) {
   if (!hasOptions) {
@@ -68,9 +70,9 @@ function countNewOptions({ hasOptions, withKinds, options }) {
 }
 
 // input: the body of the request.
-async function checkNewTask(input, groupId, transaction) {
-  const { basePoints, hasOptions, requiresComment, membersAddOptions, withKinds } = input
-  checkFlags({ hasOptions, requiresComment, membersAddOptions, withKinds })
+async function checkNewChore(input, householdId, transaction) {
+  const { basePoints, hasOptions, requiresNote, membersAddOptions, withKinds } = input
+  checkFlags({ hasOptions, requiresNote, membersAddOptions, withKinds })
   if (membersAddOptions && !hasOptions) {
     throw new AppError(400, OPTIONS_ONLY)
   }
@@ -86,32 +88,32 @@ async function checkNewTask(input, groupId, transaction) {
 
   const optionCount = countNewOptions(input)
   checkListLength(optionCount)
-  await checkCategory(input.categoryId, groupId, transaction)
+  await checkCategory(input.categoryId, householdId, transaction)
   if (input.roomScope === 'room') {
-    await checkRoom(input.roomId, groupId, transaction)
+    await checkRoom(input.roomId, householdId, transaction)
   }
-  await checkRoomForNewChore(groupId, transaction)
-  await checkRoomForNames(groupId, optionCount, transaction)
+  await checkRoomForNewChore(householdId, transaction)
+  await checkRoomForNames(householdId, optionCount, transaction)
 }
 
-async function hasActiveOption(taskId, transaction) {
-  const count = await TaskOption.count({ where: { taskId, isActive: true }, transaction })
+async function hasActiveOption(choreId, transaction) {
+  const count = await ChoreOption.count({ where: { choreId, isActive: true }, transaction })
   return count > 0
 }
 
-// task: the chore before the edit. Its room is not checked here: what was sent decides with what the
-// chore has already (saveEdit in task.js).
-async function checkEdit(task, input, transaction) {
-  const { categoryId, requiresComment, membersAddOptions } = input
-  await checkCategory(categoryId, task.groupId, transaction)
-  checkFlags({ requiresComment, membersAddOptions })
-  if (membersAddOptions && !task.hasOptions) {
+// chore: the chore before the edit. Its room is not checked here: what was sent decides with what the
+// chore has already (saveEdit in chore.js).
+async function checkEdit(chore, input, transaction) {
+  const { categoryId, requiresNote, membersAddOptions } = input
+  await checkCategory(categoryId, chore.householdId, transaction)
+  checkFlags({ requiresNote, membersAddOptions })
+  if (membersAddOptions && !chore.hasOptions) {
     throw new AppError(400, OPTIONS_ONLY)
   }
-  const becomesFixed = membersAddOptions === false && task.hasOptions
-  if (becomesFixed && !(await hasActiveOption(task.id, transaction))) {
+  const becomesFixed = membersAddOptions === false && chore.hasOptions
+  if (becomesFixed && !(await hasActiveOption(chore.id, transaction))) {
     throw new AppError(400, LIST_NEEDS_A_NAME)
   }
 }
 
-module.exports = { checkNewTask, checkEdit, checkRoom }
+module.exports = { checkNewChore, checkEdit, checkRoom }

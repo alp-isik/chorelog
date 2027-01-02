@@ -1,4 +1,4 @@
-// GET /api/stats/chores/:taskId: the numbers of one chore.
+// GET /api/stats/chores/:choreId: the numbers of one chore.
 
 const { DateTime } = require('luxon')
 const {
@@ -8,9 +8,9 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  complete,
-  completeLongAgo,
+  createChore,
+  logChore,
+  logLongAgo,
   fakeClock,
 } = require('./helpers')
 
@@ -28,7 +28,7 @@ describe('the numbers of one chore', () => {
   test('counts the times per person and option in a range, an amount of 3 as 3', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
-    const dinner = await createTask(owner, {
+    const dinner = await createChore(owner, {
       name: 'Make dinner',
       hasOptions: true,
       options: [
@@ -41,14 +41,14 @@ describe('the numbers of one chore', () => {
     // 3 and 4 November: Mia Pasta 3 and Tacos 1, Leo Tacos 4. Soup only before, and Pasta
     // once more after it.
     const logs = [
-      [owner, { selectedOptionId: pasta.id, quantity: 3, completedAt: '2026-11-03T18:00:00Z' }],
-      [owner, { selectedOptionId: tacos.id, completedAt: '2026-11-04T18:00:00Z' }],
-      [member, { selectedOptionId: tacos.id, quantity: 4, completedAt: '2026-11-04T19:00:00Z' }],
-      [member, { selectedOptionId: soup.id, completedAt: '2026-11-02T18:00:00Z' }],
-      [owner, { selectedOptionId: pasta.id, completedAt: '2026-11-06T18:00:00Z' }],
+      [owner, { selectedOptionId: pasta.id, quantity: 3, doneAt: '2026-11-03T18:00:00Z' }],
+      [owner, { selectedOptionId: tacos.id, doneAt: '2026-11-04T18:00:00Z' }],
+      [member, { selectedOptionId: tacos.id, quantity: 4, doneAt: '2026-11-04T19:00:00Z' }],
+      [member, { selectedOptionId: soup.id, doneAt: '2026-11-02T18:00:00Z' }],
+      [owner, { selectedOptionId: pasta.id, doneAt: '2026-11-06T18:00:00Z' }],
     ]
     for (const [user, body] of logs) {
-      await completeLongAgo(user, dinner, body)
+      await logLongAgo(user, dinner, body)
     }
 
     const res = await as(member).get(
@@ -107,12 +107,12 @@ describe('the numbers of one chore', () => {
   test('lists the last 10 days, today last, with each person who did it', async () => {
     const owner = await newUser('Mia')
     const member = await newMemberOf(owner, 'Leo')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(owner, dishes, { completedAt: noonDaysAgo(1), quantity: 2 })
-    await complete(owner, dishes, { completedAt: noonDaysAgo(1) })
-    await complete(member, dishes, { completedAt: noonDaysAgo(1) })
-    await complete(member, dishes, { completedAt: noonDaysAgo(9) })
-    await complete(member, dishes, { completedAt: noonDaysAgo(10) }) // too long ago
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await logChore(owner, dishes, { doneAt: noonDaysAgo(1), quantity: 2 })
+    await logChore(owner, dishes, { doneAt: noonDaysAgo(1) })
+    await logChore(member, dishes, { doneAt: noonDaysAgo(1) })
+    await logChore(member, dishes, { doneAt: noonDaysAgo(9) })
+    await logChore(member, dishes, { doneAt: noonDaysAgo(10) }) // too long ago
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}`)
 
@@ -131,11 +131,11 @@ describe('the numbers of one chore', () => {
 
   test("a day starts at midnight in the household's time zone", async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
     const midnight = DateTime.now().setZone('Europe/Oslo').minus({ days: 2 }).startOf('day')
-    await complete(owner, dishes, { completedAt: midnight.toUTC().toISO() })
-    await complete(owner, dishes, {
-      completedAt: midnight.minus({ seconds: 1 }).toUTC().toISO(),
+    await logChore(owner, dishes, { doneAt: midnight.toUTC().toISO() })
+    await logChore(owner, dishes, {
+      doneAt: midnight.minus({ seconds: 1 }).toUTC().toISO(),
     })
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}`)
@@ -149,9 +149,9 @@ describe('the numbers of one chore', () => {
     fakeClock('2026-04-24T10:00:00Z')
     try {
       const owner = await newUser('Mia')
-      await as(owner).patch('/api/group').send({ timeZone: 'Africa/Cairo' })
-      const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-      await complete(owner, dishes, { completedAt: '2026-04-15T00:30:00+02:00' })
+      await as(owner).patch('/api/household').send({ timeZone: 'Africa/Cairo' })
+      const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+      await logChore(owner, dishes, { doneAt: '2026-04-15T00:30:00+02:00' })
 
       const res = await as(owner).get(`/api/stats/chores/${dishes.id}`)
 
@@ -163,7 +163,7 @@ describe('the numbers of one chore', () => {
 
   test('shows a person who never did it, and a chore with no logs', async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}?period=all`)
 
@@ -186,10 +186,10 @@ describe('the numbers of one chore', () => {
     const leaver = await newMemberOf(owner, 'Leo')
     const deleted = await newMemberOf(owner, 'Sam')
     const member = await newMemberOf(owner, 'Ada')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
-    await complete(leaver, dishes, {})
-    await complete(deleted, dishes, { quantity: 2 })
-    await as(leaver).post('/api/group/leave')
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
+    await logChore(leaver, dishes, {})
+    await logChore(deleted, dishes, { quantity: 2 })
+    await as(leaver).post('/api/household/leave')
     await as(deleted).delete('/api/auth/me').send({ currentPassword: deleted.password })
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}?period=all`)
@@ -212,17 +212,17 @@ describe('the numbers of one chore', () => {
   test('says who picked a name, also someone who left, and leaves out a log without one', async () => {
     const owner = await newUser('Mia')
     const leaver = await newMemberOf(owner, 'Leo')
-    const gym = await createTask(owner, {
+    const gym = await createChore(owner, {
       name: 'Gym',
       hasOptions: true,
       membersAddOptions: true,
       options: [{ label: 'Push', points: 0 }],
     })
     const [push] = gym.options
-    await complete(owner, gym, { selectedOptionId: push.id })
-    await complete(leaver, gym, { selectedOptionId: push.id, quantity: 2 })
-    await complete(leaver, gym, {})
-    await as(leaver).post('/api/group/leave')
+    await logChore(owner, gym, { selectedOptionId: push.id })
+    await logChore(leaver, gym, { selectedOptionId: push.id, quantity: 2 })
+    await logChore(leaver, gym, {})
+    await as(leaver).post('/api/household/leave')
 
     const res = await as(owner).get(`/api/stats/chores/${gym.id}?period=all`)
 
@@ -249,13 +249,13 @@ describe('the numbers of one chore', () => {
     const owner = await newUser('Mia')
     const created = await as(owner).post('/api/categories').send({ name: 'Kitchen' })
     const { category } = created.body
-    const dishes = await createTask(owner, {
+    const dishes = await createChore(owner, {
       name: 'Dishes',
       basePoints: 2,
       categoryId: category.id,
     })
-    await complete(owner, dishes, {})
-    await as(owner).patch(`/api/tasks/${dishes.id}/archive`)
+    await logChore(owner, dishes, {})
+    await as(owner).patch(`/api/chores/${dishes.id}/archive`)
 
     const res = await as(owner).get(`/api/stats/chores/${dishes.id}`)
 
@@ -271,8 +271,8 @@ describe('the numbers of one chore', () => {
   test("another household's chore is not found", async () => {
     const owner = await newUser('Mia')
     const stranger = await newUser('Stranger')
-    const theirs = await createTask(stranger, { name: 'Dishes', basePoints: 2 })
-    await complete(stranger, theirs, {})
+    const theirs = await createChore(stranger, { name: 'Dishes', basePoints: 2 })
+    await logChore(stranger, theirs, {})
 
     const res = await as(owner).get(`/api/stats/chores/${theirs.id}`)
 
@@ -282,7 +282,7 @@ describe('the numbers of one chore', () => {
 
   test('refuses a wrong id and a wrong period', async () => {
     const owner = await newUser('Mia')
-    const dishes = await createTask(owner, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(owner, { name: 'Dishes', basePoints: 2 })
 
     const wrongId = await as(owner).get('/api/stats/chores/4abc')
     const wrongPeriod = await as(owner).get(`/api/stats/chores/${dishes.id}?period=last-week`)

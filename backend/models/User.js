@@ -29,7 +29,7 @@ const User = sequelize.define(
     color: { type: DataTypes.ENUM(...PERSON_COLORS), allowNull: true, defaultValue: null },
     // When the person came into the household. null: in none, or already in it before this was kept.
     joinedAt: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
-    // Archive flag: deleting the row would wipe the user's completions.
+    // Archive flag: deleting the row would wipe the user's logs.
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     // Goes up on a password change and on "Log out everywhere". A token
     // made with an older number is refused, so those phones are logged out.

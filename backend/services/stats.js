@@ -3,11 +3,11 @@
 
 const { Op } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskCompletion } = require('../models')
+const { Chore, Log } = require('../models')
 const { countTimes } = require('./countTimes')
-const { findGroup } = require('./findGroup')
-const { PAST_PERIODS, checkPeriod, readPeriod, completedAtWhere } = require('./period')
-const { sharingNameInGroup } = require('./sharedNames')
+const { findHousehold } = require('./findHousehold')
+const { PAST_PERIODS, checkPeriod, readPeriod, doneAtWhere } = require('./period')
+const { sharingNameInHousehold } = require('./sharedNames')
 const { findChoresOf, sumTimes, timesPerChore } = require('./statsParts')
 
 const STEPS = {
@@ -18,11 +18,11 @@ const STEPS = {
 }
 
 // A household with no log before the period has nothing to compare with.
-async function hasLogsBefore(groupId, since) {
-  const log = await TaskCompletion.findOne({
+async function hasLogsBefore(householdId, since) {
+  const log = await Log.findOne({
     attributes: ['id'],
-    where: { completedAt: { [Op.lt]: since } },
-    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
+    where: { doneAt: { [Op.lt]: since } },
+    include: [{ model: Chore, as: 'chore', attributes: [], where: { householdId } }],
   })
   return log !== null
 }
@@ -53,30 +53,32 @@ function previousPeriod(period, current, now, timeZone) {
 // period, from and to: see period.js. chores: the ones done in the period, with how often each
 // person did them. previous is null for all time, and when the household has no log before the
 // period.
-async function statsForGroup(groupId, period = 'week', from = null, to = null) {
+async function statsForHousehold(householdId, period = 'week', from = null, to = null) {
   checkPeriod(period, from, to)
 
-  const group = await findGroup(groupId)
-  const current = readPeriod(period, from, to, group.timeZone)
-  const canCompare = current.since !== null && (await hasLogsBefore(groupId, current.since))
-  const previous = canCompare ? previousPeriod(period, current, new Date(), group.timeZone) : null
+  const household = await findHousehold(householdId)
+  const current = readPeriod(period, from, to, household.timeZone)
+  const canCompare = current.since !== null && (await hasLogsBefore(householdId, current.since))
+  const previous = canCompare
+    ? previousPeriod(period, current, new Date(), household.timeZone)
+    : null
 
   const [rows, previousRows] = await Promise.all([
-    countTimes(groupId, completedAtWhere(current), ['taskId', 'userId']),
-    previous ? countTimes(groupId, completedAtWhere(previous), ['taskId']) : [],
+    countTimes(householdId, doneAtWhere(current), ['choreId', 'userId']),
+    previous ? countTimes(householdId, doneAtWhere(previous), ['choreId']) : [],
   ])
   const [chores, sharing] = await Promise.all([
-    findChoresOf(groupId, rows),
-    sharingNameInGroup(groupId),
+    findChoresOf(householdId, rows),
+    sharingNameInHousehold(householdId),
   ])
 
   return {
     period,
     ...current,
-    timeZone: group.timeZone,
+    timeZone: household.timeZone,
     previous: previous && { ...previous, times: sumTimes(previousRows) },
     chores: timesPerChore(chores, rows, sharing),
   }
 }
 
-module.exports = { statsForGroup }
+module.exports = { statsForHousehold }

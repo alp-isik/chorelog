@@ -1,7 +1,7 @@
 // The kinds of dinner, and the dishes under them.
 
 const { DateTime } = require('luxon')
-const { newUser, newMemberOf, as, createTask, complete, completeLongAgo } = require('./helpers')
+const { newUser, newMemberOf, as, createChore, logChore, logLongAgo } = require('./helpers')
 
 let owner
 let member
@@ -9,7 +9,7 @@ let dinner
 
 // "Make dinner" with its 15 kinds and no dishes: 2 points at medium priority (x2).
 function createDinner(user, fields = {}) {
-  return createTask(user, {
+  return createChore(user, {
     name: 'Make dinner',
     basePoints: 2,
     priority: 'medium',
@@ -27,14 +27,14 @@ beforeEach(async () => {
   dinner = await createDinner(owner)
 })
 
-const pathOf = (option) => `/api/tasks/${dinner.id}/options${option ? `/${option.id}` : ''}`
+const pathOf = (option) => `/api/chores/${dinner.id}/options${option ? `/${option.id}` : ''}`
 const add = (user, body) => as(user).post(pathOf()).send(body)
 const change = (option, body) => as(owner).patch(pathOf(option)).send(body)
 const remove = (option) => as(owner).delete(pathOf(option))
 
 async function listNow() {
-  const tasks = (await as(owner).get('/api/tasks')).body.tasks
-  return tasks.find((task) => task.id === dinner.id).options
+  const chores = (await as(owner).get('/api/chores')).body.chores
+  return chores.find((chore) => chore.id === dinner.id).options
 }
 
 async function named(label) {
@@ -48,8 +48,8 @@ async function addDish(label, kindLabel, user = owner) {
 
 // The points of all logs of the household, the lowest first.
 async function pointsOfLogs() {
-  const { completions } = (await as(owner).get('/api/completions/page')).body
-  return completions.map((log) => log.pointsEarned).sort((a, b) => a - b)
+  const { logs } = (await as(owner).get('/api/logs/page')).body
+  return logs.map((log) => log.pointsEarned).sort((a, b) => a - b)
 }
 
 test('a new name that is not text is refused', async () => {
@@ -90,10 +90,10 @@ describe('a chore with kinds', () => {
   })
 
   test('puts the dishes it is made with under them', async () => {
-    const task = await createDinner(owner, { options: [{ label: 'Taco wraps', points: 3 }] })
-    const wraps = task.options.find((option) => option.kindKey === 'wraps')
+    const chore = await createDinner(owner, { options: [{ label: 'Taco wraps', points: 3 }] })
+    const wraps = chore.options.find((option) => option.kindKey === 'wraps')
 
-    expect(task.options.find((option) => option.label === 'Taco wraps')).toMatchObject({
+    expect(chore.options.find((option) => option.label === 'Taco wraps')).toMatchObject({
       parentId: wraps.id,
       points: 3,
       followsPoints: false,
@@ -102,7 +102,7 @@ describe('a chore with kinds', () => {
 
   test('is only possible where members add options', async () => {
     const res = await as(owner)
-      .post('/api/tasks')
+      .post('/api/chores')
       .send({ name: 'Make dinner', basePoints: 2, withKinds: true })
 
     expect(res.status).toBe(400)
@@ -113,13 +113,13 @@ describe('a chore with kinds', () => {
     const pasta = await named('Pasta')
     await addDish('Carbonara', 'Pasta')
 
-    const log = await complete(member, dinner, { selectedOptionId: pasta.id, quantity: 2 })
-    await as(owner).patch(`/api/tasks/${dinner.id}/archive`)
-    const deleted = await as(owner).delete(`/api/tasks/${dinner.id}`).send({
+    const log = await logChore(member, dinner, { selectedOptionId: pasta.id, quantity: 2 })
+    await as(owner).patch(`/api/chores/${dinner.id}/archive`)
+    const deleted = await as(owner).delete(`/api/chores/${dinner.id}`).send({
       confirmName: 'Make dinner',
     })
 
-    expect(log.body.completion).toMatchObject({ option: { label: 'Pasta' }, pointsEarned: 8 })
+    expect(log.body.log).toMatchObject({ option: { label: 'Pasta' }, pointsEarned: 8 })
     expect(deleted.status).toBe(200)
   })
 })
@@ -129,11 +129,11 @@ describe('adding a dish', () => {
     const pasta = await named('Pasta')
 
     const res = await add(member, { label: 'Carbonara', parentId: pasta.id })
-    const log = await complete(member, dinner, { selectedOptionId: res.body.option.id })
+    const log = await logChore(member, dinner, { selectedOptionId: res.body.option.id })
 
     expect(res.status).toBe(201)
     expect(res.body.option).toMatchObject({ parentId: pasta.id, points: 2, followsPoints: true })
-    expect(log.body.completion.pointsEarned).toBe(4)
+    expect(log.body.log.pointsEarned).toBe(4)
   })
 
   test('without a kind, its words pick one, and an unclear one goes under Other', async () => {
@@ -186,13 +186,13 @@ describe('adding a dish', () => {
   })
 
   test('a chore without kinds has no parents', async () => {
-    const gym = await createTask(owner, {
+    const gym = await createChore(owner, {
       name: 'Gym',
       hasOptions: true,
       membersAddOptions: true,
       options: [{ label: 'Push', points: 5 }],
     })
-    const path = `/api/tasks/${gym.id}/options`
+    const path = `/api/chores/${gym.id}/options`
 
     const under = await as(owner).post(path).send({ label: 'Bench', parentId: gym.options[0].id })
     const top = await as(member).post(path).send({ label: 'Bench', parentId: null })
@@ -203,7 +203,7 @@ describe('adding a dish', () => {
 
   test('a removed dish comes back with its logs, under the kind it is added to now', async () => {
     const carbonara = await addDish('Carbonara', 'Pasta')
-    await complete(member, dinner, { selectedOptionId: carbonara.id })
+    await logChore(member, dinner, { selectedOptionId: carbonara.id })
     await remove(carbonara)
     const eggs = await named('Eggs and pancakes')
 
@@ -215,7 +215,7 @@ describe('adding a dish', () => {
 
   test('a removed kind comes back only for an admin', async () => {
     const pizza = await named('Pizza')
-    await complete(owner, dinner, { selectedOptionId: pizza.id })
+    await logChore(owner, dinner, { selectedOptionId: pizza.id })
     await remove(pizza)
 
     const byMember = await add(member, { label: 'Pizza' })
@@ -230,7 +230,7 @@ describe('adding a dish', () => {
     const carbonara = await addDish('Carbonara', 'Pasta')
     const pizza = await named('Pizza')
     for (const option of [carbonara, pizza]) {
-      await complete(member, dinner, { selectedOptionId: option.id })
+      await logChore(member, dinner, { selectedOptionId: option.id })
       await remove(option)
     }
 
@@ -252,7 +252,7 @@ describe('moving a dish', () => {
     const takeaway = await named('Takeaway')
     await change(takeaway, { points: 1 })
     const sushi = await addDish('Sushi', 'Other')
-    await complete(member, dinner, { selectedOptionId: sushi.id })
+    await logChore(member, dinner, { selectedOptionId: sushi.id })
 
     const res = await change(sushi, { parentId: takeaway.id })
 
@@ -293,11 +293,11 @@ describe('the points of a dish', () => {
   test('follow the chore until an admin sets them, and null follows again', async () => {
     const carbonara = await addDish('Carbonara', 'Pasta')
     const lasagne = await addDish('Lasagne', 'Pasta')
-    await complete(member, dinner, { selectedOptionId: carbonara.id })
-    await complete(member, dinner, { selectedOptionId: lasagne.id })
+    await logChore(member, dinner, { selectedOptionId: carbonara.id })
+    await logChore(member, dinner, { selectedOptionId: lasagne.id })
 
     const own = await change(lasagne, { points: 4 })
-    await as(owner).patch(`/api/tasks/${dinner.id}`).send({ basePoints: 3 })
+    await as(owner).patch(`/api/chores/${dinner.id}`).send({ basePoints: 3 })
     const changed = await pointsOfLogs()
     const again = await change(lasagne, { points: null })
 
@@ -310,13 +310,13 @@ describe('the points of a dish', () => {
   test('follow the kind when an admin sets the points of the kind', async () => {
     const pizza = await named('Pizza')
     const frozen = await addDish('Frozen pizza', 'Pizza')
-    await complete(member, dinner, { selectedOptionId: frozen.id })
+    await logChore(member, dinner, { selectedOptionId: frozen.id })
 
     await change(pizza, { points: 1 })
 
     expect((await named('Frozen pizza')).points).toBe(1)
     expect(await pointsOfLogs()).toEqual([2])
-    const { members } = (await as(owner).get('/api/group/points')).body
+    const { members } = (await as(owner).get('/api/household/points')).body
     expect(members.find((person) => person.id === member.id).points).toBe(2)
   })
 
@@ -338,13 +338,13 @@ describe('the points of a dish', () => {
         { label: 'Cardio', points: 3 },
       ],
     }
-    const open = await createTask(owner, { ...fields, membersAddOptions: true })
-    const fixed = await createTask(owner, fields)
+    const open = await createChore(owner, { ...fields, membersAddOptions: true })
+    const fixed = await createChore(owner, fields)
 
     const pointsAfterChange = []
-    for (const task of [open, fixed]) {
-      const res = await as(owner).patch(`/api/tasks/${task.id}`).send({ basePoints: 8 })
-      pointsAfterChange.push(res.body.task.options.map((option) => option.points))
+    for (const chore of [open, fixed]) {
+      const res = await as(owner).patch(`/api/chores/${chore.id}`).send({ basePoints: 8 })
+      pointsAfterChange.push(res.body.chore.options.map((option) => option.points))
     }
 
     expect(pointsAfterChange).toEqual([
@@ -355,7 +355,7 @@ describe('the points of a dish', () => {
 
   test('a wrong number is refused, and a fixed list needs one', async () => {
     const carbonara = await addDish('Carbonara', 'Pasta')
-    const gym = await createTask(owner, {
+    const gym = await createChore(owner, {
       name: 'Gym',
       hasOptions: true,
       options: [{ label: 'Push', points: 5 }],
@@ -365,7 +365,7 @@ describe('the points of a dish', () => {
       expect((await change(carbonara, { points })).status).toBe(400)
     }
     const none = await as(owner)
-      .patch(`/api/tasks/${gym.id}/options/${gym.options[0].id}`)
+      .patch(`/api/chores/${gym.id}/options/${gym.options[0].id}`)
       .send({ points: null })
     expect(none.status).toBe(400)
   })
@@ -379,7 +379,7 @@ describe('removing a kind', () => {
     await change(pizza, { points: 3 })
     await change(homemade, { points: 6 })
     for (const option of [pizza, homemade, frozen]) {
-      await complete(member, dinner, { selectedOptionId: option.id })
+      await logChore(member, dinner, { selectedOptionId: option.id })
     }
     const before = await pointsOfLogs()
 
@@ -408,9 +408,9 @@ describe('the numbers', () => {
     const daysAgo = (days) =>
       DateTime.now().setZone('Europe/Oslo').minus({ days }).set({ hour: 12 }).toISO()
     const body = { selectedOptionId: carbonara.id }
-    await complete(member, dinner, { ...body, quantity: 3 })
-    await completeLongAgo(owner, dinner, { ...body, completedAt: daysAgo(89) })
-    await completeLongAgo(owner, dinner, { ...body, completedAt: daysAgo(90) })
+    await logChore(member, dinner, { ...body, quantity: 3 })
+    await logLongAgo(owner, dinner, { ...body, doneAt: daysAgo(89) })
+    await logLongAgo(owner, dinner, { ...body, doneAt: daysAgo(90) })
 
     expect((await named('Carbonara')).timesLately).toBe(4)
     expect((await named('Pasta')).timesLately).toBe(0)
@@ -424,27 +424,27 @@ describe('the numbers', () => {
       '2026-11-04T18:00:00.000Z',
       '2026-09-01T10:00:00.000Z',
     ]
-    for (const completedAt of times) {
-      await completeLongAgo(owner, dinner, { ...body, completedAt })
+    for (const doneAt of times) {
+      await logLongAgo(owner, dinner, { ...body, doneAt })
     }
     // A log without a name is a log of the chore, and of no name.
-    await completeLongAgo(owner, dinner, { completedAt: '2026-12-01T17:00:00.000Z' })
+    await logLongAgo(owner, dinner, { doneAt: '2026-12-01T17:00:00.000Z' })
 
     expect((await named('Carbonara')).lastLoggedAt).toBe('2026-11-04T18:00:00.000Z')
     expect((await named('Pasta')).lastLoggedAt).toBeNull()
-    const list = await as(owner).get('/api/tasks')
-    const listed = list.body.tasks.find((task) => task.id === dinner.id)
+    const list = await as(owner).get('/api/chores')
+    const listed = list.body.chores.find((chore) => chore.id === dinner.id)
     expect(listed.lastLoggedAt).toBe('2026-12-01T17:00:00.000Z')
   })
 
   test('on the page of the chore, a kind was logged last when one of its dishes was', async () => {
     const pasta = await named('Pasta')
     const carbonara = await addDish('Carbonara', 'Pasta')
-    for (const [option, completedAt] of [
+    for (const [option, doneAt] of [
       [pasta, '2026-11-01T18:00:00.000Z'],
       [carbonara, '2026-11-04T18:00:00.000Z'],
     ]) {
-      await completeLongAgo(owner, dinner, { selectedOptionId: option.id, completedAt })
+      await logLongAgo(owner, dinner, { selectedOptionId: option.id, doneAt })
     }
 
     const res = await as(owner).get(`/api/stats/chores/${dinner.id}?period=all`)
@@ -466,7 +466,7 @@ describe('the numbers', () => {
       [member, lasagne, 1],
       [member, pizza, 1],
     ]) {
-      await complete(user, dinner, { selectedOptionId: option.id, quantity })
+      await logChore(user, dinner, { selectedOptionId: option.id, quantity })
     }
 
     const res = await as(owner).get(`/api/stats/chores/${dinner.id}?period=all`)

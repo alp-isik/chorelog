@@ -1,16 +1,16 @@
 // Adds a ready-made chore list (data/choreLists.js) to a household: its categories, chores and
 // options.
 
-const { Category, Task } = require('../models')
-const { saveNewTask } = require('./task')
+const { Category, Chore } = require('../models')
+const { saveNewChore } = require('./chore')
 
-async function categoryIdFor(name, groupId, transaction) {
+async function categoryIdFor(name, householdId, transaction) {
   if (name === null) {
     return null
   }
   // The name index is case-insensitive, so "kitchen" finds "Kitchen".
   const [category] = await Category.findOrCreate({
-    where: { groupId, name },
+    where: { householdId, name },
     transaction,
   })
   return category.id
@@ -18,22 +18,22 @@ async function categoryIdFor(name, groupId, transaction) {
 
 // Skips a chore that the household has already, by its name, so loading a list twice adds nothing.
 // Returns how many chores were added.
-async function addChoreList(list, { groupId, userId }, transaction) {
-  const activeTasks = await Task.findAll({
-    where: { groupId, isActive: true },
+async function addChoreList(list, { householdId, userId }, transaction) {
+  const activeChores = await Chore.findAll({
+    where: { householdId, isActive: true },
     attributes: ['name'],
     transaction,
   })
-  const takenNames = new Set(activeTasks.map((task) => task.name.toLowerCase()))
+  const takenNames = new Set(activeChores.map((chore) => chore.name.toLowerCase()))
 
   let added = 0
   for (const section of list) {
-    const categoryId = await categoryIdFor(section.category, groupId, transaction)
+    const categoryId = await categoryIdFor(section.category, householdId, transaction)
     const newChores = section.chores.filter((chore) => !takenNames.has(chore.name.toLowerCase()))
 
     for (const { options, withKinds, ...fields } of newChores) {
-      const newTask = { ...fields, categoryId, groupId, createdByUserId: userId }
-      await saveNewTask(newTask, { options, withKinds }, transaction)
+      const newChore = { ...fields, categoryId, householdId, createdByUserId: userId }
+      await saveNewChore(newChore, { options, withKinds }, transaction)
       added += 1
     }
   }

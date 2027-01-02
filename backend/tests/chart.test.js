@@ -5,8 +5,8 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  completeLongAgo,
+  createChore,
+  logLongAgo,
   fakeClock,
 } = require('./helpers')
 
@@ -18,8 +18,8 @@ async function chartOf(user, query) {
   return res.body
 }
 
-function logAt(user, task, completedAt, quantity = 1) {
-  return completeLongAgo(user, task, { completedAt, quantity })
+function logAt(user, chore, doneAt, quantity = 1) {
+  return logLongAgo(user, chore, { doneAt, quantity })
 }
 
 function personIn(chart, user) {
@@ -36,7 +36,7 @@ describe('the chart', () => {
     fakeClock('2026-12-30T12:00:00Z')
     nora = await newUser('Nora')
     elias = await newMemberOf(nora, 'Elias')
-    trash = await createTask(nora, { name: 'Trash', basePoints: 1 })
+    trash = await createChore(nora, { name: 'Trash', basePoints: 1 })
   })
   afterEach(() => jest.useRealTimers())
 
@@ -170,7 +170,7 @@ describe('the chart', () => {
 
   test('says nobody won when the household hides its points', async () => {
     await logAt(nora, trash, '2026-11-30T10:00:00Z')
-    await as(nora).patch('/api/group').send({ pointsHidden: true })
+    await as(nora).patch('/api/household').send({ pointsHidden: true })
 
     expect((await chartOf(elias, 'period=year')).winners).toEqual([])
   })
@@ -184,7 +184,7 @@ describe('the chart', () => {
 
   test('who left stays in the periods with their logs, with no color', async () => {
     await logAt(elias, trash, '2026-11-10T10:00:00Z')
-    await as(elias).post('/api/group/leave').send({})
+    await as(elias).post('/api/household/leave').send({})
 
     const november = await chartOf(nora, 'period=month&day=2026-11-01')
     expect(personIn(november, elias)).toMatchObject({

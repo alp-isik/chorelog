@@ -1,14 +1,14 @@
 // What a name can be: of a person, a household, a chore, a category, and on a list
 // (utils/names.js).
-const { newAccount, newUser, as, createTask } = require('./helpers')
-const { Task } = require('../models')
+const { newAccount, newUser, as, createChore } = require('./helpers')
+const { Chore } = require('../models')
 
 let owner
 let gym
 
 beforeAll(async () => {
   owner = await newUser('owner')
-  gym = await createTask(owner, {
+  gym = await createChore(owner, {
     name: 'Gym',
     hasOptions: true,
     options: [{ label: 'Push', points: 1 }],
@@ -22,12 +22,12 @@ const PLACES = {
     return { res, saved: res.body.user?.username }
   },
   'Household name': async (name) => {
-    const res = await as(owner).patch('/api/group').send({ name })
-    return { res, saved: res.body.group?.name }
+    const res = await as(owner).patch('/api/household').send({ name })
+    return { res, saved: res.body.household?.name }
   },
   'Chore name': async (name) => {
-    const res = await as(owner).post('/api/tasks').send({ name, basePoints: 1 })
-    return { res, saved: res.body.task?.name }
+    const res = await as(owner).post('/api/chores').send({ name, basePoints: 1 })
+    return { res, saved: res.body.chore?.name }
   },
   'Category name': async (name) => {
     const home = await newUser('tidy')
@@ -36,7 +36,7 @@ const PLACES = {
   },
   'Option name': async (name) => {
     const res = await as(owner)
-      .post(`/api/tasks/${gym.id}/options`)
+      .post(`/api/chores/${gym.id}/options`)
       .send({ label: name, points: 1 })
     return { res, saved: res.body.option?.label }
   },
@@ -98,7 +98,7 @@ test('a new account and a new household follow the same rule', async () => {
   const register = await as(account)
     .post('/api/auth/register')
     .send({ username: '\u3164', email: 'hidden@test.com', password: 'test1234' })
-  const household = await as(account).post('/api/group').send({ name: '\u200D' })
+  const household = await as(account).post('/api/household').send({ name: '\u200D' })
 
   expect(register.status).toBe(400)
   expect(register.body.error).toBe('Username needs a character that people can see.')
@@ -106,23 +106,23 @@ test('a new account and a new household follow the same rule', async () => {
 })
 
 test('a chore from before this rule keeps its name, and the rest of it can change', async () => {
-  const old = await createTask(owner, { name: 'Old', basePoints: 1 })
-  await Task.sequelize.query('UPDATE tasks SET name = ?, description = ? WHERE id = ?', {
+  const old = await createChore(owner, { name: 'Old', basePoints: 1 })
+  await Chore.sequelize.query('UPDATE chores SET name = ?, description = ? WHERE id = ?', {
     replacements: ['\u3164', 'y'.repeat(9000), old.id],
   })
 
-  const res = await as(owner).patch(`/api/tasks/${old.id}`).send({ basePoints: 5 })
+  const res = await as(owner).patch(`/api/chores/${old.id}`).send({ basePoints: 5 })
 
   expect(res.status).toBe(200)
-  expect(res.body.task).toMatchObject({ name: '\u3164', basePoints: 5 })
+  expect(res.body.chore).toMatchObject({ name: '\u3164', basePoints: 5 })
 })
 
 test('two names on a list that look the same are the same', async () => {
   const again = await as(owner)
-    .post(`/api/tasks/${gym.id}/options`)
+    .post(`/api/chores/${gym.id}/options`)
     .send({ label: 'Pu\u200Bsh', points: 1 })
   const newList = await as(owner)
-    .post('/api/tasks')
+    .post('/api/chores')
     .send({
       name: 'Bins',
       hasOptions: true,

@@ -3,8 +3,8 @@ const sequelize = require('../config/database')
 const { nameField, pointsField } = require('./fields')
 const { MAX_OPTION_LABEL } = require('../utils/limits')
 
-const TaskOption = sequelize.define(
-  'TaskOption',
+const ChoreOption = sequelize.define(
+  'ChoreOption',
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     label: nameField('label', 'Option name', MAX_OPTION_LABEL), // like "Push" or "Carbonara"
@@ -23,9 +23,9 @@ const TaskOption = sequelize.define(
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   },
   {
-    tableName: 'task_options',
+    tableName: 'chore_options',
     timestamps: true,
   },
 )
 
-module.exports = TaskOption
+module.exports = ChoreOption

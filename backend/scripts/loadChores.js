@@ -6,9 +6,9 @@
 // the list. They keep their logs and can be brought back.
 const fs = require('node:fs')
 const { Op } = require('sequelize')
-const { sequelize, User, Task } = require('../models')
+const { sequelize, User, Chore } = require('../models')
 const { addChoreList } = require('../services/choreList')
-const { lockGroup } = require('../services/groupLocks')
+const { lockHousehold } = require('../services/householdLocks')
 const { STARTER_CHORES } = require('../data/choreLists')
 
 function readList(source) {
@@ -23,11 +23,11 @@ function readList(source) {
 }
 
 // Returns how many it archived.
-async function archiveOthers(groupId, list, transaction) {
+async function archiveOthers(householdId, list, transaction) {
   const choreNames = list.flatMap((section) => section.chores.map((chore) => chore.name))
-  const [archived] = await Task.update(
+  const [archived] = await Chore.update(
     { isActive: false },
-    { where: { groupId, isActive: true, name: { [Op.notIn]: choreNames } }, transaction },
+    { where: { householdId, isActive: true, name: { [Op.notIn]: choreNames } }, transaction },
   )
   return archived
 }
@@ -40,15 +40,19 @@ async function main() {
   const list = readList(source)
 
   const user = await User.findOne({ where: { email } })
-  if (!user || !user.groupId) {
+  if (!user || !user.householdId) {
     throw new Error(`${email} is not in a household.`)
   }
 
   const { name, archived, added } = await sequelize.transaction(async (transaction) => {
-    const group = await lockGroup(user.groupId, transaction)
-    const archived = flag ? await archiveOthers(group.id, list, transaction) : 0
-    const added = await addChoreList(list, { groupId: group.id, userId: user.id }, transaction)
-    return { name: group.name, archived, added }
+    const household = await lockHousehold(user.householdId, transaction)
+    const archived = flag ? await archiveOthers(household.id, list, transaction) : 0
+    const added = await addChoreList(
+      list,
+      { householdId: household.id, userId: user.id },
+      transaction,
+    )
+    return { name: household.name, archived, added }
   })
   console.log(`${name}: added ${added} chores, archived ${archived}.`)
 }

@@ -57,7 +57,7 @@ function checkPeriod(period, from, to) {
   }
 }
 
-// The logs a period counts, as completedAt >= since and < until. null: no limit on that side.
+// The logs a period counts, as doneAt >= since and < until. null: no limit on that side.
 // day (today), week, month and year run from the start of this one. lastWeek
 // and lastMonth end where this one starts. A range runs from the start of its first day to the
 // start of the day after its last one, so both days count in full.
@@ -89,19 +89,19 @@ function dayStart(moment, timeZone) {
   return DateTime.fromJSDate(moment, { zone: timeZone }).startOf('day').toJSDate()
 }
 
-// The where for completedAt in a period from readPeriod, or {} for all time.
-function completedAtWhere({ since, until }) {
+// The where for doneAt in a period from readPeriod, or {} for all time.
+function doneAtWhere({ since, until }) {
   if (!since && !until) {
     return {}
   }
-  const completedAt = {}
+  const doneAt = {}
   if (since) {
-    completedAt[Op.gte] = since
+    doneAt[Op.gte] = since
   }
   if (until) {
-    completedAt[Op.lt] = until
+    doneAt[Op.lt] = until
   }
-  return { completedAt }
+  return { doneAt }
 }
 
 module.exports = {
@@ -111,5 +111,5 @@ module.exports = {
   checkPeriod,
   readPeriod,
   dayStart,
-  completedAtWhere,
+  doneAtWhere,
 }

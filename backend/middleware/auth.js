@@ -1,4 +1,4 @@
-const { User, Group } = require('../models')
+const { User, Household } = require('../models')
 const { isLoggedOut, readLoginCookie, setLoginCookie } = require('../utils/loginCookie')
 const {
   isAdminRole,
@@ -22,7 +22,7 @@ async function findPerson(req, login) {
   if (!user || !user.isActive || login.ver !== user.tokenVersion) {
     return null
   }
-  return { id: user.id, groupId: user.groupId, role: user.role }
+  return { id: user.id, householdId: user.householdId, role: user.role }
 }
 
 async function verifyToken(req, res, next) {
@@ -49,8 +49,8 @@ async function readLogin(req, res, next) {
   next()
 }
 
-function requireGroup(req, res, next) {
-  if (!req.user.groupId) {
+function requireHousehold(req, res, next) {
+  if (!req.user.householdId) {
     return res.status(403).json({ error: 'Create or join a household first.' })
   }
   next()
@@ -70,9 +70,9 @@ function requireOwner(req, res, next) {
   next()
 }
 
-async function isInTrial({ groupId }) {
-  const group = await Group.findByPk(groupId, { attributes: ['trialEndsAt'] })
-  return Boolean(group?.trialEndsAt)
+async function isInTrial({ householdId }) {
+  const household = await Household.findByPk(householdId, { attributes: ['trialEndsAt'] })
+  return Boolean(household?.trialEndsAt)
 }
 
 // The account of a trial (services/trial.js) has no email and no password, and it ends with its
@@ -94,7 +94,7 @@ async function requireTrial(req, res, next) {
 module.exports = {
   verifyToken,
   readLogin,
-  requireGroup,
+  requireHousehold,
   requireAdmin,
   requireOwner,
   refuseTrial,

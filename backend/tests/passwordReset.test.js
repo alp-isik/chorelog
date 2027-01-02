@@ -231,7 +231,7 @@ describe('the link', () => {
       id: user.id,
       username: 'tester',
       role: 'owner',
-      groupId: user.groupId,
+      householdId: user.householdId,
     })
     expect((await as(loginOf(res)).get('/api/auth/me')).status).toBe(200)
     expect((await as(user).get('/api/auth/me')).status).toBe(401)
@@ -294,7 +294,7 @@ describe('the link', () => {
     const row = await User.scope('withPassword').findByPk(user.id)
     expect(row.resetTokenHash).toMatch(/^[0-9a-f]{64}$/)
     expect((await check(row.resetTokenHash)).status).toBe(410)
-    for (const path of ['/api/auth/me', '/api/group']) {
+    for (const path of ['/api/auth/me', '/api/household']) {
       const text = JSON.stringify((await as(user).get(path)).body)
       expect(text).not.toContain('resetTokenHash')
       expect(text).not.toContain(token)

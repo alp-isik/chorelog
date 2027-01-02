@@ -120,7 +120,7 @@ const HABITS = [
 ]
 
 // The logs of all habits up to now, in the household's time zone:
-// [{ chore, person, dish, floor, completedAt }]. dish: only on Make dinner.
+// [{ chore, person, dish, floor, doneAt }]. dish: only on Make dinner.
 // On the 1st, what comes later today is done now: the app opens on this month, and with no logs in it
 // there would be no race to see.
 function exampleLogs(now, timeZone) {
@@ -132,15 +132,15 @@ function exampleLogs(now, timeZone) {
     for (let turn = 0; turn * every < DAYS; turn += 1) {
       const day = today.minus({ days: DAYS - 1 - turn * every })
       const planned = day.set({ hour, minute, second: 0, millisecond: 0 }).toJSDate()
-      const completedAt = isFirstOfMonth && planned > now ? now : planned
+      const doneAt = isFirstOfMonth && planned > now ? now : planned
       const person = turns[turn % turns.length]
-      if (person !== null && completedAt <= now) {
+      if (person !== null && doneAt <= now) {
         logs.push({
           chore,
           person,
           dish: dishes[turn % dishes.length],
           floor: floors[turn % floors.length],
-          completedAt,
+          doneAt,
         })
       }
     }

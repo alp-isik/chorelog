@@ -4,14 +4,14 @@
 
 const { fn, col, Op } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Task, TaskCompletion, User } = require('../models')
+const { Chore, Log, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { shownPerson } = require('../utils/shownPerson')
 const { countTimes } = require('./countTimes')
 const { countBetween, dayNumber, pastDaysOff, todayIn } = require('./countDaysOff')
-const { findGroup } = require('./findGroup')
+const { findHousehold } = require('./findHousehold')
 const { firstLogTime, householdDay } = require('./householdDays')
-const { completedAtWhere, isDateText, readPeriod } = require('./period')
+const { doneAtWhere, isDateText, readPeriod } = require('./period')
 const { winnersPerMonth } = require('./winners')
 
 // The part of the time that one point of the line stands for.
@@ -59,11 +59,11 @@ function makeBuckets(from, to, step, today) {
 }
 
 // The day of the first log of each person in the household: Map(user id -> day).
-async function firstLogDays(groupId, timeZone) {
-  const rows = await TaskCompletion.findAll({
-    attributes: ['userId', [fn('MIN', col('TaskCompletion.completedAt')), 'first']],
-    include: [{ model: Task, as: 'task', attributes: [], where: { groupId } }],
-    group: ['TaskCompletion.userId'],
+async function firstLogDays(householdId, timeZone) {
+  const rows = await Log.findAll({
+    attributes: ['userId', [fn('MIN', col('Log.doneAt')), 'first']],
+    include: [{ model: Chore, as: 'chore', attributes: [], where: { householdId } }],
+    group: ['Log.userId'],
     raw: true,
   })
   return new Map(rows.map(({ userId, first }) => [userId, dayOf(new Date(first), timeZone)]))
@@ -81,8 +81,8 @@ function joinedOn(user, isMember, firstLogDay, timeZone) {
 }
 
 // The months of the period that are over, the oldest first.
-async function winnersBetween(groupId, from, to) {
-  const { months } = await winnersPerMonth(groupId)
+async function winnersBetween(householdId, from, to) {
+  const { months } = await winnersPerMonth(householdId)
   return months
     .filter(({ month }) => month >= from.slice(0, 7) && month <= to.slice(0, 7))
     .map(({ month, winners }) => ({ month, userIds: winners.map(({ id }) => id) }))
@@ -90,12 +90,12 @@ async function winnersBetween(groupId, from, to) {
 }
 
 // day: any day of the week, month or year to show. Today when it is left out.
-async function chartForGroup(groupId, period = 'week', day = undefined) {
-  const { timeZone, pointsHidden } = await findGroup(groupId)
+async function chartForHousehold(householdId, period = 'week', day = undefined) {
+  const { timeZone, pointsHidden } = await findHousehold(householdId)
   const today = todayIn(timeZone)
   checkChart(period, day, today)
 
-  const firstLogDay = dayOf(await firstLogTime(groupId), timeZone)
+  const firstLogDay = dayOf(await firstLogTime(householdId), timeZone)
   const step = STEPS[period]
   const { from, to } = daysOfPeriod(period, day ?? today, firstLogDay, today)
   const buckets = makeBuckets(from, to, step, today)
@@ -105,23 +105,26 @@ async function chartForGroup(groupId, period = 'week', day = undefined) {
   const part = period === 'all' ? 'month' : 'day'
   const range = readPeriod('range', from, to, timeZone)
   const [rows, firstDays, winners] = await Promise.all([
-    countTimes(groupId, completedAtWhere(range), [
+    countTimes(householdId, doneAtWhere(range), [
       'userId',
-      await householdDay(groupId, timeZone, part),
+      await householdDay(householdId, timeZone, part),
     ]),
-    firstLogDays(groupId, timeZone),
-    pointsHidden || period === 'week' ? [] : winnersBetween(groupId, from, to),
+    firstLogDays(householdId, timeZone),
+    pointsHidden || period === 'week' ? [] : winnersBetween(householdId, from, to),
   ])
 
   const users = await User.findAll({
     where: {
-      [Op.or]: [{ groupId, isActive: true }, { id: [...new Set(rows.map((row) => row.userId))] }],
+      [Op.or]: [
+        { householdId, isActive: true },
+        { id: [...new Set(rows.map((row) => row.userId))] },
+      ],
     },
-    attributes: ['id', 'username', 'color', 'isActive', 'groupId', 'joinedAt'],
+    attributes: ['id', 'username', 'color', 'isActive', 'householdId', 'joinedAt'],
     order: [['id', 'ASC']],
   })
   const daysOffOf = await pastDaysOff(
-    groupId,
+    householdId,
     users.map((user) => user.id),
     timeZone,
   )
@@ -134,7 +137,7 @@ async function chartForGroup(groupId, period = 'week', day = undefined) {
     const daysOff = buckets.map((bucket) =>
       countBetween(daysOffOf.get(user.id), dayNumber(bucket.from), dayNumber(bucket.to)),
     )
-    const person = shownPerson(user, groupId)
+    const person = shownPerson(user, householdId)
     const joined = joinedOn(user, person.isMember, firstDays.get(user.id), timeZone)
     return { ...person, joinedOn: joined, times, daysOff }
   })
@@ -160,4 +163,4 @@ async function chartForGroup(groupId, period = 'week', day = undefined) {
   }
 }
 
-module.exports = { chartForGroup }
+module.exports = { chartForHousehold }

@@ -5,7 +5,7 @@
 // household run one after the other. Without it, the last person could leave while someone joins, and
 // the household would be deleted under the new one.
 
-const { User, Group } = require('../models')
+const { User, Household } = require('../models')
 const AppError = require('../utils/AppError')
 const {
   isAdminRole,
@@ -16,29 +16,29 @@ const {
 } = require('../utils/roles')
 
 // null when the household is gone: the last person just left it.
-async function lockGroup(groupId, transaction) {
-  return Group.findByPk(groupId, { lock: true, transaction })
+async function lockHousehold(householdId, transaction) {
+  return Household.findByPk(householdId, { lock: true, transaction })
 }
 
 // For a move from one household to another: the lowest id first, so two people who swap homes at the
 // same moment never wait for each other. ids can hold null, for no household. Returns the households
 // that are still there.
-async function lockGroups(ids, transaction) {
+async function lockHouseholds(ids, transaction) {
   const inOrder = ids.filter((id) => id !== null).sort((a, b) => a - b)
-  const groups = []
+  const households = []
   for (const id of inOrder) {
-    groups.push(await lockGroup(id, transaction))
+    households.push(await lockHousehold(id, transaction))
   }
-  return groups.filter((group) => group !== null)
+  return households.filter((household) => household !== null)
 }
 
 // The household of the user who sends the request.
-async function lockOwnGroup(currentUser, transaction) {
-  const group = await lockGroup(currentUser.groupId, transaction)
-  if (!group) {
+async function lockOwnHousehold(currentUser, transaction) {
+  const household = await lockHousehold(currentUser.householdId, transaction)
+  if (!household) {
     throw new AppError(403, NOT_ANY_MORE)
   }
-  return group
+  return household
 }
 
 // The user who sends the request, read again: another request may have changed their role or
@@ -46,9 +46,9 @@ async function lockOwnGroup(currentUser, transaction) {
 // A change that does not write this row passes LOCK.SHARE. MySQL locks the person of a new log in
 // the same shared way, for its foreign key, so a log and this change never wait for each other
 // here. A full lock could end in a deadlock with a log by the same person.
-async function lockActor(currentUser, groupId, transaction, lock = transaction.LOCK.UPDATE) {
+async function lockActor(currentUser, householdId, transaction, lock = transaction.LOCK.UPDATE) {
   const actor = await User.findOne({
-    where: { id: currentUser.id, groupId },
+    where: { id: currentUser.id, householdId },
     lock,
     transaction,
   })
@@ -70,27 +70,27 @@ async function lockSelf(currentUser, transaction) {
 
 // The lock on the user is shared, so a change that writes the admin's own row can't start here.
 async function lockAsAdmin(currentUser, transaction) {
-  const group = await lockOwnGroup(currentUser, transaction)
-  const actor = await lockActor(currentUser, group.id, transaction, transaction.LOCK.SHARE)
+  const household = await lockOwnHousehold(currentUser, transaction)
+  const actor = await lockActor(currentUser, household.id, transaction, transaction.LOCK.SHARE)
   if (!isAdminRole(actor.role)) {
     throw new AppError(403, ADMIN_ONLY)
   }
-  return { group, actor }
+  return { household, actor }
 }
 
 // A full lock: a new owner means that the row of the old one changes too (makeOwner in members.js).
 async function lockAsOwner(currentUser, transaction) {
-  const group = await lockOwnGroup(currentUser, transaction)
-  const actor = await lockActor(currentUser, group.id, transaction)
+  const household = await lockOwnHousehold(currentUser, transaction)
+  const actor = await lockActor(currentUser, household.id, transaction)
   if (actor.role !== 'owner') {
     throw new AppError(403, OWNER_ONLY)
   }
-  return { group, actor }
+  return { household, actor }
 }
 
-async function lockMember(targetId, groupId, transaction) {
+async function lockMember(targetId, householdId, transaction) {
   const member = await User.findOne({
-    where: { id: targetId, groupId, isActive: true },
+    where: { id: targetId, householdId, isActive: true },
     lock: true,
     transaction,
   })
@@ -101,9 +101,9 @@ async function lockMember(targetId, groupId, transaction) {
 }
 
 module.exports = {
-  lockGroup,
-  lockGroups,
-  lockOwnGroup,
+  lockHousehold,
+  lockHouseholds,
+  lockOwnHousehold,
   lockActor,
   lockSelf,
   lockAsAdmin,

@@ -1,17 +1,17 @@
 // What an option and a log are worth, and the answers of the API that show it. Who has how many
 // points is in scoreboard.js.
 
-const { CompletionRoom, Room, TaskOption } = require('../models')
+const { ChoreOption, LogRoom, Room } = require('../models')
 const { logPoints } = require('../utils/logPoints')
 const { floorInclude } = require('./rooms')
 
 // The points of an option before the priority: its own, or those of its kind, or of
 // the chore. option: with its parent, when it has one.
-function optionPoints(task, option) {
+function optionPoints(chore, option) {
   if (!option.followsPoints) {
     return option.points
   }
-  return option.parent ? optionPoints(task, option.parent) : task.basePoints
+  return option.parent ? optionPoints(chore, option.parent) : chore.basePoints
 }
 
 // The columns for the points of an option. points: what an admin gave it, or null or
@@ -26,15 +26,15 @@ function pointsColumns(points, followed) {
 
 // The option of a log, for a query that needs its points.
 const optionWithKind = {
-  model: TaskOption,
+  model: ChoreOption,
   as: 'option',
-  include: [{ model: TaskOption, as: 'parent' }],
+  include: [{ model: ChoreOption, as: 'parent' }],
 }
 
 // The rooms of a log. separate: one more query for all logs of a page together, as a join would
 // give each log once for each of its rooms.
 const roomsOfLog = {
-  model: CompletionRoom,
+  model: LogRoom,
   as: 'places',
   separate: true,
   include: [{ model: Room, as: 'room', include: [floorInclude] }],
@@ -54,9 +54,9 @@ function toRoomsResponse(places) {
 }
 
 // An option as the API sends it: points is the number it is worth now.
-function toOptionResponse(task, option) {
+function toOptionResponse(chore, option) {
   const { parent: _parent, ...fields } = option
-  return { ...fields, points: optionPoints(task, option) }
+  return { ...fields, points: optionPoints(chore, option) }
 }
 
 // options: all of a chore, as plain objects. Gives each one the kind it is under.
@@ -65,34 +65,34 @@ function withParents(options) {
   return options.map((option) => ({ ...option, parent: byId.get(option.parentId) }))
 }
 
-// A chore as the API sends it. task: read with its options.
-function toTaskResponse(task) {
-  const json = task.toJSON()
+// A chore as the API sends it. chore: read with its options.
+function toChoreResponse(chore) {
+  const json = chore.toJSON()
   const options = withParents(json.options).map((option) => toOptionResponse(json, option))
   return { ...json, options }
 }
 
 // What a log gives before the priority: for one room, or for the chore when it has no rooms.
 // option: null on a chore without options, and for a log with no pick.
-function basePointsOf(task, option, roomCount) {
-  const basePoints = roomCount > 0 ? (task.roomPoints ?? task.basePoints) : task.basePoints
+function basePointsOf(chore, option, roomCount) {
+  const basePoints = roomCount > 0 ? (chore.roomPoints ?? chore.basePoints) : chore.basePoints
   return option ? optionPoints({ basePoints }, option) : basePoints
 }
 
 // The points of a log, always calculated and never stored.
-function calculatePoints(task, option, quantity, roomCount) {
-  return logPoints(basePointsOf(task, option, roomCount), task.priority, quantity, roomCount)
+function calculatePoints(chore, option, quantity, roomCount) {
+  return logPoints(basePointsOf(chore, option, roomCount), chore.priority, quantity, roomCount)
 }
 
-// A log as the API sends it, with its rooms and points. completion: read with its task,
+// A log as the API sends it, with its rooms and points. log: read with its chore,
 // optionWithKind and roomsOfLog.
-function withPoints(completion) {
-  const { places, ...json } = completion.toJSON()
+function withPoints(log) {
+  const { places, ...json } = log.toJSON()
   json.rooms = toRoomsResponse(places)
-  json.basePoints = basePointsOf(json.task, json.option, places.length)
-  json.pointsEarned = calculatePoints(json.task, json.option, json.quantity, places.length)
+  json.basePoints = basePointsOf(json.chore, json.option, places.length)
+  json.pointsEarned = calculatePoints(json.chore, json.option, json.quantity, places.length)
   if (json.option) {
-    json.option = toOptionResponse(json.task, json.option)
+    json.option = toOptionResponse(json.chore, json.option)
   }
   return json
 }
@@ -105,7 +105,7 @@ module.exports = {
   toRoomsResponse,
   toOptionResponse,
   withParents,
-  toTaskResponse,
+  toChoreResponse,
   calculatePoints,
   withPoints,
 }

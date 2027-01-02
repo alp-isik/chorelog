@@ -4,16 +4,22 @@ const { sequelize, User } = require('../models')
 const AppError = require('../utils/AppError')
 const { newInviteCode } = require('../utils/inviteCode')
 const { parseId } = require('../utils/wholeNumber')
-const { lockOwnGroup, lockActor, lockAsAdmin, lockAsOwner, lockMember } = require('./groupLocks')
+const {
+  lockOwnHousehold,
+  lockActor,
+  lockAsAdmin,
+  lockAsOwner,
+  lockMember,
+} = require('./householdLocks')
 
-function takeOutOfGroup(user, transaction) {
-  user.groupId = null
+function takeOutOfHousehold(user, transaction) {
+  user.householdId = null
   user.role = null
   user.joinedAt = null
   return user.save({ transaction })
 }
 
-async function leaveGroup(currentUser, { deletesHousehold }) {
+async function leaveHousehold(currentUser, { deletesHousehold }) {
   return sequelize.transaction((transaction) =>
     leaveInTransaction(currentUser, deletesHousehold, transaction),
   )
@@ -24,11 +30,11 @@ async function leaveGroup(currentUser, { deletesHousehold }) {
 // deletesHousehold: true says that the person knows it. A member who reads "Your logs stay" can be
 // the last one a second later, when the owner hands the household over and leaves.
 async function leaveInTransaction(currentUser, deletesHousehold, transaction) {
-  const group = await lockOwnGroup(currentUser, transaction)
-  const user = await lockActor(currentUser, group.id, transaction)
+  const household = await lockOwnHousehold(currentUser, transaction)
+  const user = await lockActor(currentUser, household.id, transaction)
 
   const memberCount = await User.count({
-    where: { groupId: group.id, isActive: true },
+    where: { householdId: household.id, isActive: true },
     transaction,
   })
 
@@ -38,13 +44,16 @@ async function leaveInTransaction(currentUser, deletesHousehold, transaction) {
 
   if (memberCount === 1) {
     if (deletesHousehold !== true) {
-      throw new AppError(409, `You are the last one in ${group.name} now. Nothing is deleted yet.`)
+      throw new AppError(
+        409,
+        `You are the last one in ${household.name} now. Nothing is deleted yet.`,
+      )
     }
     // The database takes the rest along: categories, chores, lists, logs and notes (models/index.js).
-    await group.destroy({ transaction })
+    await household.destroy({ transaction })
   }
 
-  return takeOutOfGroup(user, transaction)
+  return takeOutOfHousehold(user, transaction)
 }
 
 // The invite code changes with it: the old link is still in the person's chat, so they could come
@@ -56,9 +65,9 @@ async function removeMember(currentUser, targetUserId) {
   }
 
   return sequelize.transaction(async (transaction) => {
-    const { group, actor } = await lockAsAdmin(currentUser, transaction)
+    const { household, actor } = await lockAsAdmin(currentUser, transaction)
 
-    const member = await lockMember(targetId, group.id, transaction)
+    const member = await lockMember(targetId, household.id, transaction)
     if (member.role === 'owner') {
       throw new AppError(403, "The owner can't be removed.")
     }
@@ -66,11 +75,11 @@ async function removeMember(currentUser, targetUserId) {
       throw new AppError(403, 'Only the owner can remove an admin.')
     }
 
-    await takeOutOfGroup(member, transaction)
+    await takeOutOfHousehold(member, transaction)
     // A trial never has a code (trial.js).
-    if (group.trialEndsAt === null) {
-      group.inviteCode = newInviteCode()
-      await group.save({ transaction })
+    if (household.trialEndsAt === null) {
+      household.inviteCode = newInviteCode()
+      await household.save({ transaction })
     }
     return member
   })
@@ -89,9 +98,9 @@ async function setRole(currentUser, targetUserId, role) {
   }
 
   return sequelize.transaction(async (transaction) => {
-    const { group } = await lockAsOwner(currentUser, transaction)
+    const { household } = await lockAsOwner(currentUser, transaction)
 
-    const member = await lockMember(targetId, group.id, transaction)
+    const member = await lockMember(targetId, household.id, transaction)
     member.role = role
     await member.save({ transaction })
     return member
@@ -106,9 +115,9 @@ async function makeOwner(currentUser, targetUserId) {
   }
 
   return sequelize.transaction(async (transaction) => {
-    const { group, actor } = await lockAsOwner(currentUser, transaction)
+    const { household, actor } = await lockAsOwner(currentUser, transaction)
 
-    const member = await lockMember(targetId, group.id, transaction)
+    const member = await lockMember(targetId, household.id, transaction)
     actor.role = 'admin'
     member.role = 'owner'
     await actor.save({ transaction })
@@ -117,4 +126,4 @@ async function makeOwner(currentUser, targetUserId) {
   })
 }
 
-module.exports = { leaveGroup, leaveInTransaction, removeMember, setRole, makeOwner }
+module.exports = { leaveHousehold, leaveInTransaction, removeMember, setRole, makeOwner }

@@ -6,7 +6,7 @@
 const { User } = require('../models')
 const { countTimes } = require('./countTimes')
 const { countBetween, dayNumber, dayText, pastDaysOff, todayIn } = require('./countDaysOff')
-const { findGroup } = require('./findGroup')
+const { findHousehold } = require('./findHousehold')
 const { householdDay } = require('./householdDays')
 
 const LAST_DAYS = 7
@@ -56,23 +56,23 @@ function lastDays(today, days, daysOff) {
 }
 
 // Only the logs in this household count, so a new household is a fresh start.
-async function streaksPerMember(groupId) {
-  const [group, members] = await Promise.all([
-    findGroup(groupId),
+async function streaksPerMember(householdId) {
+  const [household, members] = await Promise.all([
+    findHousehold(householdId),
     User.findAll({
-      where: { groupId, isActive: true },
+      where: { householdId, isActive: true },
       attributes: ['id'],
       order: [['id', 'ASC']],
     }),
   ])
-  const { timeZone } = group
+  const { timeZone } = household
   const memberIds = members.map((member) => member.id)
   const [rows, daysOffOf] = await Promise.all([
-    countTimes(groupId, { userId: memberIds }, [
+    countTimes(householdId, { userId: memberIds }, [
       'userId',
-      await householdDay(groupId, timeZone, 'day'),
+      await householdDay(householdId, timeZone, 'day'),
     ]),
-    pastDaysOff(groupId, memberIds, timeZone),
+    pastDaysOff(householdId, memberIds, timeZone),
   ])
   const today = dayNumber(todayIn(timeZone))
 

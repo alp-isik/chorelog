@@ -1,7 +1,7 @@
 const { once } = require('node:events')
 const { format } = require('node:util')
 const { ConnectionRefusedError, DatabaseError, Sequelize } = require('sequelize')
-const { app, request, newAccount, newUser, as, createTask, complete } = require('./helpers')
+const { app, request, newAccount, newUser, as, createChore, logChore } = require('./helpers')
 const { sequelize } = require('../models')
 
 // Keeps what goes to the server log. Gives a function that reads it.
@@ -17,7 +17,7 @@ describe('errors that come before a route', () => {
 
     const unknown = await request(app).get('/api/nope')
     const wrongMethod = await request(app)
-      .put('/api/tasks/1')
+      .put('/api/chores/1')
       .set('Cookie', `chorelog_login=${user.token}`)
 
     for (const res of [unknown, wrongMethod]) {
@@ -38,7 +38,7 @@ describe('errors that come before a route', () => {
   test("a URL that can't be decoded answers 400", async () => {
     const user = await newUser()
 
-    const res = await as(user).get('/api/tasks/%/completions')
+    const res = await as(user).get('/api/chores/%/logs')
 
     expect(res.status).toBe(400)
   })
@@ -48,10 +48,10 @@ describe('errors that come before a route', () => {
 
     const results = await Promise.all([
       as(user).patch('/api/categories/1abc').send({ name: 'x' }),
-      as(user).delete('/api/completions/1abc'),
-      as(user).patch('/api/group/members/1abc/role').send({ role: 'admin' }),
-      as(user).get('/api/tasks/1abc/completions'),
-      as(user).patch('/api/tasks/1/options/1abc').send({ label: 'x' }),
+      as(user).delete('/api/logs/1abc'),
+      as(user).patch('/api/household/members/1abc/role').send({ role: 'admin' }),
+      as(user).get('/api/chores/1abc/logs'),
+      as(user).patch('/api/chores/1/options/1abc').send({ label: 'x' }),
     ])
 
     for (const res of results) {
@@ -77,7 +77,7 @@ describe('when the database is down', () => {
     const user = await newUser()
     takeDatabaseDown()
 
-    const res = await as(user).get('/api/tasks')
+    const res = await as(user).get('/api/chores')
 
     expect(res.status).toBe(503)
     expect(res.body.error).toBe('The database is not available. Try again later.')
@@ -103,7 +103,7 @@ describe('when the database is down', () => {
       lost.code = code
       jest.spyOn(sequelize, 'query').mockRejectedValue(new DatabaseError(lost))
 
-      const res = await as(user).get('/api/tasks')
+      const res = await as(user).get('/api/chores')
 
       expect(res.status).toBe(503)
       jest.restoreAllMocks()
@@ -122,7 +122,7 @@ describe('when the database is down', () => {
     expect(error.message).toContain('closed state')
     jest.spyOn(sequelize, 'query').mockRejectedValue(error)
 
-    const res = await as(user).get('/api/tasks')
+    const res = await as(user).get('/api/chores')
 
     expect(res.status).toBe(503)
   })
@@ -140,7 +140,7 @@ describe('when the database is down', () => {
     const log = readLog()
     jest.spyOn(sequelize, 'query').mockRejectedValue(error)
 
-    const res = await as(user).get('/api/tasks')
+    const res = await as(user).get('/api/chores')
 
     expect(res.status).toBe(503)
     expect(log()).toContain('ECONNREFUSED')
@@ -149,7 +149,7 @@ describe('when the database is down', () => {
   test('a bad token still answers 401', async () => {
     takeDatabaseDown()
 
-    const res = await as({ token: 'not-a-real-token' }).get('/api/tasks')
+    const res = await as({ token: 'not-a-real-token' }).get('/api/chores')
 
     expect(res.status).toBe(401)
   })
@@ -194,12 +194,12 @@ describe('validation messages', () => {
     const email = await request(app)
       .post('/api/auth/register')
       .send({ username: 'alp', email: 'not-an-email', password: 'test1234' })
-    const points = await as(owner).post('/api/tasks').send({ name: 'Points', basePoints: 'abc' })
+    const points = await as(owner).post('/api/chores').send({ name: 'Points', basePoints: 'abc' })
     const priority = await as(owner)
-      .post('/api/tasks')
+      .post('/api/chores')
       .send({ name: 'Priority', basePoints: 1, priority: 'urgent' })
     const timeZone = await as(account)
-      .post('/api/group')
+      .post('/api/household')
       .send({ name: 'Home', timeZone: 'Mars/Base' })
 
     expect(email.body.error).toBe('That is not a valid email.')
@@ -225,12 +225,12 @@ describe('validation messages', () => {
 
     const answers = [
       await send('patch', '/api/auth/me', { username: wrong }),
-      await send('patch', '/api/group', { name: wrong }),
+      await send('patch', '/api/household', { name: wrong }),
       await send('post', '/api/categories', { name: wrong }),
-      await send('post', '/api/tasks', { name: wrong, basePoints: 1 }),
-      await send('post', '/api/tasks', { name: 'Dishes', basePoints: wrong }),
-      await send('post', '/api/tasks', { name: 'Dishes', basePoints: 1, priority: wrong }),
-      await send('post', '/api/tasks', { name: 'Dishes', basePoints: 1, description: ['a'] }),
+      await send('post', '/api/chores', { name: wrong, basePoints: 1 }),
+      await send('post', '/api/chores', { name: 'Dishes', basePoints: wrong }),
+      await send('post', '/api/chores', { name: 'Dishes', basePoints: 1, priority: wrong }),
+      await send('post', '/api/chores', { name: 'Dishes', basePoints: 1, description: ['a'] }),
     ]
 
     expect(answers.map((res) => [res.status, res.body.error])).toEqual([
@@ -244,27 +244,27 @@ describe('validation messages', () => {
     ])
   })
 
-  // A chore's name and points: tests/tasks.test.js.
+  // A chore's name and points: tests/chores.test.js.
   test("use the app's words when a chore is logged", async () => {
     const owner = await newUser()
-    const noteChore = await createTask(owner, {
+    const noteChore = await createChore(owner, {
       name: 'Fix',
       basePoints: 1,
-      requiresComment: true,
+      requiresNote: true,
     })
-    const optionChore = await createTask(owner, {
+    const optionChore = await createChore(owner, {
       name: 'Gym',
       hasOptions: true,
       options: [{ label: 'Push', points: 5 }],
     })
-    const logWithNote = (body) => complete(owner, noteChore, { comment: 'Tap', ...body })
+    const logWithNote = (body) => logChore(owner, noteChore, { note: 'Tap', ...body })
 
-    const noNote = await complete(owner, noteChore, {})
-    const notTextNote = await complete(owner, noteChore, { comment: 5 })
-    const noOption = await complete(owner, optionChore, {})
+    const noNote = await logChore(owner, noteChore, {})
+    const notTextNote = await logChore(owner, noteChore, { note: 5 })
+    const noOption = await logChore(owner, optionChore, {})
     const zeroAmount = await logWithNote({ quantity: 0 })
-    const future = await logWithNote({ completedAt: '2099-01-01T00:00:00Z' })
-    const notATime = await logWithNote({ completedAt: 'banana' })
+    const future = await logWithNote({ doneAt: '2099-01-01T00:00:00Z' })
+    const notATime = await logWithNote({ doneAt: 'banana' })
 
     expect(noNote.body.error).toBe('This chore needs a note.')
     expect(notTextNote.body.error).toBe('The note must be text.')

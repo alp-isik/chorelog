@@ -2,13 +2,13 @@ const { DataTypes } = require('sequelize')
 const sequelize = require('../config/database')
 
 // A room that a log counts for, as the home was at that moment.
-const CompletionRoom = sequelize.define(
-  'CompletionRoom',
+const LogRoom = sequelize.define(
+  'LogRoom',
   {
-    completionId: { type: DataTypes.INTEGER, primaryKey: true },
+    logId: { type: DataTypes.INTEGER, primaryKey: true },
     roomId: { type: DataTypes.INTEGER, primaryKey: true },
   },
-  { tableName: 'completion_rooms', timestamps: false },
+  { tableName: 'log_rooms', timestamps: false },
 )
 
-module.exports = CompletionRoom
+module.exports = LogRoom

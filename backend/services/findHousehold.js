@@ -1,16 +1,16 @@
 // The household of the user who sends the request, to read from it. It can be gone since
 // verifyToken: the last person left it in another tab, or a trial ended.
 
-const { Group } = require('../models')
+const { Household } = require('../models')
 const AppError = require('../utils/AppError')
 const { NOT_ANY_MORE } = require('../utils/roles')
 
-async function findGroup(groupId, options) {
-  const group = await Group.findByPk(groupId, options)
-  if (!group) {
+async function findHousehold(householdId, options) {
+  const household = await Household.findByPk(householdId, options)
+  if (!household) {
     throw new AppError(403, NOT_ANY_MORE)
   }
-  return group
+  return household
 }
 
-module.exports = { findGroup }
+module.exports = { findHousehold }

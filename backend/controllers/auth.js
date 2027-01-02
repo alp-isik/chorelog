@@ -4,7 +4,12 @@ const trialService = require('../services/trial')
 const { setLoginCookie, clearLoginCookie } = require('../utils/loginCookie')
 
 function userSummary(user) {
-  return { id: user.id, username: user.username, role: user.role, groupId: user.groupId ?? null }
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+    householdId: user.householdId ?? null,
+  }
 }
 
 // POST /api/auth/register

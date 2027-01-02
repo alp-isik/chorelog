@@ -4,7 +4,7 @@
 
 const { STARTER_CHORES } = require('../data/choreLists')
 const { isOwnName, kindOfName } = require('../data/roomKinds')
-const { Category, Task } = require('../models')
+const { Category, Chore } = require('../models')
 const { isSameLabel } = require('../utils/optionLabels')
 const { roomsOfChore } = require('./rooms')
 
@@ -22,21 +22,21 @@ function keepsPoints({ roomPoints, basePoints }) {
 // - A common chore that nobody renamed. Not one with a list, as its names can be the floors already.
 //   One for a kind of room stays in a category that people made, such as "Clothes".
 // - Every chore of a category that is named after a kind of room, when it keeps its points.
-function placeOfOldChore(task) {
-  if (task.roomScope !== 'none') {
+function placeOfOldChore(chore) {
+  if (chore.roomScope !== 'none') {
     return null
   }
-  const kind = task.category && kindOfName(task.category.name)
-  const common = task.hasOptions
+  const kind = chore.category && kindOfName(chore.category.name)
+  const common = chore.hasOptions
     ? undefined
-    : CHORES_WITH_ROOMS.find((chore) => chore.name === task.name)
+    : CHORES_WITH_ROOMS.find(({ name }) => name === chore.name)
   const isInUsualCategory =
-    !task.category || Boolean(kind) || isSameLabel(task.category.name, common?.category)
+    !chore.category || Boolean(kind) || isSameLabel(chore.category.name, common?.category)
   if (common && (common.roomScope === 'home' || isInUsualCategory)) {
     const { roomScope, roomKind = null, roomPoints = null } = common
     return { roomScope, roomKind, roomPoints }
   }
-  return kind && keepsPoints(task) ? { roomScope: 'kind', roomKind: kind } : null
+  return kind && keepsPoints(chore) ? { roomScope: 'kind', roomKind: kind } : null
 }
 
 // The rooms with a name of their own that no other room of the home has.
@@ -57,40 +57,40 @@ function findNewOwnRooms(rooms, roomsBefore) {
 
 // The new room that has the name of the category where this chore stands, or null. Else the name
 // would be there twice. rooms: all of the home.
-function placeInNewRoom(task, newRooms, rooms) {
-  const room = newRooms.find(({ name }) => isSameLabel(name, task.category?.name))
-  const standsInCategory = roomsOfChore(task, rooms).length === 0
-  return room && standsInCategory && keepsPoints(task)
+function placeInNewRoom(chore, newRooms, rooms) {
+  const room = newRooms.find(({ name }) => isSameLabel(name, chore.category?.name))
+  const standsInCategory = roomsOfChore(chore, rooms).length === 0
+  return room && standsInCategory && keepsPoints(chore)
     ? { roomScope: 'room', roomKind: null, roomId: room.id }
     : null
 }
 
 // Also the archived ones: one that is brought back must not stand in its old category.
-// newPlaceOf(task): its new place, or null to leave it.
-async function moveChores(groupId, newPlaceOf, transaction) {
-  const tasks = await Task.findAll({
-    where: { groupId },
+// newPlaceOf(chore): its new place, or null to leave it.
+async function moveChores(householdId, newPlaceOf, transaction) {
+  const chores = await Chore.findAll({
+    where: { householdId },
     include: [{ model: Category, as: 'category' }],
     transaction,
   })
-  for (const task of tasks) {
-    const place = newPlaceOf(task)
+  for (const chore of chores) {
+    const place = newPlaceOf(chore)
     if (place) {
       // silent: the list of archived chores is in the order of updatedAt.
-      await task.update(place, { transaction, silent: true })
+      await chore.update(place, { transaction, silent: true })
     }
   }
 }
 
 // rooms: the ones after the save. roomsBefore: the ones that the home had before it. isFirstSave: the
 // home never had a room before.
-async function placeChores(groupId, { rooms, roomsBefore, isFirstSave }, transaction) {
+async function placeChores(householdId, { rooms, roomsBefore, isFirstSave }, transaction) {
   if (isFirstSave && rooms.length > 0) {
-    await moveChores(groupId, placeOfOldChore, transaction)
+    await moveChores(householdId, placeOfOldChore, transaction)
   }
   const newRooms = findNewOwnRooms(rooms, roomsBefore)
   if (newRooms.length > 0) {
-    await moveChores(groupId, (task) => placeInNewRoom(task, newRooms, rooms), transaction)
+    await moveChores(householdId, (chore) => placeInNewRoom(chore, newRooms, rooms), transaction)
   }
 }
 

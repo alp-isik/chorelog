@@ -4,7 +4,7 @@
 
 const { Op } = require('sequelize')
 const { DateTime } = require('luxon')
-const { Category, Task, User } = require('../models')
+const { Category, Chore, User } = require('../models')
 const { shownPerson } = require('../utils/shownPerson')
 const { countTimes } = require('./countTimes')
 const { householdDay } = require('./householdDays')
@@ -30,9 +30,9 @@ function byTimesThenName(nameOf) {
 }
 
 // The chores that the rows are of, as timesPerChore needs them.
-async function findChoresOf(groupId, rows) {
-  return Task.findAll({
-    where: { id: rows.map((row) => row.taskId), groupId },
+async function findChoresOf(householdId, rows) {
+  return Chore.findAll({
+    where: { id: rows.map((row) => row.choreId), householdId },
     attributes: ['id', 'name', ...PLACE_FIELDS],
     include: [{ model: Category, as: 'category', attributes: ['name'] }],
   })
@@ -43,7 +43,7 @@ async function findChoresOf(groupId, rows) {
 function timesPerChore(chores, rows, sharing) {
   return chores
     .map((chore) => {
-      const rowsOfChore = rows.filter((row) => row.taskId === chore.id)
+      const rowsOfChore = rows.filter((row) => row.choreId === chore.id)
       return {
         id: chore.id,
         name: chore.name,
@@ -57,15 +57,15 @@ function timesPerChore(chores, rows, sharing) {
 
 // Everyone in the household, then those who logged it and are not in it any more. where: the logs of
 // all time. rows: the ones of the period.
-async function peopleWithTimes(groupId, where, rows) {
-  const lastLoggedAt = await lastTimePer(groupId, where, 'userId')
+async function peopleWithTimes(householdId, where, rows) {
+  const lastLoggedAt = await lastTimePer(householdId, where, 'userId')
   const users = await User.findAll({
-    where: { [Op.or]: [{ groupId, isActive: true }, { id: [...lastLoggedAt.keys()] }] },
-    attributes: ['id', 'username', 'color', 'isActive', 'groupId'],
+    where: { [Op.or]: [{ householdId, isActive: true }, { id: [...lastLoggedAt.keys()] }] },
+    attributes: ['id', 'username', 'color', 'isActive', 'householdId'],
     order: [['id', 'ASC']],
   })
   const people = users.map((user) => ({
-    ...shownPerson(user, groupId),
+    ...shownPerson(user, householdId),
     lastLoggedAt: lastLoggedAt.get(user.id) ?? null,
     times: sumTimes(rows, (row) => row.userId === user.id),
   }))
@@ -77,13 +77,13 @@ async function peopleWithTimes(groupId, where, rows) {
 
 // The last 10 days of the logs that match, such as those of one chore, today last, with how often
 // each person did it: [{ day: '2026-12-18', people: [{ id, times }] }].
-async function lastDays(groupId, logs, timeZone) {
+async function lastDays(householdId, logs, timeZone) {
   const now = DateTime.now().setZone(timeZone)
   const firstDay = now.minus({ days: DAY_COUNT - 1 }).startOf('day')
-  const where = { ...logs, completedAt: { [Op.gte]: firstDay.toJSDate() } }
-  const rows = await countTimes(groupId, where, [
+  const where = { ...logs, doneAt: { [Op.gte]: firstDay.toJSDate() } }
+  const rows = await countTimes(householdId, where, [
     'userId',
-    await householdDay(groupId, timeZone, 'day'),
+    await householdDay(householdId, timeZone, 'day'),
   ])
 
   const days = []

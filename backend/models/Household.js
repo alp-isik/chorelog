@@ -11,8 +11,8 @@ function isTimeZoneName(value) {
 }
 
 // A household. People join it with its invite code.
-const Group = sequelize.define(
-  'Group',
+const Household = sequelize.define(
+  'Household',
   {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: nameField('name', 'Household name', MAX_NAME),
@@ -46,10 +46,10 @@ const Group = sequelize.define(
     },
   },
   {
-    tableName: 'groups',
+    tableName: 'households',
     timestamps: true,
-    indexes: [{ name: 'groups_invite_code', unique: true, fields: ['inviteCode'] }],
+    indexes: [{ name: 'households_invite_code', unique: true, fields: ['inviteCode'] }],
   },
 )
 
-module.exports = Group
+module.exports = Household

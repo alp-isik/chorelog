@@ -5,8 +5,8 @@ const {
   newUser,
   newMemberOf,
   as,
-  createTask,
-  completeLongAgo,
+  createChore,
+  logLongAgo,
   fakeClock,
 } = require('./helpers')
 const { DateTime } = require('luxon')
@@ -27,18 +27,18 @@ async function listOf(user) {
 }
 
 async function streakOf(user) {
-  const res = await as(user).get('/api/group/streaks')
+  const res = await as(user).get('/api/household/streaks')
   return res.body.members.find((member) => member.id === user.id)
 }
 
 async function pointsOf(user, query) {
-  const res = await as(user).get(`/api/group/points?${query}`)
+  const res = await as(user).get(`/api/household/points?${query}`)
   return res.body.members.find((member) => member.id === user.id)
 }
 
-async function logOn(user, task, days) {
+async function logOn(user, chore, days) {
   for (const day of days) {
-    await completeLongAgo(user, task, { completedAt: `${day}T11:00:00Z` })
+    await logLongAgo(user, chore, { doneAt: `${day}T11:00:00Z` })
   }
 }
 
@@ -172,7 +172,7 @@ describe('marking days off', () => {
     await DayOff.bulkCreate(
       Array.from({ length: 199 }, (_, index) => {
         const day = new Date(first + index * 2 * DAY_MS).toISOString().slice(0, 10)
-        return { userId: member.id, groupId: owner.groupId, firstDay: day, lastDay: day }
+        return { userId: member.id, householdId: owner.householdId, firstDay: day, lastDay: day }
       }),
     )
 
@@ -196,7 +196,7 @@ describe('marking days off', () => {
 describe('what days off do', () => {
   test('the streak waits in them: they neither break it nor add to it', async () => {
     const user = await newUser()
-    const dishes = await createTask(user, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(user, { name: 'Dishes', basePoints: 2 })
     // 24, 25 and 26 December, off on the 27th and 28th, and again on the 29th: 4 days.
     await logOn(user, dishes, ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-29'])
     expect(await streakOf(user)).toMatchObject({ streak: 1, longest: 3 })
@@ -218,7 +218,7 @@ describe('what days off do', () => {
 
   test('a streak goes on while a person is still off, and a log on a day off counts', async () => {
     const user = await newUser()
-    const dishes = await createTask(user, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(user, { name: 'Dishes', basePoints: 2 })
     await logOn(user, dishes, ['2026-12-25', '2026-12-26', '2026-12-28'])
     await markOff(user, '2026-12-27', '2027-01-03')
 
@@ -250,10 +250,10 @@ describe('what days off do', () => {
 
   test('27 years off, saved before there was a limit, count in full and hold nothing up', async () => {
     const user = await newUser()
-    const dishes = await createTask(user, { name: 'Dishes', basePoints: 2 })
+    const dishes = await createChore(user, { name: 'Dishes', basePoints: 2 })
     await logOn(user, dishes, ['2026-12-10', '2026-12-29'])
     const days = { firstDay: '2000-01-01', lastDay: '2026-12-30' }
-    const entry = await DayOff.create({ userId: user.id, groupId: user.groupId, ...days })
+    const entry = await DayOff.create({ userId: user.id, householdId: user.householdId, ...days })
     const dates = jest.spyOn(DateTime, 'fromISO')
 
     expect(await listOf(user)).toEqual([
@@ -276,11 +276,11 @@ describe('days off of somebody who goes', () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
     await markOff(member, '2026-12-27')
-    await as(member).post('/api/group/leave').send({})
+    await as(member).post('/api/household/leave').send({})
 
     expect(await listOf(owner)).toEqual([])
     const nextOwner = await newUser()
-    await as(member).post('/api/group/join').send({ inviteCode: nextOwner.inviteCode })
+    await as(member).post('/api/household/join').send({ inviteCode: nextOwner.inviteCode })
     expect(await listOf(nextOwner)).toEqual([])
     expect(await DayOff.count({ where: { userId: member.id } })).toBe(1)
   })
@@ -289,7 +289,7 @@ describe('days off of somebody who goes', () => {
     const owner = await newUser()
     const member = await newMemberOf(owner)
     await markOff(member, '2026-12-27')
-    await as(member).post('/api/group/leave').send({})
+    await as(member).post('/api/household/leave').send({})
     const res = await as(member).delete('/api/auth/me').send({ currentPassword: member.password })
 
     expect(res.status).toBe(204)
@@ -299,7 +299,7 @@ describe('days off of somebody who goes', () => {
   test('the delete of a household takes them along', async () => {
     const user = await newUser()
     await markOff(user, '2026-12-27')
-    await as(user).post('/api/group/leave').send({ deletesHousehold: true })
+    await as(user).post('/api/household/leave').send({ deletesHousehold: true })
 
     expect(await DayOff.count({ where: { userId: user.id } })).toBe(0)
   })
