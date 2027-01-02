@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { markLogin } from '../auth/loginMark'
 import { alpInFlat, emptyChart, findMessage, mockApi, renderApp } from '../test/helpers'
-import { dayKey } from '../time/time'
+import { dayKey, daysBefore, noonIn, today } from '../time/time'
 import { forgetNotLogged } from './sendLog'
 
 const ZONE = 'Europe/Oslo'
@@ -645,6 +645,23 @@ it('moves the page only to the row that was tapped, and not when the page opens'
   openAgain('/')
   await waitFor(() => expect(screen.getAllByText(WORDS)).toHaveLength(2))
   expect(scrolledTo).toHaveLength(1)
+})
+
+it('keeps its day and its note when it waits since the fields had other names', async () => {
+  const requestId = 'a-log-from-before'
+  const completedAt = noonIn(daysBefore(today(ZONE), 2), ZONE).toISOString()
+  const body = { quantity: 2, comment: 'Twice', completedAt }
+  const old = { requestId, body, tappedAt: Date.now() - SECOND, sentAt: null, reason: '' }
+  localStorage.setItem(ON_PHONE, JSON.stringify({ 1: { 10: old } }))
+  renderApp('/')
+  await words()
+  await tryAgain(userEvent.setup())
+
+  await noWords()
+  expect(server.logs).toMatchObject([
+    { requestId, quantity: 2, note: 'Twice', doneAt: completedAt },
+  ])
+  expect(server.lastTry).toEqual({ quantity: 2, note: 'Twice', doneAt: completedAt, requestId })
 })
 
 // What the phone holds for one chore, when something else wrote there. good: a real one.

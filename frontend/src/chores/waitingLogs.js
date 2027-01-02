@@ -48,10 +48,24 @@ function isLog(log) {
   )
 }
 
+// A log that waits since before January 2027 has the old names of these two fields. This step can go
+// when no phone holds such a log any more.
+const NEW_NAMES = { completedAt: 'doneAt', comment: 'note' }
+
+function withNewNames(log) {
+  const fields = Object.entries(log?.body ?? {})
+  if (!fields.some(([name]) => Object.hasOwn(NEW_NAMES, name))) {
+    return log
+  }
+  const body = Object.fromEntries(fields.map(([name, value]) => [NEW_NAMES[name] ?? name, value]))
+  return { ...log, body }
+}
+
 export function waitingOf(userId) {
   if (!waiting.has(userId)) {
     const onPhone = Object.entries(readFromPhone(ON_PHONE, userId) ?? {})
-    waiting.set(userId, Object.fromEntries(onPhone.filter(([, log]) => isLog(log))))
+    const logs = onPhone.map(([choreId, log]) => [choreId, withNewNames(log)])
+    waiting.set(userId, Object.fromEntries(logs.filter(([, log]) => isLog(log))))
   }
   return waiting.get(userId)
 }
