@@ -3,7 +3,7 @@
 // other pages have usePeriod (period/period.js), which has no older week or month to step to.
 
 import { useLocation, useSearchParams } from 'react-router'
-import { PERIODS } from '../period/period'
+import { isDayInYears, PERIODS } from '../period/period'
 import { dateInWords, dayBefore, daysBefore, noonOf, yearIfOther } from '../time/time'
 
 const KINDS = ['all', 'year', 'month', 'week']
@@ -16,12 +16,6 @@ const JUST_ENDED = { lastMonth: 'month', lastWeek: 'week' }
 export const CHART_CHOICES = Object.entries(PERIODS).filter(
   ([value]) => KINDS.includes(value) || Object.hasOwn(JUST_ENDED, value),
 )
-
-const DAY = /^2\d{3}-\d{2}-\d{2}$/
-
-function isRealDay(day) {
-  return DAY.test(day) && !isNaN(noonOf(day)) && noonOf(day).toISOString().startsWith(day)
-}
 
 // { from, to }: the first and the last day. All time has no limits: null.
 export function daysOf(kind, day) {
@@ -59,7 +53,7 @@ function askedIn(params, todayKey) {
   if (!KINDS.includes(chart)) {
     return { chart: null, day: null }
   }
-  return { chart, day: isRealDay(day) && day <= todayKey ? day : null }
+  return { chart, day: isDayInYears(day) && day <= todayKey ? day : null }
 }
 
 // The last day of the week or month before this one, as the arrow back gives it.

@@ -40,7 +40,8 @@ export const EARLIEST_DAY = '2000-01-01'
 export const LATEST_DAY = '2999-12-31'
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-function isDayInYears(day) {
+// day: what was typed or stands in the address, also null.
+export function isDayInYears(day) {
   if (!DAY_PATTERN.test(day)) {
     return false
   }
