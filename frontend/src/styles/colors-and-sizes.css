@@ -1,0 +1,119 @@
+/* The colors by day and at night, the fonts, the room between things, and where the screen ends. */
+
+/* Light: a family whiteboard on the fridge, marker ink on a stone gray board,
+   with darker gray bands and light gray notes. No pure white: it is too
+   bright on a large screen.
+   Dark: the same fridge at night: cream on slate, bands and notes too.
+   Every text and border pair passes WCAG AA contrast in both modes. */
+@theme {
+  --color-board: #e1e4e7;
+  --color-paper: #f8f9f9;
+  --color-ink: #1b2430;
+  --color-muted: #4f5764;
+  --color-marker: #1f4fc6;
+  --color-on-marker: #ffffff;
+  --color-tick: #156645;
+  --color-sticky: #ffe066;
+  --color-on-sticky: #1b2430;
+  --color-danger: #ad2016;
+  /* A place to pick on Chores that is not picked. */
+  --color-pill: #d2d7dd;
+  /* The band behind the title of a card. */
+  --color-card-head: #cdd4dc;
+
+  /* The colors of the people (src/people/markOf.js). None is close to danger, or
+     to muted, the grey of someone who left. */
+  --color-person-blue: #1f4fc6;
+  --color-person-green: #156645;
+  --color-person-yellow: #ffe066;
+  --color-person-orange: #f3802c;
+  --color-person-pink: #fb9fc0;
+  --color-person-purple: #7a3594;
+  --color-person-teal: #239fae;
+  --color-person-brown: #69371a;
+  /* The letter on the dark ones: blue, green, purple and brown. */
+  --color-on-person: #ffffff;
+
+  --font-marker: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* The empty room between the parts of a page, from small to large: mt-near, mt-part and so on.
+     The same kind of place has the same room on every page (docs/look.md). */
+  --spacing-near: 0.25rem;
+  --spacing-part: 0.75rem;
+  --spacing-group: 1rem;
+  --spacing-section: 1.5rem;
+}
+
+/* The page for a computer: a menu at the side, and room for more than one column. In rem, so a zoom or
+   a large text size gets the page of the phone. src/browser/useIsWide.js has the same size. */
+@custom-variant wide (@media screen and (width >= 64rem));
+
+/* index.html sets data-theme from the toggle or the system setting.
+   color-scheme makes native parts, like scrollbars and the open list of
+   a select, follow the mode too. */
+:root {
+  color-scheme: light;
+  /* The band behind the title of a room (categoryLibrary.js). All are as light and as strong as each
+     other, so no room stands out. */
+  --room-yellow: #f0e3ac;
+  --room-sand: #e8d6bd;
+  --room-peach: #f6d1b7;
+  --room-rose: #f8cdcb;
+  --room-green: #c9e2c1;
+  --room-teal: #b4e4e1;
+  --room-blue: #bfdff5;
+  /* The page behind an open sheet gets darker, in both modes. */
+  --backdrop: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  /* FoldIcon as a picture, in ink: a background can't take the color of the text. */
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2430' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+  /* The paper of every page: fine grain, SVG noise made in code, over the board color. The tile
+     repeats without seams (stitchTiles). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23grain)' opacity='.12' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --room-yellow: #484127;
+  --room-sand: #493f31;
+  --room-peach: #513c2d;
+  --room-rose: #523a39;
+  --room-green: #384633;
+  --room-teal: #2b4746;
+  --room-blue: #2f4452;
+  --color-board: #12161d;
+  --color-paper: #1d232d;
+  --color-ink: #f4f1ea;
+  --color-muted: #b5bdca;
+  --color-marker: #9dbcff;
+  --color-on-marker: #12161d;
+  --color-tick: #74e3ad;
+  --color-sticky: #ffd966;
+  --color-danger: #ffa3b5;
+  --color-pill: #29323f;
+  --color-card-head: #2f3947;
+  --color-person-blue: #9dbcff;
+  --color-person-green: #74e3ad;
+  --color-person-yellow: #ffd966;
+  --color-person-orange: #f3922f;
+  --color-person-pink: #ee6aa8;
+  --color-person-purple: #a468f2;
+  --color-person-teal: #22a3b8;
+  --color-person-brown: #ad7850;
+  --color-on-person: #12161d;
+  --backdrop: rgb(0 0 0 / 0.5);
+  --fold-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4f1ea' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8.5L12 15.5L19 8.5'/%3E%3C/svg%3E");
+}
+
+/* Where the screen ends. What stands at an edge of it (the tab bar, a sheet, a message, the row of edit
+   mode) takes its distance from here. */
+:root {
+  --screen-top: env(safe-area-inset-top);
+  --screen-bottom: 0px;
+  --screen-height: 100dvh;
+  /* The room for the home line of an iPhone. It gives 34px, but the line takes only the lowest
+     13: with all of it, the button of a sheet stands too high. */
+  --home-line: max(0px, env(safe-area-inset-bottom) - 14px);
+  /* Under the tab bar, which floats: 4px over the home line, or 8px over the edge of the screen. */
+  --under-tabs: max(8px, env(safe-area-inset-bottom) - 17px);
+}

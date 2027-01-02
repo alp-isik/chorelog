@@ -1,0 +1,81 @@
+/* The cards, and the band with the title at their top. */
+
+@layer components {
+  /* A box of paper around a small part of a page, on Points, People and in the
+     settings, and around a form that opens in a page. The padding is in px, so large text
+     keeps its room. */
+  .card {
+    @apply rounded-xl border-2 border-ink bg-paper p-[16px];
+    background-image: var(--grain);
+    --card-top: 16px;
+    --card-side: 16px;
+    --card-round: calc(var(--radius-xl) - 2px);
+    --card-band: var(--grain) var(--color-card-head);
+    --card-line: 2px;
+    --card-head-room: 8px;
+  }
+
+  /* The card of a page: the rooms on Chores, and every card in the columns of a page (page-columns.css).
+     On a phone it reaches 12 px over the edges of the page and has 12 px inside, so its words stand under
+     the ones of the page and have the same width. In px: with large text the room goes to the words. A
+     list of rows ends close to the edge, and a card that ends with words takes a pb-3. */
+  .page-card,
+  .room-card {
+    @apply rounded-xl;
+    --card-top: 5px;
+    --card-side: 10px;
+    --card-round: calc(var(--radius-xl) - 2px);
+    --card-band: var(--grain) var(--color-card-head);
+    --card-line: 2px;
+    --card-head-room: 0.5px;
+    margin-inline: -12px;
+    padding: var(--card-top) var(--card-side) 4px;
+    border: 2px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    background: var(--grain) var(--color-paper) padding-box;
+
+    @variant wide {
+      --card-top: 6px;
+      --card-side: 18px;
+      --card-head-room: 3px;
+      margin-inline: 0;
+      padding-block: 6px;
+    }
+  }
+
+  /* As high as the band of a room with its picture, so all bands of a page are the same. */
+  .page-card .card-head {
+    min-height: 46px;
+
+    @variant wide {
+      min-height: 56px;
+    }
+  }
+
+  /* The title of a card with a list under it, and what stands beside it: a band from edge to edge at the
+     top. The card says where its edges are and how the band looks (--card-*). With no card around it, as
+     for many lists on a phone, it is only the title. High contrast takes the color away, and the line
+     stays. */
+  .card-head {
+    @apply relative flex flex-wrap items-center gap-2;
+    margin: calc(-1 * var(--card-top, 0px)) calc(-1 * var(--card-side, 0px)) 0;
+    padding: var(--card-head-room, 0px) var(--card-side, 0px);
+    border-bottom: var(--card-line, 0px) solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    border-radius: var(--card-round, 0px) var(--card-round, 0px) 0 0;
+    background: var(--card-band, none);
+  }
+
+  /* In edit mode, all of it can be the target of the pencil (EditPlaceButton.jsx). */
+  .card-head:has(> .edit-place:hover) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+
+  .card-head:has(> .edit-place:active) {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+
+  /* The size has a limit, so a long word fits a small phone with large text. What stands beside it goes
+     under it before a word breaks. */
+  .card-title {
+    @apply min-w-0 flex-[1_1_min-content] font-marker text-[min(1.625rem,11vw)]/[1.15] font-bold break-words;
+  }
+}

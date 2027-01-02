@@ -1,5 +1,5 @@
 /* History on a computer, with the page of a chore, How often and Rooms. The columns and the cards are the
-   ones of every page (layout/page-columns.css, .page-card in index.css). */
+   ones of every page (layout/page-columns.css, .page-card in styles/cards.css). */
 @media screen and (width >= 64rem) {
   .page-card:has(> .wide-list) {
     container-type: inline-size;

@@ -1,0 +1,53 @@
+/* How plain elements look and act on every page: html, body, and what takes a tap or the focus. */
+@layer base {
+  /* The tab bar (BottomNav) is fixed at the bottom. This keeps an element
+     that gets the focus above it when the browser scrolls to it. */
+  html {
+    scroll-padding-bottom: calc(5rem + var(--under-tabs));
+    /* The paper. On html and not on body, so it also covers what is under a short page. */
+    background-image: var(--grain);
+  }
+
+  /* The search row of edit mode on Chores stays at the top of the screen. */
+  html:has(.edit-tools) {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+  }
+
+  /* The row of places on Chores stays there too. */
+  html:has(.place-picker) {
+    scroll-padding-top: calc(8rem + env(safe-area-inset-top));
+  }
+
+  /* In edit mode, both. */
+  html:has(.edit-tools):has(.place-picker) {
+    scroll-padding-top: calc(8rem + 52px + env(safe-area-inset-top));
+  }
+
+  /* Quick taps on a button, such as plus and minus, do not zoom the page. Two fingers still do. */
+  :is(a, button, input, label, select, textarea) {
+    touch-action: manipulation;
+  }
+
+  /* Headings and questions that take the focus by script show no ring. */
+  [tabindex='-1'] {
+    outline: none;
+  }
+
+  /* padding-top: an app opened from the Home Screen can start under the
+     phone's status bar. It is 0 in a browser tab. */
+  body {
+    @apply font-sans text-ink antialiased;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* The paper under that status bar: the page scrolls behind it, and not through the clock. Over the
+     header (z-20) and under a message. */
+  body::before {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 21;
+    height: env(safe-area-inset-top);
+    background: var(--grain) var(--color-board);
+    content: '';
+  }
+}

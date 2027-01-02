@@ -24,7 +24,7 @@
   }
 }
 
-/* Its edge, paper and room inside are the ones of every card (.page-card in index.css). */
+/* Its edge, paper and room inside are the ones of every card (.page-card in styles/cards.css). */
 .room-card {
   margin-bottom: var(--gap);
 

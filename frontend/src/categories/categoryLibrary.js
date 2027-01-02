@@ -5,8 +5,8 @@
 // picture with a word in its name: a whole word, in any case, also with -s or
 // -es at the end. No word, no picture. Two categories may share a picture.
 // The API has the same names (backend/data/categoryPictures.js).
-// tint: the color of the band behind the title of its card (--room-* in index.css), from the main color
-// of the picture. "Your usual" is no room, so it has none.
+// tint: the color of the band behind the title of its card (--room-* in styles/colors-and-sizes.css),
+// from the main color of the picture. "Your usual" is no room, so it has none.
 
 // The order is the order of the search, so the more exact pictures come first:
 // "Lunch box" is the lunch box, not cooking, and "Car wash" the car.

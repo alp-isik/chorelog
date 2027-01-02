@@ -4,7 +4,7 @@ A family whiteboard on the fridge: marker ink on a stone gray board. No pure whi
 
 ## Colors, paper and fonts
 
-- **Colors** have names in `src/index.css` (`bg-board`, `bg-paper`, `text-ink`, `bg-marker` with `text-on-marker`), each with a day and a night value. Never a fixed color like `bg-white`. A new pair needs 4.5:1 for text and 3:1 for borders and icons, by day and by night.
+- **Colors** have names in `src/styles/colors-and-sizes.css` (`bg-board`, `bg-paper`, `text-ink`, `bg-marker` with `text-on-marker`), each with a day and a night value. Never a fixed color like `bg-white`. A new pair needs 4.5:1 for text and 3:1 for borders and icons, by day and by night.
 - **The 8 colors of the people** (`bg-person-blue` and so on) are only for people. They differ in lightness too, for color-blind people. None is close to `danger`, or to `muted`, the grey of someone who left. The podium has these colors too: gold for the first place looked like the person with yellow.
 - **Sticky-note yellow** marks one thing per page. In a trial, that is its slim note under the header, or under the menu at the side: with the way to an account.
 - **The paper** of every page is a fine grain made in code (`--grain`): it is small and repeats without a seam. It is on `html`, so it also covers what is under a short page. The points stand on a torn note with two pins: light gray by day, slate at night (`points-note.css` has the colors on it). Tried and dropped: wrinkled paper (it showed seams), a warm glow at night (muddy), a light note at night (it glows like a lamp), blue bands with yellow notes by day, and warm oat with leather bands.
@@ -55,7 +55,7 @@ From 64 rem wide, the app is a page of its own, not the phone in a big window. I
 
 ## The room between things
 
-Four sizes in `src/index.css`, for every page. The same kind of place has the same room everywhere. A new page takes one of these, not a number of its own.
+Four sizes in `src/styles/colors-and-sizes.css`, for every page. The same kind of place has the same room everywhere. A new page takes one of these, not a number of its own.
 
 | Name         | Size  | Between                                                            |
 | ------------ | ----- | ------------------------------------------------------------------ |
@@ -85,7 +85,7 @@ Small watercolors with a pencil line: a ginger cat on Chores, a shelf with a tro
 To add or change one:
 
 1. Paint it on flat green (`#00ff00`): whole, with a dark brown line of one width, the light from the upper left and one flat shadow. Put the PNG in `art-source/` (not in git). Several in a row with clear green gaps can share one sheet.
-2. Add it to `scripts/cut-art.js`, whose head explains the options, and run `node scripts/cut-art.js`. It writes the WebP at 3 times the shown size, and `sizes.json`. A picture next to text needs `centered: true`, so it stands by its weight: the cup, not the steam over it.
+2. Add it to `scripts/pictureList.js`, which explains the options, and run `node scripts/cut-art.js`. It writes the WebP at 3 times the shown size, and `sizes.json`. A picture next to text needs `centered: true`, so it stands by its weight: the cup, not the steam over it.
 3. For a category, add its name in `src/categories/categoryLibrary.js` and in `backend/data/categoryPictures.js`. A test compares the two. Give it the `tint` that fits its main color.
 4. After a change of the logo (`src/assets/logo/large.webp`), run `node scripts/make-icons.js` for the app icons.
 5. After any change of the look, run `npm run readme:pictures` and check that the README still fits.

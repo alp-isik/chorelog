@@ -1,0 +1,83 @@
+/* What a field shows inside its box (.field-input in buttons.css), such as the arrow of a select, and the
+   choices to pick from. */
+
+@layer components {
+  /* The app has its own button to show a password (PasswordInput.jsx). */
+  [type='password']::-ms-reveal {
+    @apply hidden;
+  }
+
+  /* A list that the phone opens has the arrow of the app (FoldIcon). */
+  select.field-input {
+    @apply appearance-none pr-10;
+    background-image: var(--fold-arrow);
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 24px 24px;
+  }
+
+  /* On a computer the open list has the look of the app too, where the browser can draw it. A phone, and a
+     browser that does not know base-select, keep their own list. */
+  @variant wide {
+    @supports (appearance: base-select) {
+      select,
+      select.field-input,
+      ::picker(select) {
+        appearance: base-select;
+      }
+
+      /* The arrow stands in the field, or after the words (WordSelect). */
+      select::picker-icon {
+        display: none;
+      }
+
+      ::picker(select) {
+        @apply rounded-xl border-2 border-ink bg-paper p-1.5 font-sans text-base font-normal text-ink;
+        margin-block: 6px;
+        max-height: 24rem;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+      }
+
+      option {
+        @apply flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5;
+        @apply hover:bg-ink/6 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-marker;
+        @apply checked:font-bold checked:text-marker;
+      }
+
+      option::checkmark {
+        order: 1;
+        margin-left: auto;
+      }
+    }
+  }
+
+  /* The app has its own cross beside the search field. */
+  [type='search']::-webkit-search-cancel-button {
+    @apply appearance-none;
+  }
+
+  /* A person to pick (PersonPicker.jsx): their mark with the name under it. The picked one has
+     a ring, as a picked color has. */
+  .person-choice {
+    @apply relative flex max-w-20 min-w-12 cursor-pointer flex-col items-center gap-2 rounded-lg px-1 pt-1.5 text-center text-sm/4 text-muted;
+    @apply has-checked:font-bold has-checked:text-ink;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-marker;
+
+    > .person-choice-mark {
+      @apply size-9 text-base;
+    }
+
+    &:has(:checked) > .person-choice-mark {
+      @apply outline-2 outline-offset-2 outline-ink;
+    }
+  }
+
+  /* One pick in a row of choices: a label around a hidden radio button. relative keeps the
+     radio (sr-only, absolute) inside the label, so it can't stretch a scrolling row or the
+     page. */
+  .choice {
+    @apply relative cursor-pointer rounded-lg border-2 border-ink px-3 py-2 font-bold;
+    @apply has-checked:border-marker has-checked:bg-marker has-checked:text-on-marker;
+    @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marker;
+  }
+}

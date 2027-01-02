@@ -1,0 +1,80 @@
+/* What stands around every page: its column, the side next to it on a wide window, the tab bar and the
+   title. */
+
+@layer components {
+  /* The column of a page with the header. A page under the tab bar ends 2rem over it. */
+  .page {
+    @apply mx-auto w-full max-w-md px-5 pt-2 pb-12;
+  }
+
+  .page-with-tabs {
+    padding-bottom: calc(5.5rem + var(--under-tabs));
+
+    /* Next to the side (HouseholdLayout), which is there on every page under the tabs. */
+    @variant wide {
+      max-width: none;
+      margin: 0;
+      padding: 1.5rem 2rem 3rem;
+    }
+  }
+
+  /* A form with its own way back has no tab bar on a phone: the bar would cover its button. On a wide
+     window the menu stands in the side, so this does not reach it. */
+  .household:has(> .page-form) > .tab-bar {
+    display: none;
+  }
+
+  /* On a wide window, the side stands next to the page (side-menu.css). */
+  .household {
+    display: contents;
+
+    @variant wide {
+      display: grid;
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+      width: 100%;
+      max-width: 100rem;
+      margin-inline: auto;
+
+      > main {
+        grid-area: 1 / 2;
+      }
+    }
+  }
+
+  /* The page fades out under the tab bar, into the same paper with its grain. */
+  .tab-bar::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--grain) var(--color-board);
+    content: '';
+    mask-image: linear-gradient(to top, black 40%, transparent);
+  }
+
+  /* The fill of the open tab (BottomNav): as wide as one of its tabs in the bar with its 2px of padding.
+     The word takes its new color while the fill comes in under it. */
+  .tab-fill {
+    @apply absolute inset-y-[2px] left-[2px] w-[calc((100%-4px)/var(--tabs))] rounded-[22px] bg-marker;
+    @apply forced-colors:hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-fill {
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .tab {
+      transition: color 0.1s ease-out;
+    }
+  }
+
+  /* The name of a page. Its row (heading-row) starts at the same height on every page, and is as
+     high as a round button. */
+  .page-title {
+    @apply font-marker text-4xl/10 font-bold;
+  }
+
+  .heading-row {
+    @apply mt-near flex min-h-[44px] items-center;
+  }
+}

@@ -1,0 +1,33 @@
+/* High contrast (Windows) takes the background colors away, and with them the shape of a place and
+   the sign of what is picked. A place gets an edge, and a pick the system's own color. It also draws
+   the clear line under a floor that is not picked. */
+@layer components {
+  @media (forced-colors: active) {
+    .place > span {
+      border: 1px solid ButtonBorder;
+    }
+
+    .place-word:not([aria-current='true']) > span {
+      border-color: Canvas;
+    }
+
+    /* The colors of the people say who did what. Their lines keep the color of the system. */
+    [class*='bg-person-'],
+    .bg-muted {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      --tw-ring-color: CanvasText;
+      --tw-ring-offset-color: Canvas;
+    }
+
+    .choice:has(:checked),
+    .place > :checked + span,
+    .button-icon-on,
+    [aria-current='page'] > .tab-icon {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

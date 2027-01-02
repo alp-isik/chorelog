@@ -1,6 +1,6 @@
 // Every line icon of the app, in one pen: a 24 by 24 grid, a round line of 2 px on the screen, in
-// the color of the text. They are on the round icon buttons (.button-icon in index.css), in the
-// tab bar, and beside a word. Each one has its weight in the middle of its grid, so it stands in
+// the color of the text. They are on the round icon buttons (.button-icon in styles/buttons.css), in
+// the tab bar, and beside a word. Each one has its weight in the middle of its grid, so it stands in
 // the middle of a round button.
 //
 // One icon per meaning:

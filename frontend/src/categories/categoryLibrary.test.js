@@ -110,7 +110,7 @@ describe('CATEGORY_LIBRARY', () => {
   })
 
   test('has a room color for every entry but "Your usual", by day and at night', () => {
-    const css = readFileSync('src/index.css', 'utf8')
+    const css = readFileSync('src/styles/colors-and-sizes.css', 'utf8')
     for (const { name, tint } of CATEGORY_LIBRARY) {
       if (name === 'your-usual') expect(tint).toBeUndefined()
       else expect(css.match(new RegExp(`--room-${tint}: #`, 'g'))).toHaveLength(2)

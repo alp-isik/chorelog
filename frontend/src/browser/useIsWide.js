@@ -1,5 +1,5 @@
 // Is the window wide enough for the page of a computer? Only for what is another part there: a change of
-// size or place is the class wide: (index.css), which has the same size.
+// size or place is the class wide: (styles/colors-and-sizes.css), which has the same size.
 
 import { useSyncExternalStore } from 'react'
 

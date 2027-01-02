@@ -1,0 +1,117 @@
+/* The buttons, and the rows that act as one. The box of a field (.field-input) is here too: the order of
+   the rules counts, and a select changes that box later (fields.css). */
+
+@layer components {
+  /* aria-disabled, here and in the buttons below: a busy button that keeps the focus (a disabled
+     one drops it). break-words: with large text on a small phone, a word can be too long. */
+  .button-primary {
+    @apply w-full max-w-full rounded-lg bg-marker px-4 py-3 font-bold break-words text-on-marker;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply aria-disabled:opacity-60;
+  }
+
+  .field-input {
+    @apply w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-base placeholder:text-muted;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+  }
+
+  .button-outline,
+  .button-danger {
+    @apply max-w-full rounded-lg border-2 border-ink px-3 py-2 font-bold break-words;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* For a remove, a leave or a delete. */
+  .button-danger {
+    @apply border-danger text-danger;
+  }
+
+  /* A round button or link with only an icon (icons.jsx): 44 px everywhere, for a finger. It
+     needs an aria-label, and a title as the tooltip. */
+  .button-icon {
+    @apply relative grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker;
+    @apply disabled:opacity-60 aria-disabled:opacity-60;
+  }
+
+  /* An icon with less to say than its neighbor: no circle. */
+  .button-icon-quiet {
+    @apply border-transparent text-muted;
+  }
+
+  /* A switch that is on, like edit mode. */
+  .button-icon-on {
+    @apply border-marker bg-marker text-on-marker hover:bg-marker active:bg-marker;
+  }
+
+  /* The check that logs a chore: open and grey while there is something to do, filled in blue
+     when the log is in (LogButton.jsx). The blue of an open one is only for the finger, the mouse
+     or the keyboard on it: in a whole list it read as "done already". */
+  .button-check {
+    @apply border-muted bg-paper text-muted;
+    @apply hover:border-marker hover:bg-marker/15 hover:text-marker;
+    @apply focus-visible:border-marker focus-visible:text-marker;
+    @apply active:border-marker active:bg-marker/25 active:text-marker;
+  }
+
+  .button-check-done {
+    @apply border-marker bg-marker text-on-marker;
+    @apply hover:bg-marker hover:text-on-marker focus-visible:text-on-marker;
+    @apply active:bg-marker active:text-on-marker;
+  }
+
+  /* While a log is on its way, the same chore waits under every room (SmallChoreRow.jsx). A quick
+     answer dims none of them. */
+  .small-check .button-icon[aria-disabled='true']:not(.button-check-done) {
+    transition: opacity 0.15s 0.3s;
+  }
+
+  /* A word with an icon and no box: it opens a place, or shows more of the page. The room
+     around the words is for the finger, so the words keep the edge of the page. */
+  .button-text {
+    @apply -mx-2 flex min-h-11 w-fit max-w-[calc(100%+1rem)] items-center gap-1 rounded-lg px-2 text-left font-bold;
+    @apply hover:bg-ink/5 active:bg-ink/10;
+    @apply focus-visible:outline-3 focus-visible:outline-marker;
+    @apply aria-disabled:opacity-60;
+  }
+
+  /* One row in a list of things to do, in a card or a sheet: the words at the left, an icon
+     at the right. */
+  .button-row {
+    @apply flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left font-bold break-words;
+    @apply focus-visible:outline-none;
+  }
+
+  /* The grey under the mouse and the ring of the focus, for a row in a card. They reach 12 px over
+     the ends of the row, so they touch no word and no icon, and what is in the row keeps the edge
+     of the card. In px, like the padding of the card. .person-row: a button covers it
+     (PeopleList.jsx). */
+  .button-row,
+  .person-row {
+    @apply relative isolate;
+
+    &::before {
+      @apply absolute inset-y-[3px] -z-1 rounded-lg content-[''];
+      inset-inline: calc(-1 * min(12px, var(--card-side, 12px)));
+    }
+  }
+
+  @media (hover: hover) {
+    .button-row:hover::before,
+    .person-row:has(button:hover)::before {
+      @apply bg-ink/5;
+    }
+  }
+
+  .button-row:active::before,
+  .person-row:has(button:active)::before {
+    @apply bg-ink/10;
+  }
+
+  .button-row:focus-visible::before,
+  .person-row:has(button:focus-visible)::before {
+    @apply outline-3 outline-marker;
+  }
+}

@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core'
 const LOGO = new URL('../src/assets/logo/large.webp', import.meta.url)
 const PUBLIC_FOLDER = new URL('../public/', import.meta.url)
 
-// The light board color from src/index.css.
+// The light board color from src/styles/colors-and-sizes.css.
 const BOARD = '#e1e4e7'
 
 // scale: the part of the icon that the house takes. tile: what is behind it. None in a browser

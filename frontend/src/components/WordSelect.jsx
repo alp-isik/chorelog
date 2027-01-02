@@ -1,5 +1,6 @@
 // A pick from the phone's own list, which lies over the words of the pick, so the arrow
-// stands right after them: the periods. On a computer, index.css gives the list the look of the app.
+// stands right after them: the periods. On a computer, styles/fields.css gives the list the look of the
+// app.
 
 import { FoldIcon } from './icons'
 
