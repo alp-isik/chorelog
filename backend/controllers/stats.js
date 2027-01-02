@@ -1,10 +1,11 @@
 const chartService = require('../services/chart')
-const statsService = require('../services/stats')
+const { statsForTask } = require('../services/choreStats')
+const { statsForGroup } = require('../services/stats')
 
 // GET /api/stats?period=week (or day, lastWeek, month, lastMonth, year, all, range&from=2026-12-01&to=2026-12-07)
 async function getStats(req, res) {
   const { period, from, to } = req.query
-  const stats = await statsService.statsForGroup(req.user.groupId, period, from, to)
+  const stats = await statsForGroup(req.user.groupId, period, from, to)
 
   res.json(stats)
 }
@@ -13,7 +14,7 @@ async function getStats(req, res) {
 async function getChoreStats(req, res) {
   const { period, from, to } = req.query
   const { taskId } = req.params
-  const stats = await statsService.statsForTask(req.user.groupId, taskId, period, from, to)
+  const stats = await statsForTask(req.user.groupId, taskId, period, from, to)
 
   res.json(stats)
 }
