@@ -1,5 +1,6 @@
-// The days that History shows: a week, a month or a year around a day, or all time. The pick is in the
-// address (?chart=month&day=2026-07-01), so Back and a reload keep it. No pick: this month.
+// The period that History shows: a week, a month or a year around any day, or all time. The pick is in
+// the address (?chart=month&day=2026-07-01), so Back and a reload keep it. No pick: this month. The
+// other pages have usePeriod (period/period.js), which has no older week or month to step to.
 
 import { useLocation, useSearchParams } from 'react-router'
 import { PERIODS } from '../period/period'
@@ -68,7 +69,7 @@ function lastDayBeforeThis(kind, todayKey) {
 
 // Returns { kind, day, from, to, isNow, justEnded, asked, pick }. day: null when today is in the
 // days. justEnded: 'lastWeek' or 'lastMonth' when the days are that one, or null.
-export function useChartSpan(todayKey) {
+export function useChartPeriod(todayKey) {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const asked = askedIn(params, todayKey)
@@ -121,7 +122,7 @@ export function rangeText({ from, to }, todayKey, month = 'short') {
 }
 
 // The heading: "This month", "Last month", "July", "July 2025", "2025" or "6 to 12 Jul".
-export function spanTitle({ kind, from, to, isNow, justEnded }, todayKey) {
+export function periodTitle({ kind, from, to, isNow, justEnded }, todayKey) {
   if (isNow) {
     return PERIODS[kind]
   }

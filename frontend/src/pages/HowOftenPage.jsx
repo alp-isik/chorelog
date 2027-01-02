@@ -20,7 +20,7 @@ import { isOver, periodText, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
 import { nameWithPlace } from '../rooms/choreGroups'
 import { useHome } from '../rooms/useHome'
-import { listSearch, useChartSpan } from '../stats/chartSpan'
+import { listSearch, useChartPeriod } from '../stats/chartPeriod'
 import ChoreCounts from '../stats/ChoreCounts'
 import { EMPTY_TEXTS, choresDoneText, comparisonText, personEmptyText } from '../stats/words'
 import { today } from '../time/time'
@@ -50,7 +50,7 @@ export default function HowOftenPage() {
   const members = household.data?.group.members
   const [person, pickPerson] = usePerson(members)
   // Only for the way back: the days that History showed.
-  const { asked } = useChartSpan(today(user.group.timeZone))
+  const { asked } = useChartPeriod(today(user.group.timeZone))
   const period = usePeriod(user.group.timeZone, {
     rememberAs: 'chorelog.howOften',
     userId: user.id,

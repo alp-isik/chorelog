@@ -34,7 +34,7 @@ export function personEmptyText(name, isYou, period) {
 }
 
 // "Nora has no chores in November.", or without a name: "Nothing logged from 6 to 12 Jul." title:
-// the days in words (spanTitle).
+// the days in words (periodTitle).
 export function emptyPastText(kind, title, name, isYou) {
   const when = kind === 'week' ? `from ${title}` : `in ${title}`
   if (!name) {

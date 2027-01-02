@@ -16,7 +16,7 @@ import ErrorMessage from '../messages/ErrorMessage'
 import LoadFailed from '../messages/LoadFailed'
 import { useMessages } from '../messages/messages'
 import { useShowsPoints } from '../points/pointsShown'
-import { rangeText } from '../stats/chartSpan'
+import { rangeText } from '../stats/chartPeriod'
 import { today } from '../time/time'
 import DaysCalendar from './DaysCalendar'
 
