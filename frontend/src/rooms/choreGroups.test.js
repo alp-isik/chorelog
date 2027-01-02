@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { flatHome, houseWithFloors } from '../test/homes'
-import { choresByFloor, editByFloor, editGroups, groupsOfHome } from './choreGroups'
+import { choresByFloor, editByFloor, withEmptyCategories, groupsOfHome } from './choreGroups'
 
 const hobby = { id: 8, name: 'Hobby room', kind: null, floorId: 2, inWholeHome: true }
 const home = { ...houseWithFloors, rooms: [...houseWithFloors.rooms, hobby] }
@@ -112,7 +112,7 @@ describe('the group of a chore', () => {
     const noRooms = { ...flatHome, floors: [], rooms: [] }
     const names = (groups) => groups.map(({ name }) => name)
     expect(names(groupsOfHome(tasks, noRooms))).toEqual(['Garden', 'Laundry', 'Other'])
-    expect(names(editGroups(tasks, [garden, laundry, pets]))).toEqual([
+    expect(names(withEmptyCategories(tasks, [garden, laundry, pets]))).toEqual([
       'Garden',
       'Laundry',
       'Pets',

@@ -1,5 +1,5 @@
 // The question of the chore form "Where is it done?": the whole home, a kind of room or one of your
-// own rooms, or a group for what has no room, such as Laundry. A home without rooms has only groups.
+// own rooms, or a category for what has no room, such as Laundry. A home without rooms has only categories.
 
 import { useId } from 'react'
 import ErrorMessage from '../messages/ErrorMessage'
@@ -38,11 +38,11 @@ export default function WhereField({
   const id = useId()
   const help = mustPick ? null : helpText(values, home, isForMany)
   const describedBy = [help && `${id}-help`, problem && `${id}-error`].filter(Boolean).join(' ')
-  const { rooms, groups } = whereChoices(values, categories, home)
+  const { rooms, others } = whereChoices(values, categories, home)
 
   function pick(key) {
-    const { fields } = [...rooms, ...groups].find((choice) => choice.key === key)
-    // In a home with no rooms left, a group keeps the place of a chore. Not one that is gone.
+    const { fields } = [...rooms, ...others].find((choice) => choice.key === key)
+    // In a home with no rooms left, a category keeps the place of a chore. Not one that is gone.
     const picked = mustPick ? { ...NO_PLACE, ...fields } : fields
     for (const [field, value] of Object.entries(picked)) {
       onChange(field, value)
@@ -73,10 +73,10 @@ export default function WhereField({
         {rooms.length > 0 ? (
           <>
             <optgroup label="Rooms">{options(rooms)}</optgroup>
-            <optgroup label="Not for a room">{options(groups)}</optgroup>
+            <optgroup label="Not for a room">{options(others)}</optgroup>
           </>
         ) : (
-          options(groups)
+          options(others)
         )}
       </select>
       <ErrorMessage id={`${id}-error`} text={problem} className="mt-1" />

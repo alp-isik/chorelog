@@ -1,10 +1,10 @@
 // What the list in edit mode changes with one tap or a small form: archive chores and bring one back,
-// and change or delete a group that people made.
+// and change or delete a category that people made.
 
 import { apiRequest } from '../api/request'
 import { archivedText, changedText } from './pickedEdits'
 
-// archivedHere: from useArchivedHere. reloadAll(message) loads the chores and the groups again, and says
+// archivedHere: from useArchivedHere. reloadAll(message) loads the chores and the categories again, and says
 // what was done. onFocusLost moves the focus on when the focused button went away.
 export function useListChanges({ archivedHere, reloadAll, onFocusLost }) {
   const { keep, giveBack, drop } = archivedHere

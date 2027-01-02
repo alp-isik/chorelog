@@ -87,8 +87,8 @@ export default function EditChoreForm({
     setValues((current) => ({ ...current, [field]: value }))
   }
 
-  // Its own group shows also when the list of them did not load.
-  const groups = categories ?? (task.category ? [task.category] : [])
+  // Its own category shows also when the list of them did not load.
+  const knownCategories = categories ?? (task.category ? [task.category] : [])
   const pointsField = pointsFieldOf(values, home)
   const options = task.hasOptions ? optionsWithTyped(task, values[pointsField]) : null
   const check = () =>
@@ -109,7 +109,7 @@ export default function EditChoreForm({
       }
       throw failed
     }
-    onSaved(body.name, newHeadingOf(choreValues(task), values, groups, home))
+    onSaved(body.name, newHeadingOf(choreValues(task), values, knownCategories, home))
   }
 
   function handleSave() {

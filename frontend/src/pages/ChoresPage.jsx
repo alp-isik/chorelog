@@ -389,7 +389,7 @@ export default function ChoresPage() {
         {canEdit && !search.filter && shownView !== 'stale' && (
           <AddChore
             tasks={allTasks}
-            group={pickedGroup(allTasks, shownView)}
+            category={pickedGroup(allTasks, shownView)}
             place={placeOfNewChore(shownView, home)}
             onAdded={handleAdded}
           />

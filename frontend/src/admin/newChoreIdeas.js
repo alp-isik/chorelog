@@ -198,7 +198,7 @@ export const IDEAS = {
   room: ANY_ROOM,
 }
 
-// Which list goes with the name of a room or a group, by a whole word in it, also with -s at the end.
+// Which list goes with the name of a room or a category, by a whole word in it, also with -s at the end.
 // The first one that fits: "Garden shed" is a shed, and "Laundry room" is no "room".
 const WORDS = [
   ['storage', ['storage', 'cellar', 'basement', 'shed', 'barn', 'attic', 'loft']],
@@ -222,7 +222,7 @@ const WORDS = [
 ].map(([key, words]) => ({ key, pattern: new RegExp(`\\b(${words.join('|')})s?(?!\\w)`, 'i') }))
 
 // The lists of rooms: a home that has rooms, but not this one, has no such chore. The rest can stand
-// under a group: a home may have a garden and not have it as a room.
+// under a category: a home may have a garden and not have it as a room.
 const ONLY_IN_ROOMS = [
   'kitchen',
   'dining',
@@ -242,8 +242,12 @@ const FROM_EACH_PLACE = 2
 
 const keyOfName = (name) => WORDS.find(({ pattern }) => pattern.test(name))?.key
 
-// The key in IDEAS for the place that a form has. A group that the app does not know is like Other.
-export function ideasKey({ roomScope, roomKind, roomId, categoryId, newGroup }, categories, home) {
+// The key in IDEAS for the place that a form has. A category that the app does not know is like Other.
+export function ideasKey(
+  { roomScope, roomKind, roomId, categoryId, newCategory },
+  categories,
+  home,
+) {
   if (roomScope === 'home') {
     return 'home'
   }
@@ -256,7 +260,7 @@ export function ideasKey({ roomScope, roomKind, roomId, categoryId, newGroup }, 
     return KEY_OF_KIND[kind] ?? kind ?? keyOfName(room?.name ?? '') ?? 'room'
   }
   const category = (categories ?? []).find(({ id }) => String(id) === categoryId)
-  return keyOfName(newGroup ?? category?.name ?? '') ?? 'other'
+  return keyOfName(newCategory ?? category?.name ?? '') ?? 'other'
 }
 
 // The ideas for a place: [{ name, points, priority, options, membersAddOptions, place }]. place: what
@@ -269,11 +273,11 @@ export function ideasFor(values, categories, home, takenNames) {
     return IDEAS[key].filter(isFree).map((entry) => ({ ...entry, place: null }))
   }
 
-  const { rooms, groups } = whereChoices(values, categories, home)
+  const { rooms, others } = whereChoices(values, categories, home)
   const placeOf = (otherKey) =>
-    [...rooms, ...groups].find(({ fields }) => ideasKey(fields, categories, home) === otherKey)
+    [...rooms, ...others].find(({ fields }) => ideasKey(fields, categories, home) === otherKey)
       ?.fields
-  const placeOfOther = groups.at(-1).fields
+  const placeOfOther = others.at(-1).fields
   const otherKeys = Object.keys(IDEAS).filter(
     (otherKey) =>
       otherKey !== 'other' &&

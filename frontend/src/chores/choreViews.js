@@ -1,6 +1,6 @@
 // What the row over the chores (PlacePicker) can show. A view is one id: 'all', 'stale', a floor
-// (floorView), 'rest' for all that is on no floor, a room (roomView), 'home' for the chores of the whole home, or a group with no room (its category, or
-// 'none' for Other). In edit mode also 'archived' and 'noPoints'.
+// (floorView), 'rest' for all that is on no floor, a room (roomView), 'home' for the chores of the whole
+// home, or a category ('none' for Other). In edit mode also 'archived' and 'noPoints'.
 
 import { choresByFloor, groupsOfHome } from '../rooms/choreGroups'
 import { fullRoomName } from '../rooms/placeText'
@@ -23,13 +23,13 @@ export function isFilter(view) {
 
 // The places after All, in parts with a line between them: [{ id, name, places }]. First the rooms of
 // each floor, then what belongs to no room. name: the word over the part, or null in a home with one
-// floor. id: the view of the whole part, when it has a word. places: [{ id, name, fullName }]. fullName: for a screen reader, the room with its
-// floor. more: editPlaces in edit mode.
+// floor. id: the view of the whole part, when it has a word. places: [{ id, name, fullName }]. fullName:
+// for a screen reader, the room with its floor. more: editPlaces in edit mode.
 export function placeParts(tasks, home, more = []) {
   const { whole, others } = choresByFloor(tasks, home)
-  // One group, in a home without rooms, is the same as All.
-  const groups = home.rooms.length === 0 && others.length === 1 ? [] : [...whole, ...others]
-  const rest = [...groups.map(({ id, name }) => ({ id, name })), STALE, ...more]
+  // One category, in a home without rooms, is the same as All.
+  const headings = home.rooms.length === 0 && others.length === 1 ? [] : [...whole, ...others]
+  const rest = [...headings.map(({ id, name }) => ({ id, name })), STALE, ...more]
   if (home.floors.length < 2) {
     const rooms = {
       id: 'rooms',
@@ -38,7 +38,7 @@ export function placeParts(tasks, home, more = []) {
     }
     return [rooms, { id: REST, name: null, places: rest }].filter((part) => part.places.length > 0)
   }
-  // The API gives every room a floor in a home with floors. One without still has its place.
+  // Null: in one answer, a room can have no floor (floorsWithRooms in rooms/choreGroups.js).
   const roomsOn = (floorId) =>
     home.rooms
       .filter((room) => (room.floorId ?? null) === floorId)

@@ -1,4 +1,4 @@
-// The name and the picture of a group or a room, side by side in its form, with the error under both.
+// The name and the picture of a category or a room, side by side in its form, with the error under both.
 // The picture comes after the name, as in the heading on Chores.
 // Every other prop goes to the input.
 

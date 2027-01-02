@@ -15,7 +15,7 @@ describe('placeOfRooms', () => {
     ['a floor', [kitchen, bathroom], 'home'],
     ['no rooms', null, 'other'],
   ])('%s', (_, rooms, key) => {
-    const values = { ...placeOfRooms(rooms), categoryId: '', newGroup: null }
+    const values = { ...placeOfRooms(rooms), categoryId: '', newCategory: null }
     expect(choiceKey(values, home)).toBe(key)
   })
 })
@@ -24,7 +24,12 @@ it('says "Any bedroom" in a home with one bedroom and a kids\' room, as the chor
   const kids = { ...hobby, id: 9, name: "Kids' room", kind: 'kids-room' }
   const withKids = { ...home, rooms: [...home.rooms, kids] }
   const bedroom = home.rooms.find(({ kind }) => kind === 'bedroom')
-  const values = { ...placeOfRooms([bedroom]), categoryId: '', newGroup: null, oldCategoryId: '' }
+  const values = {
+    ...placeOfRooms([bedroom]),
+    categoryId: '',
+    newCategory: null,
+    oldCategoryId: '',
+  }
   const choices = whereChoices(values, [], withKids).rooms.map(({ choice }) => choice)
   expect(choices).toContain('Any bedroom')
   expect(choices).toContain('Only the upstairs bedroom')

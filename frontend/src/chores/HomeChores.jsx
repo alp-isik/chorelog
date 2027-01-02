@@ -1,5 +1,5 @@
 // All chores of a home with rooms (ChoreList), by where they are done: the whole home, each floor with
-// all of its rooms, then the groups with no room, such as Laundry. A home with one floor has only the
+// all of its rooms, then the categories, such as Laundry. A home with one floor has only the
 // rooms. Under a room come its own chores, then the ones of the whole home as a block of small rows: the
 // same ones stand under each room. With a floor picked, only that one shows, and with the rest picked, only
 // what is on no floor.
@@ -26,14 +26,14 @@ export default function HomeChores({ tasks, home, usual, view, rowProps }) {
       {/* Each one alone, so it stands over both columns, and the first rooms come up. */}
       {usual && <Cards cards={[usual]} />}
       {showRest && whole.length > 0 && (
-        <Cards cards={whole.map((group) => groupCard(group, 2, listProps))} />
+        <Cards cards={whole.map((place) => cardOf(place, 2, listProps))} />
       )}
       {shownFloors.map(({ id, name, rooms }) => (
         <section key={id} className={name ? 'chore-parts pt-3' : 'chore-parts'}>
           {name && <FloorHeading name={name} />}
           <Cards
             cards={rooms.map((room) => ({
-              ...groupCard(room, name ? 3 : 2, listProps),
+              ...cardOf(room, name ? 3 : 2, listProps),
               place: roomView(room),
             }))}
           />
@@ -43,15 +43,15 @@ export default function HomeChores({ tasks, home, usual, view, rowProps }) {
       {showRest && others.length > 0 && (
         <section className={hasFloors ? 'chore-parts pt-3' : 'chore-parts'}>
           {hasFloors && <FloorHeading name="Everything else" />}
-          <Cards cards={others.map((group) => groupCard(group, hasFloors ? 3 : 2, listProps))} />
+          <Cards cards={others.map((category) => cardOf(category, hasFloors ? 3 : 2, listProps))} />
         </section>
       )}
     </>
   )
 }
 
-// A group or a room as a card (Cards.jsx). inEveryRoom: only of a room, see choresByFloor.
-function groupCard({ id, name, picture, chores, inEveryRoom = [] }, level, rowProps) {
+// The whole home, a room or a category as a card (Cards.jsx). inEveryRoom: only of a room, see choresByFloor.
+function cardOf({ id, name, picture, chores, inEveryRoom = [] }, level, rowProps) {
   return {
     id,
     place: id,

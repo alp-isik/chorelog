@@ -18,10 +18,10 @@ export function choreValues(task) {
     categoryId,
     // The one that it goes back to when a room is picked again.
     oldCategoryId: categoryId,
-    // The group itself, or null: it is on offer also while the list of them is not here.
-    oldGroup: task.category ?? null,
-    // The name of a group that the save must make first (saveGroup.js).
-    newGroup: null,
+    // The category itself, or null: it is on offer also while the list of them is not here.
+    oldCategory: task.category ?? null,
+    // The name of a category that the save must make first (findOrMakeCategory.js).
+    newCategory: null,
     priority: task.priority,
     requiresComment: task.requiresComment,
     membersAddOptions: task.membersAddOptions,
@@ -41,8 +41,8 @@ export const emptyChoreValues = {
   name: '',
   categoryId: '',
   oldCategoryId: '',
-  oldGroup: null,
-  newGroup: null,
+  oldCategory: null,
+  newCategory: null,
   priority: 'low',
   requiresComment: false,
   membersAddOptions: false,

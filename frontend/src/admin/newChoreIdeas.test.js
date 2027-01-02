@@ -35,7 +35,7 @@ describe('the ideas for a new chore', () => {
     expect(keyOf(inKind('laundry-room'))).toBe('laundry')
     expect(keyOf(inKind('basement'))).toBe('storage')
     expect(keyOf({ roomScope: 'home' })).toBe('home')
-    expect(keyOf({ newGroup: 'Trash' })).toBe('trash')
+    expect(keyOf({ newCategory: 'Trash' })).toBe('trash')
     expect(keyOf({ categoryId: '4' })).toBe('pets')
     expect(keyOf({ categoryId: '5' })).toBe('other')
   })
@@ -57,7 +57,7 @@ describe('the ideas for a new chore', () => {
     expect(placeOf('Clean the stove')).toMatchObject({ roomScope: 'kind', roomKind: 'kitchen' })
     expect(placeOf('Mow the lawn')).toMatchObject({ roomScope: 'room', roomId: 2 })
     expect(placeOf('Sort the recycling')).toMatchObject({ roomScope: 'none', categoryId: '7' })
-    expect(placeOf('Iron the clothes')).toMatchObject({ newGroup: 'Laundry' })
+    expect(placeOf('Iron the clothes')).toMatchObject({ newCategory: 'Laundry' })
     // No garage in this home, but it may have a car.
     expect(placeOf('Wash the car')).toMatchObject({ roomScope: 'none', categoryId: '' })
     expect(placeOf('Tidy the toys')).toBeUndefined()
