@@ -15,8 +15,10 @@ import RoomsQuestion, { ROOMS_QUESTION, SkipRooms } from '../rooms/RoomsQuestion
 import SavedRooms from '../rooms/SavedRooms'
 import { useHome } from '../rooms/useHome'
 import { pickInSearch, pickPath } from '../trial/householdPick'
-import { INVENTED_NAME } from '../trial/inventedName'
 import TrialAccountForm from '../trial/TrialAccountForm'
+
+// The name of the visitor in a new trial. The API has it in data/examplePeople.js.
+export const INVENTED_NAME = 'Nora'
 
 const QUESTION_PATH = '/keep-trial'
 

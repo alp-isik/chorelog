@@ -16,14 +16,22 @@ import NotFound from '../messages/NotFound'
 import NothingYet from '../messages/NothingYet'
 import { isOver, usePeriod } from '../period/period'
 import PeriodHeading from '../period/PeriodHeading'
+import { nameWithPlace } from '../rooms/choreGroups'
 import { nameOnFloor } from '../rooms/placeText'
 import { useHome } from '../rooms/useHome'
 import { chorePageFromRoom } from '../stats/chorePage'
 import { SharesOfNames, SharesOfPeople } from '../stats/ChoreShares'
-import { roomShares } from '../stats/roomShares'
 import { EMPTY_TEXTS } from '../stats/words'
 import '../layout/page-columns.css'
 import '../stats/stats-wide.css'
+
+// The answer of GET /rooms/:id/stats in the shape that ChoreShares draws: the chores done in the
+// room take the place of the names on the list of a chore. A chore with the name of another one in
+// this list has its place too. home: what useHome returns.
+function roomShares(stats, home) {
+  const options = stats.tasks.map((task) => ({ ...task, label: nameWithPlace(task, home) }))
+  return { ...stats, options }
+}
 
 export default function RoomStatsPage() {
   const { user } = useAuth()
