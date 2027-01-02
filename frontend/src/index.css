@@ -1,10 +1,10 @@
-/* Loads every style that more than one page uses. The order counts: of two rules that are as strong as
-   each other, the later one wins. The drawings and the painted pictures have their own files in src/art/,
-   and what one part of the app uses stands beside it. */
+/* Loads Tailwind, the styles of single parts that are in a layer, and the ones of the whole app
+   (src/styles/). The order counts: of two rules that are as strong as each other, the later one wins. Every
+   other CSS file stands beside the part that loads it. */
 @import 'tailwindcss';
 
-/* Here and not in the JS: a file with an @layer must load after Tailwind, which sets the order of the
-   layers. */
+/* Single parts. Here and not in the JS: a file with an @layer must load after Tailwind, which sets the
+   order of the layers. */
 @import './components/choice-row.css';
 @import './chores/place-picker.css';
 @import './components/sheet.css';

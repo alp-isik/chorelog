@@ -1,7 +1,8 @@
 // A part of a page that a button opens, like the form behind "Change email". The button
 // goes away while the part is open, so after a close the focus goes back to it.
 //
-// clear() empties the part when it closes. startsOpen: it is open when the page opens. openButton is the ref for the button.
+// clear() empties the part when it closes. startsOpen: it is open when the page opens. openButton is the
+// ref for the button.
 
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

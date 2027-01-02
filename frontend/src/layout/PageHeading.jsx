@@ -6,9 +6,9 @@ import { BackIcon } from '../components/icons'
 import { backLabel } from './backLabel'
 import HeadingArt from './HeadingArt'
 
-// heading: the ref from usePageTitle. art: the picture of the page, or nothing. back: the address the arrow goes to. closesTab:
-// the tab was opened for this page, and the page before is still open in its own tab. So the arrow
-// closes this one. A browser can refuse that, and then the arrow goes to back.
+// heading: the ref from usePageTitle. art: the picture of the page, or nothing. back: the address the
+// arrow goes to. closesTab: the tab was opened for this page, and the page before is still open in its own
+// tab. So the arrow closes this one. A browser can refuse that, and then the arrow goes to back.
 export default function PageHeading({ heading, back, art, closesTab = false, children }) {
   const { state } = useLocation()
   const navigate = useNavigate()

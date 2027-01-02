@@ -1,7 +1,7 @@
 /* The message on a wide window (Toast.jsx): a slip of paper over the logo, as wide as the menu under it.
    In a sheet: over the middle of the window. A long one grows down. A problem stays until its cross is
-   clicked, so it stands at the bottom, where it covers neither the logo nor the menu. Not in a layer, so it wins over
-   .message-bar. */
+   clicked, so it stands at the bottom, where it covers neither the logo nor the menu. Not in a layer, so
+   it wins over .message-bar. */
 
 @media screen and (width >= 64rem) {
   .message-bar {

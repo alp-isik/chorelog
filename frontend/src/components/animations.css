@@ -1,4 +1,5 @@
 /* What moves by itself: the ring of Undo, a log that is in, and a part that loads again. */
+
 /* The ring on the Undo button of a logged chore empties in 8 s. The end of
    the animation ends the Undo (UndoButton), so the ring and the time can't
    drift apart. It also runs with reduced motion: it is the timer. */

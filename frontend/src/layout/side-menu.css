@@ -21,8 +21,8 @@
     flex: none;
   }
 
-  /* The logo stands on the line of the icons under it, and on the line of the heading of the page. */
-  /* It stays in sight while a long side scrolls. */
+  /* The logo stands on the line of the icons under it, and on the line of the heading of the page. It
+     stays in sight while a long side scrolls. */
   .side-top {
     position: sticky;
     top: 0;

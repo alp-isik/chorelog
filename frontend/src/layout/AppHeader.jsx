@@ -4,8 +4,8 @@
 // On a phone on its side, the heading of the page stands in the bar (low-phone.css).
 //
 // On a wide window, a page with a menu has none: the logo stands over the menu (HouseholdLayout), the
-// toggle at the top right (Corner), and the picture beside the heading (HeadingArt). A page with no menu has only the
-// toggle, in the corner of the window (board-page.css).
+// toggle at the top right (Corner), and the picture beside the heading (HeadingArt). A page with no menu
+// has only the toggle, in the corner of the window (board-page.css).
 
 import { useContext } from 'react'
 import { useIsWide } from '../browser/useIsWide'
