@@ -84,6 +84,11 @@ function readPeriod(period, from, to, timeZone) {
   return { since: since.toJSDate(), until: null }
 }
 
+// The start of the day with this moment.
+function dayStart(moment, timeZone) {
+  return DateTime.fromJSDate(moment, { zone: timeZone }).startOf('day').toJSDate()
+}
+
 // The where for completedAt in a period from readPeriod, or {} for all time.
 function completedAtWhere({ since, until }) {
   if (!since && !until) {
@@ -105,5 +110,6 @@ module.exports = {
   isDateText,
   checkPeriod,
   readPeriod,
+  dayStart,
   completedAtWhere,
 }
