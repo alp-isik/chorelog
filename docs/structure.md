@@ -71,6 +71,8 @@ One tap on the check of a chore, through every file and with the code: [understa
 
 Two parts of React come back in many files. `flushSync` draws the page at once, so the next line can move the focus to something that is new on it. `useEffectEvent` lets an effect read the newest values and not run again when they change.
 
+`logsheet/` has three sheets: `LogSheet.jsx` logs a chore (what each tap does is in `useSheetLog.js`), `CorrectSheet.jsx` puts another dish on the dinner that you logged, and `ChangeNamesSheet.jsx` only changes the names on a list. What all three share: `SheetWithNames.jsx` draws the names and the pencil, and `useNameList.js` holds them.
+
 What every page uses, in `src/`:
 
 | Folder            | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
