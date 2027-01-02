@@ -1,22 +1,32 @@
-// The log sheet of a row in the list (ChoreRow, SmallChoreRow), while it is open. row: from useChoreRow.
-// The rest: see ChoreRow.
-// correction: only from the dinner note, or null. The sheet then asks which dish of a kind your log of
-// today gets: { log, kind, changing, onPick }. onPick(option) changes that log, as changeLog does.
+// The log sheet of a row of a chore (ChoreRow, SmallChoreRow) or of the dinner note, while it is open.
 
 import { isAdmin } from '../auth/roles'
 import LogSheet from '../logsheet/LogSheet'
 import { pointsOfListedLog } from './chorePoints'
 
-export default function RowSheet({ row, task, hereRooms, user, correction = null, onListChanged }) {
-  const { sending, undoing, error, notLogged, myLogs, closeSheet, closeSheetWhenDone } = row
-  if (!row.sheetOpen) {
+// sheet, rowLog, myLogs, isOfToday: from useChoreRow. The rest: see ChoreRow.
+// correction: only from the dinner note, or null. The sheet then asks which dish of a kind your log of
+// today gets: { log, kind, changing, onPick }. onPick(option) changes that log, as changeLog does.
+export default function RowSheet({
+  sheet,
+  rowLog,
+  myLogs,
+  isOfToday,
+  task,
+  hereRooms,
+  user,
+  correction = null,
+  onListChanged,
+}) {
+  const { notLogged, sending, undoing, error, logNow, changeLog, undo } = rowLog
+  if (!sheet.isOpen) {
     return null
   }
 
   async function handleLog(body, { staysOpen = false } = {}) {
-    const answer = await row.logNow(body, { staysOpen })
+    const answer = await logNow(body, { staysOpen })
     if (answer && !staysOpen) {
-      closeSheetWhenDone()
+      sheet.closeWhenDone()
     }
     return answer
   }
@@ -24,14 +34,14 @@ export default function RowSheet({ row, task, hereRooms, user, correction = null
   async function handlePick(option) {
     const answer = await correction.onPick(option)
     if (answer?.completion) {
-      closeSheetWhenDone()
+      sheet.closeWhenDone()
     }
   }
 
   // log: one of myLogs.
   async function handleUndo(log) {
-    if (await row.undo({ ...log, task, pointsEarned: pointsOfListedLog(task, log) })) {
-      closeSheetWhenDone()
+    if (await undo({ ...log, task, pointsEarned: pointsOfListedLog(task, log) })) {
+      sheet.closeWhenDone()
     }
   }
 
@@ -40,21 +50,21 @@ export default function RowSheet({ row, task, hereRooms, user, correction = null
       task={task}
       timeZone={user.group.timeZone}
       start={correction ? { ...correction.log, option: correction.kind } : notLogged?.asLog}
-      withFields={row.fromDots}
+      withFields={sheet.withFields}
       canEdit={isAdmin(user)}
       hereRooms={hereRooms}
       sending={sending || correction?.changing}
       error={sending ? null : (error?.text ?? (correction ? null : notLogged?.text))}
       onLog={handleLog}
       onCorrect={correction && handlePick}
-      onChangeLog={row.changeLog}
-      onUndoLog={row.undo}
+      onChangeLog={changeLog}
+      onUndoLog={undo}
       myLogs={myLogs}
-      othersLogs={task.othersToday?.filter(row.isOfToday)}
+      othersLogs={task.othersToday?.filter(isOfToday)}
       undoing={undoing}
       onUndo={handleUndo}
       onListChanged={onListChanged}
-      onClose={closeSheet}
+      onClose={sheet.close}
     />
   )
 }

@@ -19,11 +19,11 @@ import { useChoreRow } from './useChoreRow'
 export default function SmallChoreRow({ task, rooms, ...listProps }) {
   const { user, onListChanged } = listProps
   const row = useChoreRow({ ...listProps, task, name: task.name, hereRooms: rooms, isInAll: true })
-  const { lastLog, busy, choreName } = row
+  const { choreName, isOfToday, refs, check, sheet, rowLog } = row
   const detailId = useId()
 
   return (
-    <li ref={row.row} className="@container">
+    <li ref={refs.row} className="@container">
       <div className="flex min-h-13 items-start gap-1 py-1">
         <div className="min-w-0 flex-1 pt-0.5">
           <span className="block font-marker text-[0.9375rem]/[1.25] font-bold break-words">
@@ -33,39 +33,54 @@ export default function SmallChoreRow({ task, rooms, ...listProps }) {
             id={detailId}
             className="flex h-lh items-center gap-1 overflow-hidden text-sm whitespace-nowrap text-muted"
           >
-            <Detail task={task} rooms={rooms} user={user} isOfToday={row.isOfToday} />
+            <Detail task={task} rooms={rooms} user={user} isOfToday={isOfToday} />
           </span>
         </div>
         <div className="small-check relative size-11 shrink-0">
-          {lastLog ? (
+          {rowLog.lastLog ? (
             <>
               <UndoButton
-                ref={row.logButton}
+                ref={refs.check}
                 choreName={choreName}
-                countdownKey={row.countdownKey}
-                undoing={row.undoing}
-                disabled={busy}
-                onUndo={row.undoOnCheck}
-                onTimeUp={row.forgetLastLog}
+                countdownKey={rowLog.countdownKey}
+                undoing={rowLog.undoing}
+                disabled={rowLog.busy}
+                onUndo={rowLog.undoOnCheck}
+                onTimeUp={rowLog.forgetLastLog}
               />
-              {row.checkLog && <EarnedPoints log={row.checkLog} />}
+              {check.log && <EarnedPoints log={check.log} />}
             </>
           ) : (
             <LogButton
-              ref={row.logButton}
+              ref={refs.check}
               choreName={choreName}
               describedBy={detailId}
-              opensSheet={row.opensSheet}
-              sending={row.isSendingHere}
-              disabled={busy}
+              opensSheet={check.opensSheet}
+              sending={check.sending}
+              disabled={rowLog.busy}
               log={null}
-              onTap={row.handleCheckTap}
+              onTap={check.handleTap}
             />
           )}
         </div>
       </div>
-      <RowMessages row={row} />
-      <RowSheet row={row} task={task} hereRooms={rooms} user={user} onListChanged={onListChanged} />
+      <RowMessages
+        ref={refs.messages}
+        choreName={choreName}
+        waitingText={row.waitingText}
+        rowLog={rowLog}
+        sheetOpen={sheet.isOpen}
+      />
+      <RowSheet
+        sheet={sheet}
+        rowLog={rowLog}
+        myLogs={row.myLogs}
+        isOfToday={isOfToday}
+        task={task}
+        hereRooms={rooms}
+        user={user}
+        onListChanged={onListChanged}
+      />
     </li>
   )
 }

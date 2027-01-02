@@ -66,7 +66,8 @@ export default function DinnerNote({
     onFocusLost,
     onSheetOpen: doNothing,
   })
-  const { notLogged } = row
+  const { isOfToday, myLogs, refs, check, sheet, rowLog } = row
+  const { notLogged } = rowLog
   const options = activeOptions(task)
   // The kinds of the first moment: a click must not move them under the mouse.
   const [kindIds] = useState(() =>
@@ -75,9 +76,9 @@ export default function DinnerNote({
       .map(({ id }) => id),
   )
   const kinds = kindIds.map((id) => options.find((option) => option.id === id)).filter(Boolean)
-  const log = saved.isKnown ? saved.log : row.myLog
+  const log = saved.isKnown ? saved.log : (myLogs[0] ?? null)
   const loggedKind = log && kindOf(log)
-  const others = (task.othersToday ?? []).filter(row.isOfToday)
+  const others = (task.othersToday ?? []).filter(isOfToday)
   const waitingName = options.find(({ id }) => id === notLogged?.body.selectedOptionId)?.label
 
   // The kind of a log, also when it is a dish: "Carbonara" is pasta.
@@ -87,7 +88,7 @@ export default function DinnerNote({
   }
 
   function handleLogged(answer) {
-    if (row.isOfToday(answer.completion)) {
+    if (isOfToday(answer.completion)) {
       saved.keep(answer.completion)
     }
     onLogged({ ...answer, isNewKind: isChanging.current })
@@ -100,12 +101,12 @@ export default function DinnerNote({
   // dish of a fixed list. A log that is there has its note and its kitchen.
   function mustAsk(kind) {
     const needsDish = !task.membersAddOptions && opensNames(kind, options)
-    return waitsForOtherDay || needsDish || (!log && (task.requiresComment || row.asksRoom))
+    return waitsForOtherDay || needsDish || (!log && (task.requiresComment || check.asksRoom))
   }
 
   function openSheet(kindToAsk = null) {
     setAskedKind(kindToAsk)
-    row.openSheet({ withFields: false })
+    sheet.open({ withFields: false })
   }
 
   async function changeName(option) {
@@ -114,14 +115,14 @@ export default function DinnerNote({
     }
     isChanging.current = true
     setChanging(true)
-    const answer = await row.changeLog(log, { selectedOptionId: option.id })
+    const answer = await rowLog.changeLog(log, { selectedOptionId: option.id })
     isChanging.current = false
     setChanging(false)
     return answer
   }
 
   async function handleKind(kind, { detail }) {
-    if (row.busy || isChanging.current) {
+    if (rowLog.busy || isChanging.current) {
       return
     }
     const isLogged = kind.id === loggedKind
@@ -135,21 +136,21 @@ export default function DinnerNote({
     } else if (log) {
       await changeName(kind)
     } else {
-      await row.logNow({ selectedOptionId: kind.id }, { staysOpen: true })
+      await rowLog.logNow({ selectedOptionId: kind.id }, { staysOpen: true })
     }
   }
 
   async function handleUndo() {
     const pointsEarned = log.pointsEarned ?? pointsOfListedLog(task, log)
-    if (await row.undo({ ...log, task, pointsEarned })) {
+    if (await rowLog.undo({ ...log, task, pointsEarned })) {
       saved.keep(null)
-      row.focusCheck()
+      rowLog.focusCheck()
     }
   }
 
   return (
     <section
-      ref={row.row}
+      ref={refs.row}
       aria-labelledby="dinner-note"
       className="points-note note-tall note-colors dinner-note"
     >
@@ -168,11 +169,11 @@ export default function DinnerNote({
         {kinds.map((kind, index) => (
           <li key={kind.id}>
             <button
-              ref={index === 0 ? row.logButton : undefined}
+              ref={index === 0 ? refs.check : undefined}
               type="button"
               onClick={(event) => handleKind(kind, event)}
               aria-pressed={kind.id === loggedKind}
-              aria-disabled={row.busy}
+              aria-disabled={rowLog.busy}
               className="name-chip dinner-kind"
             >
               <span className="min-w-0 break-words">{kind.label}</span>
@@ -189,23 +190,32 @@ export default function DinnerNote({
         <MoreIcon />
         Something else
       </button>
-      <RowMessages row={row} />
+      <RowMessages
+        ref={refs.messages}
+        choreName={row.choreName}
+        waitingText={row.waitingText}
+        rowLog={rowLog}
+        sheetOpen={sheet.isOpen}
+      />
       <div>
         <OthersToday logs={others} task={task} timeZone={timeZone} />
-        {(log || row.sending) && (
+        {(log || rowLog.sending) && (
           <LoggedToday
             log={log}
             savingName={waitingName ?? 'dinner'}
             task={task}
             timeZone={timeZone}
-            busy={row.busy}
-            undoing={row.undoing}
+            busy={rowLog.busy}
+            undoing={rowLog.undoing}
             onUndo={() => log && handleUndo()}
           />
         )}
       </div>
       <RowSheet
-        row={row}
+        sheet={sheet}
+        rowLog={rowLog}
+        myLogs={myLogs}
+        isOfToday={isOfToday}
         task={task}
         hereRooms={null}
         user={user}
