@@ -10,9 +10,9 @@ import { useSave } from '../api/useSave'
 import { searchItems, textOfChore } from '../chores/search'
 import CancelButton from '../components/CancelButton'
 import { TrashIcon } from '../components/icons'
+import LoadingOrFailed from '../components/LoadingOrFailed'
 import { useOpenPart } from '../components/useOpenPart'
 import ErrorMessage from '../messages/ErrorMessage'
-import LoadFailed from '../messages/LoadFailed'
 import { useShowsPoints } from '../points/pointsShown'
 import { nameWithPlace } from '../rooms/choreGroups'
 import { tapPointsLabel } from '../rooms/roomsOfChore'
@@ -52,11 +52,8 @@ export default function ArchivedChores({ search, isOwner, save }) {
   }
 
   function content() {
-    if (archived.error) {
-      return <LoadFailed error={archived.error} onRetry={archived.reload} />
-    }
-    if (archived.loading) {
-      return <p className="mt-2 text-muted">Loading…</p>
+    if (archived.error || archived.loading) {
+      return <LoadingOrFailed load={archived} loadingClassName="mt-2" />
     }
     const { found: chores } = searchItems(archived.data.chores, textOfChore, search)
     if (chores.length === 0) {
