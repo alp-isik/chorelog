@@ -8,11 +8,11 @@ import { isOutside } from './roomKinds'
 // The id of a pick. The rest is in choreViews.js.
 export const roomView = ({ id }) => `room-${id}`
 
-// Everything on no floor: the whole home, the categories, and a room that has no floor.
+// Everything on no floor: the whole home and the categories.
 export const REST = 'rest'
 
-// A whole floor. id: null for the rooms that have none.
-export const floorView = ({ id }) => (id === null ? REST : `floor-${id}`)
+// A whole floor.
+export const floorView = ({ id }) => `floor-${id}`
 
 // The ones of these rooms that a chore belongs to, or none for one of the whole home and one without
 // a room.

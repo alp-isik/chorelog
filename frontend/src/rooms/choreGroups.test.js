@@ -220,11 +220,4 @@ describe('all chores by floor', () => {
       ['Balcony', []],
     ])
   })
-
-  it('loses no chore when a room stands on no floor', () => {
-    const rooms = home.rooms.map((room) => (room === hobby ? { ...room, floorId: null } : room))
-    const { floors } = choresByFloor(allChores, { ...home, rooms })
-    expect(names(floors)).toEqual(['Downstairs', 'Upstairs', 'Other rooms'])
-    expect(rows(floors[2].rooms)).toEqual([['Hobby room', [['Sort the paint', null]]]])
-  })
 })

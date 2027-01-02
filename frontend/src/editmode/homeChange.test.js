@@ -104,12 +104,10 @@ describe('a changed room', () => {
     })
   })
 
-  it('leaves out no other room, also not one that has no floor', () => {
-    const shed = { id: 8, name: 'Shed', kind: null, floorId: null }
-    const home = { ...houseWithFloors, rooms: [...houseWithFloors.rooms, shed] }
-    const body = changeRoom(home, roomOf(home, 6), { name: 'Study' })
+  it('leaves out no other room', () => {
+    const body = changeRoom(houseWithFloors, roomOf(houseWithFloors, 6), { name: 'Study' })
     expect(namesByFloor(body)).toEqual({
-      Downstairs: ['Kitchen', 'Living room', 'Hallway', 'Bathroom', 'Shed'],
+      Downstairs: ['Kitchen', 'Living room', 'Hallway', 'Bathroom'],
       Upstairs: ['Bedroom', 'Study', 'Bathroom'],
     })
   })

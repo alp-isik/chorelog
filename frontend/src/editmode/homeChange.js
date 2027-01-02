@@ -16,14 +16,7 @@ function floorsOf({ floors, rooms }) {
   if (floors.length < 2) {
     return [{ rooms: rooms.map(toSend) }]
   }
-  const onFloors = { rooms: rooms.map((room) => withKnownFloor(room, floors)) }
-  return floors.map(({ id, name }) => ({ id, name, rooms: roomsOn(onFloors, id).map(toSend) }))
-}
-
-// In one answer, a room can have no floor (floorsWithRooms in rooms/choreGroups.js). It goes to the first
-// one: the API would take out a room that is not in the body.
-function withKnownFloor(room, floors) {
-  return { ...room, floorId: floorOrNow(floors, room.floorId, floors[0].id) }
+  return floors.map(({ id, name }) => ({ id, name, rooms: roomsOn({ rooms }, id).map(toSend) }))
 }
 
 // The id of the picked floor, or nowId when nothing is picked or another admin took that floor out.

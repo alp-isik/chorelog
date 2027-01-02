@@ -93,18 +93,17 @@ export function choresByFloor(chores, home) {
   }
 }
 
-// In a home with floors, every saved room has a floor. But GET /rooms reads the floors and the rooms one
-// after the other: a save between the two can take the floors away, and then that answer has rooms with
-// no floor. Their chores still show, after the floors.
+// In a home with floors, every room has one of them. A home with one floor has none, so its rooms are one
+// part with no name.
 function floorsWithRooms(home) {
   if (home.floors.length < 2) {
     return [{ id: 'home', name: null, rooms: home.rooms }]
   }
-  const roomsOn = (floorId) => home.rooms.filter((room) => (room.floorId ?? null) === floorId)
-  return [
-    ...home.floors.map(({ id, name }) => ({ id, name, rooms: roomsOn(id) })),
-    { id: null, name: 'Other rooms', rooms: roomsOn(null) },
-  ]
+  return home.floors.map(({ id, name }) => ({
+    id,
+    name,
+    rooms: home.rooms.filter((room) => room.floorId === id),
+  }))
 }
 
 function choresOfRoom(chores, room, home) {

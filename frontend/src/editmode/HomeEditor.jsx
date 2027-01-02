@@ -87,30 +87,25 @@ export default function HomeEditor({
     }
   }
 
-  // With no id: all rooms of a home with one floor, or rooms on no floor (floorsWithRooms in
-  // rooms/choreGroups.js).
+  // A home with one floor has one section, with all rooms and no name.
   function floorSection({ id, name, rooms }) {
     const floor = home.floors.find((one) => one.id === id)
     return (
       <section key={id} className={name ? 'chore-parts pt-3' : 'chore-parts'}>
-        {name && (
+        {floor && (
           <FloorHeading name={name}>
-            {floor && (
-              <EditPlaceButton
-                name={name}
-                onEdit={() => onOpen({ mode: 'floor', floor })}
-                className="-mt-2"
-              />
-            )}
+            <EditPlaceButton
+              name={name}
+              onEdit={() => onOpen({ mode: 'floor', floor })}
+              className="-mt-2"
+            />
           </FloorHeading>
         )}
         {rooms.length > 0 && <Cards cards={rooms.map((room) => roomCard(room, name ? 3 : 2))} />}
-        {(floor || !name) && (
-          <AddRoomButton
-            floorName={name}
-            onClick={() => onOpen({ mode: 'room', floorId: floor?.id ?? null })}
-          />
-        )}
+        <AddRoomButton
+          floorName={name}
+          onClick={() => onOpen({ mode: 'room', floorId: floor?.id ?? null })}
+        />
       </section>
     )
   }

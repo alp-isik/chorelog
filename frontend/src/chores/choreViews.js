@@ -38,19 +38,16 @@ export function placeParts(chores, home, more = []) {
     }
     return [rooms, { id: REST, name: null, places: rest }].filter((part) => part.places.length > 0)
   }
-  // Null: in one answer, a room can have no floor (floorsWithRooms in rooms/choreGroups.js).
-  const roomsOn = (floorId) =>
-    home.rooms
-      .filter((room) => (room.floorId ?? null) === floorId)
-      .map((room) => roomPlace(room, home))
   const floors = home.floors.map((floor) => ({
     id: floorView(floor),
     name: floor.name,
-    places: roomsOn(floor.id),
+    places: home.rooms
+      .filter((room) => room.floorId === floor.id)
+      .map((room) => roomPlace(room, home)),
   }))
   return [
     ...floors.filter(({ places }) => places.length > 0),
-    { id: REST, name: 'Other', places: [...roomsOn(null), ...rest] },
+    { id: REST, name: 'Other', places: rest },
   ]
 }
 
