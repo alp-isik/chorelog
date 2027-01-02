@@ -1,6 +1,6 @@
 // Admin: the form to edit an active chore, in the sheet on Chores. The
 // fields save with one "Save", which closes the sheet. The names on its list
-// change in the log sheet, which opens over the form. Archive is on the chore's row.
+// change in a sheet of their own, which opens over the form. Archive is on the chore's row.
 // A chore that nobody ever logged can be deleted here: there is no history to keep.
 
 import { useState } from 'react'
@@ -9,7 +9,7 @@ import { useSave } from '../api/useSave'
 import { followsChore } from '../chores/chorePoints'
 import { pointsFieldOf, totalWithRooms, usesOwnPoints } from '../chores/choreTotal'
 import Form from '../components/Form'
-import LogSheet from '../logsheet/LogSheet'
+import ChangeNamesSheet from '../logsheet/ChangeNamesSheet'
 import { listHasKinds } from '../logsheet/nameOrder'
 import ErrorMessage from '../messages/ErrorMessage'
 import { useHome } from '../rooms/useHome'
@@ -181,10 +181,9 @@ export default function EditChoreForm({
       )}
       {/* Not in the form: it has forms of its own. */}
       {namesOpen && (
-        <LogSheet
+        <ChangeNamesSheet
           task={task}
           timeZone={timeZone}
-          onlyEdit
           onListChanged={onListChanged}
           onClose={() => setNamesOpen(false)}
         />

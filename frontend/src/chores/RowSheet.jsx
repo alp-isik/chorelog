@@ -4,6 +4,7 @@
 // today gets: { log, kind, changing, onPick }. onPick(option) changes that log, as changeLog does.
 
 import { isAdmin } from '../auth/roles'
+import CorrectSheet from '../logsheet/CorrectSheet'
 import LogSheet from '../logsheet/LogSheet'
 import { pointsOfListedLog } from './chorePoints'
 
@@ -35,26 +36,42 @@ export default function RowSheet({ row, task, hereRooms, user, correction = null
     }
   }
 
+  const shared = {
+    task,
+    timeZone: user.group.timeZone,
+    canEdit: isAdmin(user),
+    myLogs,
+    othersLogs: task.othersToday?.filter(row.isOfToday),
+    undoing,
+    onUndo: handleUndo,
+    onListChanged,
+    onClose: closeSheet,
+  }
+
+  if (correction) {
+    return (
+      <CorrectSheet
+        {...shared}
+        log={correction.log}
+        kind={correction.kind}
+        changing={sending || correction.changing}
+        error={sending ? null : error?.text}
+        onPick={handlePick}
+      />
+    )
+  }
+
   return (
     <LogSheet
-      task={task}
-      timeZone={user.group.timeZone}
-      start={correction ? { ...correction.log, option: correction.kind } : notLogged?.asLog}
+      {...shared}
+      start={notLogged?.asLog}
       withFields={row.fromDots}
-      canEdit={isAdmin(user)}
       hereRooms={hereRooms}
-      sending={sending || correction?.changing}
-      error={sending ? null : (error?.text ?? (correction ? null : notLogged?.text))}
+      sending={sending}
+      error={sending ? null : (error?.text ?? notLogged?.text)}
       onLog={handleLog}
-      onCorrect={correction && handlePick}
       onChangeLog={row.changeLog}
       onUndoLog={row.undo}
-      myLogs={myLogs}
-      othersLogs={task.othersToday?.filter(row.isOfToday)}
-      undoing={undoing}
-      onUndo={handleUndo}
-      onListChanged={onListChanged}
-      onClose={closeSheet}
     />
   )
 }

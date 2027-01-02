@@ -17,6 +17,13 @@ export function loggedWorth(points, quantity) {
   return `${worthText(points, quantity)}.`
 }
 
+// Under the title with the pencil on. list: what useNameList returns.
+export function editText({ hasKinds, kind }) {
+  return hasKinds && !kind
+    ? 'Open a kind to change its dishes.'
+    : 'Tap one to change it. Dashed: tap to add.'
+}
+
 // "Which pasta?" over the dishes of a kind. "Other" is no name of a dish.
 export function whichText(kind, isOther) {
   return isOther ? 'Which one?' : `Which ${inSentence(kind.label)}?`

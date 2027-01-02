@@ -22,6 +22,12 @@ export function opensNames(option, options) {
   return listHasKinds(options) && !option.parentId && !ONE_TAP_KINDS.includes(option.kindKey)
 }
 
+// The name that the button of an open kind ("Just pasta") logs, or null for a log without one. "Other"
+// says nothing about a dinner, so that log has no name. kind: null on the first screen.
+export function nameOfKind(kind) {
+  return kind?.kindKey === OTHER_KIND ? null : kind
+}
+
 // How often each name was logged lately: Map(id -> times). A kind counts the names under
 // it too.
 export function countUses(options) {
