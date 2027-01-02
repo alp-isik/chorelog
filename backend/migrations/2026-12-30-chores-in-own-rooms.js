@@ -1,5 +1,5 @@
 // In a home that has a room and a group with one name, such as "Garden", the chores of the group with
-// no place move to the room. A save of the rooms does the same for a new room (services/rooms.js). No
+// no place move to the room. A save of the rooms does the same for a new room (placeChores.js). No
 // points change: not a chore with other points for a room. A name that two rooms have is left alone.
 // CAST: compared with its accents, as the app does it.
 async function up({ context: sequelize }) {

@@ -19,7 +19,7 @@ const STEPS = [
      WHERE ${SHOPPING}`,
 
   // The other chores of a category that is a kind of room, in a home that saved its rooms. The first
-  // save does it for the others (services/rooms.js). Not one with other points for a room: its next
+  // save does it for the others (placeChores.js). Not one with other points for a room: its next
   // log would give those.
   `UPDATE tasks t
      JOIN categories c ON c.id = t.categoryId

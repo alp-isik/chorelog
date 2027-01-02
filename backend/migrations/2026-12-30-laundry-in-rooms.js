@@ -1,5 +1,5 @@
 // In a home that saved its rooms, the common chores of the laundry get the room where they are done.
-// The first save does it for the others (services/rooms.js). In a home without that room they stay in
+// The first save does it for the others (placeChores.js). In a home without that room they stay in
 // Laundry. No points change: not a chore with other points for a room. updatedAt stays, as the list
 // of archived chores is in its order.
 // BINARY: only the exact names, as the app compares them.
