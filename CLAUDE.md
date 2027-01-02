@@ -2,7 +2,7 @@
 
 A household chore tracker for a phone and a computer: people log the chores they do and earn points. `backend/` is the REST API (Express 5, MySQL with Sequelize 6), `frontend/` the React app.
 
-The API has other words than the app: a household is a `group`, a chore a `task`, a name on its list an `option`, a log a `completion`. In the app never say "option": it is "the list", a "name" on it, a "kind" of dinner, or "pick one".
+One name for each thing, from the screen to the database: household, chore, log, note, category. Never "group", "task", "completion" or "comment" for one of them. A name on the list of a chore is an `option` in the code. On the screen never say "option": it is "the list", a "name" on it, a "kind" of dinner, or "pick one".
 
 ## Read before you change
 
@@ -20,7 +20,7 @@ What comes next: [PLAN.md](PLAN.md). What was done: [devlog/README.md](devlog/RE
 ## Tests
 
 - The test names say what each feature is meant to do. When behaviour changes, change or add the test in the same commit.
-- **API:** one file per feature in `backend/tests/`. Each test makes its own users with `helpers.js`: `newAccount()` is in no household, `newUser()` owns a new one (Europe/Oslo), `newMemberOf(owner)` has joined it. `createTask` and `complete` make a task and log it, `completeLongAgo` for a day over 30 days back. `as(user).post("/api/...")` sends a request as that user. The limits are off (`RATE_LIMITS=off`), except in the two tests of the limits.
+- **API:** one file per feature in `backend/tests/`. Each test makes its own users with `helpers.js`: `newAccount()` is in no household, `newUser()` owns a new one (Europe/Oslo), `newMemberOf(owner)` has joined it. `createChore` and `logChore` make a chore and log it, `logLongAgo` for a day over 30 days back. `as(user).post("/api/...")` sends a request as that user. The limits are off (`RATE_LIMITS=off`), except in the two tests of the limits.
 - **App:** `src/test/helpers.jsx` has the test users, the fake API and `renderApp`. A page sets its title and focus just after it draws, so a test waits for them.
 - **Two faces:** the page of a phone, and from 64 rem that of a computer. In `src/`, a part that asks `useIsWide` has a test on both: `onAComputer()` of the test helpers, before `renderApp` (a test that says nothing is on a phone). What only the styles change cannot be seen in jsdom: that goes in the flows.
 - **The main flows** (`npm run test:flows`, or `test:flows:phone` and `test:flows:computer`): what a person does stands once, in `e2e/main-flows.js`, and runs on both. What only one has goes in `e2e/phone.js` or `e2e/computer.js`, and what differs in a step in `e2e/app-steps.js`. Press with `press()`: it is a finger on the phone and the mouse on a computer. Start the API with `RATE_LIMITS=off`, or run one face at a time.
@@ -33,18 +33,18 @@ What comes next: [PLAN.md](PLAN.md). What was done: [devlog/README.md](devlog/RE
 Controllers read the request, call a service and answer. The rules live in the services, which throw `AppError`. Only `health`, which has no rules of its own, does its work in the controller. Errors go to `errorHandler.js` by themselves, so there is no `try/catch` for them.
 
 - The login is only in its cookie: never put the token in an answer or a log. A GET never changes anything, as `ownSite.js` checks only the other methods.
-- Every query is limited to the user's group (`req.user.groupId`). Routes check access with `requireGroup`, `requireAdmin` (owner or admin) and `requireOwner`.
+- Every query is limited to the user's household (`req.user.householdId`). Routes check access with `requireHousehold`, `requireAdmin` (owner or admin) and `requireOwner`.
 - No real person may get into a trial, or its delete takes their account (`services/trial.js`). A new route that changes a login, or who is in a household, gets `refuseTrial`.
 - `passwordHash` and `resetTokenHash` are left out of every query. Only `User.scope("withPassword")` has them. Login checks a password also for an unknown email (`NO_ACCOUNT_HASH`), so both answers take the same time.
 - What a request makes the API store or send about a person stands on the privacy page (`frontend/src/pages/PrivacyPage.jsx`): change its line in the same commit.
-- **Locks.** Every change to who is in a household, to a role or a color, and every edit of a chore, its options or a category runs in a transaction that first locks the household row by its id (`services/groupLocks.js`), then reads the acting user again under the lock. Where the change does not write that user's row, this second lock is shared, as the one that MySQL takes for the foreign key of a new log: a full one could deadlock with a log by the same person. Two households at once: the lowest id first (`lockGroups`), or two people who swap homes deadlock. By id only: locking through the invite code index deadlocked with a leave.
-- Inside such a transaction, take every lock before the first plain read. That read fixes what the transaction sees, so it would miss a row that was saved while it waited for a later lock (`deleteOption` in `services/taskOption.js`).
-- A household can be gone since the login check: the last person left it, or a trial ended. Read its row with `findGroup`, never `Group.findByPk`.
+- **Locks.** Every change to who is in a household, to a role or a color, and every edit of a chore, its options or a category runs in a transaction that first locks the household row by its id (`services/householdLocks.js`), then reads the acting user again under the lock. Where the change does not write that user's row, this second lock is shared, as the one that MySQL takes for the foreign key of a new log: a full one could deadlock with a log by the same person. Two households at once: the lowest id first (`lockHouseholds`), or two people who swap homes deadlock. By id only: locking through the invite code index deadlocked with a leave.
+- Inside such a transaction, take every lock before the first plain read. That read fixes what the transaction sees, so it would miss a row that was saved while it waited for a later lock (`deleteOption` in `services/choreOption.js`).
+- A household can be gone since the login check: the last person left it, or a trial ended. Read its row with `findHousehold`, never `Household.findByPk`.
 - Give every query in a transaction the `transaction`. Without it, the query waits for a second connection, and a few changes at once freeze the API.
 - Count a period in days of the household's zone with Luxon, never in milliseconds: a day with a clock change has 23 or 25 hours.
 - A change of a model that touches its table needs a migration in the same commit ([how](docs/setup.md#the-tables)). `tests/migrations.test.js` fails without it.
 - Declare a unique column as a named index in the model's `indexes`, never `unique: true`: `errorHandler.js` finds its text by that name.
-- A foreign key has another name in each database (`tasks_ibfk_1`, `tasks_ibfk_410`). A migration that drops one looks its name up by the column.
+- A foreign key has another name in each database (`chores_ibfk_1`, `chores_ibfk_410`). A migration that drops one looks its name up by the column.
 
 ## App rules
 
@@ -59,7 +59,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 - A save closes its form and says it at the top ("Saved Dishes."): one message line for the whole app (`useMessages`). An error shows where the tap was, and at the top when the person went on (`tellIfGone`).
 - Everything that says points, a winner, a prize or a streak asks `useShowsPoints()` first (`points/pointsShown.js`): a household can hide them. `pointsHidden.test.jsx` opens every page and looks for the words.
 - Hold that error with `useActionError()` and set it with `actionError(error)`: one about a lost connection goes away by itself when the phone is online again. Only a log with no answer stays, until the API has it or refuses it (`chores/notLogged.js`). Never guess from the list that it was saved.
-- `completedAt`: leave it out for today. For an earlier day, send `noonIn(day, timeZone)`. A log that moves sends only its `day` (`PATCH /api/completions/:id`).
+- `doneAt`: leave it out for today. For an earlier day, send `noonIn(day, timeZone)`. A log that moves sends only its `day` (`PATCH /api/logs/:id`).
 - The points formula, the limits of a log (10 in one, 30 days back) and the 30 days to remove one or change its day are in the API and in the app (`chorePoints.js`, `logInput.js`, `canRemove.js`). Change them together. `chorePoints.test.js` compares only the formula and the 10. How long a name, a note, a code and a password can be stands in `utils/limits.js` of the API and `api/limits.js` of the app, and `limits.test.js` compares the two.
 - `request.js` must handle a body that is not JSON: the dev proxy answers when the API is down.
 - On a 403, do not match on the error text: load the user again and let the guards redirect.
@@ -75,7 +75,7 @@ React 19 with Vite, React Router, Tailwind CSS 4, plain JavaScript and `fetch`.
 **Buttons and screen readers**
 
 - No part needs its own pause for a double tap: `src/browser/secondTap.js` ignores a second tap on what just changed. Only the check of a row waits 1 second after a log.
-- Show admin and owner buttons from `user.role`. Hide what needs an account when `user.group.trialEndsAt` is set.
+- Show admin and owner buttons from `user.role`. Hide what needs an account when `user.household.trialEndsAt` is set.
 - An alert or status line is always on the page, and only its text changes (`ErrorMessage`, `StatusMessage`). Empty, it is `absolute` so it takes no room; never `hidden`, which takes it out of the accessibility tree.
 - A busy button uses `aria-disabled` and ignores taps, not `disabled`, which drops the focus. When a focused button goes away, move the focus on.
 - A field that failed a check in the browser gets `aria-invalid` and `aria-describedby` (`FormField` does it).

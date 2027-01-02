@@ -12,18 +12,18 @@ THE PHONE (React)                             THE SERVER (Express)
  3  an id, kept first  sendLog
  4  the check fills    waitingLogs
  5  the request        request.js
-    POST /api/tasks/3/complete  ----------->   6  own site only     app.js, ownSite.js
+    POST /api/chores/3/logs  -------------->   6  own site only     app.js, ownSite.js
                                                7  who are you?      auth.js
-                                               8  sent before?      completion.js
+                                               8  sent before?      log.js
                                                9  is it a real log? logInput.js
-                                              10  INSERT, only once completion.js > MySQL
-11  no answer? ask     sendLog  <-----------      201 { completion, sameDay }
+                                              10  INSERT, only once log.js > MySQL
+11  no answer? ask     sendLog  <-----------      201 { log, sameDay }
 12  load again         ChoresPage, useFetch
-    GET /api/group/points  ---------------->  13  add up, times points  scoreboard.js
+    GET /api/household/points  ------------>  13  add up, times points  scoreboard.js
 14  the bar grows      PointsBar  <---------      { members: [...] }
 ```
 
-Four words first. The API has more general names than the app: a chore is a `task`, a log is a `completion`, a household is a `group`. And the points of a chore are its `basePoints`.
+One word first: the points of a chore are its `basePoints` in the code, before its priority counts.
 
 ## 1. The finger lands on the round check
 
@@ -213,7 +213,7 @@ function isFromOwnSite(req) {
 
 ## 7. Who are you, right now?
 
-All routes of a chore start with `router.use(verifyToken, requireGroup)`. The login is a signed token (JWT) in an **httpOnly cookie**: the browser sends it, but no script on the page can read it. So a bad script can't carry your login away, as it could from `localStorage`.
+All routes of a chore start with `router.use(verifyToken, requireHousehold)`. The login is a signed token (JWT) in an **httpOnly cookie**: the browser sends it, but no script on the page can read it. So a bad script can't carry your login away, as it could from `localStorage`.
 
 The token says only who you are. Your household and your role come fresh from the database on each request. In the token they would be old news: somebody who was removed from a home an hour ago would still log chores there. `verifyToken` puts the answer of `findPerson` into `req.user`, for every function after this one. No person, and the request ends here with a `401`.
 
@@ -270,7 +270,7 @@ async function logCompletion(currentUser, taskId, input) {
 
 ## 9. Is it a real log, and when was it?
 
-`readLogInput` checks the pick, the note, the amount and the time, and returns just the columns to save. `readRoomIds` in the same file does it for the rooms. It gets its own small function in `logCompletion`, because an admin can take a room out just before the write: then the rooms are read once more. Everything else in the body falls away.
+`readLogInput` checks the pick, the note, the amount and the time, and returns just the columns to save. `readRoomIds` in the same file does it for the rooms. It gets its own small function in `logChore`, because an admin can take a room out just before the write: then the rooms are read once more. Everything else in the body falls away.
 
 <!-- code: backend/services/logInput.js | from: function readLogInput(task, input) { -->
 `backend/services/logInput.js`: [lines 201 to 209](../backend/services/logInput.js#L201-L209)
@@ -340,7 +340,7 @@ async function saveLog(currentUser, task, fields, findPlace) {
 ```
 <!-- /code -->
 
-No **transaction** here, the "all of these writes or none" of a database: a log is one `INSERT`, which is all or nothing already. Only a log for rooms has more rows, one for each room, so `writeRows` in the same file puts those in a transaction. A change of who lives in a household does need one, with a lock ([groupLocks.js](../backend/services/groupLocks.js)).
+No **transaction** here, the "all of these writes or none" of a database: a log is one `INSERT`, which is all or nothing already. Only a log for rooms has more rows, one for each room, so `writeRows` in the same file puts those in a transaction. A change of who lives in a household does need one, with a lock ([householdLocks.js](../backend/services/householdLocks.js)).
 
 ## 11. The answer goes home, or gets lost
 
@@ -421,7 +421,7 @@ const reload = useCallback(() => setTurn({ path }), [path])
 
 ## 13. The points are worked out, not looked up
 
-Look back at step 9: no points in the row. They are stored nowhere: `GET /api/group/points` works them out each time. First MySQL adds up how often each person did each chore. That is one `SUM` with a `GROUP BY`, so a year of logs comes back as a few sums, not as thousands of rows.
+Look back at step 9: no points in the row. They are stored nowhere: `GET /api/household/points` works them out each time. First MySQL adds up how often each person did each chore. That is one `SUM` with a `GROUP BY`, so a year of logs comes back as a few sums, not as thousands of rows.
 
 <!-- code: backend/services/countTimes.js | from: const rows = await TaskCompletion.findAll({ -->
 `backend/services/countTimes.js`: [lines 28 to 34](../backend/services/countTimes.js#L28-L34)
@@ -504,7 +504,7 @@ The request arrived, but the answer did not. The phone asked for the log by its 
 <details>
 <summary>Answer</summary>
 
-They count for 5 at once, and nothing in `task_completions` changes: points are worked out on each read, from the chore of now and the amount in the log.
+They count for 5 at once, and nothing in the table `logs` changes: points are worked out on each read, from the chore of now and the amount in the log.
 
 With stored points you would pick: leave the old logs at 2, or update them all in the same transaction as the chore. Without the transaction, a failure halfway leaves two truths.
 
