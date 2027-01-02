@@ -1,9 +1,9 @@
-// One chore in the list. A tap on its name opens its page. Only the round check logs
-// (LogButton): 1, now, in the whole home, or in the picked room. "⋯" opens LogSheet with the fields for another day, an amount and a note,
-// and to take back your own log of today. A chore with a list or a required note has no default,
-// so its check opens LogSheet, with the fields closed. So does one of a kind of room that is there
-// twice: "Which bathroom?", but not in a row under one bathroom. After a log, Undo stands left of "⋯"
-// until its time is up.
+// One chore in the list. A tap on its name opens its page. Only the round check logs (LogButton): 1, now,
+// in the whole home, or in the picked room. "⋯" opens LogSheet with the fields for another day, an
+// amount and a note, and to take back your own log of today. A chore with a list or a required note has
+// no default, so its check opens LogSheet, with the fields closed. So does one of a kind of room that is
+// there twice: "Which bathroom?", but not in a row under one bathroom. After a log, Undo stands left of
+// "⋯" until its time is up.
 // useChoreRow.js has what a tap does, and useRowLog.js the log and the undo.
 
 import { useId, useRef } from 'react'
@@ -71,16 +71,10 @@ export default function ChoreRow({
     onFocusLost,
     onSheetOpen,
   })
-  const { lastLog, busy, choreName, isOfToday } = row
+  const { choreName, isOfToday, myLogs, refs, check, sheet, rowLog } = row
+  const { lastLog } = rowLog
   const nameLink = useRef(null)
   const detailId = useId()
-  // The heading over the row says where, and the row who did it last there.
-  const isUnderPlace = hereRooms !== null && !namesRooms
-  const today = isUnderPlace ? null : howMuchToday(task, home, isOfToday, hereRooms)
-  // With no points, the row says when it was done last, or nothing more on a chore of today.
-  const showPoints = showsPoints(user)
-  const saysWhoLast = isInGroup && !today && roomsToCount(task, home).length === 0
-  const saysLastDone = !isUnderPlace && !saysWhoLast && (showLastDone || (!showPoints && !today))
   useNewInView(task.id === newTaskId, nameLink, onNewShown)
 
   function rowName() {
@@ -91,7 +85,7 @@ export default function ChoreRow({
   }
 
   return (
-    <li ref={row.row} className="@container py-1">
+    <li ref={refs.row} className="@container py-1">
       {/* A link and two buttons side by side, not one inside the other:
           screen readers and keyboards can't use a button inside a link. With large text the
           buttons go under the name: it has no room beside them. */}
@@ -111,33 +105,18 @@ export default function ChoreRow({
             id={detailId}
             className="relative flex h-lh gap-x-3 overflow-hidden whitespace-nowrap text-muted @max-[14rem]:h-[2lh] @max-[14rem]:flex-col"
           >
-            {saysLastDone && (
-              <span className="shrink-0">
-                {lastDoneText(lastLoggedIn(task, home, hereRooms), user.group.timeZone)}
-              </span>
-            )}
-            {showPoints && !saysLastDone && (
-              <span className={`shrink-0 ${isUnderPlace ? 'row-points-here' : 'row-points'}`}>
-                <TapPoints
-                  task={task}
-                  hereCount={hereRooms && (row.asksRoom ? 1 : hereRooms.length)}
-                  saysCount={namesRooms}
-                  today={today}
-                />
-              </span>
-            )}
-            {isWhatIsLeft && <RoomsLeft task={task} rooms={hereRooms} />}
-            {isUnderPlace && !isWhatIsLeft && (
-              <LastHere
-                task={task}
-                rooms={hereRooms}
-                onlyToday={isInAll && showPoints}
-                user={user}
-                isOfToday={isOfToday}
-              />
-            )}
-            {saysWhoLast && <LastInGroup task={task} user={user} />}
-            {!isUnderPlace && !showLastDone && <DoneToday task={task} user={user} today={today} />}
+            <Detail
+              task={task}
+              hereRooms={hereRooms}
+              namesRooms={namesRooms}
+              showLastDone={showLastDone}
+              isWhatIsLeft={isWhatIsLeft}
+              isInGroup={isInGroup}
+              isInAll={isInAll}
+              asksRoom={check.asksRoom}
+              user={user}
+              isOfToday={isOfToday}
+            />
           </span>
         </Link>
         {/* Undo lies over the end of the words, which fade out there (row-with-undo). So nothing in
@@ -148,44 +127,113 @@ export default function ChoreRow({
             <div className="absolute top-0 right-full">
               <UndoButton
                 choreName={choreName}
-                countdownKey={row.countdownKey}
-                undoing={row.undoing}
-                disabled={busy}
-                onUndo={() => row.undo(lastLog)}
-                onTimeUp={row.forgetLastLog}
+                countdownKey={rowLog.countdownKey}
+                undoing={rowLog.undoing}
+                disabled={rowLog.busy}
+                onUndo={() => rowLog.undo(lastLog)}
+                onTimeUp={rowLog.forgetLastLog}
               />
             </div>
           )}
           <button
             type="button"
-            onClick={() => row.openSheet({ withFields: true })}
+            onClick={() => sheet.open({ withFields: true })}
             aria-label={`More for ${choreName}`}
             aria-haspopup="dialog"
-            title={row.myLog ? 'Undo, another day, amount or note' : 'Another day, amount or note'}
+            title={
+              myLogs.length > 0
+                ? 'Undo, another day, amount or note'
+                : 'Another day, amount or note'
+            }
             className="button-icon button-icon-quiet @max-[8.5rem]:w-8"
           >
             <MoreIcon />
           </button>
         </div>
         <LogButton
-          ref={row.logButton}
+          ref={refs.check}
           choreName={choreName}
           describedBy={detailId}
-          opensSheet={row.opensSheet}
-          sending={row.isSendingHere}
-          disabled={busy}
-          log={row.checkLog}
-          onTap={row.handleCheckTap}
+          opensSheet={check.opensSheet}
+          sending={check.sending}
+          disabled={rowLog.busy}
+          log={check.log}
+          onTap={check.handleTap}
         />
       </div>
-      <RowMessages row={row} />
+      <RowMessages
+        ref={refs.messages}
+        choreName={choreName}
+        waitingText={row.waitingText}
+        rowLog={rowLog}
+        sheetOpen={sheet.isOpen}
+      />
       <RowSheet
-        row={row}
+        sheet={sheet}
+        rowLog={rowLog}
+        myLogs={myLogs}
+        isOfToday={isOfToday}
         task={task}
         hereRooms={hereRooms}
         user={user}
         onListChanged={onListChanged}
       />
     </li>
+  )
+}
+
+// The line under the name: the points or when it was done last, and who did it. The props: see ChoreRow.
+// asksRoom, isOfToday: from useChoreRow.
+function Detail({
+  task,
+  hereRooms,
+  namesRooms,
+  showLastDone,
+  isWhatIsLeft,
+  isInGroup,
+  isInAll,
+  asksRoom,
+  user,
+  isOfToday,
+}) {
+  const home = useHome()
+  // The heading over the row says where, and the row who did it last there.
+  const isUnderPlace = hereRooms !== null && !namesRooms
+  const today = isUnderPlace ? null : howMuchToday(task, home, isOfToday, hereRooms)
+  // With no points, the row says when it was done last, or nothing more on a chore of today.
+  const showPoints = showsPoints(user)
+  const saysWhoLast = isInGroup && !today && roomsToCount(task, home).length === 0
+  const saysLastDone = !isUnderPlace && !saysWhoLast && (showLastDone || (!showPoints && !today))
+
+  return (
+    <>
+      {saysLastDone && (
+        <span className="shrink-0">
+          {lastDoneText(lastLoggedIn(task, home, hereRooms), user.group.timeZone)}
+        </span>
+      )}
+      {showPoints && !saysLastDone && (
+        <span className={`shrink-0 ${isUnderPlace ? 'row-points-here' : 'row-points'}`}>
+          <TapPoints
+            task={task}
+            hereCount={hereRooms && (asksRoom ? 1 : hereRooms.length)}
+            saysCount={namesRooms}
+            today={today}
+          />
+        </span>
+      )}
+      {isWhatIsLeft && <RoomsLeft task={task} rooms={hereRooms} />}
+      {isUnderPlace && !isWhatIsLeft && (
+        <LastHere
+          task={task}
+          rooms={hereRooms}
+          onlyToday={isInAll && showPoints}
+          user={user}
+          isOfToday={isOfToday}
+        />
+      )}
+      {saysWhoLast && <LastInGroup task={task} user={user} />}
+      {!isUnderPlace && !showLastDone && <DoneToday task={task} user={user} today={today} />}
+    </>
   )
 }

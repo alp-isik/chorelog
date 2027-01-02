@@ -32,7 +32,7 @@ Every chore in the list is a `ChoreRow`. That is a React **component**: a functi
 Some chores need a question first, such as "What was it?" for a dinner: those open a sheet, a panel over the page. `withFields: false` is for a tap on the check. A chore that is done in the bathroom asks "Which bathroom?" there, when the home has two and the row is not under one of them. The three dots in the row open the same sheet with `true`: then the fields for the day, the amount and the note are open at once, or for a chore of the whole home, the floors and rooms stand on top. All others log at once, with an empty body: no amount means 1, no time means now, and no rooms means the whole home. Under a room, the body has that room, and in "Your usual" the rooms that you did the last time. `notLogged` is a log from before that never got an answer, and `isSilent` says that it waits for another room: then the tap only shows its words. Keep both in mind, they come back in step 11.
 
 <!-- code: frontend/src/chores/useChoreRow.js | from: function handleCheckTap() { -->
-`frontend/src/chores/useChoreRow.js`: [lines 145 to 153](../frontend/src/chores/useChoreRow.js#L145-L153)
+`frontend/src/chores/useChoreRow.js`: [lines 78 to 88](../frontend/src/chores/useChoreRow.js#L78-L88)
 
 ```js
 function handleCheckTap() {
@@ -40,8 +40,10 @@ function handleCheckTap() {
     openSheet({ withFields: false })
   } else if (isSilent) {
     setAskedFor(notLogged.body)
+  } else if (notLogged) {
+    rowLog.logNow(notLogged.body)
   } else {
-    logNow(notLogged?.body ?? (hereRooms ? { roomIds: hereRooms.map(({ id }) => id) } : {}))
+    rowLog.logNow(hereRooms ? { roomIds: hereRooms.map(({ id }) => id) } : {})
   }
 }
 ```
@@ -54,7 +56,7 @@ Thumbs are quick. While a log is on its way, and for one second after it is save
 `logNow` lives in `useRowLog`, a **hook**: a function whose name starts with `use`, which gives a component a memory. React calls the component again for every redraw, and its normal variables start from zero each time, like the ones in an Express handler at each request. `changedAt` is a **ref**, the simplest memory there is: a box with one value in `.current`. A change of it draws nothing.
 
 <!-- code: frontend/src/chores/useRowLog.js | line: const changedAt = useRef(0) | from: function isTooSoon() { | from: async function logNow(body, { staysOpen = false } = {}) { | to: const answer = await sendLog(user, task, body) -->
-`frontend/src/chores/useRowLog.js`: [line 66](../frontend/src/chores/useRowLog.js#L66), [lines 106 to 112](../frontend/src/chores/useRowLog.js#L106-L112), [lines 131 to 140](../frontend/src/chores/useRowLog.js#L131-L140)
+`frontend/src/chores/useRowLog.js`: [line 61](../frontend/src/chores/useRowLog.js#L61), [lines 82 to 88](../frontend/src/chores/useRowLog.js#L82-L88), [lines 92 to 101](../frontend/src/chores/useRowLog.js#L92-L101)
 
 ```js
 const changedAt = useRef(0)

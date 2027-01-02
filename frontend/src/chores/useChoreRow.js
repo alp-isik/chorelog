@@ -1,25 +1,29 @@
-// What both rows of a chore do, the normal one (ChoreRow) and the small one in the list of all rooms
-// (SmallChoreRow): what a tap on the check logs, when it opens the log sheet, and which words show
-// under it. useRowLog.js does the log and the undo.
+// What a row of a chore does, for the normal row (ChoreRow), the small one in the list of all rooms
+// (SmallChoreRow) and the note of tonight's dinner (DinnerNote): what a tap on the check logs, and when
+// it opens the log sheet. useRowLog.js does the log and the undo, and logsOfRow.js says which logs are
+// for this row.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { placeWords, WHOLE_HOME } from '../rooms/placeText'
-import { asksWhichRoom, sameRooms } from '../rooms/roomsOfChore'
-import { isOutside } from '../rooms/roomKinds'
+import { placeWords } from '../rooms/placeText'
+import { asksWhichRoom } from '../rooms/roomsOfChore'
 import { useHome } from '../rooms/useHome'
 import { dayKey } from '../time/time'
+import { isSaidInOtherRow, isSavedForRow, isSentForRow, notLoggedWords } from './logsOfRow'
 import { useRowLog } from './useRowLog'
 
-// The props of a row: see ChoreRow. Returns what useRowLog returns, and:
-// - sheetOpen, fromDots: is the log sheet open, and did the three dots open it? They are for the fields.
-// - openSheet({ withFields }), closeSheet, closeSheetWhenDone.
-// - opensSheet: a tap on the check opens the sheet. asksRoom: it asks which bathroom.
-// - handleCheckTap. choreName: with the room, when the same chore stands under another one too.
+// The props of a row: see ChoreRow. Returns:
+// - choreName: with the room, when the same chore stands under another one too.
 // - isOfToday(log): also for the logs of today in the list, as a page can stay open past midnight.
-// - myLogs: your own logs of today, the newest first, for Undo in the log sheet. myLog: the newest, or null.
-// - checkLog: the log that fills the check, or null.
-// - waitingText: "Not logged: no connection.", or nothing.
+// - myLogs: your own logs of today, the newest first.
+// - waitingText: "Not logged: no connection.", or null.
+// - refs: of the row, of its check (in a small row also of Undo, which takes its place), and of its
+//   messages, the place of "Not logged" with "Try again".
+// - check: { handleTap, opensSheet, asksRoom, sending, log }. opensSheet: a tap opens the sheet.
+//   asksRoom: the sheet asks which bathroom. sending, log: a log for this row is on its way, or is in.
+// - sheet: { isOpen, withFields, open({ withFields }), close, closeWhenDone }, the log sheet.
+//   withFields: the three dots opened it, and they are for the fields.
+// - rowLog: the log and the undo, from useRowLog.
 export function useChoreRow({
   task,
   name,
@@ -33,46 +37,35 @@ export function useChoreRow({
   onSheetOpen,
 }) {
   const home = useHome()
+  const thisRow = { task, hereRooms, isInAll }
+  const refs = { row: useRef(null), check: useRef(null), messages: useRef(null) }
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [fromDots, setFromDots] = useState(false)
-  // The log that waits, when a tap here asked for its words.
+  const [withFields, setWithFields] = useState(false)
+  // The log that waits for another room, when a tap here asked for its words.
   const [askedFor, setAskedFor] = useState(null)
-  const isOfWholeHome = task.roomScope === 'home'
-  // A log for another room leaves the check of this one open: "Try again" of a tap there, or other
-  // rooms from the sheet. A body with no rooms is for the ones of the chore.
-  function isOnItsWayHere(ids) {
-    if (hereRooms) {
-      return ids ? hasRoomOfHere(ids) : !isOfWholeHome
-    }
-    // Over all rooms, a log of one room fills the check there, and not the one of the whole home.
-    return !(isInAll && isOfWholeHome && ids)
-  }
-  // "Vacuum: Downstairs" in "Your usual" is done with all of its rooms, not with one of them.
-  function hasRoomOfHere(ids) {
-    const isIn = ({ id }) => ids.includes(id)
-    return isInAll && isOfWholeHome ? hereRooms.every(isIn) : hereRooms.some(isIn)
-  }
-  const log = useRowLog({
+  const rowLog = useRowLog({
     task,
     user,
-    isHere: isOnItsWayHere,
+    refs,
+    isForRow: (roomIds) => isSentForRow(thisRow, roomIds),
     sheetOpen,
     closeSheet,
     onLogged,
     onListChanged,
     onFocusLost,
   })
-  const { notLogged, lastLog, busy, clearError, focusCheck, logNow } = log
+  const { notLogged, lastLog } = rowLog
 
   // On a floor with two bathrooms, "Clean the toilet" asks which one too.
   const asksRoom = hereRooms
     ? task.roomScope === 'kind' && hereRooms.length > 1
     : asksWhichRoom(task, home)
   const opensSheet = task.hasOptions || task.requiresComment || asksRoom
-  const isOfToday = (one) => dayKey(new Date(one.completedAt), user.group.timeZone) === todayKey
-  const myLogs = (task.myLogsToday ?? []).filter(isOfToday)
-  const isLogHere =
-    !hereRooms || !lastLog?.rooms || hasRoomOfHere(lastLog.rooms.map(({ id }) => id))
+  const isSilent =
+    notLogged !== null && askedFor !== notLogged.body && isSaidInOtherRow(thisRow, notLogged, home)
+  const isOfToday = (log) => dayKey(new Date(log.completedAt), user.group.timeZone) === todayKey
+  // A log for an earlier day leaves today open.
+  const fillsCheck = lastLog !== null && isOfToday(lastLog) && isSavedForRow(thisRow, lastLog)
 
   useEffect(() => {
     if (sheetOpen) {
@@ -81,55 +74,31 @@ export function useChoreRow({
     }
   }, [sheetOpen, onSheetOpen])
 
-  // A chore can stand in more rooms, and one log of it waits at a time: this one can be for another.
-  const waitingIds = notLogged?.body.roomIds
-  const waitingRooms = home.rooms.filter(({ id }) => waitingIds?.includes(id))
-  const isForHere = isWaitingForHere()
-  const isSilent = isSaidElsewhere() && askedFor !== notLogged.body
-
-  function isWaitingForHere() {
-    if (!notLogged || home.rooms.length === 0) {
-      return true
+  // While a log is not logged, a tap sends that one again. One for another room says so first.
+  function handleCheckTap() {
+    if (opensSheet) {
+      openSheet({ withFields: false })
+    } else if (isSilent) {
+      setAskedFor(notLogged.body)
+    } else if (notLogged) {
+      rowLog.logNow(notLogged.body)
+    } else {
+      rowLog.logNow(hereRooms ? { roomIds: hereRooms.map(({ id }) => id) } : {})
     }
-    if (isOfWholeHome) {
-      return hereRooms ? sameRooms(waitingRooms, hereRooms) : waitingIds === undefined
-    }
-    return !hereRooms || waitingRooms.length === 0 || sameRooms(waitingRooms, hereRooms)
   }
 
-  // Over all rooms, a chore can have 40 rows. The words stand in the one that they are for, or else in
-  // the one of the whole home. So nothing moves above the finger.
-  function isSaidElsewhere() {
-    if (!isInAll || isForHere) {
-      return false
-    }
-    if (isOfWholeHome && hereRooms) {
-      return true
-    }
-    return waitingRooms.length === 1 && !(isOfWholeHome && isOutside(waitingRooms[0].name))
-  }
-
-  // "Try again" logs the rooms of the first tap, also when another room shows by then.
-  function waitingText() {
-    if (!notLogged?.text || isSilent) {
-      return null
-    }
-    const place = waitingIds === undefined ? WHOLE_HOME : placeWords(waitingRooms, home)
-    return isForHere || !place ? notLogged.text : `${notLogged.text} It is for: ${place}.`
-  }
-
-  function openSheet({ withFields }) {
-    if (busy) {
+  function openSheet({ withFields: opensFields }) {
+    if (rowLog.busy) {
       return
     }
-    clearError()
-    setFromDots(withFields)
+    rowLog.clearError()
+    setWithFields(opensFields)
     setSheetOpen(true)
   }
 
   function closeSheet() {
     setSheetOpen(false)
-    clearError()
+    rowLog.clearError()
   }
 
   // The sheet gives the focus back to the button that opened it, but in a small row Undo took its
@@ -137,38 +106,31 @@ export function useChoreRow({
   function closeSheetWhenDone() {
     flushSync(closeSheet)
     if (document.activeElement === document.body) {
-      focusCheck()
-    }
-  }
-
-  // While a log is not logged, a tap sends that one again. One for another room says so first.
-  function handleCheckTap() {
-    if (opensSheet) {
-      openSheet({ withFields: false })
-    } else if (isSilent) {
-      setAskedFor(notLogged.body)
-    } else {
-      logNow(notLogged?.body ?? (hereRooms ? { roomIds: hereRooms.map(({ id }) => id) } : {}))
+      rowLog.focusCheck()
     }
   }
 
   return {
-    ...log,
-    sheetOpen,
-    fromDots,
-    openSheet,
-    closeSheet,
-    closeSheetWhenDone,
-    opensSheet,
-    asksRoom,
-    handleCheckTap,
     // The same chore stands under the other bathroom too: its check says which one.
     choreName: isInAll && hereRooms ? `${task.name}: ${placeWords(hereRooms, home)}` : name,
     isOfToday,
-    myLogs,
-    myLog: myLogs[0] ?? null,
-    // A log for an earlier day leaves today open.
-    checkLog: lastLog && isLogHere && isOfToday(lastLog) ? lastLog : null,
-    waitingText: waitingText(),
+    myLogs: (task.myLogsToday ?? []).filter(isOfToday),
+    waitingText: notLogged && !isSilent ? notLoggedWords(thisRow, notLogged, home) : null,
+    refs,
+    check: {
+      handleTap: handleCheckTap,
+      opensSheet,
+      asksRoom,
+      sending: rowLog.isSendingHere,
+      log: fillsCheck ? lastLog : null,
+    },
+    sheet: {
+      isOpen: sheetOpen,
+      withFields,
+      open: openSheet,
+      close: closeSheet,
+      closeWhenDone: closeSheetWhenDone,
+    },
+    rowLog,
   }
 }
