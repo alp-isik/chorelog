@@ -13,7 +13,7 @@ const { readLogInput, readLogChanges, readNewDay, readRoomIds } = require('./log
 const { readPeriod, completedAtWhere } = require('./period')
 const { findActiveRooms, isWholeHome } = require('./rooms')
 const { sharingNameInGroup } = require('./sharedNames')
-const { groupInclude } = require('./task')
+const { groupInclude } = require('./readTasks')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const REMOVE_DAYS = 30

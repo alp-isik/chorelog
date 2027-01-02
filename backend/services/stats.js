@@ -11,7 +11,7 @@ const { findGroup } = require('./findGroup')
 const { householdDay } = require('./householdDays')
 const { PAST_PERIODS, checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { PLACE_FIELDS, placeOf, sharingNameInGroup } = require('./sharedNames')
-const { findTaskInGroup } = require('./task')
+const { findTaskInGroup } = require('./readTasks')
 
 const STEPS = {
   day: { days: 1 },

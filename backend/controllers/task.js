@@ -1,3 +1,4 @@
+const taskList = require('../services/readTasks')
 const taskService = require('../services/task')
 
 // POST /api/tasks
@@ -10,7 +11,7 @@ async function createTask(req, res) {
 
 // GET /api/tasks
 async function listTasks(req, res) {
-  const tasks = await taskService.listTasks(req.user)
+  const tasks = await taskList.listTasks(req.user)
 
   res.json({ tasks })
 }
@@ -18,7 +19,7 @@ async function listTasks(req, res) {
 // GET /api/tasks/archived
 // The "archive view" where reactivate / permanent delete happen.
 async function listArchivedTasks(req, res) {
-  const tasks = await taskService.listArchivedTasks(req.user.groupId)
+  const tasks = await taskList.listArchivedTasks(req.user.groupId)
 
   res.json({ tasks })
 }

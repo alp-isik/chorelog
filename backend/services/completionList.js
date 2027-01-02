@@ -10,7 +10,7 @@ const { findGroup } = require('./findGroup')
 const { checkPeriod, readPeriod, completedAtWhere } = require('./period')
 const { optionWithKind, roomsOfLog, toRoomsResponse, withPoints } = require('./points')
 const { sharingNameInGroup } = require('./sharedNames')
-const { findTaskInGroup } = require('./task')
+const { findTaskInGroup } = require('./readTasks')
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PAGE_SIZE = 30
